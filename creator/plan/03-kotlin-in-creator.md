@@ -26,14 +26,11 @@ game takes.
 
 ## Between Blocks and Kotlin
 
-- **"Make this a word":** on a function in the editor, add its sentence and see the Block it makes before saving.
 - **From a Kotlin Block to a word:** a Kotlin Block used more than once is offered as a function with a sentence in the
   project's own sources, replacing each use, in one undo step.
 
 ## Trying a change
 
-- **While the game plays**, a saved Kotlin change reloads as a Block change does (`GameReloader`), so tuning a shader
-  or a drawing function is: change a number, save, look.
 - **Tuning values:** a top-level or `object` `var` marked for it in Kotlin (an annotation of `tool-creator-api`, as the
   words are; never a `const val`, which Kotlin inlines, so the word reader refuses the annotation on one) shows as a slider
   or color beside the running game, is set by the session on the game's tick thread between ticks, and is written back to

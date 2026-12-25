@@ -52,6 +52,19 @@ class KotlinWordFilesTest {
     }
 
     @Test
+    fun whatAFileWouldDeclareIsToldWithoutBeingRemembered() {
+        declare("act")
+        store.load()
+        val path = "src/commonMain/kotlin/game/Words.kt"
+        fun wordsWith(path: String, function: String) = store.wordsWith(path, "package game\n\n@BlockSentence(\"Act\")\nfun $function() {}\n").map { it.qualifiedName }
+        assertEquals(listOf("game.perform"), wordsWith(path, "perform"))
+        assertEquals(listOf("game.act", "game.leap"), wordsWith("src/commonMain/kotlin/game/New.kt", "leap"))
+        val loaded = store.load()
+        assertEquals(listOf("game.act"), loaded.words.map { it.qualifiedName })
+        assertEquals(emptyMap(), loaded.wordHistory.renames)
+    }
+
+    @Test
     fun aRenameWhileTheProjectWasClosedIsKnownOnceItIsOpened() {
         declare("act")
         store.load()

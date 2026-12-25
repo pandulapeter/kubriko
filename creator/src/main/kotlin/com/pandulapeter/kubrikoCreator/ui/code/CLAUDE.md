@@ -25,7 +25,9 @@ The code editor: a text file of the project in the center, among the tabs of tho
   from an `OutputTransformation` that adds styles and changes no character, so the caret and the copied text are the file's.
 - The problems are the last build's, at the lines it named: they move with nothing typed since.
 - A function Blocks can call has a mark in the gutter that finds them (`CodeWords`), and what uses hand-written Kotlin, a Block or a
-  type, opens it where it is declared (`LocalKotlinCodeOpener`).
+  type, opens it where it is declared (`LocalKotlinCodeOpener`). One without a sentence gets a mark at the caret's line that asks
+  for it (`MakeWordDialog`); whether Blocks can use it is told by reading the words with the changed text (`KotlinWordMaker`),
+  never by rules of the editor's own.
 - A file renamed from the sidebar, or by an undo, keeps its tab and what is typed into it (`FollowingMovedFiles`).
 - Kotlin that is no file, a Kotlin Block's or a Manager type's Kotlin UI, opens in the same editor in a dialog
   (`KotlinCodeDialog`), which lists what a Block's code can name (`KotlinBlockNames`).

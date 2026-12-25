@@ -114,7 +114,7 @@ internal object KotlinWordReader {
         return "protected" in code.substring(declarationStart(code, annotation.first), keyword.range.first).split(whitespace)
     }
 
-    private fun depthAt(code: String, end: Int) = (0 until end).count { code[it] in "{(" } - (0 until end).count { code[it] in "})" }
+    internal fun depthAt(code: String, end: Int) = (0 until end).count { code[it] in "{(" } - (0 until end).count { code[it] in "})" }
 
     private fun wordAt(text: String, code: String, annotation: IntRange, packageName: String, path: String, surroundings: KotlinSurroundings, isEvent: Boolean): KotlinWord? {
         val argumentsEnd = closingOf(code, annotation.last) ?: return null
@@ -165,7 +165,7 @@ internal object KotlinWordReader {
     /**
      * The class or interface whose member is declared at [index] in [code], or null for a top-level declaration.
      */
-    private fun ownerAt(code: String, index: Int) = if (depthAt(code, index) == 1) enclosing.findAll(code.substring(0, index)).lastOrNull()?.groupValues?.get(1)?.ifEmpty { null } else null
+    internal fun ownerAt(code: String, index: Int) = if (depthAt(code, index) == 1) enclosing.findAll(code.substring(0, index)).lastOrNull()?.groupValues?.get(1)?.ifEmpty { null } else null
 
     /**
      * Whether the Blocks of an Event can read all its [parameters]: one Actor at most, no place, which no Block reads, and
@@ -277,7 +277,7 @@ internal object KotlinWordReader {
     /**
      * Where the declaration annotated at [annotation] starts, with the annotations and modifiers before that one.
      */
-    private fun declarationStart(code: String, annotation: Int): Int {
+    internal fun declarationStart(code: String, annotation: Int): Int {
         var start = annotation
         while (true) {
             var end = start

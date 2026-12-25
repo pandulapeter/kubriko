@@ -113,6 +113,8 @@ public class BlockTypeStore private constructor(
         return LoadedBlockTypes(types.sortedBy { it.name }, unreadable.sortedBy { it.path }, convertedTypes.map { it.name }, definitions, words, kotlin.parents, kotlin.managers, kotlin.history, kotlin.typeIds)
     }
 
+    override fun wordsWith(path: String, text: String): List<KotlinWord> = wordFiles.wordsWith(path, text)
+
     @Synchronized
     override fun onReadTaken() {
         overwritten.onReadTaken()

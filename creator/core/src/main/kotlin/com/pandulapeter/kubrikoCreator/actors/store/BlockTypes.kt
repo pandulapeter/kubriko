@@ -113,6 +113,13 @@ public interface BlockTypes {
     public val words: StateFlow<List<KotlinWord>>
 
     /**
+     * The [words] there would be if the file at [path], relative to the project root, held [text], read off the main thread.
+     *
+     * @throws java.io.IOException If the project's Kotlin files can't be listed.
+     */
+    public suspend fun wordsWith(path: String, text: String): List<KotlinWord>
+
+    /**
      * What [words] were before, and what became of them.
      */
     public val wordHistory: StateFlow<KotlinWordHistory>

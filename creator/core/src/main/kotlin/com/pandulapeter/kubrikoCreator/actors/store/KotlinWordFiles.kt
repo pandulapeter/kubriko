@@ -39,7 +39,20 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
      * one name, which a call couldn't tell apart, only the first is one.
      */
     @Synchronized
-    fun read(): ProjectKotlin {
+    fun read(): ProjectKotlin = projectOf(readFiles(), isRemembered = true)
+
+    /**
+     * The words there would be if the file at [path], from the project's root, held [text], none of which is remembered.
+     */
+    @Synchronized
+    fun wordsWith(path: String, text: String): List<KotlinWord> {
+        val changed = KnownFile(stamp = null, KotlinSource(text), path)
+        val known = readFiles()
+        val files = if (known.any { it.path == path }) known.map { if (it.path == path) changed else it } else known + changed
+        return projectOf(files, isRemembered = false).words
+    }
+
+    private fun readFiles(): List<KnownFile> {
         val files = ProjectTree.walkWithinSources(sourceDirectory).filter { it.isFile && it.extension == "kt" }.toSet()
         knownFiles.keys.retainAll(files)
         files.forEach { file ->
@@ -52,7 +65,13 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
                 }
             }
         }
-        val known = files.sorted().mapNotNull(knownFiles::get)
+        return files.sorted().mapNotNull(knownFiles::get)
+    }
+
+    /**
+     * @param isRemembered Whether the words are what the next ones are compared with, to follow those renamed.
+     */
+    private fun projectOf(known: List<KnownFile>, isRemembered: Boolean): ProjectKotlin {
         val surroundings = KotlinSurroundings(known.flatMap { it.enums }, generatedPackage, known.flatMapTo(HashSet()) { it.classNames })
         val classes = known.flatMap { it.classes }.filterNot { it.qualifiedName.startsWith("$generatedPackage.") }.associateBy { it.qualifiedName }
         val parents = classes.values.mapNotNull { it.parentIn(classes) ?: KotlinManagerClass.parentOf(it, classes) }.sortedBy { it.qualifiedName }
@@ -70,7 +89,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
         val distinctWords = words.sortedBy { it.isEvent }.distinctBy { it.qualifiedName }.withOneEventEach(parents).sortedBy { it.qualifiedName }
         return ProjectKotlin(
             words = distinctWords,
-            history = historyWith(distinctWords),
+            history = if (isRemembered) historyWith(distinctWords) else KotlinWordHistory(),
             parents = parents,
             managers = words.filter { it.isInManager }.mapNotNull { it.owner }.distinct().filterNot { manager -> creations.any { it.creates(manager) } && creations.none { it.hidesCreationOf(manager) } }.sorted(),
             createdPluginManagers = creations.flatMapTo(HashSet()) { it.pluginManagers },
@@ -123,7 +142,7 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
      * What a file said when its [stamp] was taken, whose [source] is kept only if it declares words, since the types their
      * parameters take are in any file.
      */
-    private class KnownFile(val stamp: FileStamp?, source: KotlinSource, private val path: String) {
+    private class KnownFile(val stamp: FileStamp?, source: KotlinSource, val path: String) {
         val enums = KotlinEnum.allIn(source)
         val creations = KotlinCreations(source, enums)
         val classes = KotlinClass.allIn(source, path)

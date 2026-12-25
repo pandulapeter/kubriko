@@ -20,7 +20,10 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -30,10 +33,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
 import androidx.compose.ui.text.TextRange
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.code.CodeFiles
 import com.pandulapeter.kubrikoCreator.commands.code.WriteCode
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
@@ -44,6 +49,8 @@ import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.KotlinWordMaker
+import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWordMaker
 import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWords
 import com.pandulapeter.kubrikoCreator.ui.LocalOpenEdits
 import com.pandulapeter.kubrikoCreator.ui.LocalUsageFinder
@@ -66,6 +73,7 @@ class CodeCenterTest {
     private var console by mutableStateOf(ConsoleLines())
     private var reveal by mutableStateOf<RevealedPlace.InCode?>(null)
     private var words by mutableStateOf(emptyList<KotlinWord>())
+    private var maker: KotlinWordMaker? = null
     private val asked = mutableListOf<RelationSubject>()
     private val saves = mutableListOf<WriteCode.Input>()
     private val openEdits = OpenEdits()
@@ -84,7 +92,7 @@ class CodeCenterTest {
     private fun ComposeUiTest.showingCode() {
         showing {
             val path = shown ?: return@showing
-            CompositionLocalProvider(LocalOpenEdits provides openEdits, LocalKotlinWords provides words, LocalUsageFinder provides { asked += it }) {
+            CompositionLocalProvider(LocalOpenEdits provides openEdits, LocalKotlinWords provides words, LocalUsageFinder provides { asked += it }, LocalKotlinWordMaker provides maker) {
                 CodeCenter(
                     modifier = Modifier.fillMaxSize(),
                     path = path,
@@ -384,6 +392,57 @@ class CodeCenterTest {
         words = emptyList()
         waitForIdle()
         onNodeWithContentDescription("Find usages of start").assertDoesNotExist()
+    }
+
+    @Test
+    fun aFunctionIsMadeABlockAtItsLine() = uiTest(width = 700, height = 560) {
+        write(GAME, "package com.example\n\nfun shake(amount: Float) = Unit\n\nprivate fun hide() = Unit\n")
+        var others = emptyList<KotlinWord>()
+        maker = object : KotlinWordMaker {
+            override fun canHaveWords(path: String) = path == GAME
+
+            override suspend fun wordsWith(path: String, text: String) = if ("@BlockSentence(\"shake\")" !in text) others else others + listOf(
+                KotlinWord("com.example.shake", null, path, listOf(KotlinWord.Parameter(PropertyDefinition.Number("amount", 2f), "Float")), "shake"),
+            )
+        }
+        showingCode()
+        others = listOf(KotlinWord("com.example.shake", null, MENU, emptyList(), "Shake"))
+        caretAfter("fun shake")
+        waitUntil { onAllNodesWithContentDescription("Make a Block of shake").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithContentDescription("Make a Block of shake").performClick()
+        waitUntil { onAllNodesWithText("Blocks can't use shake as it is.", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        others = emptyList()
+        state().onRead(read(GAME) + "\n")
+        waitForIdle()
+        onNodeWithText("Cancel").assertDoesNotExist()
+        state().onRead(read(GAME))
+        state().goTo(1)
+        waitUntil { onAllNodesWithContentDescription("Make a Block of shake").fetchSemanticsNodes().isEmpty() }
+        caretAfter("fun shake")
+        waitUntil { onAllNodesWithContentDescription("Make a Block of shake").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithContentDescription("Make a Block of shake").performClick()
+        waitUntil { onAllNodesWithText("How it will read").fetchSemanticsNodes().isNotEmpty() }
+        onNode(hasSetTextAction() and hasText("Shake")).performTextReplacement("Shake by {strength}")
+        waitForIdle()
+        onNodeWithText("Make a Block").assertIsNotEnabled()
+        onNode(hasSetTextAction() and hasText("Shake by {strength}")).performTextReplacement("Shake by {amount}")
+        waitForIdle()
+        saveSnapshot("make-word-dialog")
+        onNodeWithText("Make a Block").performClick()
+        waitForIdle()
+        assertEquals(
+            "package com.example\n\nimport com.pandulapeter.kubriko.creator.BlockSentence\n\n@BlockSentence(\"Shake by {amount}\")\nfun shake(amount: Float) = Unit\n\nprivate fun hide() = Unit\n",
+            read(GAME),
+        )
+        editor().assertIsFocused()
+        caretAfter("fun hide")
+        waitUntil { onAllNodesWithContentDescription("Make a Block of hide").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithContentDescription("Make a Block of hide").performClick()
+        waitUntil { onAllNodesWithText("Blocks can't use hide as it is.", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("Make a Block").assertIsNotEnabled()
+        onNodeWithText("Cancel").performClick()
+        waitForIdle()
+        assertEquals(1, saves.size)
     }
 
     @Test

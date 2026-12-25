@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKind
 import com.pandulapeter.kubrikoCreator.actors.FolderedKind
 import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 
 /**
@@ -46,6 +47,14 @@ public interface BlockTypeRepository {
      *   another program holds it), since its types would count as deleted.
      */
     public fun read(): LoadedBlockTypes
+
+    /**
+     * The project's hand-written functions its Blocks could call if the file at [path], relative to the project root, held
+     * [text]. Nothing is written or remembered.
+     *
+     * @throws java.io.IOException If the project's Kotlin files can't be listed.
+     */
+    public fun wordsWith(path: String, text: String): List<KotlinWord> = emptyList()
 
     /**
      * Tells that what [read] last returned is what later writes change, so that a file holding something else by then

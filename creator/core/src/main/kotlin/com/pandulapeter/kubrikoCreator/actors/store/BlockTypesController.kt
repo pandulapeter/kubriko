@@ -191,6 +191,8 @@ public class BlockTypesController(
         }
     }
 
+    override suspend fun wordsWith(path: String, text: String): List<KotlinWord> = withContext(ioDispatcher) { repository.wordsWith(path, text) }
+
     override suspend fun awaitLoaded() {
         _isLoaded.first { it }
     }

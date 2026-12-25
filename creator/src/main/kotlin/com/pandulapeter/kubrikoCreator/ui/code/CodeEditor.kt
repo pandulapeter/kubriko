@@ -47,7 +47,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.code.CodeLanguage
 import kotlin.math.roundToInt
 
@@ -57,7 +56,7 @@ import kotlin.math.roundToInt
  *
  * @param name What screen readers call the field.
  * @param problemLines The lines the last build found something wrong in.
- * @param wordLines The lines declaring functions that Blocks can call.
+ * @param wordMarks What is beside the numbers, given how the text is laid out.
  */
 @Composable
 internal fun CodeEditor(
@@ -67,7 +66,7 @@ internal fun CodeEditor(
     focusRequester: FocusRequester,
     modifier: Modifier = Modifier,
     problemLines: Set<Int> = emptySet(),
-    wordLines: Map<Int, KotlinWord> = emptyMap(),
+    wordMarks: @Composable (layout: () -> TextLayoutResult?, modifier: Modifier) -> Unit = { _, _ -> },
 ) = BoxWithConstraints(modifier) {
     val colors = rememberCodeColors()
     val style = codeStyle()
@@ -79,11 +78,7 @@ internal fun CodeEditor(
     Row(
         modifier = Modifier.fillMaxSize().verticalScroll(state.verticalScroll),
     ) {
-        CodeWordMarks(
-            modifier = Modifier.padding(top = PADDING),
-            lines = wordLines,
-            layout = { layout() },
-        )
+        wordMarks({ layout() }, Modifier.padding(top = PADDING))
         CodeGutter(
             modifier = Modifier.padding(top = PADDING),
             layout = { layout() },

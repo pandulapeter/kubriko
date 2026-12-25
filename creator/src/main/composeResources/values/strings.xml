@@ -1071,6 +1071,14 @@
     <string name="search_usages_reading">Looking for what refers to %1$s…</string>
     <string name="search_usages_missing">%1$s is no longer in the project: it was renamed or deleted.</string>
     <string name="search_usages_failed">The usages couldn't be read: %1$s</string>
+    <string name="action_make_word">Make a Block of %1$s</string>
+    <string name="make_word_title">Make a Block of %1$s</string>
+    <string name="make_word_message">Say how it reads in Blocks. It stays the Kotlin it is, and every type it fits can use it.</string>
+    <string name="make_word_parameters">Write %1$s where their values go. The ones you leave out come after the sentence.</string>
+    <string name="make_word_preview">How it will read</string>
+    <string name="make_word_confirm">Make a Block</string>
+    <string name="make_word_unusable">Blocks can't use %1$s as it is. It can't be private, suspending, or generic, a property needs its type written out, its name can't be one another function has that Blocks use, and what it takes has to be a number, a text, a Boolean, a color, a key, a place, an enum, or an Actor, or have a default. In a class, only what a type's Kotlin parent or a Manager has can be used.</string>
+    <string name="make_word_unknown">Kubriko Creator couldn't read the project's Kotlin files, so it can't tell whether Blocks can use %1$s.</string>
     <string name="action_find_usages_of">Find usages of %1$s</string>
     <string name="action_find_usages">Find usages</string>
     <string name="action_back_to_search">Back to the search</string>

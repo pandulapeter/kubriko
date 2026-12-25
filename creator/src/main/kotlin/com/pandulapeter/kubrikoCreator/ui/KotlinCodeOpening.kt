@@ -30,6 +30,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
 
 /**
  * Opens the project's hand-written Kotlin in the code editor.
@@ -58,6 +59,27 @@ internal val LocalKotlinCodeOpener = staticCompositionLocalOf<KotlinCodeOpener?>
 internal val LocalKotlinWords = compositionLocalOf<List<KotlinWord>> { emptyList() }
 
 /**
+ * Tells what a file would let Blocks use, before it is saved.
+ */
+internal interface KotlinWordMaker {
+
+    /**
+     * Whether Blocks can use what the file at [path], from the project's root, declares.
+     */
+    fun canHaveWords(path: String): Boolean
+
+    /**
+     * The project's functions Blocks could use if the file at [path] held [text], or null if that can't be told.
+     */
+    suspend fun wordsWith(path: String, text: String): List<KotlinWord>?
+}
+
+/**
+ * What makes a function one Blocks can use, where the project has types built from them.
+ */
+internal val LocalKotlinWordMaker = staticCompositionLocalOf<KotlinWordMaker?> { null }
+
+/**
  * What the hand-written functions were, for the Blocks calling one that is gone.
  */
 internal val LocalKotlinWordHistory = staticCompositionLocalOf { KotlinWordHistory() }
@@ -76,8 +98,19 @@ internal fun kotlinLocals(
     LocalComposableOpener provides rememberComposableOpener(resources, rootDirectory, blockTypes?.codeLocation, selection),
     LocalKotlinCodeOpener provides rememberKotlinCodeOpener(codeFiles, selection),
     LocalKotlinWords provides blockTypes?.words?.collectAsState()?.value.orEmpty(),
+    LocalKotlinWordMaker provides remember(blockTypes) { blockTypes?.let(::kotlinWordMaker) },
     LocalKotlinWordHistory provides (blockTypes?.wordHistory?.collectAsState()?.value ?: KotlinWordHistory()),
 )
+
+private fun kotlinWordMaker(blockTypes: BlockTypes) = object : KotlinWordMaker {
+    override fun canHaveWords(path: String) = blockTypes.codeLocation?.let { path.endsWith(".kt") && path.startsWith("${it.sourceDirectory}/") && !it.isGenerated(path) } == true
+
+    override suspend fun wordsWith(path: String, text: String) = try {
+        blockTypes.wordsWith(path, text)
+    } catch (_: IOException) {
+        null
+    }
+}
 
 /**
  * What opens the Kotlin of the project whose files are [codeFiles] through [selection], looking for the line off the main thread.

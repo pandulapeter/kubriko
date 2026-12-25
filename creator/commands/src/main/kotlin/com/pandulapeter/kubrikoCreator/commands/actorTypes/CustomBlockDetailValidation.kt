@@ -25,7 +25,7 @@ internal fun validateCustomBlockDetails(event: EventDefinition): Rejection? = va
 /**
  * Why a custom Block with [parameters] can't have those of [description], [sentence], and [category] that are given.
  */
-internal fun validateCustomBlockDetails(description: String?, sentence: String?, category: String?, parameters: List<String>): Rejection? = description?.let(::validateDescription)
+public fun validateCustomBlockDetails(description: String?, sentence: String?, category: String?, parameters: List<String>): Rejection? = description?.let(::validateDescription)
     ?: sentence?.let { validateSentence(it, parameters) }
     ?: category?.takeIf { it.length > CustomBlockCategories.MAXIMUM_LENGTH || it.hasLineBreak() }?.let { Rejection(CommandProblem.CATEGORY_INVALID, CustomBlockCategories.MAXIMUM_LENGTH.toString()) }
 

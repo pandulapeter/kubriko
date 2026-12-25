@@ -15,6 +15,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +30,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import com.pandulapeter.kubrikoCreator.code.CodeFile
 import com.pandulapeter.kubrikoCreator.code.CodeFiles
 import com.pandulapeter.kubrikoCreator.code.CodeLanguage
+import com.pandulapeter.kubrikoCreator.code.WordMaking
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.code.WriteCode
@@ -36,6 +38,7 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 import com.pandulapeter.kubrikoCreator.screenplay.MovedFiles
 import com.pandulapeter.kubrikoCreator.ui.CenterNotice
+import com.pandulapeter.kubrikoCreator.ui.LocalKotlinWordMaker
 import com.pandulapeter.kubrikoCreator.ui.NoticeAction
 import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
@@ -216,6 +219,10 @@ private fun OpenCode(
     modifier: Modifier,
 ) {
     val focusRequester = remember { FocusRequester() }
+    val wordLines = rememberWordLines(state, path)
+    val makeableWord = rememberMakeableWord(state, path)
+    val maker = LocalKotlinWordMaker.current
+    var madeWord by remember(state) { mutableStateOf<Pair<String, WordMaking.Declaration>?>(null) }
     CodeLeaving(state, path)
     LaunchedEffect(state, revealKey) {
         if (reveal != null) state.goTo(reveal.line, reveal.column ?: 1)
@@ -240,10 +247,43 @@ private fun OpenCode(
         name = path,
         focusRequester = focusRequester,
         problemLines = problems.keys,
-        wordLines = rememberWordLines(state, path),
+        wordMarks = { layout, marksModifier ->
+            CodeWordMarks(
+                modifier = marksModifier,
+                lines = wordLines,
+                layout = layout,
+                makeable = makeableWord,
+                isRoomKept = maker?.canHaveWords(path) == true,
+                onMake = {
+                    val text = state.draft.text.toString()
+                    // Looked for again, since what the mark is about may have been typed over since.
+                    madeWord = makeableWord?.let { (line, _) -> WordMaking.declarationAt(text, line) }?.let { text to it }
+                },
+            )
+        },
     )
     HorizontalDivider()
     CodeStatusBar(state, problems)
+    madeWord?.let { (text, declaration) ->
+        val isStillThere by remember(state, text) { derivedStateOf { state.draft.text.contentEquals(text) } }
+        LaunchedEffect(isStillThere) { if (!isStillThere) madeWord = null }
+        if (maker != null && isStillThere) {
+            MakeWordDialog(
+                path = path,
+                text = text,
+                declaration = declaration,
+                wordsWith = { maker.wordsWith(path, it) },
+                onMake = { change ->
+                    state.apply(change)
+                    state.save()
+                },
+                onDismiss = {
+                    madeWord = null
+                    focusRequester.requestFocus()
+                },
+            )
+        }
+    }
 }
 
 /**
