@@ -245,6 +245,17 @@ class CustomBlockEditingTest {
     }
 
     @Test
+    fun theSectionSaysWhatTheOtherActorOfACustomBlockIs() = uiTest(width = 520) {
+        var event by mutableStateOf(explode)
+        showing { CustomBlockSection(event, scope, BlockTypeEditorActions(enemy, onCommand = { _, _ -> }, onCommandIfValid = { null })) }
+        onNodeWithText("Its Blocks reach only the Actor it runs in.").assertExists()
+        event = explode.copy(otherActorType = "Enemy")
+        waitForIdle()
+        onNodeWithText("Its Blocks can use the Enemy it meets.", substring = true).assertExists()
+        saveSnapshot("custom-block-section-other-actor")
+    }
+
+    @Test
     fun aParameterlessCustomBlockSaysWhatParametersAreFor() = uiTest(width = 520) {
         showing {
             CustomBlockSection(

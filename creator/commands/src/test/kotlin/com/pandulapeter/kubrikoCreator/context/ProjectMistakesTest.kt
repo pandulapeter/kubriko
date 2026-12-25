@@ -74,6 +74,7 @@ class ProjectMistakesTest {
     @Test
     fun theVillageHasNoMistakes() = runTest {
         val context = commandContext(*VillageFixture.types.toTypedArray())
+        listOf(VillageFixture.SCENE, VillageFixture.BARN).forEach { context.scenes.write(it, "[]") }
         context.blockTypes!!.replaceDefinitions(DefinitionKinds.CAST, put = listOf(VillageFixture.baker))
         context.blockTypes.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(VillageFixture.bread))
         assertEquals(emptyList(), context.projectMistakes())

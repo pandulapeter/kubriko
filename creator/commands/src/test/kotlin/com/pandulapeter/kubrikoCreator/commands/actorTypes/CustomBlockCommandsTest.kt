@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.TextValue
+import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -333,5 +334,42 @@ class CustomBlockCommandsTest {
         val invalid = Rejection(CommandProblem.NUMBER_INVALID)
         assertEquals(invalid, EditParameter.validate(context, EditParameter.Input("Enemy", "explode", "strength", PropertyDefinition.Number("strength", Float.POSITIVE_INFINITY))))
         assertEquals(invalid, AddParameter.validate(context, AddParameter.Input("Enemy", "explode", PropertyDefinition.Number("speed", Float.NaN))))
+    }
+
+    @Test
+    fun aCustomBlockIsGivenAnotherActorInItsWholeFamilyAndIsOnlyCalledWhereItIsOne() = runTest {
+        val context = commandContext(enemy, bat.copy(events = bat.events.take(1)), wall, game)
+        context.assertRoundTrip(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input("Bat", "explode", otherActorType = "Wall"))) { context.blockTypes!!.types.value }
+        SetCustomBlockDetails.apply(context, SetCustomBlockDetails.Input("Bat", "explode", otherActorType = "Wall"))
+        assertEquals(listOf("Wall", "Wall"), listOf("Enemy", "Bat").map { context.blockTypes!![it]!!.events.first().otherActorType })
+        val call = BlockDefinition.CallBlock("explode")
+        assertEquals(Rejection(CommandProblem.CUSTOM_BLOCK_WITHOUT_OTHER, "explode", "Wall"), AddBlock.validate(context, AddBlock.Input("Enemy", 1, call)))
+        assertNull(AddEvent.validate(context, AddEvent.Input("Enemy", EventType.COLLISION, otherActorType = "Wall", blocks = listOf(call))))
+        assertEquals(Rejection(CommandProblem.CUSTOM_BLOCK_WITHOUT_OTHER, "explode", "Wall"), AddEvent.validate(context, AddEvent.Input("Enemy", EventType.COLLISION, otherActorType = "Bat", blocks = listOf(call))))
+        assertEquals(Rejection(PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED), SetEventOtherActorType.validate(context, SetEventOtherActorType.Input("Enemy", 0, "Bat")), "It is the family's.")
+        assertEquals(Rejection(PlacementProblem.BLOCK_TAKES_TIME_IN_CUSTOM_BLOCK_WITH_OTHER), AddBlock.validate(context, AddBlock.Input("Enemy", 0, TimeBlock.Wait())))
+        SetCustomBlockDetails.apply(context, SetCustomBlockDetails.Input("Enemy", "explode", otherActorType = ""))
+        assertNull(context.blockTypes!!["Bat"]!!.events.first().otherActorType)
+    }
+
+    @Test
+    fun theOtherActorOfACustomBlockKotlinCallsStaysAsItIs() = runTest {
+        fun rejectionOf(given: String?, chosen: String): Rejection? {
+            val types = listOf(enemy, bat).map { type -> type.copy(events = type.events.map { if (it.name == "explode") it.copy(otherActorType = given) else it }) }
+            return SetCustomBlockDetails.validate(commandContext(*types.toTypedArray(), wall, game), SetCustomBlockDetails.Input("Enemy", "explode", otherActorType = chosen))
+        }
+        val refused = Rejection(CommandProblem.OTHER_ACTOR_CALLED_IN_KOTLIN, "Bat", "explode")
+        assertEquals(listOf(refused, refused, refused), listOf(rejectionOf(null, "Wall"), rejectionOf("Wall", "Bat"), rejectionOf("Wall", "")))
+        assertEquals(listOf(null, null), listOf(rejectionOf(null, ""), rejectionOf("Wall", "Wall")))
+    }
+
+    @Test
+    fun oneTakingTimeOrWrittenInKotlinIsGivenNoOtherActor() = runTest {
+        val slow = EventDefinition(EventType.CUSTOM_BLOCK, name = "rest", blocks = listOf(TimeBlock.Wait()))
+        val kotlin = EventDefinition(EventType.CUSTOM_BLOCK, name = "leap", kotlinBody = true)
+        val context = commandContext(wall.copy(events = listOf(slow, kotlin)), game)
+        fun given(block: String) = SetCustomBlockDetails.validate(context, SetCustomBlockDetails.Input("Wall", block, otherActorType = "Wall"))
+        assertEquals(Rejection(PlacementProblem.BLOCK_TAKES_TIME_IN_CUSTOM_BLOCK_WITH_OTHER), given("rest"))
+        assertEquals(Rejection(CommandProblem.KOTLIN_BODY_WITH_OTHER, "leap"), given("leap"))
     }
 }

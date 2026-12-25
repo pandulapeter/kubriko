@@ -111,6 +111,11 @@ internal class ActorTypeFeatures(
     val isSolid = solidMembers.isNotEmpty()
     val movesSolids = solidMembers.any { SolidCode.canMove(it, project) }
 
+    /**
+     * Whether any of the Actors stays when the Scene changes ([SceneStayingCode]).
+     */
+    val mayStay = members.any(project.family::staysBetweenScenes)
+
     private val sleepers = members.filter(project.family::sleepsFarAway)
 
     /**
@@ -231,7 +236,7 @@ internal class ActorTypeFeatures(
         if (asksWhetherAwake) addAll(listOf(BlockNeed.MOVEMENT, BlockNeed.ACTOR_MANAGER))
         // Its update pushes it out of those it overlaps.
         if (movesSolids) add(BlockNeed.MOVEMENT)
-        if (watches.any { !it.isAdded } || countedTypes.isNotEmpty() || kotlinEvents.isNotEmpty() || InputTrait.isHeardBy(kotlinParent) || KotlinManagerCode.among(blockCode.managers + watches.map { it.manager }, scope).isNotEmpty()) add(BlockNeed.SCENES)
+        if (mayStay || watches.any { !it.isAdded } || countedTypes.isNotEmpty() || kotlinEvents.isNotEmpty() || InputTrait.isHeardBy(kotlinParent) || KotlinManagerCode.among(blockCode.managers + watches.map { it.manager }, scope).isNotEmpty()) add(BlockNeed.SCENES)
     }
     val isDynamic = BlockNeed.MOVEMENT in needs
 
@@ -288,7 +293,7 @@ internal class ActorTypeFeatures(
      * didn't leave with their Scene, to have the camera follow only Actors of the Scene shown, to drop the custom Events
      * they queued in a Scene that ended, and to be counted in the Scene they are in.
      */
-    val keepsSceneChanges = countedTypes.isNotEmpty() || watches.any { !it.isAdded } || usesCamera || BlockNeed.SCENE_STAMP in needs
+    val keepsSceneChanges = mayStay || countedTypes.isNotEmpty() || watches.any { !it.isAdded } || usesCamera || BlockNeed.SCENE_STAMP in needs
 
     /**
      * The values the Animate Blocks animate, each of which the class plays ([AnimateCode]).

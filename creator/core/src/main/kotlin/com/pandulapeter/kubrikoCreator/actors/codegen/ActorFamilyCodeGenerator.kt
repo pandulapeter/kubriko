@@ -147,6 +147,7 @@ internal object ActorFamilyCodeGenerator {
         appendLine("), Editable<$name>, ${NamedActorCode.INTERFACE}${if (family.castOf(name).isEmpty()) "" else ", ${CastCode.INTERFACE}"} {")
         if (features.containment == SceneContainment.SOME && definition.staysInsideScene) appendLine("    override val ${SceneBoundsCode.STAYS_INSIDE_FIELD} = true")
         if (features.isDynamic && family.sleepsFarAway(name)) appendLine(SleepingCode.SLEEPS_LINE)
+        if (family.staysBetweenScenes(name)) with(SceneStayingCode) { appendName(name) }
         if (features.isSolid) with(SolidCode) { appendOverrides(isSolid = family.isSolid(name), canMove = canMove) }
         if (!hasChildren) {
             appendPropertyFields(newProperties, source = "state.")

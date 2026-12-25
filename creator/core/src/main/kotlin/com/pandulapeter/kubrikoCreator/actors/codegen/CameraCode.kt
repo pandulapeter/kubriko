@@ -40,8 +40,10 @@ internal object CameraCode {
 
     /**
      * The camera's members, with `onUpdate`, which runs [firstOnUpdate] (whole lines, indented) before moving the camera.
+     *
+     * @param hasStaying Whether the Actor it follows may stay when the Scene changes ([SceneStayingCode]).
      */
-    fun members(firstOnUpdate: String = "") = """
+    fun members(firstOnUpdate: String = "", hasStaying: Boolean = false) = """
             |
             |    /**
             |     * An Actor that uses the camera Blocks: [sceneChangesWhenAdded] is [$NOT_IN_SCENE] once it is removed, so that only
@@ -91,7 +93,7 @@ internal object CameraCode {
             |     */
             |    private fun $START_SCENE_FUNCTION() = withCameraLock {
             |        $SCENE_CHANGES_FIELD++
-            |        cameraTarget = null
+            |        ${if (hasStaying) "if (!(${SceneStayingCode.IS_TARGET_STAYING})) " else ""}cameraTarget = null
             |        stopShake()
             |        shakenCameraX = Float.NaN
             |        shakenCameraY = Float.NaN

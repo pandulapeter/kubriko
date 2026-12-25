@@ -461,6 +461,7 @@ public object EveryBlockTypes {
             ) + referenceParameterBlocks,
         ),
         EventDefinition(type = EventType.CUSTOM_BLOCK, name = "doNothing", category = "flow"),
+        EventDefinition(type = EventType.CUSTOM_BLOCK, name = "removeIt", otherActorType = "EveryBlock", blocks = listOf(BlockDefinition.RemoveOther)),
     ) + resultCustomBlocks + takingTime
 
     /**
@@ -904,6 +905,7 @@ public object EveryBlockTypes {
         staysInsideScene = true,
         isSolid = true,
         sleepsFarAway = true,
+        staysBetweenScenes = true,
         properties = properties + PropertyDefinition.Number("every") + EveryListUse.properties,
         states = EveryStateUse.states,
         carriedActors = EveryStateUse.carriedActors,
@@ -945,6 +947,7 @@ public object EveryBlockTypes {
             sprite = "drawable/every-block.png",
             isSolid = false,
             sleepsFarAway = true,
+            staysBetweenScenes = true,
             properties = listOf(PropertyDefinition.Toggle("isLast")),
             states = EveryStateUse.grandchildStates,
             events = listOf(

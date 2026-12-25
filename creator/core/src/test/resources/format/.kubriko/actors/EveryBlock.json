@@ -12,6 +12,7 @@
   "staysInsideScene": true,
   "isSolid": true,
   "sleepsFarAway": true,
+  "staysBetweenScenes": true,
   "properties": [
     {"type": "number", "name": "score", "initialValue": 2.5},
     {"type": "text", "name": "title", "initialValue": "Say \"$hi\" \\ to\neveryone"},
@@ -959,6 +960,7 @@
       ]
     },
     {"type": "customBlock", "name": "doNothing", "category": "flow", "blocks": []},
+    {"type": "customBlock", "otherActorType": "EveryBlock", "name": "removeIt", "blocks": []},
     {
       "type": "customBlock",
       "name": "measure",

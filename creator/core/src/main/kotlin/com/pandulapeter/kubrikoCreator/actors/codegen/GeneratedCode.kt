@@ -51,7 +51,7 @@ internal object GeneratedCode {
             EventType.OFFER_INTERACTION, EventType.IN_REACH, EventType.OUT_OF_REACH, EventType.INTERACTED_WITH, EventType.CONVERSATION_STARTED, EventType.CONVERSATION_ENDED,
             -> true
             EventType.DECIDE_STATE -> event.trigger.group?.let(RuleGroupNaming::isValid) != false
-            EventType.CUSTOM_BLOCK -> isCustomBlockGenerated(event, kind)
+            EventType.CUSTOM_BLOCK -> isCustomBlockGenerated(event, kind, actorTypeNames)
             EventType.CUSTOM_EVENT -> event.trigger.customEvent != null
             EventType.STATE_STARTED, EventType.STATE_ENDED, EventType.STATE_ROUTINE -> event.trigger.state != null
             EventType.ROUTINE -> event.trigger.routine?.let(RoutineNaming::isValid) == true
@@ -80,10 +80,11 @@ internal object GeneratedCode {
 
     /**
      * Whether the function of the custom Block [event] of a type of [kind] is generated: it has a name a function can
-     * have, and parameters of the kinds a custom Block takes, each named once and as one in such a type can be.
+     * have, parameters of the kinds a custom Block takes, each named once and as one in such a type can be, and another Actor
+     * only of one of [actorTypeNames].
      */
-    fun isCustomBlockGenerated(event: EventDefinition, kind: BlockTypeKind) =
-        event.trigger.customBlock?.let { isCustomBlockGenerated(it, event.parameters, kind) } == true
+    fun isCustomBlockGenerated(event: EventDefinition, kind: BlockTypeKind, actorTypeNames: Collection<String>) =
+        event.trigger.customBlock?.let { isCustomBlockGenerated(it, event.parameters, kind) } == true && event.trigger.otherActorType.let { it == null || it in actorTypeNames }
 
     /**
      * Whether the function of a custom Block called [name] taking [parameters] is generated, as [isCustomBlockGenerated]

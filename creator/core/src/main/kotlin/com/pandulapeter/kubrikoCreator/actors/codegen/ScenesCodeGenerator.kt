@@ -146,6 +146,7 @@ public object ScenesCodeGenerator {
      * @param delivery How it delivers the project's custom Events.
      * @param hasCast Whether the project has a cast, whose members gone for good no Scene has ([CastCode]).
      * @param isSaving Whether the game saves its progress ([SavingCode]).
+     * @param hasStaying Whether it has Actors that stay when the Scene changes ([SceneStayingCode]).
      */
     internal fun generate(
         packageName: String,
@@ -153,6 +154,7 @@ public object ScenesCodeGenerator {
         delivery: CustomEventDelivery = CustomEventDelivery.NONE,
         hasCast: Boolean = false,
         isSaving: Boolean = false,
+        hasStaying: Boolean = false,
     ) = GeneratedFile.withHeader("", buildString {
         appendLine("package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
         appendLine()
@@ -233,12 +235,13 @@ public object ScenesCodeGenerator {
                     appendLine("        shownScene = loadedScene")
                     with(delivery) { appendSendingQueued() }
                 },
+                hasStaying = hasStaying,
             ),
         )
         if (countedTypes.isNotEmpty()) appendScenesMembers(countedTypes)
         if (hasCast) appendLine("\n    private lateinit var ${CastCode.FIELD}: ${CastCode.NAME}")
         with(delivery) { appendMembers() }
-        appendLine(SceneLoadingCode.members(delivery, countedTypes, hasCast, isSaving))
+        appendLine(SceneLoadingCode.members(delivery, countedTypes, hasCast, isSaving, hasStaying))
         appendLine(
             """
             |

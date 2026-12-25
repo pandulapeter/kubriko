@@ -56,6 +56,7 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.AddText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetManagerSaved
 import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
+import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActors
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsValues
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneSettings
@@ -64,7 +65,7 @@ import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatTexts
 /**
  * A small top-down game that uses what gameplay in words has together: villagers working by day and sleeping at home by
  * night, around the houses in between, a guard on patrol chasing the player it sees, a sheep keeping its distance, a cat at the heels of the baker, who is
- * one of the villagers, has a name of its own in the cast, and talks with the player, a door to open and close, and the time of day. Each Actor type is a plain shape of a color of its own, so that a screenshot says what is where.
+ * one of the villagers, has a name of its own in the cast, and talks with the player, a door to open and close, a barn to go to and come back from, and the time of day. Each Actor type is a plain shape of a color of its own, so that a screenshot says what is where.
  */
 public object VillageFixture {
 
@@ -77,6 +78,7 @@ public object VillageFixture {
         height = SIZE,
         staysInsideScene = true,
         isSolid = true,
+        staysBetweenScenes = true,
         interacts = Interactor(),
         events = listOf(
             EventDefinition(
@@ -85,6 +87,8 @@ public object VillageFixture {
             ),
             EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE, blocks = listOf(ConversationBlock.AdvanceConversation)),
             EventDefinition(EventType.KEY_PRESSED, key = KeyChoice("L"), blocks = listOf(BlockDefinition.If(ConditionDefinition.SavedGame()), SavingBlock.LoadGame, BlockDefinition.End)),
+            EventDefinition(EventType.KEY_PRESSED, key = KeyChoice("B"), blocks = listOf(BlockDefinition.GoToScene(BARN))),
+            EventDefinition(EventType.KEY_PRESSED, key = KeyChoice("V"), blocks = listOf(BlockDefinition.GoToScene(SCENE))),
         ),
     )
 
@@ -360,10 +364,10 @@ public object VillageFixture {
     )
 
     /**
-     * What makes the game out of an empty project, as the user's clicks would: the types, what they keep, the baker, the story and what is said in it, then their Events, which
+     * What makes the game out of an empty project, as the user's clicks would: the Scene its Blocks go to, the types, what they keep, the baker, the story and what is said in it, then their Events, which
      * name all of them, and at last the Scene the project already has.
      */
-    fun changes(): List<Invocation<*>> = types.map(::creating) + types.flatMap(::describing) + casting + behaving(story) + talking + (types - story).flatMap(::behaving) + placing
+    fun changes(): List<Invocation<*>> = listOf<Invocation<*>>(Invocation(CreateScene, CreateScene.Input(BARN))) + types.map(::creating) + types.flatMap(::describing) + casting + behaving(story) + talking + (types - story).flatMap(::behaving) + placing
 
     /**
      * Makes [type] with its name and look alone.
@@ -383,7 +387,9 @@ public object VillageFixture {
             type.carriedActors.map { Invocation(SetCarriedActor, SetCarriedActor.Input(type.name, it.state, it.name, it.actorType)) } +
             listOfNotNull(
                 type.interacts?.let { Invocation(SetInteracts, SetInteracts.Input(type.name, interacts = true)) },
-                Invocation(SetMovement, SetMovement.Input(type.name, staysInsideScene = type.staysInsideScene, isSolid = type.isSolid, sleepsFarAway = type.sleepsFarAway)).takeIf { type.staysInsideScene || type.isSolid != null || type.sleepsFarAway != null },
+                Invocation(SetMovement, SetMovement.Input(type.name, staysInsideScene = type.staysInsideScene, isSolid = type.isSolid, sleepsFarAway = type.sleepsFarAway, staysBetweenScenes = type.staysBetweenScenes)).takeIf {
+                    type.staysInsideScene || type.isSolid != null || type.sleepsFarAway != null || type.staysBetweenScenes != null
+                },
             )
     } else {
         emptyList()
@@ -407,6 +413,8 @@ public object VillageFixture {
         get() = listOf(
             Invocation(SetSceneSettings, SetSceneSettings.Input(SCENE, x = 0f, y = 0f, width = WIDTH, height = HEIGHT, backgroundColor = 0xFF204030, fitsView = true)),
             Invocation(PlaceActors, PlaceActors.Input(SCENE, placements.map { (id, type, x, y) -> PlaceActors.Placement(type, x, y, id) })),
+            Invocation(SetSceneSettings, SetSceneSettings.Input(BARN, x = 0f, y = 0f, width = WIDTH, height = HEIGHT, backgroundColor = 0xFF403020, fitsView = true)),
+            Invocation(PlaceActors, PlaceActors.Input(BARN, listOf(PlaceActors.Placement("Sheep", 0f, -300f, "lamb"), PlaceActors.Placement("Player", 0f, 300f, "player")))),
             Invocation(
                 SetActorsValues,
                 SetActorsValues.Input(
@@ -443,6 +451,11 @@ public object VillageFixture {
      * The Scene, which a project made from the template starts with, and its size.
      */
     const val SCENE = "main"
+
+    /**
+     * Where the player goes with B, and back from with V, as it is.
+     */
+    const val BARN = "barn"
     const val WIDTH = 1600f
     const val HEIGHT = 900f
 

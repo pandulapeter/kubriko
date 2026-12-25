@@ -73,9 +73,13 @@ public fun BlockScope.actorsGivenTo(word: KotlinWord, arguments: List<BlockArgum
 public fun BlockScope.hasActorsFor(block: BlockDefinition): Boolean = actorsGivenBy(block).none { it == null }
 
 /**
- * Whether [block] gives the other Actor here to a hand-written function, told to or not.
+ * Whether [block] gives the other Actor here to a hand-written function, told to or not, or to a custom Block that needs one.
  */
 public fun BlockScope.givesOther(block: BlockDefinition): Boolean = ActorValue.OTHER in actorsGivenBy(block)
 
 private fun BlockScope.actorsGivenBy(block: BlockDefinition): List<ActorValue?> =
-    block.customBlockCalls.flatMap { call -> customBlockCalledBy(call)?.word?.let { actorsGivenTo(it, call.arguments).values }.orEmpty() }
+    block.customBlockCalls.flatMap { call ->
+        val called = customBlockCalledBy(call)
+        val given = called?.word?.let { actorsGivenTo(it, call.arguments).values }.orEmpty()
+        if (called?.otherActorType == null) given else given + ActorValue.OTHER.takeIf { hasOtherFor(called) }
+    }

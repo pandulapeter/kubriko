@@ -130,6 +130,7 @@ internal fun BlockList(
             val key = keys[index]
             val row = rememberRow(list, key)
             val selection = rememberSelection(list, index, selected, placeOfKeys)
+            val run = (if (selection.isSelected) selected.value else null) ?: nesting.closedRange(index, index)
             Column(
                 modifier = Modifier.animateItem().zIndex(if (key == draggedKey) 1f else 0f).blockListPadding().onKeyEvent { list.onKeyEventInRow(key, it) },
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -149,7 +150,8 @@ internal fun BlockList(
                     actions = blockRowActions(
                         blocks = blocks,
                         pasteProblem = list.pasteProblem,
-                        run = (if (selection.isSelected) selected.value else null) ?: nesting.closedRange(index, index),
+                        run = run,
+                        turning = blockTurningActions(blocks, scopes, index, run, key, rangeActions, row.menu.isOpen, list),
                         onChosen = { shortcut -> list.onChosen(key, shortcut) },
                     ),
                     flashKey = highlight?.key?.takeIf { highlight.blockIndex == index } ?: key.takeIf(itemKeys::isRecentlyAdded),

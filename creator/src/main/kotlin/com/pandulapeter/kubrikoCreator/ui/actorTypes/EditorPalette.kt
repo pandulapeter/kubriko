@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ProjectCustomBlocks
+import com.pandulapeter.kubrikoCreator.actors.indexWhere
 import com.pandulapeter.kubrikoCreator.actors.indexWithOther
 import com.pandulapeter.kubrikoCreator.actors.waitProblem
 
@@ -49,7 +50,7 @@ internal fun EditorPalette(
 ) {
     val event = eventIndex?.let(events::getOrNull)
     val (customBlocks, waitedFor) = remember(scope, event) {
-        val callable = callableCustomBlocks(scope).filter { it.isBlock && (event == null || !it.isCalledFrom(event)) }
+        val callable = callableCustomBlocks(scope).filter { it.isBlock && (event == null || (!it.isCalledFrom(event) && scope.hasPlaceFor(it, event))) }
         if (event == null) callable to emptyList() else scope.forEvent(event).let { eventScope -> callable.partition(eventScope::canWaitFor) }
     }
     val hasOther = remember(scope, event) { event != null && scope.forEvent(event).indexWithOther(event.blocks) != null }
@@ -94,3 +95,9 @@ internal fun EditorPalette(
  * than the type itself, if there is one.
  */
 private val BlockScope.likelyOther get() = actorTypeNames.firstOrNull { it != typeName } ?: typeName
+
+/**
+ * Whether [event] has a place where the custom Block [callable] would be given the other Actor it needs, if it needs one.
+ */
+internal fun BlockScope.hasPlaceFor(callable: CallableCustomBlock, event: EventDefinition): Boolean =
+    callable.signature.otherActorType == null || forEvent(event).indexWhere(event.blocks) { it.hasOtherFor(callable.signature) } != null

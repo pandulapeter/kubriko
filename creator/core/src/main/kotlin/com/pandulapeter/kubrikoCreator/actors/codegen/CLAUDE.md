@@ -157,6 +157,11 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   Scene counts in an array of its own, read only from then on. Its removal, the first time the engine's lists surely hold
   them, settles the Scene (`isSceneSettled`), and what a Manager type watches becomes true only in a settled one. While the first Scene is loading, a Manager type's counts compare as false
   (`isSceneThere`), or "none are left" would skip it.
+- **An Actor that stays when the Scene changes** (`SceneStayingCode`) is added again after the `removeAll`, which Kubriko may or may not
+  tell it, so it ignores both, and the `_SceneStart` moves it into the new Scene and its counts. Whatever else a Scene change resets
+  (the camera's target, the cast's roles) asks whether an Actor stays. The Scene's own of its type are left out, before the
+  cast expects anyone to arrive, unless both are members of the cast, two different ones, who may be there side by side. A saved
+  game's Scene keeps nobody: it starts as it was saved, with the members of the cast wherever they were, and no other that stayed.
 - **Loads** book under one lock (`_withLoadLock`), read the file outside it, and only the last one started applies its
   Scene, so two Blocks going to Scenes from two threads never load both into one.
 - A text's `shownWhen` takes only conditions on Properties, since the `Composable` follows Compose state and nothing

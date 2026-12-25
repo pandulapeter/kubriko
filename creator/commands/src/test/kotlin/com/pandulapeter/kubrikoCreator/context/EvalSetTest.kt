@@ -13,10 +13,12 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
+import com.pandulapeter.kubrikoCreator.actors.CustomBlockResult
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
@@ -59,6 +61,28 @@ class EvalSetTest {
     @Test
     fun noRequestIsAlreadyDone() = runTest {
         EvalSet.requests.forEach { request -> assertFailsWith<Throwable>("\"${request.id}\" passes on a project nothing was done to.") { request.check(project(request.isBlank)) } }
+    }
+
+    @Test
+    fun enemiesCallingOneCustomBlockPass() = runTest {
+        val context = project(isBlank = true)
+        val explode = EventDefinition(EventType.CUSTOM_BLOCK, name = "explode", blocks = listOf(CameraBlock.ShakeCamera(), BlockDefinition.RemoveSelf))
+        val exploding = listOf(EventDefinition(EventType.KEY_PRESSED, key = KeyChoice("X"), blocks = listOf(BlockDefinition.CallBlock("explode"))))
+        context.blockTypes!!.put(ActorTypeDefinition("Enemy", events = listOf(explode)))
+        listOf("Slime", "Bat", "Ghost").forEach { context.blockTypes.put(ActorTypeDefinition(it, parent = "Enemy", events = exploding)) }
+        check("explode-the-same-way", context)
+    }
+
+    @Test
+    fun aKotlinBodyRunByBothKeysPasses() = runTest {
+        val context = project()
+        val backwards = EventDefinition(EventType.CUSTOM_BLOCK, name = "backwards", kotlinBody = true, parameters = listOf(PropertyDefinition.Text("word")), result = CustomBlockResult.TEXT)
+        val pressed = mapOf("A" to "kubriko", "B" to "creator").map { (key, word) ->
+            EventDefinition(EventType.KEY_PRESSED, key = KeyChoice(key), blocks = listOf(BlockDefinition.SetText("code", TextValue.Result("backwards", arguments = listOf(BlockArgument.Text("word", TextValue.Fixed(word)))))))
+        }
+        val game = BreakoutFixture.game
+        context.blockTypes!!.put(game.copy(properties = game.properties + PropertyDefinition.Text("code"), events = game.events + backwards + pressed))
+        check("written-backwards", context)
     }
 
     @Test

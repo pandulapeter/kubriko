@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.sentences
 
+import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
@@ -43,6 +44,11 @@ public class SentenceWriter(
     public fun phraseOf(text: TextValue): Phrase = values.of(text)
 
     /**
+     * What the call of a custom Block says of the value [argument] gives.
+     */
+    public fun phraseOf(argument: BlockArgument): Phrase = values.of(argument)
+
+    /**
      * When [event] happens, with the state it is limited to.
      */
     public fun headingOf(event: EventDefinition): Phrase {
@@ -65,7 +71,7 @@ public class SentenceWriter(
         EventType.TIMER_FINISHED -> Phrase.Of(EventPhrase.TIMER_FINISHED, values.named(event.timer.orEmpty()))
         EventType.ACTOR_ADDED -> Phrase.Of(EventPhrase.ACTOR_ADDED, values.named(event.otherActorType.orEmpty()))
         EventType.ACTOR_REMOVED -> Phrase.Of(EventPhrase.ACTOR_REMOVED, values.named(event.otherActorType.orEmpty()))
-        EventType.CUSTOM_BLOCK -> Phrase.Of(EventPhrase.CUSTOM_BLOCK, values.named(event.name.orEmpty()))
+        EventType.CUSTOM_BLOCK -> values.named(event.name.orEmpty()).let { name -> event.otherActorType?.let { Phrase.Of(EventPhrase.CUSTOM_BLOCK_WITH, name, values.named(it)) } ?: Phrase.Of(EventPhrase.CUSTOM_BLOCK, name) }
         EventType.CUSTOM_EVENT -> scope.kotlinEventOf(event)?.let { Phrase.Name(it.title) } ?: Phrase.Of(EventPhrase.CUSTOM_EVENT, values.named(event.customEvent.orEmpty()))
         EventType.STATE_STARTED -> Phrase.Of(EventPhrase.STATE_STARTED, values.named(event.state.orEmpty()))
         EventType.STATE_ENDED -> Phrase.Of(EventPhrase.STATE_ENDED, values.named(event.state.orEmpty()))

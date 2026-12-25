@@ -56,6 +56,7 @@ public object SetCustomBlockKotlinBody : WriteCommand<SetCustomBlockKotlinBody.I
             target.owner == ProjectCustomBlocks.TYPE_NAME -> Rejection(CommandProblem.PROJECT_BLOCK_KOTLIN_BODY)
             context.requireBlockTypes.codeLocation == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
             context.requireType(target.owner) is ActorTypeDefinition && family.familyOf(family.rootOf(target.owner)).size > 1 -> Rejection(CommandProblem.KOTLIN_BODY_IN_FAMILY, target.owner)
+            declaration.otherActorType != null -> Rejection(CommandProblem.KOTLIN_BODY_WITH_OTHER, target.name)
             declaration.blocks.isNotEmpty() -> Rejection(CommandProblem.KOTLIN_BODY_HAS_BLOCKS, target.name)
             else -> null
         }

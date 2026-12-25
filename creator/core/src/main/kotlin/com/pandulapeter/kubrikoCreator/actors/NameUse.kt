@@ -142,6 +142,11 @@ public enum class NameRole {
     HELD_WITH,
 
     /**
+     * A custom Block being given an Actor of an Actor type as its other Actor.
+     */
+    TAKES,
+
+    /**
      * A member of the cast saying a line of a conversation.
      */
     SAYS,

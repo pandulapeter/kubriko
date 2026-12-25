@@ -40,6 +40,7 @@ import kubriko.creator.generated.resources.usage_effect_carried_actor_dropped
 import kubriko.creator.generated.resources.usage_effect_cast_member_without_type
 import kubriko.creator.generated.resources.usage_effect_condition_dropped
 import kubriko.creator.generated.resources.usage_effect_conversation_with_nobody
+import kubriko.creator.generated.resources.usage_effect_custom_block_without_other
 import kubriko.creator.generated.resources.usage_effect_deleted_with_folder
 import kubriko.creator.generated.resources.usage_effect_event_removed
 import kubriko.creator.generated.resources.usage_effect_font_cleared
@@ -147,7 +148,7 @@ internal fun Usage.placeAndRelationText(): String {
  * Whether what [this] is called names [subject]: an Event does what it reacts to, a Block nothing but its own kind.
  */
 internal fun TypePlaceParts.names(subject: RelationSubject): Boolean = block == null && when (subject) {
-    is RelationSubject.Type -> trigger.otherActorType == subject.name
+    is RelationSubject.Type -> !trigger.type.isCustomBlock && trigger.otherActorType == subject.name
     is RelationSubject.Timer -> trigger.timer == subject.name
     is RelationSubject.Routine -> trigger.routine == subject.name
     is RelationSubject.State -> trigger.state == subject.name
@@ -176,6 +177,7 @@ private fun UsageEffect.text() = stringResource(
         UsageEffect.CAST_MEMBER_WITHOUT_TYPE -> Res.string.usage_effect_cast_member_without_type
         UsageEffect.OWN_VALUE_DROPPED -> Res.string.usage_effect_own_value_dropped
         UsageEffect.CONVERSATION_WITH_NOBODY -> Res.string.usage_effect_conversation_with_nobody
+        UsageEffect.CUSTOM_BLOCK_WITHOUT_OTHER -> Res.string.usage_effect_custom_block_without_other
         UsageEffect.SPEAKER_UNCHOSEN -> Res.string.usage_effect_speaker_unchosen
         UsageEffect.PAGE_CLEARED -> Res.string.usage_effect_page_cleared
         UsageEffect.BEAT_SCENE_CLEARED -> Res.string.usage_effect_beat_scene_cleared

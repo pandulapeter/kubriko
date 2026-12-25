@@ -174,6 +174,12 @@ public class ActorTypeFamily(actorTypes: List<ActorTypeDefinition>, cast: List<C
     public fun sleepsFarAway(name: String): Boolean = (listOf(name) + ancestorsOf(name)).firstNotNullOfOrNull { byName[it]?.sleepsFarAway } == true
 
     /**
+     * Whether the Actors of [name] stay when the Scene changes ([ActorTypeDefinition.staysBetweenScenes]), as the nearest type of its
+     * family line that says so has it.
+     */
+    public fun staysBetweenScenes(name: String): Boolean = (listOf(name) + ancestorsOf(name)).firstNotNullOfOrNull { byName[it]?.staysBetweenScenes } == true
+
+    /**
      * The type of [name]'s family line that declares its Property [property]: the topmost one naming it with its kind.
      */
     public fun declarerOf(name: String, property: String): String? {

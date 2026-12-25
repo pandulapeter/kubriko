@@ -135,6 +135,7 @@ internal object DigestText {
             type.parent?.let { append(". Parent ").append(it) }
             if (type.isSolid) append(". Solid")
             if (type.sleepsFarAway) append(". Sleeps far off screen")
+            if (type.staysBetweenScenes) append(". Stays when the Scene changes")
             if (level == Level.FULL) {
                 if (type.properties.isNotEmpty()) append(". Properties ").append(type.properties.joinToString(", "))
                 if (type.events.isNotEmpty()) append(". Events: ").append(type.events.joinToString("; "))

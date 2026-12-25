@@ -57,6 +57,7 @@ internal class EventForms(private val scope: BlockScope, private val values: Val
         form(EventPhrase.ROUTINE, name { RoutineNaming.validate(it) == null }) { EventDefinition(EventType.ROUTINE, routine = it) },
         form(EventPhrase.DECIDE_STATE_IN_GROUP, name(RuleGroupNaming::isValid)) { EventDefinition(EventType.DECIDE_STATE, group = it) },
         form(EventPhrase.CUSTOM_BLOCK, name(CustomBlockNaming::isValid), ::customBlock),
+        form(EventPhrase.CUSTOM_BLOCK_WITH, name(CustomBlockNaming::isValid), typeName) { name, type -> customBlock(name).copy(otherActorType = type.ifEmpty { null }) },
         form(EventPhrase.STATE_STARTED, state) { EventDefinition(EventType.STATE_STARTED, state = it.ifEmpty { null }) },
         form(EventPhrase.STATE_ENDED, state) { EventDefinition(EventType.STATE_ENDED, state = it.ifEmpty { null }) },
         form(EventPhrase.STATE_ROUTINE, state) { EventDefinition(EventType.STATE_ROUTINE, state = it.ifEmpty { null }) },
@@ -82,5 +83,5 @@ internal class EventForms(private val scope: BlockScope, private val values: Val
         scope.customBlocks.firstOrNull { it.name == name && it.word == null && !it.kotlinBody }?.asEvent() ?: EventDefinition(EventType.CUSTOM_BLOCK, name = name)
 
     private fun CustomBlockSignature.asEvent() =
-        EventDefinition(EventType.CUSTOM_BLOCK, name = name, description = description, parameters = parameters, sentence = sentence, category = category, icon = icon, result = result)
+        EventDefinition(EventType.CUSTOM_BLOCK, name = name, description = description, parameters = parameters, sentence = sentence, category = category, icon = icon, result = result, otherActorType = otherActorType)
 }

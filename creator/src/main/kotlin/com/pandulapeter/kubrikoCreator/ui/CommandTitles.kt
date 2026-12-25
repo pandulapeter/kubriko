@@ -35,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveRule
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveState
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.PutBlocksBack
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveParameter
@@ -61,6 +62,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.TurnIntoBlock
 import com.pandulapeter.kubrikoCreator.commands.customEvents.AddCustomEventParameter
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
@@ -225,6 +227,7 @@ import kubriko.creator.generated.resources.command_place_actor
 import kubriko.creator.generated.resources.command_place_actors
 import kubriko.creator.generated.resources.command_play
 import kubriko.creator.generated.resources.command_press_keys
+import kubriko.creator.generated.resources.command_put_blocks_back
 import kubriko.creator.generated.resources.command_read_console
 import kubriko.creator.generated.resources.command_read_sprite
 import kubriko.creator.generated.resources.command_remember_for_next_time
@@ -287,6 +290,7 @@ import kubriko.creator.generated.resources.command_start_game
 import kubriko.creator.generated.resources.command_start_version_control
 import kubriko.creator.generated.resources.command_stop_game
 import kubriko.creator.generated.resources.command_take_screenshot
+import kubriko.creator.generated.resources.command_turn_into_block
 import kubriko.creator.generated.resources.command_upgrade_project
 import kubriko.creator.generated.resources.command_wait
 import org.jetbrains.compose.resources.StringResource
@@ -318,6 +322,8 @@ private val commandTitles = mapOf(
     AddEvent.name to Res.string.command_add_event,
     InsertEvent.name to Res.string.command_add_event,
     InsertWritten.name to Res.string.command_insert_written,
+    TurnIntoBlock.name to Res.string.command_turn_into_block,
+    PutBlocksBack.name to Res.string.command_put_blocks_back,
     AssistantTurns.EDIT_FILES to Res.string.command_edit_files,
     AddProperty.name to Res.string.command_add_property,
     CreateActorType.name to Res.string.command_create_actor_type,

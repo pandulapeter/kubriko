@@ -64,6 +64,7 @@ import kubriko.creator.generated.resources.game_map_shows
 import kubriko.creator.generated.resources.game_map_starts_as
 import kubriko.creator.generated.resources.game_map_starts_conversation
 import kubriko.creator.generated.resources.game_map_starts_with
+import kubriko.creator.generated.resources.game_map_takes
 import kubriko.creator.generated.resources.game_map_uses_routine
 import kubriko.creator.generated.resources.game_map_uses_state
 import kubriko.creator.generated.resources.game_map_uses_timer
@@ -92,6 +93,7 @@ internal val RelationKind.label
         RelationKind.CHECKS_MEMBER -> Res.string.game_map_checks_member
         RelationKind.IS_CAST_AS -> Res.string.game_map_is_cast_as
         RelationKind.HELD_WITH -> Res.string.game_map_held_with
+        RelationKind.TAKES -> Res.string.game_map_takes
         RelationKind.SAID_BY -> Res.string.game_map_said_by
         RelationKind.GOES_ON_WITH -> Res.string.game_map_goes_on_with
         RelationKind.CHECKS_BEAT -> Res.string.game_map_checks_beat

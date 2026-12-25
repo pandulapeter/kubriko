@@ -39,10 +39,10 @@ internal fun BlockDefinition.waitsIn(kind: BlockTypeKind) = (this is TimeBlock &
 private fun BlockDefinition.CallBlock.isOwnIn(definition: BlockTypeDefinition) = manager == null || (definition is ManagerTypeDefinition && manager == definition.name)
 
 /**
- * Whether the custom Block [event] of [typeName] can take time: it has no result, its Blocks aren't Kotlin, and it isn't
+ * Whether the custom Block [event] of [typeName] can take time: it has no result, it needs no other Actor, which may be gone before it is over, its Blocks aren't Kotlin, and it isn't
  * one of the project's, which every Actor type would run in its own way.
  */
-private fun canTakeTime(event: EventDefinition, typeName: String) = event.result == null && !event.kotlinBody && typeName != ProjectCustomBlocks.TYPE_NAME
+private fun canTakeTime(event: EventDefinition, typeName: String) = event.result == null && event.otherActorType == null && !event.kotlinBody && typeName != ProjectCustomBlocks.TYPE_NAME
 
 /**
  * The custom Blocks that the Blocks of [typeName] call as their own and that take time: its family's, or a Manager
@@ -74,15 +74,16 @@ public val BlockScope.isInCustomBlockTakingTime: Boolean get() = eventType == Ev
  * Why a Block that takes time can't be where [scope] is, or null if it can: in a routine, or a custom Block that can wait,
  * outside a With Actors section.
  */
-public val BlockScope.waitProblem: PlacementProblem? get() = waitProblemOf(eventType, customBlockResult, typeName, isAmongActors)
+public val BlockScope.waitProblem: PlacementProblem? get() = waitProblemOf(eventType, customBlockResult, typeName, isAmongActors, needsOther = otherActor != null && !isAmongActors)
 
 /**
- * Why a Block that takes time can't be in an Event of [eventType] (a custom Block's having [result]) of [typeName], in a With
+ * Why a Block that takes time can't be in an Event of [eventType] (a custom Block's having [result], or one that [needsOther] Actor) of [typeName], in a With
  * Actors section or not ([isAmongActors]), or null if it can.
  */
-private fun waitProblemOf(eventType: EventType?, result: CustomBlockResult?, typeName: String, isAmongActors: Boolean): PlacementProblem? = when {
+private fun waitProblemOf(eventType: EventType?, result: CustomBlockResult?, typeName: String, isAmongActors: Boolean, needsOther: Boolean): PlacementProblem? = when {
     eventType == EventType.CUSTOM_BLOCK && typeName == ProjectCustomBlocks.TYPE_NAME -> PlacementProblem.BLOCK_TAKES_TIME_IN_PROJECT_BLOCK
     eventType == EventType.CUSTOM_BLOCK && result != null -> PlacementProblem.BLOCK_TAKES_TIME_IN_CUSTOM_BLOCK_WITH_RESULT
+    eventType == EventType.CUSTOM_BLOCK && needsOther -> PlacementProblem.BLOCK_TAKES_TIME_IN_CUSTOM_BLOCK_WITH_OTHER
     eventType?.isRoutine != true && eventType != EventType.CUSTOM_BLOCK -> PlacementProblem.BLOCK_TAKES_TIME_OUTSIDE_ROUTINE
     isAmongActors -> PlacementProblem.BLOCK_TAKES_TIME_AMONG_ACTORS
     else -> null
@@ -134,7 +135,7 @@ public fun BlockScope.callUnableToWaitFor(name: String, typeName: String = this.
         definition.events.forEach { event ->
             val isAmong = amongActorsOf(event.blocks)
             event.blocks.forEachIndexed { index, block ->
-                if (block is BlockDefinition.CallBlock && block.isOwnIn(definition) && block.block in reached && waitProblemOf(event.type, event.result, definition.name, isAmong[index]) != null) {
+                if (block is BlockDefinition.CallBlock && block.isOwnIn(definition) && block.block in reached && waitProblemOf(event.type, event.result, definition.name, isAmong[index], needsOther = event.otherActorType != null) != null) {
                     return UnwaitedCall(block.block, definition.name, event, isOfOtherType = false)
                 }
             }

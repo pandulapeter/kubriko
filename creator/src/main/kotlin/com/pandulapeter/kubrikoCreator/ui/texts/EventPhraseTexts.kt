@@ -21,6 +21,7 @@ import kubriko.creator.generated.resources.event_phrase_conversation_ended
 import kubriko.creator.generated.resources.event_phrase_conversation_started
 import kubriko.creator.generated.resources.event_phrase_conversation_with
 import kubriko.creator.generated.resources.event_phrase_custom_block
+import kubriko.creator.generated.resources.event_phrase_custom_block_with
 import kubriko.creator.generated.resources.event_phrase_custom_event
 import kubriko.creator.generated.resources.event_phrase_decide_state
 import kubriko.creator.generated.resources.event_phrase_decide_state_in_group
@@ -78,5 +79,6 @@ internal fun EventPhrase.toResource(): StringResource = when (this) {
     EventPhrase.CONVERSATION_ENDED -> Res.string.event_phrase_conversation_ended
     EventPhrase.BEAT -> Res.string.event_phrase_beat
     EventPhrase.CONVERSATION -> Res.string.event_phrase_conversation
+    EventPhrase.CUSTOM_BLOCK_WITH -> Res.string.event_phrase_custom_block_with
     EventPhrase.CONVERSATION_WITH -> Res.string.event_phrase_conversation_with
 }

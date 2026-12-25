@@ -20,8 +20,8 @@ import kotlinx.serialization.Transient
  * A block-built Actor type, as stored in `.kubriko/actors/<name>.json`. Kubriko Creator generates a Kotlin class from it.
  *
  * What its Actors look like is null where it takes its parent's, or the [ActorAppearance] every type starts with:
- * [ActorTypeFamily.appearanceOf] works out the whole of it. So is whether they are solid ([ActorTypeFamily.isSolid])
- * and whether they sleep ([ActorTypeFamily.sleepsFarAway]).
+ * [ActorTypeFamily.appearanceOf] works out the whole of it. So is whether they are solid ([ActorTypeFamily.isSolid]),
+ * sleep ([ActorTypeFamily.sleepsFarAway]), and stay when the Scene changes ([ActorTypeFamily.staysBetweenScenes]).
  *
  * @param name The Actor type's name, which is also its Kotlin class name and its Scene type ID.
  * @param color The Actor's color as `0xAARRGGBB`, stored as `"#RRGGBB"` ([HexColorSerializer]).
@@ -58,6 +58,9 @@ public data class ActorTypeDefinition(
     @Description(SLEEPS_FAR_AWAY_DESCRIPTION)
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("sleepsFarAway") val sleepsFarAway: Boolean? = null,
+    @Description(STAYS_BETWEEN_SCENES_DESCRIPTION)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("staysBetweenScenes") val staysBetweenScenes: Boolean? = null,
     @Description("The values each of its Actors keeps, like a score, which Blocks can change.")
     @SerialName("properties") override val properties: List<PropertyDefinition> = emptyList(),
     @Description("The states its Actors can be in, one at a time, each a name like fleeing (a letter, then letters and digits, starting lowercase), in order: an Actor starts in the first of its family line's, its parent's coming before its own. Events can be limited to one, a switchState Block changes it, and an inState condition checks it.")
@@ -113,5 +116,10 @@ public data class ActorTypeDefinition(
          * What [sleepsFarAway] means, for every tool schema that sets it.
          */
         public const val SLEEPS_FAR_AWAY_DESCRIPTION: String = "Whether its Actors sleep while they are more than half a screen away from what the camera shows, for games with many Actors in large Scenes. Asleep, one does nothing (no movement, Events, rules, routines, or Timers) except for the custom Events it is sent, and is offered to no one. It goes on from where it stopped once it is near again, the time it slept not counting. Other Actors still find, count, and collide with it. The parent's when left out, and off without one."
+
+        /**
+         * What [staysBetweenScenes] means, for every tool schema that sets it.
+         */
+        public const val STAYS_BETWEEN_SCENES_DESCRIPTION: String = "Whether its Actors stay when the game goes to another Scene or restarts one, like GameMaker's persistent objects: they keep their place, Properties, state, routines, and Timers, and the camera keeps following them. A Scene's own Actors of the type are left out while one stays, but for other members of the cast, so every Scene can place the player. A remove Block still removes them. A loaded game has only those that are members of the cast. The parent's when left out, and off without one."
     }
 }

@@ -163,6 +163,24 @@ class TypePageTest {
     }
 
     @Test
+    fun theMenuOfACallOfAnotherEventCountsItsOwnPlaces() {
+        val hurrying = listOf(BlockDefinition.SetNumber("hp", NumberValue.Fixed(3f)))
+        val calling = listOf(BlockDefinition.CallBlock("hurry"))
+        val events = listOf(
+            frame,
+            EventDefinition(EventType.EDGE_TOUCHED, blocks = calling),
+            EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE, blocks = calling),
+            EventDefinition(EventType.CUSTOM_BLOCK, name = "hurry", blocks = hurrying),
+        )
+        paging(villager.copy(events = events)) { edited ->
+            onPage("Run hurry").onFirst().performMouseInput { rightClick() }
+            waitForIdle()
+            click("Put its Blocks back everywhere (2 places)")
+            assertEquals(listOf(frame.blocks, hurrying, hurrying), edited.current.events.map { it.blocks })
+        }
+    }
+
+    @Test
     fun aSentenceDraggedWithinItsEventMovesThere() = paging { edited ->
         drag("Set hp to 5", to = "Every frame", below = 14f)
         assertEquals(listOf(BlockDefinition.SetNumber("hp", NumberValue.Fixed(5f))) + frame.blocks.dropLast(1), edited.current.events.first().blocks)

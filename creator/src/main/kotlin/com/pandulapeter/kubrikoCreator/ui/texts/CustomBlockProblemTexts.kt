@@ -15,17 +15,36 @@ import kubriko.creator.generated.resources.error_command_actor_not_here
 import kubriko.creator.generated.resources.error_command_argument_of_other_kind
 import kubriko.creator.generated.resources.error_command_argument_repeated
 import kubriko.creator.generated.resources.error_command_block_in_kotlin_body
+import kubriko.creator.generated.resources.error_command_block_not_a_call
+import kubriko.creator.generated.resources.error_command_blocks_back_decide_state
+import kubriko.creator.generated.resources.error_command_blocks_back_from_another_type
+import kubriko.creator.generated.resources.error_command_blocks_back_from_replaced
+import kubriko.creator.generated.resources.error_command_blocks_back_not_the_same
+import kubriko.creator.generated.resources.error_command_blocks_back_parameter
+import kubriko.creator.generated.resources.error_command_blocks_change_kept_value
+import kubriko.creator.generated.resources.error_command_blocks_change_own_value
+import kubriko.creator.generated.resources.error_command_blocks_checked_now_and_then
+import kubriko.creator.generated.resources.error_command_blocks_decide_state
+import kubriko.creator.generated.resources.error_command_blocks_name_event_value
+import kubriko.creator.generated.resources.error_command_blocks_name_missing_in_owner
+import kubriko.creator.generated.resources.error_command_blocks_part_of_section
+import kubriko.creator.generated.resources.error_command_blocks_return
+import kubriko.creator.generated.resources.error_command_blocks_run_parent_event
+import kubriko.creator.generated.resources.error_command_blocks_use_own_value
 import kubriko.creator.generated.resources.error_command_category_invalid
 import kubriko.creator.generated.resources.error_command_choice_unknown
+import kubriko.creator.generated.resources.error_command_custom_block_out_of_reach
 import kubriko.creator.generated.resources.error_command_custom_block_recursion
 import kubriko.creator.generated.resources.error_command_custom_block_recursion_in_family
 import kubriko.creator.generated.resources.error_command_custom_block_signature_in_family
+import kubriko.creator.generated.resources.error_command_custom_block_without_other
 import kubriko.creator.generated.resources.error_command_kotlin_body_file_taken
 import kubriko.creator.generated.resources.error_command_kotlin_body_has_blocks
 import kubriko.creator.generated.resources.error_command_kotlin_body_in_family
 import kubriko.creator.generated.resources.error_command_kotlin_body_not_copied
 import kubriko.creator.generated.resources.error_command_kotlin_body_not_made
 import kubriko.creator.generated.resources.error_command_kotlin_body_not_written
+import kubriko.creator.generated.resources.error_command_kotlin_body_with_other
 import kubriko.creator.generated.resources.error_command_local_is_property
 import kubriko.creator.generated.resources.error_command_local_kind_not_allowed
 import kubriko.creator.generated.resources.error_command_local_nothing_to_set
@@ -36,8 +55,10 @@ import kubriko.creator.generated.resources.error_command_named_without_type
 import kubriko.creator.generated.resources.error_command_new_actor_value_of_other_kind
 import kubriko.creator.generated.resources.error_command_new_actor_value_repeated
 import kubriko.creator.generated.resources.error_command_new_actor_values_without_type
+import kubriko.creator.generated.resources.error_command_other_actor_called_in_kotlin
 import kubriko.creator.generated.resources.error_command_parameter_is_property
 import kubriko.creator.generated.resources.error_command_parameter_kind_not_allowed
+import kubriko.creator.generated.resources.error_command_parameter_of_different_values
 import kubriko.creator.generated.resources.error_command_parameter_still_checked
 import kubriko.creator.generated.resources.error_command_parameter_taken
 import kubriko.creator.generated.resources.error_command_project_block_kotlin_body
@@ -65,6 +86,24 @@ import org.jetbrains.compose.resources.StringResource
  * Why a custom Block, or what it is made of, can't be changed as asked, which [toResource] hands here.
  */
 internal fun CommandProblem.customBlockResource(): StringResource = when (this) {
+    CommandProblem.BLOCKS_PART_OF_SECTION -> Res.string.error_command_blocks_part_of_section
+    CommandProblem.BLOCKS_CHANGE_OWN_VALUE -> Res.string.error_command_blocks_change_own_value
+    CommandProblem.BLOCKS_CHANGE_KEPT_VALUE -> Res.string.error_command_blocks_change_kept_value
+    CommandProblem.BLOCKS_USE_OWN_VALUE -> Res.string.error_command_blocks_use_own_value
+    CommandProblem.BLOCKS_RETURN -> Res.string.error_command_blocks_return
+    CommandProblem.BLOCKS_RUN_PARENT_EVENT -> Res.string.error_command_blocks_run_parent_event
+    CommandProblem.PARAMETER_OF_DIFFERENT_VALUES -> Res.string.error_command_parameter_of_different_values
+    CommandProblem.CUSTOM_BLOCK_OUT_OF_REACH -> Res.string.error_command_custom_block_out_of_reach
+    CommandProblem.BLOCK_NOT_A_CALL -> Res.string.error_command_block_not_a_call
+    CommandProblem.BLOCKS_BACK_FROM_ANOTHER_TYPE -> Res.string.error_command_blocks_back_from_another_type
+    CommandProblem.BLOCKS_BACK_FROM_REPLACED -> Res.string.error_command_blocks_back_from_replaced
+    CommandProblem.BLOCKS_BACK_NOT_THE_SAME -> Res.string.error_command_blocks_back_not_the_same
+    CommandProblem.BLOCKS_BACK_PARAMETER -> Res.string.error_command_blocks_back_parameter
+    CommandProblem.BLOCKS_DECIDE_STATE -> Res.string.error_command_blocks_decide_state
+    CommandProblem.BLOCKS_NAME_EVENT_VALUE -> Res.string.error_command_blocks_name_event_value
+    CommandProblem.BLOCKS_NAME_MISSING_IN_OWNER -> Res.string.error_command_blocks_name_missing_in_owner
+    CommandProblem.BLOCKS_CHECKED_NOW_AND_THEN -> Res.string.error_command_blocks_checked_now_and_then
+    CommandProblem.BLOCKS_BACK_DECIDE_STATE -> Res.string.error_command_blocks_back_decide_state
     CommandProblem.CUSTOM_BLOCK_RECURSION -> Res.string.error_command_custom_block_recursion
     CommandProblem.CUSTOM_BLOCK_RECURSION_IN_FAMILY -> Res.string.error_command_custom_block_recursion_in_family
     CommandProblem.ARGUMENT_OF_OTHER_KIND -> Res.string.error_command_argument_of_other_kind
@@ -97,6 +136,9 @@ internal fun CommandProblem.customBlockResource(): StringResource = when (this) 
     CommandProblem.LOCAL_IS_PROPERTY -> Res.string.error_command_local_is_property
     CommandProblem.PROPERTY_IS_LOCAL -> Res.string.error_command_property_is_local
     CommandProblem.LOCAL_STILL_CHECKED -> Res.string.error_command_local_still_checked
+    CommandProblem.CUSTOM_BLOCK_WITHOUT_OTHER -> Res.string.error_command_custom_block_without_other
+    CommandProblem.KOTLIN_BODY_WITH_OTHER -> Res.string.error_command_kotlin_body_with_other
+    CommandProblem.OTHER_ACTOR_CALLED_IN_KOTLIN -> Res.string.error_command_other_actor_called_in_kotlin
     CommandProblem.ACTOR_NOT_HERE -> Res.string.error_command_actor_not_here
     CommandProblem.NAMED_WITHOUT_TYPE -> Res.string.error_command_named_without_type
     CommandProblem.NAMED_WITHOUT_GROUP -> Res.string.error_command_named_without_group

@@ -32,16 +32,8 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## Next
 
-1. **Land the reuse features** kept in `refs/wip/creator`, commits on top of `b59c665c4` that are in no branch: turning Blocks into a
-   custom Block and back, Actors that stay when the Scene changes, custom Blocks given another Actor, and a Kotlin body rather than a
-   Kotlin Block from the AI. They have their tests and were read through twice for errors, but nothing of them was ever compiled or run.
-   - `git diff b59c665c4 refs/wip/creator | git apply -3`, then compile every module's tests while writing the golden files again
-     (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`, `GeneratedCodeGoldenTest` and `FormatFixturesTest`, which fail that once), and read their diffs.
-   - Run the whole suite, fix what fails, and commit, a feature a commit where they come apart. Their parts of
-     `01-reuse-and-traits.md` are deleted by the diff already.
-   - `git update-ref -d refs/wip/creator` once they are in.
-2. Then `01-reuse-and-traits.md` in its Order.
-3. The next session on Linux or in CI runs the end-to-end checks (`VillageTest`), the template builds, and the web game: the story changed
+1. `01-reuse-and-traits.md` in its Order.
+2. The next session on Linux or in CI runs the end-to-end checks (`VillageTest`), the template builds, and the web game: the story changed
    the Village, the entry files, and the templates (versions 17 and 18), which only unit tests have checked.
 
 - A game that places its own Actors tells the registry which one is which member where it creates them

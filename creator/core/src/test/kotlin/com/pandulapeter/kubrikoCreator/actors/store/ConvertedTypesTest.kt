@@ -132,6 +132,18 @@ class ConvertedTypesTest {
     }
 
     @Test
+    fun aConvertedTypeThatStaysWhenTheSceneChangesIsStillTakenAlong() {
+        val store = store().withSparkAndWall()
+        val staying = spark.copy(staysBetweenScenes = true)
+        store.save(staying)
+        store.regenerateAll()
+        store.convertToCode(staying)
+        store.regenerateAll()
+        assertContains(File(source, "Spark.kt").readText(), "GeneratedScenes.StayingActor")
+        assertContains(File(generated, "GeneratedScenes.kt").readText(), "interface StayingActor : ")
+    }
+
+    @Test
     fun aConvertedTypeThatGoesAroundOthersStillHasWhatTakesItAround() {
         val store = store().withSparkAndWall()
         val walking = spark.copy(isSolid = true, events = listOf(EventDefinition(EventType.ROUTINE, routine = "walk", blocks = listOf(MovingBlock.WalkTo()))))

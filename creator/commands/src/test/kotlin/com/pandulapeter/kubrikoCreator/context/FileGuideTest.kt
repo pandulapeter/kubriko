@@ -61,6 +61,12 @@ class FileGuideTest {
     }
 
     @Test
+    fun aKotlinBodySaysWhereItsFunctionGoesAndWhoCantHaveOne() {
+        val kotlinBody = FileGuide.pages.getValue("values.md").lines().single { "`kotlinBody`" in it }
+        listOf("blocks/<Type><Name>.kt", "fun <Type>.<name>(<parameters>)", "a parent or children", "otherActorType", "@BlockSentence").forEach { assertContains(kotlinBody, it) }
+    }
+
+    @Test
     fun noPageSendsItsReaderToATool() {
         val tools = CommandRegistry.editor.commands.map { it.name }.filter { '_' in it }
         FileGuide.pages.forEach { (page, text) -> assertEquals(emptyList(), tools.filter { it in text }, page) }

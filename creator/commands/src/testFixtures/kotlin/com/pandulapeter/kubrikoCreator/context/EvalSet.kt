@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.CameraBlock
 import com.pandulapeter.kubrikoCreator.actors.ColorValue
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
@@ -32,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.ToggleValue
 import com.pandulapeter.kubrikoCreator.actors.WhichActors
+import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
 import com.pandulapeter.kubrikoCreator.actors.fixedKey
 import com.pandulapeter.kubrikoCreator.actors.fixedName
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -186,6 +188,28 @@ public object EvalSet {
             assertTrue(blocks.any { it is BlockDefinition.WithActors && it.actorType == "Brick" && it.which == WhichActors.EVERY }, "Nothing runs for every Brick: $blocks")
             assertTrue(blocks.any { it is BlockDefinition.ChangeNumber && it.manager == "Brick" }, "No Brick loses hp: $blocks")
             assertTrue(BlockDefinition.RemoveOther in blocks, "No Brick is removed: $blocks")
+        },
+        Request(
+            "explode-the-same-way",
+            "Add three kinds of enemies, Slime, Bat, and Ghost, that explode in the same way when the player presses X: the camera shakes, and they are removed. I want to be able to change how they explode in one place.",
+            isBlank = true,
+        ) { context ->
+            listOf("Slime", "Bat", "Ghost").forEach { context.actorType(it) }
+            val explosions = (context.blockTypes!!.types.value.flatMap { it.events } + context.model.projectBlocks).filter { event -> event.blocks.any { it is CameraBlock.ShakeCamera } }
+            assertEquals(1, explosions.size, "Exploding is in ${explosions.size} places: $explosions")
+        },
+        Request(
+            "written-backwards",
+            "Give Game a text Property called code. When the player presses A it becomes kubriko, and when the player presses B it becomes creator, each written backwards. Work out the backwards text while the game runs, since the words will change.",
+        ) { context ->
+            val events = context.managerType("Game").events
+            assertEquals(emptyList(), events.flatMap { it.blocks }.filterIsInstance<BlockDefinition.Kotlin>(), "Game has Kotlin Blocks.")
+            val written = events.filter { it.kotlinBody && it.parameters.any { parameter -> parameter is PropertyDefinition.Text } }
+            assertTrue(written.isNotEmpty(), "Game has no custom Block written in Kotlin that is given a text: $events")
+            listOf("A", "B").forEach { key ->
+                val blocks = events.filter { it.type == EventType.KEY_PRESSED && it.key == KeyChoice(key) }.flatMap { it.blocks }
+                assertTrue(written.any { block -> blocks.any { calling -> calling.customBlockCalls.any { it.block == block.name } } }, "$key doesn't run it: $blocks")
+            }
         },
         Request("rename-brick", "Rename the Brick Actor type to Tile.") { context ->
             assertEquals(null, context.blockTypes!!["Brick"], "Brick is still there.")

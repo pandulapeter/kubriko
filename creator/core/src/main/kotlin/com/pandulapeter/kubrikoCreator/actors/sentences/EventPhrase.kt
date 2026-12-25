@@ -29,6 +29,7 @@ public enum class EventPhrase(override val english: String) : DomainText {
     ACTOR_ADDED("When an Actor of %1\$s is added"),
     ACTOR_REMOVED("When an Actor of %1\$s is removed"),
     CUSTOM_BLOCK("Custom Block %1\$s"),
+    CUSTOM_BLOCK_WITH("Custom Block %1\$s, given an Actor of %2\$s"),
     CUSTOM_EVENT("When it receives %1\$s"),
     STATE_STARTED("When the state %1\$s starts"),
     STATE_ENDED("When the state %1\$s ends"),

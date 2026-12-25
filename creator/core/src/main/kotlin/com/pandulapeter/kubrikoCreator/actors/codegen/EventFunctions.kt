@@ -110,6 +110,14 @@ internal object EventFunctions {
         carriesOther = true,
     )
 
+    /**
+     * [this] custom Block's function taking the other Actor its calls hand on, before its parameters ([CustomBlockCallCode]).
+     */
+    private fun Function.givenOther(otherClass: String) = copy(
+        signature = signature.replaceFirst("(", "(${OtherActor.NAME}: $otherClass" + if (signature.contains("()")) "" else ", "),
+        call = call.replaceFirst("(", "(${OtherActor.NAME}" + if (call.contains("()")) "" else ", "),
+    )
+
     private fun withParameterAdded(function: String, parameter: String): String {
         val end = function.indexOf(')')
         return function.substring(0, end) + (if (function[end - 1] == '(') parameter else ", $parameter") + function.substring(end)
@@ -147,8 +155,8 @@ internal object EventFunctions {
         EventType.TIMER_FINISHED -> event.trigger.timer?.takeIf(TimerNaming::isValid)?.let { Function("${timer(it)}($DELTA_TIME_PARAMETER)", "${timer(it)}($DELTA_TIME)") }
         EventType.ACTOR_ADDED -> event.trigger.otherActorType?.takeIf { it in scope.actorTypeNames }?.let { Function("${actorAdded(it)}()", "${actorAdded(it)}()") }
         EventType.ACTOR_REMOVED -> event.trigger.otherActorType?.takeIf { it in scope.actorTypeNames }?.let { Function("${actorRemoved(it)}()", "${actorRemoved(it)}()") }
-        EventType.CUSTOM_BLOCK -> event.trigger.customBlock?.takeIf { GeneratedCode.isCustomBlockGenerated(event, scope.kind) && !event.kotlinBody }?.let { name ->
-            if (name in scope.customBlocksTakingTime) customBlockSteps(name, event) else customBlock(name, event.parameters, event.result)
+        EventType.CUSTOM_BLOCK -> event.trigger.customBlock?.takeIf { GeneratedCode.isCustomBlockGenerated(event, scope.kind, scope.actorTypeNames) && !event.kotlinBody }?.let { name ->
+            if (name in scope.customBlocksTakingTime) customBlockSteps(name, event) else customBlock(name, event.parameters, event.result).let { function -> event.otherActorType?.let { function.givenOther(scope.classOf(it)) } ?: function }
         }
         EventType.STATE_STARTED -> event.trigger.state?.takeIf(StateNaming::isValid)?.let { Function("${StateNaming.startedHookOf(it)}()", "${StateNaming.startedHookOf(it)}()") }
         EventType.STATE_ENDED -> event.trigger.state?.takeIf(StateNaming::isValid)?.let { Function("${StateNaming.endedHookOf(it)}()", "${StateNaming.endedHookOf(it)}()") }

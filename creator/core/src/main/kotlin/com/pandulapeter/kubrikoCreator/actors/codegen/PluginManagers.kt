@@ -45,6 +45,7 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
  * @param sounds The sound files the Blocks play, by their path from `composeResources`.
  * @param usesSoundVolume Whether a Block plays a sound at less than full volume ([AudioCodeGenerator.generate]).
  * @param music The music files the Blocks and the Scenes play, by their path from `composeResources`.
+ * @param hasStaying Whether Actors of any type stay when the Scene changes ([SceneStayingCode]).
  * @param usesSaving Whether the game saves its progress ([SavingCode]).
  * @param savesBeats Whether it saves by itself as a beat is over ([SavingCode.savesBeats]).
  * @param createdByGame The names of those the game's own Kotlin creates, which another one would replace.
@@ -63,6 +64,7 @@ internal data class PluginManagers(
     val usesSoundVolume: Boolean = false,
     val music: Set<String> = emptySet(),
     val sprites: Set<String> = emptySet(),
+    val hasStaying: Boolean = false,
     val usesSaving: Boolean = false,
     val savesBeats: Boolean = false,
     val createdByGame: Set<String> = emptySet(),
@@ -127,6 +129,7 @@ internal data class PluginManagers(
             return PluginManagers(
                 collidableActorTypeNames = collidableActorTypeNames + solidActorTypeNames,
                 usesSolids = solidActorTypeNames.isNotEmpty(),
+                hasStaying = actorTypeNames.any(family::staysBetweenScenes),
                 navigatingActorTypeNames = uses.filter { it.artifact == KubrikoArtifact.NAVIGATION }.mapTo(HashSet()) { it.owner },
                 usesKeyboard = KubrikoArtifact.KEYBOARD_INPUT in pluginsInUse || InputTrait.KEYBOARD.trait in inputTraits,
                 usesPointer = InputTrait.POINTER.trait in inputTraits,

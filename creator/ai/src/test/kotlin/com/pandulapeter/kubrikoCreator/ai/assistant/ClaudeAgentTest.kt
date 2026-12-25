@@ -58,6 +58,7 @@ class ClaudeAgentTest {
         val prompt = AssistantSystemPrompt.text + AssistantSystemPrompt.WRITERS_ROOM + AssistantSystemPrompt.withProject("")
         assertContains(prompt, "Build behavior from Blocks")
         assertContains(prompt, FileGuide.FOLDER)
+        assertContains(prompt.replace('\n', ' '), "its type has a parent or children, which refuses a Kotlin body")
         val offered = CommandRegistry.editor.tools.map { it.name }.toSet()
         val missing = CommandRegistry.editor.commands.map { it.name }.filter { '_' in it && it !in offered && it in prompt }
         assertEquals(emptyList(), missing)

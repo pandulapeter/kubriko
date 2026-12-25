@@ -36,6 +36,7 @@ import kubriko.creator.generated.resources.error_placement_block_size_in_manager
 import kubriko.creator.generated.resources.error_placement_block_switch_state_in_manager_type
 import kubriko.creator.generated.resources.error_placement_block_switch_state_without_carried
 import kubriko.creator.generated.resources.error_placement_block_takes_time_among_actors
+import kubriko.creator.generated.resources.error_placement_block_takes_time_in_custom_block_with_other
 import kubriko.creator.generated.resources.error_placement_block_takes_time_in_custom_block_with_result
 import kubriko.creator.generated.resources.error_placement_block_takes_time_in_project_block
 import kubriko.creator.generated.resources.error_placement_block_takes_time_outside_routine
@@ -164,6 +165,7 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.BECOMES_TRUE_WHERE_NOTHING_IS_WATCHED -> Res.string.error_placement_becomes_true_where_nothing_is_watched
     PlacementProblem.BLOCK_TAKES_TIME_IN_PROJECT_BLOCK -> Res.string.error_placement_block_takes_time_in_project_block
     PlacementProblem.BLOCK_TAKES_TIME_IN_CUSTOM_BLOCK_WITH_RESULT -> Res.string.error_placement_block_takes_time_in_custom_block_with_result
+    PlacementProblem.BLOCK_TAKES_TIME_IN_CUSTOM_BLOCK_WITH_OTHER -> Res.string.error_placement_block_takes_time_in_custom_block_with_other
     PlacementProblem.CUSTOM_BLOCK_TAKES_TIME_ELSEWHERE -> Res.string.error_placement_custom_block_takes_time_elsewhere
     PlacementProblem.CUSTOM_BLOCK_CALLED_WHERE_NOTHING_WAITS -> Res.string.error_placement_custom_block_called_where_nothing_waits
     PlacementProblem.CUSTOM_BLOCK_TAKING_TIME_CALLED_BY_OTHER_TYPE -> Res.string.error_placement_custom_block_taking_time_called_by_other_type

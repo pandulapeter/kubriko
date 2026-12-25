@@ -108,7 +108,7 @@ internal object HealthChecks {
                     if (routine != null && routine !in startedRoutinesOfFamily && routine !in inheritedRoutines && !isUsedIn(kotlin + handWrittenKotlin, RoutineNaming.generatedNamesOf(routine))) {
                         add(HealthFinding(HealthFinding.Kind.ROUTINE_NEVER_STARTED, RelationSubject.Type(type.name), routine, place = place))
                     }
-                    val other = event.trigger.otherActorType
+                    val other = event.trigger.otherActorType.takeUnless { event.type.isCustomBlock }
                     if (other != null && other in actorTypeNames && !isPresent(other)) {
                         val kind = if (event.type == EventType.COLLISION) HealthFinding.Kind.COLLISION_WITH_ABSENT_TYPE else HealthFinding.Kind.REACTION_TO_ABSENT_TYPE
                         add(HealthFinding(kind, RelationSubject.Type(type.name), other, place = place))

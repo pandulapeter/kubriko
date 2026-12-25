@@ -14,8 +14,10 @@ import com.pandulapeter.kubrikoCreator.actors.BlockNesting
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.PutBlocksBack
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ReplaceBlocks
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.TurnIntoBlock
 
 /**
  * What the keys and menus do to a run of whole Blocks ([closedRange]) of the Event at [eventIndex] of the type [typeName], each
@@ -91,6 +93,21 @@ internal class BlockRangeActions(
         }
         return dispatch(invocation, blocks.replaced(index, range.count() + 1, placed), selected)
     }
+
+    /**
+     * What turning the Blocks at [range] into the custom Block [customBlock] of [owner] is asked as.
+     */
+    fun turning(range: IntRange, customBlock: String, owner: String, parameters: Map<Int, String>, replacesElsewhere: Boolean) =
+        TurnIntoBlock.Input(typeName, eventIndex, range.first, range.count(), customBlock, owner, parameters, replacesElsewhere)
+
+    fun turnIntoBlock(input: TurnIntoBlock.Input): Rejection? = onCommandIfValid(Invocation(TurnIntoBlock, input))
+
+    /**
+     * Puts the Blocks of the custom Block the Block at [index] calls in its place, or [everywhere] it is called.
+     */
+    fun putBlocksBack(index: Int, everywhere: Boolean): Rejection? = onCommandIfValid(Invocation(PutBlocksBack, puttingBack(index, everywhere)))
+
+    fun puttingBack(index: Int, everywhere: Boolean) = PutBlocksBack.Input(typeName, eventIndex, index, everywhere)
 
     /**
      * Asks for the change [invocation] makes, which leaves [after].

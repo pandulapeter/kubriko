@@ -200,6 +200,13 @@ internal class BlockListState(
     }
 
     /**
+     * Puts the Blocks of the custom Block the Block of [key] calls in its place, or [everywhere] it is called.
+     */
+    fun putBlocksBack(key: Long, everywhere: Boolean) {
+        note = keys.indexOf(key).takeIf { it >= 0 }?.let { actions?.putBlocksBack(it, everywhere) }?.let { RefusedChange.Rejected(it, isPaste = false) }
+    }
+
+    /**
      * Selects the Block of [key] when [event] leaves its fields, before it gives the focus back to the list ([onKeyEvent]).
      */
     fun onKeyEventInRow(key: Long, event: KeyEvent): Boolean {

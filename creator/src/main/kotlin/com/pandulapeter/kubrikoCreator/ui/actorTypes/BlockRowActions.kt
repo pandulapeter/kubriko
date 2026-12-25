@@ -30,7 +30,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * What the menu of one of an Event's [blocks] offers to do ([onChosen]) with the [run] of them it is for: those selected, or
- * what the Block opens. [onCopiedAsText] copies them for reading elsewhere, where they read as sentences, and [onWritingAfter] starts a line after them. An else or end Block alone can't be copied, since its copy would mark no section.
+ * what the Block opens. [onCopiedAsText] copies them for reading elsewhere, where they read as sentences, [onWritingAfter] starts a line after them, and [turning] is about custom Blocks ([blockTurningActions]). An else or end Block alone can't be copied, since its copy would mark no section.
  */
 @Composable
 internal fun blockRowActions(
@@ -39,6 +39,7 @@ internal fun blockRowActions(
     pasteProblem: StringResource?,
     onCopiedAsText: (() -> Unit)? = null,
     onWritingAfter: (() -> Unit)? = null,
+    turning: List<ContextAction> = emptyList(),
     onChosen: (ListShortcut) -> Unit,
 ): List<ContextAction> = listOfNotNull(
     if (blocks.canBeCopied(run)) ListShortcut.COPY.action(Res.drawable.ic_copy) { onChosen(ListShortcut.COPY) } else null,
@@ -48,6 +49,7 @@ internal fun blockRowActions(
     pasteAction(pasteProblem, label = Res.string.action_paste_after) { onChosen(ListShortcut.PASTE) },
     if (blocks.canBeCopied(run)) ListShortcut.DUPLICATE.action(Res.drawable.ic_duplicate) { onChosen(ListShortcut.DUPLICATE) } else null,
     ListShortcut.SELECT_ALL.action(Res.drawable.ic_select) { onChosen(ListShortcut.SELECT_ALL) },
+    *turning.toTypedArray(),
     ListShortcut.MOVE_UP.action(Res.drawable.ic_move_up, isEnabled = run.first > 0, isSeparated = true) { onChosen(ListShortcut.MOVE_UP) },
     ListShortcut.MOVE_DOWN.action(Res.drawable.ic_move_down, isEnabled = run.last < blocks.lastIndex) { onChosen(ListShortcut.MOVE_DOWN) },
     ListShortcut.REMOVE.action(Res.drawable.ic_close, isDestructive = true, isSeparated = true) { onChosen(ListShortcut.REMOVE) },

@@ -63,6 +63,11 @@ class GeneratedCast : Manager() {
     private var isSceneComing = false
 
     /**
+     * The Actors a Scene change takes to the next Scene, which Kubriko may remove and add again.
+     */
+    private var staying: List<Actor> = emptyList()
+
+    /**
      * An Actor's added Event runs its Blocks on Kubriko's own thread while the game ticks on another. Held only for as long as
      * looking through the cast in the game takes, which is as few Actors as there are members.
      */
@@ -150,17 +155,19 @@ class GeneratedCast : Manager() {
     }
 
     /**
-     * Called right before the Scene change numbered [scene] removes every Actor: a Scene that [isRestarted] has those it had when
-     * it started.
+     * Called right before the Scene change numbered [scene] removes every Actor but the [staying] ones, which go on to its Scene: one that
+     * [isRestarted] has those it had when it started.
      */
-    fun onSceneChange(scene: Int, isRestarted: Boolean) = withRoles {
+    fun onSceneChange(scene: Int, isRestarted: Boolean, staying: List<Actor> = emptyList()) = withRoles {
         this.scene = scene
         isSceneComing = true
-        leaving = source
+        this.staying = staying
+        leaving = source.filterNot { staying.holds(it) }
         for (index in roles.indices) {
             val role = roles[index]
-            role.leave()
-            if (isRestarted) role.isGone = role.wasGone else role.wasGone = role.isGone
+            if (!staying.holds(role.actor)) role.leave()
+            // One that stays is here, whatever it was when the Scene started.
+            if (isRestarted && role.actor == null) role.isGone = role.wasGone else role.wasGone = role.isGone
             role.isComing = false
             role.isArriving = false
         }
@@ -174,8 +181,9 @@ class GeneratedCast : Manager() {
         if (this.scene == scene) {
             isSceneComing = false
             for (index in roles.indices) roles[index].isArriving = false
-            if (leaving.isNotEmpty()) {
+            if (leaving.isNotEmpty() || staying.isNotEmpty()) {
                 leaving = emptyList()
+                staying = emptyList()
                 source = emptyList()
             }
         }
@@ -232,7 +240,7 @@ class GeneratedCast : Manager() {
         if (leaving.isNotEmpty() && leaving.none { current.holds(it) }) leaving = emptyList()
         for (index in roles.indices) {
             val role = roles[index]
-            if (role.actor != null && !current.holds(role.actor)) role.leave()
+            if (role.actor != null && !current.holds(role.actor) && !staying.holds(role.actor)) role.leave()
         }
         var doubled: Role? = null
         for (index in current.indices) {
@@ -274,6 +282,7 @@ class GeneratedCast : Manager() {
         roles = emptyArray()
         source = emptyList()
         leaving = emptyList()
+        staying = emptyList()
         lock.store(0)
     }
 

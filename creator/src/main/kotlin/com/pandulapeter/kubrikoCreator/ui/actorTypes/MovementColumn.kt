@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.PanelHeader
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_use_inherited_sleeping
 import kubriko.creator.generated.resources.action_use_inherited_solid
+import kubriko.creator.generated.resources.action_use_inherited_staying
 import kubriko.creator.generated.resources.actor_type_movement
 import kubriko.creator.generated.resources.actor_type_sleeps
 import kubriko.creator.generated.resources.actor_type_sleeps_off
@@ -33,6 +34,9 @@ import kubriko.creator.generated.resources.actor_type_sleeps_on
 import kubriko.creator.generated.resources.actor_type_solid
 import kubriko.creator.generated.resources.actor_type_solid_off
 import kubriko.creator.generated.resources.actor_type_solid_on
+import kubriko.creator.generated.resources.actor_type_stays_between_scenes
+import kubriko.creator.generated.resources.actor_type_stays_between_scenes_off
+import kubriko.creator.generated.resources.actor_type_stays_between_scenes_on
 import kubriko.creator.generated.resources.actor_type_stays_inside_scene
 import kubriko.creator.generated.resources.actor_type_stays_inside_scene_off
 import kubriko.creator.generated.resources.actor_type_stays_inside_scene_on
@@ -41,8 +45,8 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * How an Actor type's Actors move by themselves: whether they stay inside the Scene's bounds, are solid, and sleep far off
- * screen, each with what that means.
+ * How an Actor type's Actors move by themselves: whether they stay inside the Scene's bounds, are solid, sleep far off
+ * screen, and stay when the Scene changes, each with what that means.
  */
 @Composable
 internal fun MovementColumn(
@@ -94,6 +98,19 @@ internal fun MovementColumn(
             )
         }
         Explanation(if (sleeps) Res.string.actor_type_sleeps_on else Res.string.actor_type_sleeps_off)
+        val stays = family?.staysBetweenScenes(definition.name) ?: (definition.staysBetweenScenes == true)
+        InheritedPartRow(
+            parent = family?.parentOf(definition.name),
+            useInherited = Res.string.action_use_inherited_staying,
+            onInherited = { onChange(SetMovement.Input(definition.name, inheritsStaying = true)) }.takeIf { definition.staysBetweenScenes != null },
+        ) {
+            LabeledSwitch(
+                label = stringResource(Res.string.actor_type_stays_between_scenes),
+                checked = stays,
+                onCheckedChange = { onChange(SetMovement.Input(definition.name, staysBetweenScenes = it)) },
+            )
+        }
+        Explanation(if (stays) Res.string.actor_type_stays_between_scenes_on else Res.string.actor_type_stays_between_scenes_off)
     }
 }
 

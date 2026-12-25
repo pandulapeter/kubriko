@@ -139,6 +139,7 @@ internal class ProjectReferences(
             RelationKind.DESCRIBED_ON -> usage(UsageEffect.PAGE_CLEARED)
             RelationKind.PLAYED_IN -> usage(UsageEffect.BEAT_SCENE_CLEARED)
             RelationKind.HELD_WITH -> usage(UsageEffect.CONVERSATION_WITH_NOBODY)
+            RelationKind.TAKES -> usage(UsageEffect.CUSTOM_BLOCK_WITHOUT_OTHER)
             RelationKind.SAID_BY -> usage(UsageEffect.SPEAKER_UNCHOSEN)
             RelationKind.PLACES -> usage(UsageEffect.ACTORS_REMOVED)
             RelationKind.GIVES_VALUES_TO -> usage(UsageEffect.SCENE_VALUES_REMOVED)

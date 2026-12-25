@@ -97,6 +97,7 @@ class RenamingFollowsReferencesTest {
         RelationKind.CARRIES,
         RelationKind.IS_CAST_AS,
         RelationKind.HELD_WITH,
+        RelationKind.TAKES,
     )
 
     /**
@@ -206,6 +207,7 @@ class RenamingFollowsReferencesTest {
                     ),
                 ),
                 EventDefinition(EventType.COLLISION, otherActorType = "Brick"),
+                EventDefinition(EventType.CUSTOM_BLOCK, name = "smash", otherActorType = "Brick"),
             ),
         )
         val game = ManagerTypeDefinition(

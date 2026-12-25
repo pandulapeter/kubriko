@@ -179,6 +179,7 @@ internal class ActorClassEmitter(
         if (features.keepsSceneChanges) appendSceneChangesField()
         if (features.kotlinEvents.isNotEmpty()) appendLine(KotlinEventCode.IN_GAME_DECLARATION)
         if (features.countedTypes.isNotEmpty()) appendGuardField()
+        if (features.mayStay) with(SceneStayingCode) { appendMembers(definition.name, role.isFamily, features.countedTypes, scope) }
         appendTimerFields(features.timers, visibility)
         with(NamedRoutineCode) { appendFields(features.routines, visibility) }
         with(CustomBlockRoutineCode) { appendMembers(features.customBlocksTakingTime, visibility) }
@@ -266,7 +267,7 @@ internal class ActorClassEmitter(
         )
         importedTraits.forEach { trait -> imports += TRAIT_IMPORTS.getValue(trait.substringBefore('<')) }
         val superclass = features.kotlinParent?.let { KotlinParentCode.superclassOf(it, body = if (role == Role.STANDALONE) "state.body" else "body", imports) }
-        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(if (features.usesCamera) CAMERA_FOLLOWER else SCENE_MEMBER.takeIf { features.keepsSceneChanges }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, CastCode.INTERFACE.takeIf { role == Role.STANDALONE && features.mayBeCast }, InteractionCode.TRAIT.takeIf { features.offersInteraction }, SpeakerCode.INTERFACE.takeIf { features.conversationEvents.isNotEmpty() }, SolidCode.INTERFACE.takeIf { features.isSolid })
+        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(if (features.usesCamera) CAMERA_FOLLOWER else SCENE_MEMBER.takeIf { features.keepsSceneChanges && !features.mayStay }, SceneStayingCode.INTERFACE.takeIf { features.mayStay }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, CastCode.INTERFACE.takeIf { role == Role.STANDALONE && features.mayBeCast }, InteractionCode.TRAIT.takeIf { features.offersInteraction }, SpeakerCode.INTERFACE.takeIf { features.conversationEvents.isNotEmpty() }, SolidCode.INTERFACE.takeIf { features.isSolid })
         imports += "androidx.compose.ui.graphics.Color"
         imports += "com.pandulapeter.kubriko.sceneEditor.Exposed"
         when (role) {

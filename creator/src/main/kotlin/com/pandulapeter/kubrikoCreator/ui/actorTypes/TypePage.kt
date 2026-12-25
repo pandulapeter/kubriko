@@ -164,6 +164,7 @@ internal fun TypePage(
                                 selected = if (isShown) selected.value else null,
                                 isShown = isShown,
                                 dragState = blockDrop.dragState,
+                                rangeActions = remember(actions, row.eventIndex) { actions.rangeActions(row.eventIndex) },
                                 onBlockChange = { actions.editBlock(row.eventIndex, row.blockIndex, it) },
                                 highlightKey = highlight?.key?.takeIf { highlight.eventIndex == row.eventIndex && highlight.blockIndex == row.blockIndex },
                             )
@@ -218,6 +219,7 @@ private fun PagedBlock(
     selected: IntRange?,
     isShown: Boolean,
     dragState: BlockDragState,
+    rangeActions: BlockRangeActions,
     onBlockChange: (BlockDefinition) -> Unit,
     highlightKey: Any?,
 ) {
@@ -237,6 +239,7 @@ private fun PagedBlock(
         run = run,
         onWritingAfter = { page.write(eventKey, paged.keys[run.last]) }.takeIf { !paged.event.kotlinBody },
         onCopiedAsText = { list.copyPlain(paged.asText(run)) },
+        turning = blockTurningActions(paged.event.blocks, paged.scopes, blockIndex, run, key, rangeActions, row.menu.isOpen, list),
         onChosen = { shortcut -> list.onChosen(key, shortcut) },
     )
     val flashKey = highlightKey ?: key.takeIf(paged.isRecentlyAdded)

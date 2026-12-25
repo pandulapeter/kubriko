@@ -204,7 +204,7 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.NEW_ACTOR_VALUES_WITHOUT_TYPE, CommandProblem.NEW_ACTOR_VALUE_OF_OTHER_KIND, CommandProblem.NEW_ACTOR_VALUE_REPEATED,
         CommandProblem.ARGUMENT_REPEATED, CommandProblem.PROJECT_BLOCK_ROUTINE, CommandProblem.PROJECT_BLOCK_TIMER,
         CommandProblem.CONVERSATION_TIMER, CommandProblem.CONVERSATION_PARTNER_NOT_FITTING, CommandProblem.SECTION_NAME_TAKEN,
-        CommandProblem.BLOCK_IN_KOTLIN_BODY, CommandProblem.CHOICE_UNKNOWN, CommandProblem.ACTOR_NOT_HERE, CommandProblem.PROPERTY_CALLED,
+        CommandProblem.BLOCK_IN_KOTLIN_BODY, CommandProblem.CHOICE_UNKNOWN, CommandProblem.ACTOR_NOT_HERE, CommandProblem.CUSTOM_BLOCK_WITHOUT_OTHER, CommandProblem.KOTLIN_BODY_WITH_OTHER, CommandProblem.PROPERTY_CALLED,
         CommandProblem.RESULT_NOT_GIVEN -> InABlock
         CommandProblem.PROJECT_TAKES_CUSTOM_BLOCKS, CommandProblem.CONVERSATIONS_ONLY, CommandProblem.SCENE_CONTENT_INVALID, CommandProblem.SCENE_INVALID -> ReadingTheFile
         CommandProblem.WRITTEN_HEADING_UNKNOWN,
@@ -246,14 +246,22 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.PROJECT_BLOCK_NOT_MOVED, CommandProblem.KOTLIN_BODY_NOT_MADE, CommandProblem.KOTLIN_BODY_NOT_COPIED, CommandProblem.KOTLIN_BODY_FILE_TAKEN,
         CommandProblem.KOTLIN_BODY_NOT_WRITTEN, CommandProblem.LOCAL_NOTHING_TO_SET, CommandProblem.LOCAL_STILL_CHECKED,
         CommandProblem.NAMED_WITHOUT_TYPE, CommandProblem.NAMED_WITHOUT_GROUP, CommandProblem.RESULT_STILL_READ,
-        CommandProblem.RESULT_OF_CUSTOM_BLOCK_TAKING_TIME, CommandProblem.RESULT_RETURNED_IN_KOTLIN, CommandProblem.RESULT_CALLED_IN_KOTLIN,
+        CommandProblem.RESULT_OF_CUSTOM_BLOCK_TAKING_TIME, CommandProblem.RESULT_RETURNED_IN_KOTLIN, CommandProblem.RESULT_CALLED_IN_KOTLIN, CommandProblem.OTHER_ACTOR_CALLED_IN_KOTLIN,
         CommandProblem.RESULT_BLOCKS_LEFT, CommandProblem.UPGRADE_BY_HAND, CommandProblem.UPGRADE_CHANGED_SINCE_SHOWN,
         CommandProblem.UPGRADE_NOT_NEEDED, CommandProblem.UPGRADE_NOT_WRITTEN, CommandProblem.FOLDER_EXISTS, CommandProblem.FOLDER_TOP,
         CommandProblem.FOLDER_INTO_ITSELF, CommandProblem.FOLDER_ALREADY_THERE, CommandProblem.FOLDER_NOT_EMPTY, CommandProblem.GAME_COMMAND_FAILED,
         CommandProblem.GAME_DURATION_INVALID, CommandProblem.GAME_KEYS_COUNT, CommandProblem.GAME_KEYS_OR_STEPS, CommandProblem.GAME_STEPS_COUNT,
         CommandProblem.GAME_STEPS_DURATION, CommandProblem.GAME_NO_ANSWER, CommandProblem.GAME_NOT_ON_DESKTOP, CommandProblem.GAME_NOT_RUNNING,
         CommandProblem.GAME_UNSUPPORTED, CommandProblem.INTERNAL, CommandProblem.FILE_NOT_PUT_IN_FOLDER, CommandProblem.SCENE_FOLDER_RESERVED,
-        CommandProblem.SCENE_NAME_TAKEN, CommandProblem.SCENE_NOT_MOVED, CommandProblem.SCENE_NAMED_IN_CODE -> OnlyACommand
+        CommandProblem.SCENE_NAME_TAKEN, CommandProblem.SCENE_NOT_MOVED, CommandProblem.SCENE_NAMED_IN_CODE,
+        CommandProblem.BLOCKS_PART_OF_SECTION, CommandProblem.BLOCKS_CHANGE_OWN_VALUE, CommandProblem.BLOCKS_CHANGE_KEPT_VALUE,
+        CommandProblem.BLOCKS_USE_OWN_VALUE, CommandProblem.BLOCKS_RETURN, CommandProblem.BLOCKS_RUN_PARENT_EVENT,
+        CommandProblem.BLOCKS_DECIDE_STATE, CommandProblem.BLOCKS_NAME_EVENT_VALUE,
+        CommandProblem.BLOCKS_NAME_MISSING_IN_OWNER, CommandProblem.BLOCKS_CHECKED_NOW_AND_THEN,
+        CommandProblem.PARAMETER_OF_DIFFERENT_VALUES, CommandProblem.CUSTOM_BLOCK_OUT_OF_REACH,
+        CommandProblem.BLOCK_NOT_A_CALL, CommandProblem.BLOCKS_BACK_FROM_ANOTHER_TYPE,
+        CommandProblem.BLOCKS_BACK_FROM_REPLACED, CommandProblem.BLOCKS_BACK_NOT_THE_SAME,
+        CommandProblem.BLOCKS_BACK_PARAMETER, CommandProblem.BLOCKS_BACK_DECIDE_STATE -> OnlyACommand
     }
 
     private companion object {

@@ -194,6 +194,11 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
 - Values and conditions reading a result share one shape with the call Block (`CallsCustomBlock`), so `customBlockCalls`
   and `withCustomBlockCalls` reach every call however deep. A value reading a result that isn't there reads its default,
   and a text's condition can't read one, since it isn't Compose state.
+- **Turning Blocks into a custom Block and back** (`BlockExtraction`, `CallInlining`) never changes what the game does: a run
+  that couldn't stand alone is refused (`BlockRun`), one found elsewhere is replaced only where every value that is no
+  parameter is the same, and a value that is worked out is worked out once before the Blocks that come back.
+- **A custom Block given another Actor** (`otherActorType`) has it as its other Actor, and only the calls whose own always is
+  one hand it on (`BlockScope.hasOtherFor`). It can't take time, since the Actor may be gone by the next frame, nor be written in Kotlin.
 - A family's custom Blocks can't be written in Kotlin (`KotlinBodies`), since an extension can't be overridden.
 - **What a project keeps in one file per name** is of a `DefinitionKind`, whose facts the store, the watcher, and the
   file guide read, so a new kind is stated once, in `DefinitionKinds`. Where the compiler can't ask for it (the

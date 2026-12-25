@@ -80,6 +80,7 @@ internal fun CustomBlockSection(
         event = event,
         ownCategories = ownCategories,
         typeName = scope.typeName,
+        actorTypeNames = scope.actorTypeNames,
         actions = actions,
     )
     ParametersHeader(

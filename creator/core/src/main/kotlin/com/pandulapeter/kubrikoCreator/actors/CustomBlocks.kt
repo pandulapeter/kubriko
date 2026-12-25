@@ -15,6 +15,7 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param owner The type that declares it: for an Actor type's inherited one, the nearest ancestor that does.
  * @param replacesInherited Whether an ancestor of [owner] declares one of its name too, which [owner]'s replaces.
  * @param word The hand-written function it is, rather than a custom Block; [owner] is then its file.
+ * @param otherActorType The Actor type the other Actor where it is called has to be of, or null if it needs none.
  */
 public data class CustomBlockSignature(
     val owner: String,
@@ -28,6 +29,7 @@ public data class CustomBlockSignature(
     val result: CustomBlockResult? = null,
     val kotlinBody: Boolean = false,
     val word: KotlinWord? = null,
+    val otherActorType: String? = null,
 ) {
     /**
      * The palette category it is in, or null for one of the project's own, named by [category].
@@ -74,6 +76,7 @@ private fun signatureOf(owner: String, event: EventDefinition, replacesInherited
     icon = event.icon,
     result = event.result,
     kotlinBody = event.kotlinBody,
+    otherActorType = event.trigger.otherActorType,
 )
 
 /**

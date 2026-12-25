@@ -39,6 +39,7 @@ internal class ActorLifecycleEmitter(
         if (features.lookups.any { it.substringAfter(": ") !in OWN_LOOKUPS }) imports += "com.pandulapeter.kubriko.helpers.extensions.get"
         appendLine()
         appendLine("    override fun onAdded(kubriko: Kubriko) {")
+        if (features.mayStay) appendLine(SceneStayingCode.ADDED_GUARD)
         appendLine("        $LEFT_FIELD = false")
         features.lookups.map { it.split(": ") }.forEach { (field, manager) ->
             appendLine("        ${KotlinManagerCode.conditionOf(manager, scope)}$field = ${OWN_LOOKUPS[manager] ?: "kubriko.get()"}")
@@ -91,6 +92,7 @@ internal class ActorLifecycleEmitter(
         val watches = features.watches.filterNot { it.isAdded }
         appendLine()
         appendLine("    override fun onRemoved() {")
+        if (features.mayStay) appendLine(SceneStayingCode.REMOVED_GUARD)
         appendLine("        $LEFT_FIELD = true")
         if (features.kotlinEvents.isNotEmpty()) appendLine("        ${KotlinEventCode.IN_GAME_FIELD} = false")
         appendCall(features.kotlinParent, "onRemoved")

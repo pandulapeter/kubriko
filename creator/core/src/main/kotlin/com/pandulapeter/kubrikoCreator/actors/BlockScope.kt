@@ -131,6 +131,7 @@ public data class BlockScope(
         }
         else -> copy(
             properties = event.parameters + event.locals + properties,
+            otherActor = event.otherActorType?.let(::OtherActor),
             customBlock = event.name?.let { name -> customBlockCalls?.keyOf(typeName, name) },
             customBlockResult = event.result,
             customBlockName = event.name,
@@ -197,6 +198,11 @@ public data class BlockScope(
      * Whether the other Actor here is always one of [actorType] or inheriting from it.
      */
     internal fun isOtherAlways(actorType: String): Boolean = otherActor?.actorType?.let { it == actorType || family?.ancestorsOf(it)?.contains(actorType) == true } == true
+
+    /**
+     * Whether the custom Block [called] has the other Actor it needs, if it needs one, when it is called here.
+     */
+    public fun hasOtherFor(called: CustomBlockSignature): Boolean = called.otherActorType?.let { it in actorTypeNames && isOtherAlways(it) } != false
 
     /**
      * The Properties the other Actor here has, or may have if it is of one of the types inheriting from its own, each with

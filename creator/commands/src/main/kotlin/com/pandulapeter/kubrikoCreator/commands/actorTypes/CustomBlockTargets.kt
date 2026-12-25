@@ -131,11 +131,16 @@ internal fun CommandContext.validateResultChange(target: CustomBlockTarget, resu
         requireType(caller).events.any { event -> event.blocks.any { block -> block.customBlockCalls.any { it.readsResult != null && target.callers.isCalledBy(caller, it.call) } } }
     }?.let { return Rejection(CommandProblem.RESULT_STILL_READ, it, target.name) }
     if (current == null) return null
-    val types = requireBlockTypes.types.value
-    return kotlinUsagesOf(RelationSubject.CustomBlock(target.owner, target.name), types, model.family)
-        .firstOrNull()
-        ?.let { usage -> Rejection(CommandProblem.RESULT_CALLED_IN_KOTLIN, ((usage.place as? UsagePlace.InModel)?.place?.owner as? RelationSubject.Type)?.name ?: target.owner, target.name) }
+    return kotlinCallerOf(target)?.let { Rejection(CommandProblem.RESULT_CALLED_IN_KOTLIN, it, target.name) }
 }
+
+/**
+ * The first type whose Kotlin calls [target], which can't follow a change of what its function takes or gives, or null if none does.
+ */
+internal fun CommandContext.kotlinCallerOf(target: CustomBlockTarget): String? =
+    kotlinUsagesOf(RelationSubject.CustomBlock(target.owner, target.name), model.typesWithStandIns, model.family)
+        .firstOrNull()
+        ?.let { usage -> ((usage.place as? UsagePlace.InModel)?.place?.owner as? RelationSubject.Type)?.name ?: target.owner }
 
 /**
  * Whether [code] has a `return` that ends the function it is in, called [functionName]: not one in a comment or a string's

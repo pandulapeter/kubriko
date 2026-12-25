@@ -93,6 +93,7 @@ public data class ProjectDigest(
      * @param folder Its folder, as a path of folder names, empty for none.
      * @param isSolid Whether its Actors are solid, by itself or as its parent.
      * @param sleepsFarAway Whether they sleep far off screen, by itself or as its parent.
+     * @param staysBetweenScenes Whether they stay when the Scene changes, by itself or as its parent.
      * @param properties Its own Properties, as [TypeNotation] writes them.
      * @param events Its own Events, by title.
      */
@@ -105,6 +106,7 @@ public data class ProjectDigest(
         val events: List<String>,
         val isSolid: Boolean = false,
         val sleepsFarAway: Boolean = false,
+        val staysBetweenScenes: Boolean = false,
     )
 
     /**
@@ -143,7 +145,7 @@ public data class ProjectDigest(
             val sorted = project.types.sortedWith(compareBy({ it.folder }, { it.name }))
             return ProjectDigest(
                 projectName = projectName,
-                actorTypes = sorted.filterIsInstance<ActorTypeDefinition>().map { typeOf(it).copy(isSolid = project.family.isSolid(it.name), sleepsFarAway = project.family.sleepsFarAway(it.name)) },
+                actorTypes = sorted.filterIsInstance<ActorTypeDefinition>().map { typeOf(it).copy(isSolid = project.family.isSolid(it.name), sleepsFarAway = project.family.sleepsFarAway(it.name), staysBetweenScenes = project.family.staysBetweenScenes(it.name)) },
                 managerTypes = sorted.filterIsInstance<ManagerTypeDefinition>().map(::typeOf),
                 scenes = sceneCounts.toSortedMap().map { (name, counts) ->
                     // The Scene settings and the values given to Manager types are no Actors of the Scene; the relations say what it gives values to.

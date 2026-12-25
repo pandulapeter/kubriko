@@ -23,6 +23,9 @@ class BlockPlacesSourceTest {
     private val allowed = mapOf(
         "Place.kt: blocks" to "It hands the places on.",
         "BlockSections.kt: reaching" to "The Event is only asked about.",
+        "BlockRun.kt: blocks" to "The Event is only asked about.",
+        "BlockRun.kt: event.blocks.filterIndexed" to "The Event is only asked about.",
+        "BlockExtraction.kt: blocks" to "The Event is new.",
         "AddEvent.kt: listOf" to "The Event is new.",
         "AddEvent.kt: blocks" to "The Event is new.",
         "WaitingForEventCode.kt: listOfNotNull" to "The Event is new.",

@@ -143,7 +143,7 @@ public class WrittenPageReader(
      */
     private fun BlockScope.knowing(events: List<EventDefinition>) = copy(
         customBlocks = customBlocks + events.filter { event -> event.type == EventType.CUSTOM_BLOCK && customBlocks.none { it.name == event.name } }.distinctBy { it.name }
-            .map { CustomBlockSignature(owner = typeName, name = it.name.orEmpty(), parameters = it.parameters, description = it.description) },
+            .map { CustomBlockSignature(owner = typeName, name = it.name.orEmpty(), parameters = it.parameters, description = it.description, otherActorType = it.otherActorType) },
         routineNames = (routineNames + events.mapNotNull { it.routine }).distinct(),
         timerNames = (timerNames + events.mapNotNull { it.timer }).distinct(),
         managerTypes = events.filter { it.type == EventType.BEAT }.let { beats -> if (beats.isEmpty()) managerTypes else managerTypes.map { if (it.name == typeName) it.copy(events = it.events + beats) else it } },

@@ -78,7 +78,7 @@ private fun kotlinNamingOf(subject: RelationSubject, types: List<BlockTypeDefini
         is RelationSubject.Routine -> RoutineNaming.generatedNamesOf(subject.name).toSet().let { names -> namingItsOwn(timerSharersOf(subject.owner, types, family)) { it in names } }
         is RelationSubject.State -> StateNaming.generatedNamesOf(subject.name).toSet().let { names -> namingItsOwn(family.familyOf(subject.owner)) { it in names || StateNaming.isLimitedFunctionOf(it, subject.name) } }
         is RelationSubject.CustomBlock -> {
-            val callers = customBlockCallersOf(subject.owner, types, family).toSet()
+            val callers = customBlockCallersOf(subject.owner, types, family).toSet() + subject.owner
             val managerField = BlockScope.managerFieldOf(subject.owner).takeIf { isManagerType(subject.owner) }
             KotlinNaming { typeName, code, _ ->
                 KotlinIdentifiers.find(code).any {

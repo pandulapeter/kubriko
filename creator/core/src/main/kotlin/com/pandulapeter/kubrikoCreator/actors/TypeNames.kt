@@ -43,10 +43,10 @@ public val BlockTypeDefinition.nameUses: List<NameUse>
  * it.
  */
 public fun EventDefinition.withNames(transform: NameTransform): EventDefinition = copy(
-    otherActorType = if (type == EventType.CONVERSATION) {
-        otherActorType?.let { transform.name(NamedKind.TYPE, it, NameRole.HELD_WITH) }?.ifEmpty { null }
-    } else {
-        otherActorType?.let { transform.name(NameUse(NamedKind.TYPE, it, NameRole.TRIGGERS, isUsed = type.takesActorType)) }
+    otherActorType = when (type) {
+        EventType.CONVERSATION -> otherActorType?.let { transform.name(NamedKind.TYPE, it, NameRole.HELD_WITH) }?.ifEmpty { null }
+        EventType.CUSTOM_BLOCK -> otherActorType?.let { transform.name(NamedKind.TYPE, it, NameRole.TAKES) }?.ifEmpty { null }
+        else -> otherActorType?.let { transform.name(NameUse(NamedKind.TYPE, it, NameRole.TRIGGERS, isUsed = type.takesActorType)) }
     },
     timer = if (trigger.timer == null) timer else timer?.let { transform.name(NamedKind.TIMER, it, NameRole.TRIGGERS) },
     state = if (trigger.state == null) state else state?.let { transform.name(NamedKind.STATE, it, NameRole.TRIGGERS) },

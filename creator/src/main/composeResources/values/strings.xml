@@ -777,6 +777,9 @@
     <string name="actor_type_sleeps">Sleeps far off screen</string>
     <string name="actor_type_sleeps_on">Does nothing while it is more than half a screen off screen, except hear custom Events. It then goes on from where it stopped.</string>
     <string name="actor_type_sleeps_off">Goes on wherever it is. Let it sleep in large Scenes with many Actors.</string>
+    <string name="actor_type_stays_between_scenes">Stays when the Scene changes</string>
+    <string name="actor_type_stays_between_scenes_on">Goes on in the next Scene, where it is and with what it was doing. A Scene places its own only while none stays, but for other members of the cast. A loaded game has only those that are members of the cast.</string>
+    <string name="actor_type_stays_between_scenes_off">Leaves with its Scene.</string>
     <string name="actor_type_events">Events</string>
     <string name="type_editor_details">Details</string>
     <string name="actor_type_events_empty">This doesn't do anything yet. Add an Event, then give it Blocks to run.</string>
@@ -801,6 +804,7 @@
     <string name="action_use_inherited_size">Use the size of %1$s</string>
     <string name="action_use_inherited_solid">Solid only if %1$s is</string>
     <string name="action_use_inherited_sleeping">Sleep only if %1$s does</string>
+    <string name="action_use_inherited_staying">Stay only if %1$s does</string>
     <string name="action_use_inherited_value">Start as in %1$s</string>
     <string name="action_override_event">Replace with an Event of its own</string>
     <string name="actor_type_sprite_none">None (a shape)</string>
@@ -1014,6 +1018,8 @@
     <string name="page_write_with_assistant">Keep it as a note, and ask the assistant to turn it into Blocks</string>
     <string name="prompt_make_note">In %1$s, under “%2$s”, there is a note saying “%3$s”. Put the Blocks that do what it says in its place.</string>
     <string name="command_insert_written">Add what was written</string>
+    <string name="command_turn_into_block">Turn Blocks into a custom Block</string>
+    <string name="command_put_blocks_back">Put the Blocks of a custom Block back</string>
     <string name="page_no_events">Add an Event, and what happens in it is written here.</string>
     <string name="page_rule_number">%1$d.</string>
     <string name="block_palette">Blocks</string>
@@ -1183,7 +1189,7 @@
     <string name="error_command_number_edge_across">An x takes only the left and right edges, and a y only the top and bottom ones; a random number is drawn between two edges of the same axis.</string>
     <string name="error_command_number_invalid">Every number has to be finite, 0 or more as a time, a distance, a count, an angle seen, or a speed of getting somewhere, whole as a count, and from 0 to 100 as a chance.</string>
     <string name="error_placement_key_not_allowed">Only the key Events (pressed, released, and held) have a key.</string>
-    <string name="error_placement_other_actor_type_not_allowed">Only a When it collides with, When an Actor is added, or When an Actor is removed Event has another Actor type.</string>
+    <string name="error_placement_other_actor_type_not_allowed">Only a When it collides with, When an Actor is added, or When an Actor is removed Event, a conversation, or a custom Block has another Actor type.</string>
     <string name="error_command_document_missing">There's no document at %1$s.</string>
     <string name="error_command_document_missing_similar">There's no document at %1$s. Close matches: %2$s.</string>
     <string name="error_command_document_not_moved">Kubriko Creator couldn't move the document %1$s, so nothing changed. Another program may have its file open.</string>
@@ -2158,6 +2164,24 @@
     <string name="error_command_custom_block_unknown_similar">%1$s has no custom Block called %2$s. Close matches: %3$s.</string>
     <string name="error_command_parameter_unknown">The custom Block %1$s has no parameter called %2$s.</string>
     <string name="error_command_parameter_unknown_similar">The custom Block %1$s has no parameter called %2$s. Close matches: %3$s.</string>
+    <string name="error_command_blocks_part_of_section">These Blocks start or end in the middle of a section. Take the whole section, or only what is in it.</string>
+    <string name="error_command_blocks_change_own_value">These Blocks change %1$s, which the Event uses outside them too, so a custom Block would change only its own. Take every Block that uses it, or make it a Property.</string>
+    <string name="error_command_blocks_change_kept_value">These Blocks change %1$s, which keeps its value from one repetition to the next. Take the whole section that repeats them, or make it a Property.</string>
+    <string name="error_command_blocks_use_own_value">These Blocks use %1$s, which a custom Block can't take as a parameter, as it is of a kind no parameter has.</string>
+    <string name="error_command_blocks_return">The Kotlin of these Blocks returns from the Event, which it can't do from a custom Block.</string>
+    <string name="error_command_blocks_run_parent_event">These Blocks run the parent's Event, which a custom Block has none of. Leave that Block out.</string>
+    <string name="error_command_parameter_of_different_values">The values given the name %1$s differ, so they can't be one parameter. Give them names of their own.</string>
+    <string name="error_command_custom_block_out_of_reach">The Blocks of %2$s can't call a custom Block of %1$s: give it to %2$s itself, one of its parents, or every Actor type.</string>
+    <string name="error_command_block_not_a_call">That Block doesn't call a custom Block of the project, so there are none to put back.</string>
+    <string name="error_command_blocks_decide_state">These Blocks are rules: a Switch to Block in a Decide the state Event ends it, and wouldn't from a custom Block.</string>
+    <string name="error_command_blocks_name_event_value">The Kotlin of these Blocks uses %1$s, which only this Event has. Leave that Block out.</string>
+    <string name="error_command_blocks_name_missing_in_owner">The Kotlin of these Blocks uses %1$s, which %2$s doesn't have. Keep the custom Block in the type itself.</string>
+    <string name="error_command_blocks_checked_now_and_then">A condition of these Blocks is checked only now and then, which one in a custom Block can't be. Have it checked on every frame first, or leave it out.</string>
+    <string name="error_command_blocks_back_decide_state">The Blocks of %1$s switch states, which would become rules in this Decide the state Event, so they can't be put here.</string>
+    <string name="error_command_blocks_back_from_another_type">%1$s is a custom Block of %2$s, whose Blocks only work there, so they can't be put here.</string>
+    <string name="error_command_blocks_back_from_replaced">%2$s has its own version of %1$s, so its Blocks aren't the same everywhere and can't be put back.</string>
+    <string name="error_command_blocks_back_not_the_same">The Blocks of %1$s work out a result, return, or are written in Kotlin, which only a custom Block can.</string>
+    <string name="error_command_blocks_back_parameter">The Blocks of %1$s need %2$s to be a value of its own, and an Event's own values can't be of its kind.</string>
     <string name="error_command_custom_block_recursion">Calling %1$s here would run this custom Block again from inside itself, which never ends. Use a Repeat Block to run Blocks several times.</string>
     <string name="error_command_argument_of_other_kind">The parameter %1$s of %2$s takes a %3$s, so give it one.</string>
     <string name="error_command_argument_repeated">Give the parameter %1$s one value only.</string>
@@ -2174,6 +2198,8 @@
     <string name="error_command_sentence_parameter_repeated">The sentence names {%1$s} more than once; each parameter is one field of the call.</string>
     <string name="error_command_category_invalid">A category's name is one line of at most %1$s characters.</string>
     <string name="error_command_custom_block_signature_in_family">%1$s has a custom Block called %2$s that takes other parameters or works out something else. Every custom Block of one name in a family takes the same parameters, in the same order, and works out the same.</string>
+    <string name="error_command_custom_block_without_other">%1$s needs another Actor, one of %2$s, and the other Actor here isn't always one. Call it in a When it collides with %2$s Event, or in a With Actors section of it.</string>
+    <string name="error_command_kotlin_body_with_other">%1$s is given another Actor, which one written in Kotlin can't be. Leave out its other Actor, or keep writing it in Blocks.</string>
     <string name="error_command_actor_not_here">The parameter %1$s of %2$s takes an Actor of the class %3$s, which the one it would get here isn't. There is another Actor only in a When it collides with Event, one receiving a custom Event that tells who sent it, a With Actors section, or an Event of a state carrying one.</string>
     <string name="error_command_named_without_type">Say which type has %1$s: give the type's name as of.</string>
     <string name="error_command_named_without_group">Say what the folder %1$s holds: give its group.</string>
@@ -2246,6 +2272,10 @@
     <string name="custom_block_category_new">New category…</string>
     <string name="custom_block_category_name">Name of the category</string>
     <string name="custom_block_icon">Icon</string>
+    <string name="error_command_other_actor_called_in_kotlin">Kotlin in %1$s calls %2$s as it is given its other Actor now. Take that call out first, or keep the other Actor.</string>
+    <string name="custom_block_other_actor">Other Actor</string>
+    <string name="custom_block_other_actor_none">Its Blocks reach only the Actor it runs in.</string>
+    <string name="custom_block_other_actor_given">Its Blocks can use the %1$s it meets. It is called only where the other Actor is one, as in When it collides with.</string>
     <string name="custom_block_result">Gives back</string>
     <string name="custom_block_result_none">Nothing</string>
     <string name="custom_block_result_number">A number</string>
@@ -2374,6 +2404,24 @@
     <string name="duplicate_has_kotlin_block">Its custom Block %1$s is written in Kotlin, which can't be copied.</string>
     <string name="action_cut">Cut</string>
     <string name="action_paste_after">Paste after this</string>
+    <string name="action_turn_into_block">Turn into a Block…</string>
+    <string name="action_put_blocks_back">Put its Blocks back here</string>
+    <string name="action_put_blocks_back_everywhere">Put its Blocks back everywhere</string>
+    <plurals name="action_put_blocks_back_places">
+        <item quantity="one">Put its Blocks back everywhere (%1$d place)</item>
+        <item quantity="other">Put its Blocks back everywhere (%1$d places)</item>
+    </plurals>
+    <string name="turn_into_block_title">Turn into a Block</string>
+    <string name="turn_into_block_message">These Blocks become a custom Block, which is called here instead of them.</string>
+    <string name="turn_into_block_name">Name</string>
+    <string name="turn_into_block_call">Its call will read:</string>
+    <string name="turn_into_block_owner">Kept in</string>
+    <string name="turn_into_block_values">Take these values as parameters, so that each call can give its own:</string>
+    <plurals name="turn_into_block_elsewhere">
+        <item quantity="one">Also replace the same Blocks in %1$d other place</item>
+        <item quantity="other">Also replace the same Blocks in %1$d other places</item>
+    </plurals>
+    <string name="turn_into_block_confirm">Turn into a Block</string>
     <string name="blocks_none_copied">No Blocks have been copied.</string>
     <string name="events_none_copied">No Event has been copied.</string>
     <string name="copied_newer">What was copied is from a newer Kubriko Creator, which this one can't read.</string>
@@ -2445,6 +2493,7 @@
     <string name="error_placement_event_state_routine_in_manager_type">Only Actor types have states, so a Manager type can't have a While in a state Event.</string>
     <string name="error_placement_block_takes_time_outside_routine">This Block takes time, so it only works in a routine, or in a custom Block that one calls. Move it into a While in a state Event, the routine of the state it belongs to, or into a routine that a Start a routine Block starts.</string>
     <string name="error_placement_block_takes_time_in_project_block">A shared custom Block runs the same way in every Actor type, and none could wait for it, so it can't take time. Make it an Actor type's own custom Block instead.</string>
+    <string name="error_placement_block_takes_time_in_custom_block_with_other">A custom Block with another Actor is over before that Actor could be gone, so it can't take time. Leave out its other Actor to let it take time.</string>
     <string name="error_placement_block_takes_time_in_custom_block_with_result">A custom Block with a result works it out at once, so it can't take time. Leave out its result to let it take time.</string>
     <string name="error_placement_custom_block_takes_time_elsewhere">A custom Block that takes time runs as a routine of its own type, so only that type's routines and custom Blocks can call it.</string>
     <string name="error_placement_custom_block_called_where_nothing_waits">With this Block, %1$s would take time, but %2$s calls it where nothing can wait (%3$s). Move that call into a routine first.</string>
@@ -2624,6 +2673,7 @@
     <string name="event_phrase_actor_added">When an Actor of %1$s is added</string>
     <string name="event_phrase_actor_removed">When an Actor of %1$s is removed</string>
     <string name="event_phrase_custom_block">Custom Block %1$s</string>
+    <string name="event_phrase_custom_block_with">Custom Block %1$s, given an Actor of %2$s</string>
     <string name="event_phrase_custom_event">When it receives %1$s</string>
     <string name="event_phrase_state_started">When the state %1$s starts</string>
     <string name="event_phrase_state_ended">When the state %1$s ends</string>
@@ -2883,8 +2933,10 @@
     <string name="command_delete_conversation">Delete conversation</string>
     <string name="delete_confirmation_title_conversation">Delete the conversation %1$s?</string>
     <string name="usage_effect_conversation_with_nobody">The conversation is with nobody in particular</string>
+    <string name="usage_effect_custom_block_without_other">The custom Block is given no other Actor</string>
     <string name="usage_effect_speaker_unchosen">The line is said by nobody until you choose who says it</string>
     <string name="game_map_held_with">Is a conversation with %1$s</string>
+    <string name="game_map_takes">Is given an Actor of %1$s</string>
     <string name="game_map_said_by">Has a line said by %1$s</string>
     <string name="game_map_starts_conversation">Starts %1$s</string>
     <string name="game_map_checks_conversation">Checks on %1$s</string>

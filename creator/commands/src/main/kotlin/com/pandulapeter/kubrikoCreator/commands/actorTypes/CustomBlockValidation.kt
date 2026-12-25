@@ -42,6 +42,7 @@ import com.pandulapeter.kubrikoCreator.commands.SimilarNames
  */
 internal fun validateCustomBlock(event: EventDefinition, scope: BlockScope, otherNames: List<String>): Rejection? =
     CustomBlockNaming.validate(event.name.orEmpty(), otherNames)?.let(::Rejection)
+        ?: Rejection(CommandProblem.KOTLIN_BODY_WITH_OTHER, event.name.orEmpty()).takeIf { event.kotlinBody && event.otherActorType != null }
         ?: validateParameters(event.parameters, scope)
 
 /**
@@ -96,6 +97,7 @@ internal fun validateCall(block: CallsCustomBlock, scope: BlockScope): Rejection
     )
     if (block.readsResult == null && signature.word?.isProperty == true) return Rejection(CommandProblem.PROPERTY_CALLED, signature.name)
     block.readsResult?.takeIf { it != signature.result }?.let { return Rejection(CommandProblem.RESULT_NOT_GIVEN, signature.name, it.kind.serialName) }
+    if (!scope.hasOtherFor(signature)) return Rejection(CommandProblem.CUSTOM_BLOCK_WITHOUT_OTHER, signature.name, signature.otherActorType.orEmpty())
     validateArguments(block.arguments, signature.parameters, signature.name, LookupProblem.PARAMETER_UNKNOWN, LookupProblem.PARAMETER_UNKNOWN_SIMILAR)?.let { return it }
     block.arguments.forEach { argument ->
         val choices = signature.word?.choicesOf(argument.parameter).orEmpty()
@@ -137,7 +139,7 @@ internal fun customBlockProblemsOf(family: ActorTypeFamily, root: String): Seque
                 ?.let { yield(definition to Rejection(CommandProblem.PROPERTY_IS_PARAMETER, definition.name, it.name)) }
             val name = block.name ?: return@forEach
             val (declarer, declaration) = signatures.getOrPut(name) { definition.name to block }
-            if (!haveSameSignature(declaration.parameters, block.parameters) || declaration.result != block.result) {
+            if (!haveSameSignature(declaration.parameters, block.parameters) || declaration.result != block.result || declaration.otherActorType != block.otherActorType) {
                 yield(definition to Rejection(CommandProblem.CUSTOM_BLOCK_SIGNATURE_IN_FAMILY, declarer, name))
             }
         }

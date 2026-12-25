@@ -69,7 +69,7 @@ internal class EditedType(definition: BlockTypeDefinition, vararg others: BlockT
     fun Editor(highlight: ActorTypeHighlight? = null, scopeOf: (BlockTypeDefinition, List<BlockTypeDefinition>) -> BlockScope = { shown, all -> BlockScope.of(shown, all) }) {
         val all by blockTypes.types.collectAsState()
         val shown = all.first { it.name == name }
-        CompositionLocalProvider(LocalTextClipboard provides clipboard) {
+        CompositionLocalProvider(LocalTextClipboard provides clipboard, LocalBlockTurning provides rememberBlockTurning(context)) {
             BlockTypeEditor(
                 definition = shown,
                 scope = scopeOf(shown, all),

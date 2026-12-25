@@ -229,6 +229,22 @@ class VillageTest {
     }
 
     @Test
+    fun thePlayerGoesToTheBarnAndBackAsTheyAre() = villageGameTest {
+        val player = actor<Player>()
+        val guard = actor<Guard>()
+        player.moveTo(-100f, 200f)
+        listOf(Key.B to "barn", Key.V to "main").forEach { (key, scene) ->
+            hold(key, milliseconds = 32)
+            awaitVillageScene(scene)
+            assertEquals(listOf(player), actors<Player>(), "In the $scene")
+            assertEquals(SceneOffset((-100f).sceneUnit, 200f.sceneUnit), player.body.position)
+        }
+        assertTrue(actor<Guard>() !== guard)
+        hold(Key.DirectionLeft, milliseconds = 500)
+        assertTrue(player.body.position.x.raw < -200f, "The keys still move them.")
+    }
+
+    @Test
     fun theDoorOpensAndClosesOnTheKeyWithinReach() = villageGameTest {
         val village = manager<Village>()
         val door = actor<Door>()
@@ -278,6 +294,11 @@ class VillageTest {
     private fun GameTest.assertPatrols(guard: Guard, gates: List<SceneMarker>) = (gates + gates).forEach { gate -> advanceUntil { guard.distanceTo(gate) < 1f } }
 
     private fun GameTest.marker(name: String) = actors<SceneMarker>().single { it.actorName == name }
+
+    private fun GameTest.awaitVillageScene(name: String) {
+        advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { manager<GeneratedScenes>().run { shownScene == name && isSceneSettled } }
+        advanceFrames(2)
+    }
 
     private fun Player.moveTo(x: Float, y: Float) {
         body.position = SceneOffset(x.sceneUnit, y.sceneUnit)

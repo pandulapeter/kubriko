@@ -40,6 +40,9 @@ import kubriko.creator.generated.resources.custom_block_category
 import kubriko.creator.generated.resources.custom_block_category_name
 import kubriko.creator.generated.resources.custom_block_category_new
 import kubriko.creator.generated.resources.custom_block_icon
+import kubriko.creator.generated.resources.custom_block_other_actor
+import kubriko.creator.generated.resources.custom_block_other_actor_given
+import kubriko.creator.generated.resources.custom_block_other_actor_none
 import kubriko.creator.generated.resources.custom_block_result
 import kubriko.creator.generated.resources.custom_block_result_none
 import kubriko.creator.generated.resources.custom_block_result_number
@@ -53,6 +56,7 @@ import org.jetbrains.compose.resources.stringResource
  * How a custom Block reads on its calls and in the palette (its sentence, its category, and its icon), and what it works
  * out for them.
  *
+ * @param actorTypeNames The project's Actor types, one of which its calls may have to give it an Actor of.
  * @param ownCategories The categories of the project's own the custom Blocks it can see are in, offered beside the palette's.
  */
 @Composable
@@ -60,6 +64,7 @@ internal fun CustomBlockReading(
     event: EventDefinition,
     ownCategories: List<String>,
     typeName: String,
+    actorTypeNames: List<String>,
     actions: BlockTypeEditorActions,
 ) = Column(
     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -77,6 +82,7 @@ internal fun CustomBlockReading(
     sentenceRejection?.let { FieldErrorText(it.toFieldError()) }
     CategoryAndIcon(event, name, ownCategories, actions)
     ResultChoice(event, name, actions)
+    OtherActorChoice(event, name, actorTypeNames, actions)
     // The project's own can't be written in Kotlin yet, since no one type's file would hold it.
     if (typeName != ProjectCustomBlocks.TYPE_NAME) KotlinBodyChoice(event, typeName, actions)
 }
@@ -107,6 +113,38 @@ private fun ResultChoice(
             onSelected = { if (it != event.result) rejection = actions.setCustomBlockResult(name, it) },
         )
     }
+    rejection?.let { FieldErrorText(it.toFieldError()) }
+}
+
+/**
+ * The Actor type of the other Actor the custom Block needs where it is called, if any, refused where it couldn't be given one.
+ */
+@Composable
+private fun OtherActorChoice(
+    event: EventDefinition,
+    name: String,
+    actorTypeNames: List<String>,
+    actions: BlockTypeEditorActions,
+) {
+    var rejection by remember(name, event.otherActorType) { mutableStateOf<Rejection?>(null) }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(Res.string.custom_block_other_actor),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        ActorTypeChoice(event.otherActorType.orEmpty(), actorTypeNames, isNoneOffered = true) { chosen ->
+            if (chosen != event.otherActorType.orEmpty()) rejection = actions.setCustomBlockOtherActor(name, chosen)
+        }
+    }
+    Text(
+        text = event.otherActorType?.let { stringResource(Res.string.custom_block_other_actor_given, it) } ?: stringResource(Res.string.custom_block_other_actor_none),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     rejection?.let { FieldErrorText(it.toFieldError()) }
 }
 

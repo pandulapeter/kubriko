@@ -75,6 +75,7 @@ private fun EventTrigger.placeTitle(): String {
 @Composable
 private fun EventTrigger.placeSubject(): String? = when {
     type.takesKey -> key?.text()
+    type.isCustomBlock -> null
     type.takesActorType -> otherActorType ?: stringResource(Res.string.event_collision_choose)
     type == EventType.TIMER_FINISHED -> timer
     type == EventType.ROUTINE -> routine

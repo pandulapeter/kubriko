@@ -194,10 +194,10 @@ public enum class EventType(public val misplacedProblem: PlacementProblem? = nul
         get() = this == KEY_PRESSED || this == KEY_RELEASED || this == KEY_HELD
 
     /**
-     * Whether the Event reacts to Actors of another Actor type, which it names in `otherActorType`.
+     * Whether the Event reacts to Actors of another Actor type, or has one of it as its other Actor, which it names in `otherActorType`.
      */
     public val takesActorType: Boolean
-        get() = this == COLLISION || this == ACTOR_ADDED || this == ACTOR_REMOVED || this == CONVERSATION
+        get() = this == COLLISION || this == ACTOR_ADDED || this == ACTOR_REMOVED || this == CONVERSATION || this == CUSTOM_BLOCK
 
     /**
      * Whether a type of [kind] can react to this Event, which none does to a conversation, only what stands in for them all

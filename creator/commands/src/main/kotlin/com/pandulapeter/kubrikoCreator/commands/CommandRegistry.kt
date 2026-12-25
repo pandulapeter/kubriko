@@ -33,6 +33,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveRule
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveState
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.PutBlocksBack
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveParameter
@@ -59,6 +60,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.TurnIntoBlock
 import com.pandulapeter.kubrikoCreator.commands.cast.CreateCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
@@ -269,6 +271,8 @@ public class CommandRegistry(
                 AddEvent,
                 InsertEvent,
                 InsertWritten,
+                TurnIntoBlock,
+                PutBlocksBack,
                 RemoveEvent,
                 MoveEvent,
                 SetEventKey,

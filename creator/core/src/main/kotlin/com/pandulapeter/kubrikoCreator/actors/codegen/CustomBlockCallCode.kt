@@ -42,6 +42,7 @@ internal object CustomBlockCallCode {
         generatedCustomBlockOf(block, scope)?.word?.let { word ->
             if (lacksActor(word, block, scope)) return BlockCode(listOf("// There is no Actor here to give ${word.functionName}."))
         }
+        scope.customBlockCalledBy(block)?.takeUnless(scope::hasOtherFor)?.let { return BlockCode(listOf("// There is no other Actor here that is a ${it.otherActorType}, which ${it.name} needs.")) }
         val expression = expressionOf(block, scope)
             ?: return BlockCode(listOf(if (block.block.isEmpty()) "// Choose a custom Block for this Block." else "// There is no custom Block called ${block.block} to call."))
         return BlockCode(
@@ -59,7 +60,8 @@ internal object CustomBlockCallCode {
         val signature = generatedCustomBlockOf(call, scope) ?: return null
         signature.word?.let { return checkedWordCallOf(it, call, scope) }
         val receiver = if (scope.isOwn(call.manager)) "" else scope.managerField(checkNotNull(call.manager)) + "."
-        return argumentsOf(signature.parameters, call.arguments, scope).joinToString(prefix = "$receiver${signature.name}(", postfix = ")")
+        val other = listOfNotNull(OtherActor.NAME.takeIf { signature.otherActorType != null })
+        return (other + argumentsOf(signature.parameters, call.arguments, scope)).joinToString(prefix = "$receiver${signature.name}(", postfix = ")")
     }
 
     /**
@@ -218,11 +220,11 @@ internal object CustomBlockCallCode {
     private fun lacksActor(word: KotlinWord, call: CallsCustomBlock, scope: BlockScope) = null in scope.actorsGivenTo(word, call.arguments).values
 
     /**
-     * The custom Block [call] calls, if it gives what the call reads and its function is generated.
+     * The custom Block [call] calls, if it gives what the call reads, has the other Actor it needs, and its function is generated.
      */
     private fun generatedCustomBlockOf(call: CallsCustomBlock, scope: BlockScope): CustomBlockSignature? {
         val kind = if (scope.managerTypes.any { it.name == call.manager }) BlockTypeKind.MANAGER else scope.kind
-        return scope.customBlockCalledBy(call)?.takeIf { it.word != null || GeneratedCode.isCustomBlockGenerated(it.name, it.parameters, kind) }
+        return scope.customBlockCalledBy(call)?.takeIf(scope::hasOtherFor)?.takeIf { it.word != null || GeneratedCode.isCustomBlockGenerated(it.name, it.parameters, kind) }
     }
 
     /**

@@ -54,6 +54,11 @@ public enum class RelationKind(
     HELD_WITH("is held with an Actor of"),
 
     /**
+     * A custom Block being given an Actor of a type as its other Actor.
+     */
+    TAKES("is given an Actor of"),
+
+    /**
      * A member of the cast saying a line of a conversation, naming it.
      */
     SAID_BY("has a line said by"),

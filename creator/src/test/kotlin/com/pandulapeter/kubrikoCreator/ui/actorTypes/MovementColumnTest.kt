@@ -99,4 +99,27 @@ class MovementColumnTest {
         onNodeWithContentDescription("Sleep only if Character does").performClick()
         assertEquals(listOf(SetMovement.Input("Enemy", sleepsFarAway = false), SetMovement.Input("Enemy", inheritsSleeping = true)), changes)
     }
+
+    @Test
+    fun stayingWhenTheSceneChangesIsSwitchedAndTakenBackFromTheParent() = uiTest {
+        var enemy by mutableStateOf(ActorTypeDefinition(name = "Enemy", parent = "Character"))
+        val changes = mutableListOf<SetMovement.Input>()
+        showing {
+            MovementColumn(
+                definition = enemy,
+                family = ActorTypeFamily(listOf(ActorTypeDefinition(name = "Character", staysBetweenScenes = true), enemy)),
+                onChange = { changes += it },
+            )
+        }
+        val switch = onNode(isToggleable() and hasText("Stays when the Scene changes"))
+        switch.assertIsOn()
+        saveSnapshot("movement-stays-between-scenes")
+        switch.performClick()
+        enemy = enemy.copy(staysBetweenScenes = false)
+        waitForIdle()
+        switch.assertIsOff()
+        onNodeWithText("Leaves with its Scene.").assertExists()
+        onNodeWithContentDescription("Stay only if Character does").performClick()
+        assertEquals(listOf(SetMovement.Input("Enemy", staysBetweenScenes = false), SetMovement.Input("Enemy", inheritsStaying = true)), changes)
+    }
 }

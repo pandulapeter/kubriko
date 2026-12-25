@@ -17,8 +17,8 @@ Every addition lands with its command, its files described for the AI (`@Descrip
 the commands package's `CLAUDE.md` → What is a tool, generator tests, and a case in the integration test's every-Block types, as every
 Block does (the actors package's `CLAUDE.md`).
 
-**Order:** Placement and Turn into a Block first, then shared custom Blocks' leftovers, sharing between projects, custom Event
-folders, and keeping Actors between Scenes. Each is generated into ordinary Kotlin, as now: no runtime interpreter. All build on
+**Order:** shared custom Blocks' leftovers first, then Placement, sharing between projects, and custom Event
+folders. Each is generated into ordinary Kotlin, as now: no runtime interpreter. All build on
 how code is generated (`:creator:core`'s `actors.codegen`): a Block is one descriptor (`BlockKind`), its code a structured
 `BlockCode` that names its imports and features, one emitter writes every Actor class, standalone or in a family
 (`ActorClassEmitter`), and each kind of Event is a function of its own (`EventFunctions`). A custom Block is then one more member the
@@ -39,15 +39,10 @@ What custom Blocks are today (parameters, results, categories, local values, Kot
     type's custom Blocks open.
 - **A sprite parameter:** waits for a Block that changes an Actor's sprite, which no Block does yet; a parameter may be
   every other kind (a key and a Scene as parameters only, which the key held condition and the go to Scene Block read).
-- **Placement:** today a Block that needs what only one Event knows (`other`, the edge) is a comment inside a custom Block,
-  as in any other Event it doesn't belong to. A custom Block whose Blocks only work in some Events could instead carry the
-  union of their `PlacementProblem`s, so the Palette offers it only where it compiles.
-- **From existing Blocks:** "Turn into a Block" on a selected run of Blocks (the editor's multi-select) moves them into a new custom
-  Block, offers the values the user picks as parameters, and offers to replace the same run wherever else it appears, in one undo
-  step. "Put the Blocks back" reverses it at one call or every one.
-- **The AI:** when it writes Kotlin it writes a Kotlin body with parameters and a test rather than a Kotlin Block, unless the code
-  is used once. `EvalSet` gains requests that should end in a custom Block ("make all three enemies explode the same way") and one
-  that should end in a Kotlin body rather than a Kotlin Block (tried by `EvalSetLiveTest` once a live run can be spent on it).
+- **Placement:** a custom Block can be given another Actor, but not the edge an Actor touched, so a Block that needs it (Bounce off
+  the edge) is a comment inside one, and can't be turned into one. Such a custom Block could carry what its Blocks need, as it
+  carries its other Actor (the union of their `PlacementProblem`s), so the Palette offers it only where it compiles, and its
+  function is handed the edge.
 - **Tested:** each of the above lands with generator tests, `EveryBlockTypes` using it, and `GeneratedCodeGoldenTest` pinning it.
 
 **Sharing between projects:** "Add to my Blocks" copies a project custom Block (and its Kotlin body) into a library in Creator's
@@ -63,13 +58,3 @@ What custom Events are today is in `core/.../actors/CLAUDE.md`. What the plan st
 
 - **Folders:** custom Events sit in no folder; once a project has more than a handful, the editor's list wants folders like a
   type's, moved by the `rename` tool.
-
-## More for bigger games
-
-- **Keeping Actors between Scenes:** an Actor type setting, "Stays when the Scene changes" (GameMaker's persistent objects).
-  - goToScene and Restart Scene keep its Actors, as Managers' Actors are kept (`GeneratedScenes`). Their state, routine,
-    Timers, and Properties carry on.
-  - A Scene that places Actors of such a type places them only while none of that type is in the game, so going back to the
-    first Scene never makes a second player.
-  - A Remove Block removes them as any Actor. A cast member of such a type moves with them.
-  - Tested by behavior tests going to a Scene and back, with a routine running across the change.

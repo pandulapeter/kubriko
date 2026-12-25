@@ -85,6 +85,14 @@ class WrittenPageReaderTest {
     }
 
     @Test
+    fun aCallOfACustomBlockGivenAnotherActorIsReadOnlyWhereItIsOne() {
+        val page = read("Custom Block hit, given an Actor of Ball\n    Remove the other Actor\nWhen it collides with Ball\n    Run hit\nEvery frame\n    Run hit")
+        val given = EventDefinition(EventType.CUSTOM_BLOCK, name = "hit", otherActorType = "Ball", blocks = listOf(BlockDefinition.RemoveOther))
+        val collision = EventDefinition(EventType.COLLISION, otherActorType = "Ball", blocks = listOf(BlockDefinition.CallBlock("hit")))
+        assertEquals(listOf(given, collision, EventDefinition(EventType.EVERY_FRAME, blocks = listOf(NoteBlock("Run hit")))), page.events)
+    }
+
+    @Test
     fun aLineThatIsNoBlockThereBecomesANote() {
         val page = read("Greet the player\nWait 2 seconds\nRemove the other Actor\nOtherwise\nSet mana to 3\nStop.")
         val notes = listOf("Greet the player", "Wait 2 seconds", "Remove the other Actor", "Otherwise", "Set mana to 3")
@@ -259,6 +267,7 @@ class WrittenPageReaderTest {
     fun aRealGamesPagesAreReadBackAndCanBeAdded() = runTest {
         val types = VillageFixture.types
         fun context(types: List<BlockTypeDefinition>) = commandContext(*types.toTypedArray()).also {
+            listOf(VillageFixture.SCENE, VillageFixture.BARN).forEach { scene -> it.scenes.write(scene, "[]") }
             it.blockTypes!!.replaceDefinitions(DefinitionKinds.CAST, put = listOf(VillageFixture.baker))
             it.blockTypes.replaceDefinitions(DefinitionKinds.CONVERSATIONS, put = listOf(VillageFixture.bread))
         }

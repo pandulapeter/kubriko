@@ -21,7 +21,8 @@ import kotlinx.serialization.Transient
  *
  * @param key The key of an Event that reacts to one ([EventType.takesKey]); null for every other type.
  * @param otherActorType The Actor type a [EventType.COLLISION], [EventType.ACTOR_ADDED], or [EventType.ACTOR_REMOVED]
- *   Event reacts to, or the one of the Actor a [EventType.CONVERSATION] is held with ([EventType.takesActorType]); null for every other type, and until one is chosen.
+ *   Event reacts to, the one of the Actor a [EventType.CONVERSATION] is held with, or the one a [EventType.CUSTOM_BLOCK]'s calls give it
+ *   ([EventType.takesActorType]); null for every other type, and until one is chosen.
  * @param timer The name of the Timer a [EventType.TIMER_FINISHED] Event reacts to ([TimerNaming]); null for every other type.
  * @param name The name of a [EventType.CUSTOM_BLOCK] ([CustomBlockNaming]) or a [EventType.CONVERSATION]
  *   ([ConversationNaming]); null for every other type.
@@ -62,7 +63,7 @@ public data class EventDefinition(
     @SerialName("type") val type: EventType,
     @Description("The key a keyPressed, keyReleased, or keyHeld Event reacts to, " + KeyChoice.DESCRIPTION + ". Only those have one.")
     @SerialName("key") val key: KeyChoice? = null,
-    @Description("The Actor type a collision, actorAdded, or actorRemoved Event reacts to, or the one of the Actor a conversation is held with. Only those have one.")
+    @Description("The Actor type a collision, actorAdded, or actorRemoved Event reacts to, the one of the Actor a conversation is held with, or that of the other Actor a customBlock needs, which its calls hand on: it is then only called where the other Actor is one, and can neither take time nor be written in Kotlin. Only those have one.")
     @SerialName("otherActorType") val otherActorType: String? = null,
     @Description("The name of the Timer a timerFinished Event reacts to, like spawnEnemy: a letter, then letters and digits, starting lowercase. Only timerFinished Events have one.")
     @Serializable(with = TimerNameSerializer::class)
@@ -100,7 +101,10 @@ public data class EventDefinition(
     @SerialName("icon") val icon: CustomBlockIcon? = null,
     @Description("What a customBlock works out, which number or text values (of the type result) and result conditions read; a Result Block of its kind ends it. Left out for none.")
     @SerialName("result") val result: CustomBlockResult? = null,
-    @Description("Whether a customBlock is written in Kotlin, as the function its file in the project's blocks package holds.")
+    @Description(
+        "Whether a customBlock is written in Kotlin rather than Blocks: as `fun <Type>.<name>(<parameters>)` in the file blocks/<Type><Name>.kt, its name starting with a capital there, which goes in the package beside generated and which you write too. " +
+            "Never one of a type with a parent or children, one every Actor type can call, or one with an otherActorType: there, a function with a @BlockSentence does the same.",
+    )
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("kotlinBody") val kotlinBody: Boolean = false,
     @Description("The custom Event a customEvent Event reacts to, or the full name of a function with an @EventSentence of the type's Kotlin parent. Only those have one.")

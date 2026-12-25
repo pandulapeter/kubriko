@@ -54,6 +54,7 @@ public enum class UsageEffect(
      */
     OWN_VALUE_DROPPED("it has no value of its own for it"),
     CONVERSATION_WITH_NOBODY("the conversation is held with nobody in particular"),
+    CUSTOM_BLOCK_WITHOUT_OTHER("the custom Block is given no other Actor"),
     SPEAKER_UNCHOSEN("the line is said by nobody until someone is chosen"),
     PORTRAIT_CLEARED("the member of the cast has no portrait"),
     PAGE_CLEARED("the beat names no page"),

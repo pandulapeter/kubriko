@@ -45,6 +45,7 @@ public fun ActorTypeFamily.withoutParent(name: String, customEvents: List<Custom
         height = child.height ?: parent.height,
         isSolid = child.isSolid ?: parent.isSolid,
         sleepsFarAway = child.sleepsFarAway ?: parent.sleepsFarAway,
+        staysBetweenScenes = child.staysBetweenScenes ?: parent.staysBetweenScenes,
         properties = parent.properties.map { ownProperties[it.name] ?: it } + child.properties.filter { it.name !in inheritedNames },
         states = (parent.states + child.states).distinct(),
         carriedActors = (parent.carriedActors + child.carriedActors).distinctBy { it.state },

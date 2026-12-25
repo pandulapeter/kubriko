@@ -92,6 +92,13 @@ class ActorTypeFamilyTest {
     }
 
     @Test
+    fun aTypeStaysWhenTheSceneChangesAsTheNearestOfItsLineThatSaysSo() {
+        val staying = ActorTypeFamily(listOf(enemy.copy(staysBetweenScenes = true), flying.copy(staysBetweenScenes = false), bat, ActorTypeDefinition(name = "Tank", parent = "Enemy"), wall))
+        assertEquals(listOf("Enemy", "Tank"), listOf("Enemy", "Flying", "Bat", "Tank", "Wall").filter(staying::staysBetweenScenes))
+        assertFalse(family.staysBetweenScenes("Bat"))
+    }
+
+    @Test
     fun anEventOfTheSameKindReplacesTheParentsOne() {
         assertEquals(listOf(EventDefinition(EventType.EVERY_FRAME), hitWall), family.eventsOf("Flying"))
         assertEquals(listOf(EventDefinition(EventType.EVERY_FRAME), hitWall.copy(blocks = listOf(BlockDefinition.RemoveSelf))), family.eventsOf("Bat"))

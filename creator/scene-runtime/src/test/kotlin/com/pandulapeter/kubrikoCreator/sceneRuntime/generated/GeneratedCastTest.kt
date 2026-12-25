@@ -213,6 +213,49 @@ class GeneratedCastTest {
     }
 
     @Test
+    fun aMemberThatStaysWhenTheSceneChangesIsHereAllAlong() = newManualKubriko(GeneratedCast()).use { game ->
+        val cast = game.kubriko.get<GeneratedCast>()
+        val smith = Person("Smith")
+        val baker = Person("Baker")
+        game.actorManager.add(smith, baker)
+        game.actorManager.awaitProcessed()
+        assertTrue(cast.isHere("Smith") && cast.isHere("Baker"))
+        cast.onSceneChange(scene = 1, isRestarted = false, staying = listOf(smith))
+        assertTrue(cast.isHere("Smith") && !cast.isHere("Baker"))
+        game.actorManager.removeAll()
+        game.actorManager.awaitProcessed()
+        assertTrue(cast.isHere("Smith"), "While Kubriko has taken it out to add it again.")
+        game.actorManager.add(smith)
+        game.actorManager.awaitProcessed()
+        cast.onSceneSettled(scene = 1)
+        assertEquals(listOf<Actor>(smith), cast.of<Person>("Smith"))
+        game.actorManager.remove(smith)
+        game.actorManager.awaitProcessed()
+        assertFalse(cast.isHere("Smith"))
+    }
+
+    @Test
+    fun aMemberThatCameBackAndStaysAsTheSceneRestartsIsntGone() = newManualKubriko(GeneratedCast()).use { game ->
+        val cast = game.kubriko.get<GeneratedCast>()
+        val gone = Person("Smith")
+        game.actorManager.add(gone)
+        game.actorManager.awaitProcessed()
+        cast.onRemovedByBlock(gone)
+        game.actorManager.remove(gone)
+        game.actorManager.awaitProcessed()
+        cast.onSceneChange(scene = 1, isRestarted = false)
+        cast.onSceneSettled(scene = 1)
+        assertTrue(cast.isGone("Smith"))
+        val smith = Person("Smith")
+        game.actorManager.add(smith)
+        game.actorManager.awaitProcessed()
+        cast.onSceneChange(scene = 2, isRestarted = true, staying = listOf(smith))
+        cast.onSceneSettled(scene = 2)
+        assertTrue(cast.isHere("Smith"))
+        assertFalse(cast.isGone("Smith"))
+    }
+
+    @Test
     fun aGameWhoseManagersWereWiredWithoutItSharesOneStandInPerInstance() = newManualKubriko().use { first ->
         newManualKubriko().use { second ->
             val smith = Person("Smith")

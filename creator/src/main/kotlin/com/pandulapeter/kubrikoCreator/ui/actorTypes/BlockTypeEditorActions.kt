@@ -320,6 +320,9 @@ internal class BlockTypeEditorActions(
         Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, result = SetCustomBlockDetails.ResultChoice.of(result))).askedIn(EditorArea.BLOCKS, EditedThing.Named(customBlock)),
     )
 
+    fun setCustomBlockOtherActor(customBlock: String, actorType: String): Rejection? =
+        onCommandIfValid(Invocation(SetCustomBlockDetails, SetCustomBlockDetails.Input(name, customBlock, otherActorType = actorType)).askedIn(EditorArea.BLOCKS, EditedThing.Named(customBlock)))
+
     fun setCustomBlockKotlinBody(customBlock: String, isKotlin: Boolean): Rejection? =
         onCommandIfValid(Invocation(SetCustomBlockKotlinBody, SetCustomBlockKotlinBody.Input(name, customBlock, isKotlin)).askedIn(EditorArea.BLOCKS, EditedThing.Named(customBlock)))
 

@@ -132,6 +132,7 @@ internal object CustomBlockRoutineCode {
             PlacementProblem.BLOCK_TAKES_TIME_AMONG_ACTORS -> "// A With Actors section goes through its Actors in one frame, so this Block, which takes time, doesn't work in it."
             PlacementProblem.BLOCK_TAKES_TIME_IN_PROJECT_BLOCK -> "// A shared custom Block can't wait, so this Block, which takes time, doesn't work in it."
             PlacementProblem.BLOCK_TAKES_TIME_IN_CUSTOM_BLOCK_WITH_RESULT -> "// A custom Block with a result works it out at once, so this Block, which takes time, doesn't work in it."
+            PlacementProblem.BLOCK_TAKES_TIME_IN_CUSTOM_BLOCK_WITH_OTHER -> "// The other Actor may be gone by the next frame, so this Block, which takes time, doesn't work in a custom Block given one."
             else -> "// This Block takes time, so it only works in a routine, or in a custom Block a routine calls."
         }
     }

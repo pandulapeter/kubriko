@@ -153,6 +153,8 @@ class ActorTypeCommandsTest {
         assertEquals(ball.copy(staysInsideScene = true), context.assertRoundTrip(Invocation(SetMovement, SetMovement.Input("Ball", inheritsSolid = true))) { context.ball() })
         assertEquals(ball.copy(staysInsideScene = true, sleepsFarAway = true), context.assertRoundTrip(Invocation(SetMovement, SetMovement.Input("Ball", sleepsFarAway = true))) { context.ball() })
         assertEquals(ball.copy(staysInsideScene = true), context.assertRoundTrip(Invocation(SetMovement, SetMovement.Input("Ball", inheritsSleeping = true))) { context.ball() })
+        assertEquals(ball.copy(staysInsideScene = true, staysBetweenScenes = true), context.assertRoundTrip(Invocation(SetMovement, SetMovement.Input("Ball", staysBetweenScenes = true))) { context.ball() })
+        assertEquals(ball.copy(staysInsideScene = true), context.assertRoundTrip(Invocation(SetMovement, SetMovement.Input("Ball", inheritsStaying = true))) { context.ball() })
         assertEquals(Rejection(LookupProblem.ACTOR_TYPE_MISSING, "Ghost"), context.rejection(SetMovement, SetMovement.Input("Ghost", staysInsideScene = true)))
     }
 

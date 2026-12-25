@@ -31,12 +31,17 @@ public object SetEventOtherActorType : WriteCommand<SetEventOtherActorType.Input
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.BlockType(input.actorType, eventIndex = input.eventIndex)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex) ?: when {
-        !context.requireType(input.actorType).events[input.eventIndex].type.takesActorType -> Rejection(PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED)
+        !takesOne(context, input) -> Rejection(PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED)
         else -> input.otherActorType?.let(context::validateActorType)
     }
 
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? = context.validateEvent(input.actorType, input.eventIndex)
-        ?: if (!context.requireType(input.actorType).events[input.eventIndex].type.takesActorType) Rejection(PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED) else null
+        ?: if (!takesOne(context, input)) Rejection(PlacementProblem.OTHER_ACTOR_TYPE_NOT_ALLOWED) else null
+
+    /**
+     * Whether the Event has one of its own to choose: a custom Block's is its whole family's ([SetCustomBlockDetails]).
+     */
+    private fun takesOne(context: CommandContext, input: Input) = context.requireType(input.actorType).events[input.eventIndex].type.let { it.takesActorType && !it.isCustomBlock }
 
     override fun followed(input: Input, type: FollowedType): Input? = type.event(input.eventIndex)?.let { input.copy(actorType = type.now.name, eventIndex = it) }
 

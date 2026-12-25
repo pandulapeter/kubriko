@@ -45,7 +45,7 @@ class DigestTextTest {
             ),
         ),
     )
-    private val brick = ActorTypeDefinition(name = "Brick", folder = "walls", isSolid = true, sleepsFarAway = true)
+    private val brick = ActorTypeDefinition(name = "Brick", folder = "walls", isSolid = true, sleepsFarAway = true, staysBetweenScenes = true)
 
     @Test
     fun anExpensiveFunctionSaysSo() {
@@ -68,7 +68,7 @@ class DigestTextTest {
 
             Actor types:
             - Ball: bounces off the paddle. Events: When it collides with Brick.
-            - walls/Brick. Solid. Sleeps far off screen.
+            - walls/Brick. Solid. Sleeps far off screen. Stays when the Scene changes.
 
             Manager types:
             - Game: keeps the score. Properties score: number = 0.

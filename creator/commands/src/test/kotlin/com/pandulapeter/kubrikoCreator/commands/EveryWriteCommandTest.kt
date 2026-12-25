@@ -65,6 +65,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveRule
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.MoveState
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.PutBlocksBack
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveParameter
@@ -91,6 +92,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetMovement
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetOnlyParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetRuleGroup
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.TurnIntoBlock
 import com.pandulapeter.kubrikoCreator.commands.cast.CreateCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
@@ -349,6 +351,10 @@ class EveryWriteCommandTest {
             InsertWritten,
             InsertWritten.Input("Enemy", 0, 0, listOf(BlockDefinition.CallBlock("greet")), listOf(EventDefinition(EventType.CUSTOM_BLOCK, name = "greet", sentence = "Greet the player"))),
         ),
+        Invocation(TurnIntoBlock, TurnIntoBlock.Input("Enemy", 0, 0, 2, "prepare")),
+        Invocation(TurnIntoBlock, TurnIntoBlock.Input("Enemy", 0, 0, 1, "begin", replacesElsewhere = true)),
+        Invocation(PutBlocksBack, PutBlocksBack.Input("Enemy", 0, 2)),
+        Invocation(PutBlocksBack, PutBlocksBack.Input("Enemy", 0, 2, everywhere = true)),
         Invocation(RemoveEvent, RemoveEvent.Input("Enemy", 3)),
         Invocation(RemoveEvent, RemoveEvent.Input("Enemy", 0)),
         Invocation(MoveEvent, MoveEvent.Input("Enemy", 0, 2)),
