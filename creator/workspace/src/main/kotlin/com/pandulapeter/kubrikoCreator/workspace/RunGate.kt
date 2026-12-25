@@ -77,6 +77,26 @@ internal class RunGate(
     }
 
     /**
+     * What something the user just asked for runs with, which allows the files to run as they are once its turn to build comes.
+     * If an agent changes them while it is built, it doesn't run, as [onRefused] says: asking for it again allows them.
+     */
+    fun permissionOnce(onRefused: () -> Unit): RunPermission = object : RunPermission {
+        private var isAsked = false
+
+        override suspend fun isGiven(): Boolean {
+            if (isAsked) return unapprovedChanges() == UnapprovedChanges.NONE
+            isAsked = true
+            approveCurrent()
+            return true
+        }
+
+        override suspend fun ask(): Boolean {
+            onRefused()
+            return false
+        }
+    }
+
+    /**
      * Starts following [approvals].
      */
     fun attach(approvals: RunApprovals) {

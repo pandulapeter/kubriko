@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 
 /**
  * The project's builds, which never overlap each other ([CreatorTaskRunner]).
@@ -28,12 +29,12 @@ internal interface ProjectBuilds {
  */
 internal interface BuildHold {
     /**
-     * Runs one of the init script's tasks in the game's module with Kubriko Creator's [properties], reporting compiler errors
+     * Runs one of the init script's tasks in the game's module, or [entryPoint]'s, with Kubriko Creator's [properties], reporting compiler errors
      * (or, when the build reports none, the end of its output) in the console.
      *
      * @return Whether the build succeeded.
      */
-    suspend fun runTask(taskName: String, properties: Map<String, String>): Boolean
+    suspend fun runTask(taskName: String, properties: Map<String, String>, entryPoint: EntryPoint? = null): Boolean
 
     /**
      * Runs the task at [taskPath] (in any of the project's modules), as [runTask] does.
@@ -41,9 +42,9 @@ internal interface BuildHold {
     suspend fun runTaskAt(taskPath: String): Boolean
 
     /**
-     * The Gradle path of the game's module, asked from Gradle only if it hasn't named it yet.
+     * The entry point of [kind] the project's build has now, or null once the console says why there is none.
      */
-    suspend fun gameModulePath(): String
+    suspend fun entryPoint(kind: EntryPoint.Kind): EntryPoint?
 
     /**
      * Says that everything is built, though other builds go on waiting for what is done with it.

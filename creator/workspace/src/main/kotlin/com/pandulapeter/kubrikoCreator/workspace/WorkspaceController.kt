@@ -95,8 +95,8 @@ public class WorkspaceController(
      */
     private val scope = CoroutineScope(workspaceScope.coroutineContext + unexpectedProblemHandler(::reportUnexpectedProblem))
 
-    /** The module that is the game, which Creator builds, plays, and edits the Scenes of. */
-    public val gameModule: GameModuleChoice = GameModuleChoice(project.rootDirectory, scope, ioDispatcher, processes.findDesktopModulePaths) { sceneEditing.markOutdated() }
+    /** What the project can start, and which of it Creator builds, plays, and edits the Scenes of. */
+    public val entryPoints: EntryPointChoice = EntryPointChoice(project.rootDirectory, scope, ioDispatcher, processes.findEntryPoints) { sceneEditing.markOutdated() }
     private val _resources = MutableStateFlow(emptyMap<ResourceGroup, List<ProjectResource>>())
 
     /** The project's resources, by group, as the last scan found them. */
@@ -204,7 +204,7 @@ public class WorkspaceController(
     private val tasks = CreatorTaskRunner(
         rootDirectory = project.rootDirectory,
         build = processes.build,
-        gameModule = gameModule,
+        entryPoints = entryPoints,
         incrementalCompilation = incrementalCompilation,
         console = consoleLog,
         awaitWrites = { wordFollower.awaitWritesForBuild() },
@@ -227,6 +227,7 @@ public class WorkspaceController(
         currentTimeMillis = currentTimeMillis,
         runGate = runGate,
         gameTargets = { files.targets },
+        entryPoints = entryPoints.entryPoints,
         projectUpgrade = _projectUpgrade::value,
     )
 
@@ -279,7 +280,7 @@ public class WorkspaceController(
             },
             reloadTypes = { blockTypes?.reloadFromDisk() },
             refreshProjectUpgrade = ::refreshProjectUpgrade,
-            onModulesChanged = gameModule::onBuildFilesChanged,
+            onModulesChanged = entryPoints::onBuildFilesChanged,
             refreshScreenplay = ::refreshScreenplay,
             onDocumentsChanged = { commands.context.documents.onChangedOutside() },
             reportMissingReferences = { missingReferences.onChangedOutside() },
@@ -311,7 +312,10 @@ public class WorkspaceController(
             buildFiles = object : ProjectBuildFiles {
                 override fun current() = _projectUpgrade.value
 
-                override fun onUpgraded() = refreshProjectUpgrade()
+                override fun onUpgraded() {
+                    entryPoints.onBuildFilesChanged()
+                    refreshProjectUpgrade()
+                }
 
                 override val targets = files.targets
 
@@ -479,6 +483,6 @@ public class WorkspaceController(
         lastPlace.stopFollowing()
         watching.close()
         sceneEditing.dispose()
-        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, playing.sessions, blockTypes.takeUnless { folder.isGone.value }, listOf(gameModule::flush, playing.playTargets::flush, sidebarExpansion::flush, customEventsExpansion::flush, lastPlace::flush, lastPanel::flush), scope, processes, ioDispatcher) }
+        return parentScope.launch(start = CoroutineStart.UNDISPATCHED) { closeWorkspace(commands, playing, blockTypes.takeUnless { folder.isGone.value }, listOf(entryPoints::flush, playing.playTargets::flush, sidebarExpansion::flush, customEventsExpansion::flush, lastPlace::flush, lastPanel::flush), scope, processes, ioDispatcher) }
     }
 }

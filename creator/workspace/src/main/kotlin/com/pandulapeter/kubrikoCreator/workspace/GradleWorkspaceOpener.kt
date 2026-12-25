@@ -11,7 +11,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.foundation.CreatorConfiguration
 import com.pandulapeter.kubrikoCreator.foundation.CreatorLibraries
-import com.pandulapeter.kubrikoCreator.gradle.DesktopModules
+import com.pandulapeter.kubrikoCreator.gradle.EntryPointFinder
 import com.pandulapeter.kubrikoCreator.gradle.GradleProjectConnection
 import com.pandulapeter.kubrikoCreator.gradle.ProjectInspectionException
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
@@ -86,6 +86,7 @@ public class GradleWorkspaceOpener(
         val blockTypeStore = withContext(Dispatchers.IO) {
             openBlockTypeStore(directory, ownWrites, formatStatus)?.also { if (formatStatus !is ProjectFormatStatus.ReadOnly && lock.isHeld) it.cleanUpInterruptedChanges() }
         }
+        val gameProcess = GameProcess(directory, SessionInitScript.playDirectoryOf(directory))
         return openWorkspace(scope) { opening ->
             val connection = opening.track(GradleProjectConnection(directory))
             WorkspaceController(
@@ -93,8 +94,9 @@ public class GradleWorkspaceOpener(
                 processes = ProjectProcesses(
                     build = connection,
                     sessionChannel = opening.track(SessionServer(opening.scope)),
-                    runGame = GameProcess(directory, SessionInitScript.playDirectoryOf(directory))::run,
-                    findDesktopModulePaths = { DesktopModules.pathsOf(connection) },
+                    runGame = gameProcess::run,
+                    runTool = { launch, onStarted, onLine -> gameProcess.run(launch, emptyMap(), onStarted, onLine) },
+                    findEntryPoints = { EntryPointFinder.entryPointsOf(connection) },
                     projectLock = lock,
                 ),
                 parentScope = scope,

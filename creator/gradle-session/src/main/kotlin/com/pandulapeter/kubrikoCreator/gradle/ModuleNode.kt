@@ -10,12 +10,14 @@
 package com.pandulapeter.kubrikoCreator.gradle
 
 import org.gradle.tooling.model.GradleProject
+import java.io.File
 
 /**
  * The parts of a Gradle module that matter to Kubriko Creator, detached from the Tooling API's model.
  */
 internal data class ModuleNode(
     val path: String,
+    val directory: File,
     val taskNames: Set<String>,
     val children: List<ModuleNode> = emptyList(),
 ) {
@@ -28,6 +30,7 @@ internal data class ModuleNode(
 
         fun from(project: GradleProject): ModuleNode = ModuleNode(
             path = project.path,
+            directory = project.projectDirectory,
             taskNames = project.tasks.mapTo(HashSet()) { it.name },
             children = project.children.map(::from),
         )

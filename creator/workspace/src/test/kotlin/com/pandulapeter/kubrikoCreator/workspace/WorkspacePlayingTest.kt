@@ -46,16 +46,19 @@ class WorkspacePlayingTest {
             build = build,
             sessionChannel = channel,
             runGame = { _, _ -> awaitCancellation() },
+            runTool = { _, _, _ -> awaitCancellation() },
+            findEntryPoints = { templateEntryPoints(root) },
             openBrowser = { address -> opened.add(address) },
             tools = FakeToolProcesses(),
         )
+        val entryPoints = EntryPointChoice(root, scope, dispatcher, processes.findEntryPoints) {}
         return WorkspacePlaying(
             rootDirectory = root,
             processes = processes,
             tasks = CreatorTaskRunner(
                 rootDirectory = root,
                 build = build,
-                gameModule = GameModuleChoice(root, scope, dispatcher, processes.findDesktopModulePaths) {},
+                entryPoints = entryPoints,
                 incrementalCompilation = IncrementalCompilationPolicy(hasExpectDeclarations = { false }),
                 console = console,
                 awaitWrites = { null },
@@ -67,6 +70,7 @@ class WorkspacePlayingTest {
             currentTimeMillis = { 0L },
             runGate = RunGate(scope) {},
             gameTargets = { null },
+            entryPoints = entryPoints.entryPoints,
             projectUpgrade = { projectUpgrade },
         )
     }
@@ -80,7 +84,7 @@ class WorkspacePlayingTest {
         assertEquals(1, channel.expectedSessions)
         playing.play(target = PlayTarget.WEB)
         assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB, isFirstBuild = true, number = 2), playing.sessionState.value)
-        assertEquals(":${WebPlayer.DISTRIBUTION_TASK_NAME}", build.currentRun.taskPath)
+        assertEquals(":wasmJsBrowserDevelopmentExecutableDistribution", build.currentRun.taskPath)
         assertEquals(1, channel.expectedSessions, "the browser reports to no session")
         playing.stop()
         assertEquals(SessionState.Idle, playing.sessionState.value)

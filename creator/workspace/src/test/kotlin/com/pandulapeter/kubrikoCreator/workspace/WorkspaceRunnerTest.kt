@@ -94,7 +94,7 @@ class WorkspaceRunnerTest {
             },
         )
         val startSession: (GameStart, PlayTarget, RunPermission) -> Unit = { start, _, permission -> sessions.play(start, permission) { GameLaunchPreparation.Ready(launch) } }
-        return WorkspaceRunner(sessions = sessions, startSession = startSession, builds = FakeProjectBuilds(runTask), console = console, classpathFile = classpathFile)
+        return WorkspaceRunner(sessions = sessions, startSession = startSession, builds = FakeProjectBuilds(runTask = runTask), console = console, classpathFile = classpathFile)
     }
 
     private fun hello(protocolVersion: Int = SessionProtocol.VERSION) = channel.receive(SessionMessage.Hello(protocolVersion = protocolVersion, mode = SessionMode.PLAY))

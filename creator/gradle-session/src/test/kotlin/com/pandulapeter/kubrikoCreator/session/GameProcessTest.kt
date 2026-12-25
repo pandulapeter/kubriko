@@ -17,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import java.io.File
+import java.util.Collections
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -48,6 +49,15 @@ class GameProcessTest {
         assertEquals(0, exit.exitCode)
         assertTrue("Played." in exit.output)
         assertEquals(emptyList(), snapshots.listFiles().orEmpty().toList())
+    }
+
+    @Test
+    fun aToolRunsOnItsOwnAndHandsOverEachLineOnceItStarted() = runBlocking {
+        val events = Collections.synchronizedList(mutableListOf<String>())
+        val exit = process.run(launch.copy(isSession = false), emptyMap(), onStarted = { events += "started" }) { events += it }
+        assertEquals(0, exit.exitCode)
+        assertEquals("started", events.first())
+        assertEquals(exit.output, events.drop(1))
     }
 
     @Test

@@ -12,6 +12,8 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
+import com.pandulapeter.kubrikoCreator.gradle.EntryPointFinder
 import com.pandulapeter.kubrikoCreator.session.WebGameServer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -30,7 +32,6 @@ import java.util.concurrent.CopyOnWriteArrayList
  * is one build; a change during that build builds once more after it, and stopping the game stops it. What it serves is a
  * copy ([WebGameCopies]) of a build that may run, or one no page gets yet, so a page loaded again by hand never gets more.
  *
- * @param moduleDirectory The folder of the game's module, asked with the hold that built it.
  * @param openBrowser Opens the system's browser on an address, returning whether it could.
  * @param startServer Serves a folder, as [WebGameServer.start] does.
  * @param settlingTimeInMilliseconds How long after the last change the game is built again.
@@ -39,7 +40,6 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 internal class WebPlayer(
     private val builds: ProjectBuilds,
-    private val moduleDirectory: suspend (BuildHold) -> File,
     private val openBrowser: (URI) -> Boolean,
     private val console: ConsoleLog,
     private val ioDispatcher: CoroutineDispatcher,
@@ -64,22 +64,22 @@ internal class WebPlayer(
      */
     suspend fun play(start: GameStart, permission: RunPermission = RunPermission.Given, takeOver: suspend () -> Unit = {}, onUp: () -> Unit): Boolean {
         val changes = Channel<Unit>(Channel.CONFLATED).also { rebuilds += it }
-        var copies: WebGameCopies? = null
+        var played: Played? = null
         try {
             val server = builds.buildAndRun(
                 permission,
                 build = { hold ->
                     // Whatever changed until now is built with the rest, however long the start waited.
                     changes.tryReceive()
-                    if (isBuilt(hold)) copiesOf(hold) else null
+                    hold.entryPoint(EntryPoint.Kind.WEB)?.let { if (isBuilt(hold, it)) copiesOf(it.directory)?.let { copies -> Played(it, copies) } else null }
                 },
             ) { _, built ->
                 takeOver()
-                copies = built
+                played = built
                 // A Kubriko Creator that quit or crashed while the game played left them behind.
-                withContext(ioDispatcher) { built.delete() }
-                val copy = copyInto(built)
-                startServer(copy).also { built.onServed(copy) }
+                withContext(ioDispatcher) { built.copies.delete() }
+                val copy = copyInto(built.copies)
+                startServer(copy).also { built.copies.onServed(copy) }
             } ?: return false
             try {
                 val address = server.addressOf(start)
@@ -90,7 +90,7 @@ internal class WebPlayer(
                 onUp()
                 for (change in changes) {
                     while (withTimeoutOrNull(settlingTimeInMilliseconds) { changes.receive() } != null) Unit
-                    if (heldChange.mayApply(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL, retry = ::onCodeChanged)) copies?.let { rebuild(server, it) }
+                    if (heldChange.mayApply(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL, retry = ::onCodeChanged)) played?.let { rebuild(server, it) }
                 }
                 error("The changes stopped coming in while the game played.")
             } finally {
@@ -99,33 +99,37 @@ internal class WebPlayer(
         } finally {
             rebuilds -= changes
             changes.close()
-            copies?.let { withContext(NonCancellable + ioDispatcher) { it.delete() } }
+            played?.let { withContext(NonCancellable + ioDispatcher) { it.copies.delete() } }
         }
     }
 
-    private suspend fun isBuilt(hold: BuildHold) = hold.runTask(DISTRIBUTION_TASK_NAME, emptyMap())
+    /**
+     * The game a browser plays: the [entryPoint] it was started from, whichever is chosen since, and the [copies] served of it.
+     */
+    private class Played(val entryPoint: EntryPoint, val copies: WebGameCopies)
+
+    private suspend fun isBuilt(hold: BuildHold, entryPoint: EntryPoint) = hold.runTaskAt(entryPoint.taskPathOf(EntryPointFinder.WEB_TASK_NAME))
 
     private suspend fun copyInto(copies: WebGameCopies): File = withContext(ioDispatcher) { copies.copy() }
 
     /**
-     * Where the game [hold] just built is copied to while it plays, or null once the console says that it has no page.
+     * Where the game just built in [module] is copied to while it plays, or null once the console says that it has no page.
      */
-    private suspend fun copiesOf(hold: BuildHold): WebGameCopies? {
-        val module = moduleDirectory(hold)
+    private suspend fun copiesOf(module: File): WebGameCopies? {
         val directory = File(module, DISTRIBUTION_PATH)
         if (withContext(ioDispatcher) { File(directory, WebGameServer.PAGE).isFile }) return WebGameCopies(directory, File(module, COPIES_PATH))
         console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_MISSING, isError = true, arguments = listOf(directory.path)))
         return null
     }
 
-    private suspend fun rebuild(server: WebGameServer, copies: WebGameCopies) {
+    private suspend fun rebuild(server: WebGameServer, played: Played) {
         try {
             builds.buildAndRun(
                 heldChange.permissionToApply(WorkspaceStatus.WEB_GAME_WAITING_FOR_APPROVAL, retry = ::onCodeChanged),
-                build = { hold -> if (isBuilt(hold)) copyInto(copies) else null },
+                build = { hold -> if (isBuilt(hold, played.entryPoint)) copyInto(played.copies) else null },
             ) { _, copy ->
                 server.reload(copy)
-                copies.onServed(copy)
+                played.copies.onServed(copy)
                 console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_RELOADED))
             }
         } catch (exception: CancellationException) {
@@ -143,11 +147,10 @@ internal class WebPlayer(
     }
 
     internal companion object {
-        const val DISTRIBUTION_TASK_NAME = "wasmJsBrowserDevelopmentExecutableDistribution"
         const val SETTLING_TIME_IN_MILLISECONDS = 1_000L
 
         /**
-         * Where [DISTRIBUTION_TASK_NAME] puts the game, under its module.
+         * Where [EntryPointFinder.WEB_TASK_NAME] puts the game, under its module.
          */
         val DISTRIBUTION_PATH = listOf("build", "dist", "wasmJs", "developmentExecutable").joinToString(File.separator)
 

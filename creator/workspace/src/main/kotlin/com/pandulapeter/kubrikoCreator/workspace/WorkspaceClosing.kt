@@ -19,7 +19,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Closes a workspace in the order its parts depend on: the changes already requested are made (and no new one is
- * accepted), so that what they change in the types is in memory before it is written; then the game stops; then the
+ * accepted), so that what they change in the types is in memory before it is written; then the game and the tools stop; then the
  * pending writes land, this computer's choices ([localChoices], each flushing one) first; and only then is [scope],
  * which every change and write runs in, cancelled, and the project's lock released. The Gradle connection is closed last,
  * since a stuck build can hold that up for longer than the next opening of the project waits, which has to find the lock
@@ -27,7 +27,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 internal suspend fun closeWorkspace(
     commands: CommandExecutor,
-    sessions: SessionController,
+    playing: WorkspacePlaying,
     blockTypes: BlockTypesController?,
     localChoices: List<suspend () -> Unit>,
     scope: CoroutineScope,
@@ -35,7 +35,7 @@ internal suspend fun closeWorkspace(
     ioDispatcher: CoroutineDispatcher,
 ) {
     withTimeoutOrNull(CLOSE_COMMANDS_TIMEOUT_IN_MILLISECONDS) { commands.closeAndAwaitIdle() }
-    withTimeoutOrNull(CLOSE_GAME_TIMEOUT_IN_MILLISECONDS) { sessions.closeAndJoin() }
+    withTimeoutOrNull(CLOSE_GAME_TIMEOUT_IN_MILLISECONDS) { playing.closeAndJoin() }
     withTimeoutOrNull(CLOSE_WRITE_TIMEOUT_IN_MILLISECONDS) {
         localChoices.forEach { flush -> flush() }
         blockTypes?.awaitWritten()

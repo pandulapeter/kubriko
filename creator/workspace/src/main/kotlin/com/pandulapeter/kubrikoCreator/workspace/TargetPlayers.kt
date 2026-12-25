@@ -11,22 +11,26 @@ package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import kotlinx.coroutines.CoroutineDispatcher
 import java.io.File
 
 /**
- * Plays the game anywhere but the desktop, and finds where: the browser once the web target is on, Android's devices
- * and emulators once its target is on and its SDK is found, and this Mac's iOS simulators once that target is on and Xcode
+ * Plays the game anywhere but the desktop, and finds where: the browser once the game is built for the web, Android's devices
+ * and emulators once it is built for Android and its SDK is found, and this Mac's iOS simulators once that target is on and Xcode
  * is there.
  *
- * @param targets The game's targets, or null if they aren't the template's.
+ * @param targets The game's targets, or null if they aren't the template's, which the project's files tell at once.
+ * @param entryPoints What the project can start as Gradle named it last, or null before it did, which tells of the platforms
+ *   that aren't the template's.
  * @param androidDevices The devices of the Android SDK the project builds with, or null if there is none. Blocks.
  * @param iosSimulators This Mac's simulators, or null if it can't build for iOS. Blocks.
  */
 internal class TargetPlayers(
     private val targets: () -> GameTargets?,
+    private val entryPoints: () -> EntryPoints?,
     private val androidDevices: () -> AndroidDevices?,
     private val web: WebPlayer,
     private val android: AndroidPlayer,
@@ -37,9 +41,9 @@ internal class TargetPlayers(
      * Each finds the places of one kind the game can be played on now, as [PlayTargetChoice] takes them. They block.
      */
     val sources: List<suspend () -> FoundPlaces> = listOf(
-        { if (isOn(GameTarget.WEB)) FoundPlaces(PlayTarget.Kind.WEB, listOf(PlayTarget.WEB)) else FoundPlaces.NONE },
-        { androidDevices().takeIf { isOn(GameTarget.ANDROID) }?.let { FoundPlaces(PlayTarget.Kind.ANDROID, it.targets()) } ?: FoundPlaces.NONE },
-        { iosSimulators().takeIf { isOn(GameTarget.IOS) }?.let { FoundPlaces(PlayTarget.Kind.IOS, it.targets()) } ?: FoundPlaces.NONE },
+        { if (isBuiltFor(GameTarget.WEB)) FoundPlaces(PlayTarget.Kind.WEB, listOf(PlayTarget.WEB)) else FoundPlaces.NONE },
+        { androidDevices().takeIf { isBuiltFor(GameTarget.ANDROID) }?.let { FoundPlaces(PlayTarget.Kind.ANDROID, it.targets()) } ?: FoundPlaces.NONE },
+        { iosSimulators().takeIf { isBuiltFor(GameTarget.IOS) }?.let { FoundPlaces(PlayTarget.Kind.IOS, it.targets()) } ?: FoundPlaces.NONE },
     )
 
     /**
@@ -57,9 +61,33 @@ internal class TargetPlayers(
      */
     fun onCodeChanged() = web.onCodeChanged()
 
-    private fun isOn(target: GameTarget) = targets()?.read()?.any { it.target == target && it.isOn } == true
+    /**
+     * Whether the game is built for [target]: what Gradle named isn't asked about the template's own modules, since it is
+     * asked again only when something is built.
+     */
+    private fun isBuiltFor(target: GameTarget): Boolean {
+        val states = targets()?.read()
+        return states?.any { it.target == target && it.isOn } == true || target in targetsBeside(entryPoints(), isTemplates = states != null)
+    }
 
     companion object {
+        /**
+         * The Gradle path of the module the template builds each target in, besides the desktop's.
+         */
+        private val templateModules = mapOf(GameTarget.WEB to ":", GameTarget.ANDROID to ":androidApp", GameTarget.IOS to ":")
+
+        /**
+         * The targets [entryPoints] has entry points for, besides those in the template's own modules if the project
+         * [isTemplates].
+         */
+        fun targetsBeside(entryPoints: EntryPoints?, isTemplates: Boolean): Set<GameTarget> = entryPoints?.available.orEmpty().mapNotNullTo(HashSet()) { entryPoint ->
+            when (entryPoint.kind) {
+                EntryPoint.Kind.DESKTOP -> null
+                EntryPoint.Kind.WEB -> GameTarget.WEB
+                EntryPoint.Kind.ANDROID -> GameTarget.ANDROID
+                EntryPoint.Kind.IOS -> GameTarget.IOS
+            }?.takeUnless { isTemplates && templateModules[it] == entryPoint.modulePath }
+        }
 
         /**
          * The players of the project in [rootDirectory], which build through [tasks] and run [processes]' tools.
@@ -73,22 +101,22 @@ internal class TargetPlayers(
             console: ConsoleLog,
             ioDispatcher: CoroutineDispatcher,
             targets: () -> GameTargets?,
+            entryPoints: () -> EntryPoints?,
             androidDevices: () -> AndroidDevices?,
             iosSimulators: () -> IosSimulators?,
             heldChange: HeldGameChange,
         ) = TargetPlayers(
             targets = targets,
+            entryPoints = entryPoints,
             androidDevices = androidDevices,
             web = WebPlayer(
                 builds = tasks,
-                moduleDirectory = { hold -> File(rootDirectory, hold.gameModulePath().removePrefix(":").replace(':', File.separatorChar)) },
                 openBrowser = processes.openBrowser,
                 console = console,
                 ioDispatcher = ioDispatcher,
                 heldChange = heldChange,
             ),
             android = AndroidPlayer(
-                rootDirectory = rootDirectory,
                 devices = androidDevices,
                 builds = tasks,
                 tools = processes.tools,

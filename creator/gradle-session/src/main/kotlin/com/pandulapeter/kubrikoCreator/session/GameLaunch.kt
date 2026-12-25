@@ -21,6 +21,8 @@ import java.io.File
  * @param reloadTaskName The task that applies changes to the running game, for a game started with Compose Hot Reload
  *   ([HotReloadLaunch]), which keeps a copy of the module's classes of its own; null for one started from the module's
  *   classes.
+ * @param isSession Whether it plays through the session library, as a game does, rather than on its own, as a tool of the project's
+ *   does.
  */
 public data class GameLaunch(
     public val java: File,
@@ -29,9 +31,10 @@ public data class GameLaunch(
     public val jvmArguments: List<String>,
     public val classpath: List<File>,
     public val reloadTaskName: String? = null,
+    public val isSession: Boolean = true,
 ) {
     /**
-     * The command that starts the session's launcher with the classpath written to [classpathArgumentFile]
+     * The command that starts the session's launcher (or, without a session, [mainClass] itself) with the classpath written to [classpathArgumentFile]
      * ([classpathArguments]) and [systemProperties], playing [mainClass]. The classpath goes through a Java `@argfile`,
      * since a long one would pass the length Windows allows a command line. The game prints in UTF-8 whatever the
      * system's encoding and the `run` task's arguments say, since that is what [GameProcess] reads.
@@ -40,7 +43,9 @@ public data class GameLaunch(
         jvmArguments +
         OUTPUT_ENCODING_ARGUMENTS +
         systemProperties.map { (key, value) -> "-D$key=$value" } +
-        listOf("@${classpathArgumentFile.path}", LAUNCHER_CLASS, "play", mainClass)
+        listOf("@${classpathArgumentFile.path}") +
+        (if (isSession) listOf(LAUNCHER_CLASS, "play") else emptyList()) +
+        mainClass
 
     internal companion object {
 

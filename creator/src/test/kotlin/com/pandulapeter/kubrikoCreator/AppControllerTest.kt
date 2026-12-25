@@ -105,6 +105,7 @@ class AppControllerTest {
         ioDispatcher = UnconfinedTestDispatcher(testScheduler),
         scanResources = { _, _ -> emptyMap() },
         runGame = runGame,
+        runTool = { _, _, _ -> GameProcess.Exit(0, emptyList()) },
     )
 
     /**

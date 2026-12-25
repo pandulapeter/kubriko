@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.UnapprovedChanges
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.session.WebGameServer
 import com.pandulapeter.kubrikoCreator.testing.blockingTest
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
@@ -56,12 +57,11 @@ class WebPlayerTest {
     private val statuses get() = console.lines.value.entries.filterIsInstance<ConsoleEntry.Status>().map { it.text }
 
     private fun player() = WebPlayer(
-        builds = FakeProjectBuilds { taskName, _ ->
-            assertEquals(WebPlayer.DISTRIBUTION_TASK_NAME, taskName)
+        builds = FakeProjectBuilds(templateEntryPoints(moduleDirectory)) { taskName, _ ->
+            assertEquals(":wasmJsBrowserDevelopmentExecutableDistribution", taskName)
             builds.send(Unit)
             isBuildSuccessful
         },
-        moduleDirectory = { moduleDirectory },
         openBrowser = { address ->
             opened += address
             canOpenBrowser
@@ -106,6 +106,22 @@ class WebPlayerTest {
     }
 
     @Test
+    fun aGameGoesOnBeingBuiltFromWhereItStartedOnceAnotherIsChosen() = blockingTest {
+        File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
+        val tasks = Channel<String>(Channel.UNLIMITED)
+        val fakeBuilds = FakeProjectBuilds(templateEntryPoints(moduleDirectory)) { taskPath, _ -> tasks.trySend(taskPath).isSuccess }
+        val player = WebPlayer(fakeBuilds, openBrowser = { true }, console = console, ioDispatcher = Dispatchers.IO, settlingTimeInMilliseconds = 0)
+        val isUp = CompletableDeferred<Unit>()
+        val playing = launch { player.play(start = GameStart()) { isUp.complete(Unit) } }
+        withTimeout(10_000) { isUp.await() }
+        val started = tasks.receive()
+        fakeBuilds.entryPoints = listOf(entryPoint(EntryPoint.Kind.WEB, ":demo:web", moduleDirectory))
+        player.onCodeChanged()
+        assertEquals(started, withTimeout(10_000) { tasks.receive() })
+        playing.cancelAndJoin()
+    }
+
+    @Test
     fun aChangeDuringTheFirstBuildIsBuiltOnceTheGameIsUp() = blockingTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         val player = player()
@@ -124,7 +140,7 @@ class WebPlayerTest {
         val rebuildCancelled = CompletableDeferred<Unit>()
         var buildCount = 0
         val player = WebPlayer(
-            builds = FakeProjectBuilds { _, _ ->
+            builds = FakeProjectBuilds(templateEntryPoints(moduleDirectory)) { _, _ ->
                 if (++buildCount == 1) {
                     true
                 } else {
@@ -136,7 +152,6 @@ class WebPlayerTest {
                     }
                 }
             },
-            moduleDirectory = { moduleDirectory },
             openBrowser = { true },
             console = console,
             ioDispatcher = Dispatchers.IO,
@@ -157,8 +172,7 @@ class WebPlayerTest {
         var buildCount = 0
         val heldChange = HeldGameChange(console) { false }
         val player = WebPlayer(
-            builds = FakeProjectBuilds { _, _ -> true.also { buildCount++ } },
-            moduleDirectory = { moduleDirectory },
+            builds = FakeProjectBuilds(templateEntryPoints(moduleDirectory)) { _, _ -> true.also { buildCount++ } },
             openBrowser = { true },
             console = console,
             ioDispatcher = StandardTestDispatcher(testScheduler),
@@ -184,8 +198,7 @@ class WebPlayerTest {
         var buildCount = 0
         val heldChange = HeldGameChange(console, { UnapprovedChanges.FOUND }) { buildCount < 2 }
         val player = WebPlayer(
-            builds = FakeProjectBuilds { _, _ -> true.also { buildCount++ } },
-            moduleDirectory = { moduleDirectory },
+            builds = FakeProjectBuilds(templateEntryPoints(moduleDirectory)) { _, _ -> true.also { buildCount++ } },
             openBrowser = { true },
             console = console,
             ioDispatcher = StandardTestDispatcher(testScheduler),
@@ -209,11 +222,10 @@ class WebPlayerTest {
         var changes = UnapprovedChanges.FOUND
         val heldChange = HeldGameChange(console, { changes }) { index.readText() == "allowed" }
         val player = WebPlayer(
-            builds = FakeProjectBuilds { _, _ ->
+            builds = FakeProjectBuilds(templateEntryPoints(moduleDirectory)) { _, _ ->
                 if (opened.isNotEmpty()) index.writeText("built")
                 true
             },
-            moduleDirectory = { moduleDirectory },
             openBrowser = { opened.add(it) },
             console = console,
             ioDispatcher = Dispatchers.IO,
@@ -241,8 +253,7 @@ class WebPlayerTest {
         var mayLoad = false
         val heldChange = HeldGameChange(console) { mayLoad }
         val player = WebPlayer(
-            builds = FakeProjectBuilds { _, _ -> true.also { buildCount++ } },
-            moduleDirectory = { moduleDirectory },
+            builds = FakeProjectBuilds(templateEntryPoints(moduleDirectory)) { _, _ -> true.also { buildCount++ } },
             openBrowser = { true },
             console = console,
             ioDispatcher = StandardTestDispatcher(testScheduler),
@@ -280,11 +291,10 @@ class WebPlayerTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         var buildCount = 0
         val player = WebPlayer(
-            builds = FakeProjectBuilds { _, _ ->
+            builds = FakeProjectBuilds(templateEntryPoints(moduleDirectory)) { _, _ ->
                 buildCount++
                 true
             },
-            moduleDirectory = { moduleDirectory },
             openBrowser = { true },
             console = console,
             ioDispatcher = StandardTestDispatcher(testScheduler),

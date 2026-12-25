@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.actors.store.UnsavedWrites
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.gradle.GradleBuildEvent
 import com.pandulapeter.kubrikoCreator.gradle.IncrementalCompilationPolicy
 import com.pandulapeter.kubrikoCreator.gradle.ProjectBuild
@@ -39,7 +40,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 internal class CreatorTaskRunner(
     private val rootDirectory: File,
     private val build: ProjectBuild,
-    private val gameModule: GameModuleChoice,
+    private val entryPoints: EntryPointChoice,
     private val incrementalCompilation: IncrementalCompilationPolicy,
     private val console: ConsoleLog,
     private val awaitWrites: suspend () -> UnsavedWrites?,
@@ -48,7 +49,7 @@ internal class CreatorTaskRunner(
 ) : ProjectBuilds {
     /**
      * Keeps builds from overlapping each other, since one that starts while another runs needs a Gradle daemon of its own.
-     * Asking Gradle for the game's module needs one too, so builds wait for [gameModule] while they hold it. It is also held
+     * Asking Gradle for the entry points needs one too, so builds wait for [entryPoints] while they hold it. It is also held
      * until what a build made is compared and read ([buildAndRun]), so nothing that holds the change lock may wait for it.
      */
     private val buildLock = Mutex()
@@ -74,12 +75,17 @@ internal class CreatorTaskRunner(
             if (isCounted.compareAndSet(true, false)) _runningBuilds.update { it - 1 }
         }
 
-        override suspend fun runTask(taskName: String, properties: Map<String, String>) =
-            runBuild(properties, reportsTime = taskName == SessionInitScript.CLASSPATH_TASK_NAME) { modulePath -> taskPathOf(modulePath, taskName) }
+        override suspend fun runTask(taskName: String, properties: Map<String, String>, entryPoint: EntryPoint?): Boolean {
+            val desktop = entryPoint ?: findOrReport { awaitDesktop() } ?: return false
+            return runBuild(desktop.taskPathOf(taskName), properties, reportsTime = taskName == SessionInitScript.CLASSPATH_TASK_NAME)
+        }
 
-        override suspend fun runTaskAt(taskPath: String) = runBuild(properties = emptyMap(), reportsTime = false) { taskPath }
+        override suspend fun runTaskAt(taskPath: String) = runBuild(taskPath, properties = emptyMap(), reportsTime = false)
 
-        override suspend fun gameModulePath() = gameModule.modules.value?.chosen ?: gameModule.await()
+        override suspend fun entryPoint(kind: EntryPoint.Kind): EntryPoint? {
+            val found = findOrReport { await(kind) } ?: return null
+            return found.chosen[kind] ?: null.also { console.append(ConsoleEntry.Status(WorkspaceStatus.ENTRY_POINT_MISSING, isError = true)) }
+        }
 
         override suspend fun reportBuildChanges() = areBuildFilesChanged().also { areChanged ->
             if (areChanged) console.append(ConsoleEntry.Status(WorkspaceStatus.BUILD_FILES_CHANGED))
@@ -115,15 +121,14 @@ internal class CreatorTaskRunner(
         }
     }
 
-    private suspend fun runBuild(properties: Map<String, String>, reportsTime: Boolean, taskPathIn: (modulePath: String) -> String): Boolean {
-        val modulePath = findGameModule() ?: return false
+    private suspend fun runBuild(taskPath: String, properties: Map<String, String>, reportsTime: Boolean): Boolean {
         var startTime = 0L
         val outputTail = OutputTail()
         val hasReportedProblems = AtomicBoolean(false)
         val isSuccessful = incrementalCompilation.build { mode ->
             startTime = currentTimeMillis()
             build.run(
-                taskPath = taskPathIn(modulePath),
+                taskPath = taskPath,
                 arguments = SessionInitScript.gradleArguments(properties, mode),
                 onEvent = { event ->
                     when (event) {
@@ -149,10 +154,10 @@ internal class CreatorTaskRunner(
     }
 
     /**
-     * The game's module, or null once the console says why there is none.
+     * What [find] finds of the entry points, or null once the console says why it can't.
      */
-    private suspend fun findGameModule(): String? = try {
-        gameModule.await()
+    private suspend fun <T : Any> findOrReport(find: suspend EntryPointChoice.() -> T): T? = try {
+        entryPoints.find()
     } catch (exception: ProjectInspectionException) {
         console.append(ConsoleEntry.Status(exception.reason, isError = true))
         null
@@ -164,9 +169,9 @@ internal class CreatorTaskRunner(
     }
 
     /**
-     * The Gradle path of the game's module, once Gradle has named it for whatever needs it, without asking for it.
+     * What the project can start, once Gradle has named it for whatever needs it, without asking for it.
      */
-    suspend fun awaitKnownGameModulePath(): String = gameModule.modules.filterNotNull().first().chosen
+    suspend fun awaitKnownEntryPoints(): EntryPoints = entryPoints.entryPoints.filterNotNull().first()
 
     /**
      * Compiles one generated file next to the project's code, without a word in the console, so that Kotlin's compile
@@ -175,22 +180,20 @@ internal class CreatorTaskRunner(
      */
     suspend fun warmUpCompiler() {
         buildLock.withLock {
-            val modulePath = try {
-                gameModule.await()
+            val desktop = try {
+                entryPoints.awaitDesktop()
             } catch (exception: CancellationException) {
                 throw exception
             } catch (_: Exception) {
                 return
             }
             build.run(
-                taskPath = taskPathOf(modulePath, SessionInitScript.WARM_UP_TASK_NAME),
+                taskPath = desktop.taskPathOf(SessionInitScript.WARM_UP_TASK_NAME),
                 arguments = SessionInitScript.gradleArguments(mapOf("kubrikoCreatorMode" to "warmUp"), incrementalCompilation.incrementalMode()),
                 onEvent = {},
             )
         }
     }
-
-    private fun taskPathOf(modulePath: String, taskName: String) = if (modulePath == ":") ":$taskName" else "$modulePath:$taskName"
 
     private fun GradleBuildEvent.Problem.toConsoleEntry(): ConsoleEntry.Problem {
         val path = file?.let { file ->

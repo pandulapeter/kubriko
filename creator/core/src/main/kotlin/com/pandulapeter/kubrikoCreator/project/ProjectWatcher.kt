@@ -122,6 +122,11 @@ public class ProjectWatcher(
          */
         private val SETTINGS_FILES = setOf("settings.gradle.kts", "settings.gradle")
 
+        /**
+         * What the files telling the apps of an Xcode project end in, which the project can start as it can its modules' own.
+         */
+        private val XCODE_FILES = listOf(".xcodeproj/project.pbxproj", ".xcscheme")
+
         internal fun areaOf(path: String) = when {
             path.endsWith(ATOMIC_WRITE_SUFFIX) -> null
             path == BlockTypeStore.SETTINGS_FILE -> ProjectChange.SETTINGS
@@ -135,7 +140,7 @@ public class ProjectWatcher(
             ResourceScanner.classify(path) == ResourceGroup.SCENES -> ProjectChange.SCENES
             path.startsWith(PageNaming.FOLDER + "/") || path == ScreenplaySettings.FILE -> ProjectChange.SCREENPLAY
             ResourceScanner.isDocument(path) -> ProjectChange.DOCUMENTS
-            ResourceScanner.isBuildFile(path) || path in SETTINGS_FILES || path == VersionCatalog.FILE -> ProjectChange.MODULES
+            ResourceScanner.isBuildFile(path) || path in SETTINGS_FILES || path == VersionCatalog.FILE || XCODE_FILES.any(path::endsWith) -> ProjectChange.MODULES
             path.startsWith("src/") || "/src/" in path -> ProjectChange.SOURCES
             else -> null
         }

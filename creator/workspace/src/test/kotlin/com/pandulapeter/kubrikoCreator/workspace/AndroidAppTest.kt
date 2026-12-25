@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import java.io.File
 import kotlin.test.Test
@@ -33,6 +34,21 @@ class AndroidAppTest {
         File(directory, "output-metadata.json").writeText("{ not json")
         File(directory, "androidApp-debug.apk").writeText("apk")
         assertNull(AndroidApp.builtIn(directory))
+    }
+
+    @Test
+    fun theAppOfAVariantIsFoundInWhicheverFolderItsBuildDescribesItIn() {
+        val module = File(directory, "app")
+        fun build(folder: String, variant: String) = File(module, "build/outputs/apk/$folder").apply { mkdirs() }.let {
+            File(it, "app.apk").writeText("apk")
+            File(it, "output-metadata.json").writeText("""{ "variantName": "$variant", "applicationId": "com.example.$variant", "elements": [{ "outputFile": "app.apk" }] }""")
+        }
+        build("debug", "debug")
+        build("qaDebug", "qaDebug")
+        build("Demo/debug", "DemoDebug")
+        build("Demo/release", "DemoRelease")
+        fun idOf(variant: String?) = AndroidApp.builtBy(entryPoint(EntryPoint.Kind.ANDROID, ":app", directory, variant = variant))?.applicationId
+        assertEquals(listOf("com.example.debug", "com.example.qaDebug", "com.example.DemoDebug", null), listOf(null, "qa", "demo", "full").map(::idOf))
     }
 
     private companion object {

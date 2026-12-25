@@ -55,8 +55,16 @@ public class GameProcess(
     /**
      * Plays [gameLaunch] with [systemProperties] until the game ends. Cancelling the calling coroutine stops the game, and
      * returns once it is gone. A process the game left running doesn't keep it from having ended.
+     *
+     * @param onStarted Called once the process runs from its copy, so that builds may change the project's classes again.
+     * @param onLine Called with each line it prints, on another thread.
      */
-    public suspend fun run(gameLaunch: GameLaunch, systemProperties: Map<String, String>): Exit = withContext(Dispatchers.IO) {
+    public suspend fun run(
+        gameLaunch: GameLaunch,
+        systemProperties: Map<String, String>,
+        onStarted: () -> Unit = {},
+        onLine: (String) -> Unit = {},
+    ): Exit = withContext(Dispatchers.IO) {
         val snapshot = ProcessFolders.create(snapshotDirectory, SNAPSHOT_PREFIX)
         try {
             val classpath = if (gameLaunch.reloadTaskName == null) snapshotOf(gameLaunch.classpath, snapshot) else gameLaunch.classpath
@@ -68,11 +76,13 @@ public class GameProcess(
             LiveGameProcesses.add(process)
             ProcessFolders.keepWhileRunning(snapshot, process.pid())
             try {
+                onStarted()
                 val output = ArrayDeque<String>()
                 val exitCode = process.readLinesUntilExit(
                     onLine = { line ->
                         output.addLast(line)
                         if (output.size > OUTPUT_TAIL_SIZE) output.removeFirst()
+                        onLine(line)
                     },
                     stop = { stop(process) },
                 )

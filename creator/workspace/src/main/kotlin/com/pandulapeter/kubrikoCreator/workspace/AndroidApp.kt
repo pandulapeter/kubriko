@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -16,7 +17,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 
 /**
- * The debug app a build of the `androidApp` module made, as the Android Gradle plugin describes it next to the APK, so
+ * The debug app a build of an Android entry point made, as the Android Gradle plugin describes it next to the APK, so
  * the application ID is the one the build used, however the build file sets it.
  */
 internal data class AndroidApp(
@@ -25,9 +26,36 @@ internal data class AndroidApp(
 ) {
     companion object {
         /**
-         * Where the debug build puts the app, under the project.
+         * The folder the builds of [entryPoint]'s module put its apps in, one of a variant each.
          */
-        val OUTPUT_PATH: String = listOf("androidApp", "build", "outputs", "apk", "debug").joinToString(File.separator)
+        fun outputDirectoryOf(entryPoint: EntryPoint): File = File(entryPoint.directory, listOf("build", "outputs", "apk").joinToString(File.separator))
+
+        /**
+         * The app the debug build of [entryPoint] left, or null if there is none, or its description can't be read. Its folder is
+         * told by the variant it describes, since the task's name doesn't tell where a flavor's name ends and a build type's starts.
+         * Blocks.
+         */
+        fun builtBy(entryPoint: EntryPoint): AndroidApp? = outputDirectoryOf(entryPoint).walkTopDown().maxDepth(VARIANT_DEPTH)
+            .filter { it.name == METADATA_FILE && variantIn(it).equals(entryPoint.variant.orEmpty() + "Debug", ignoreCase = true) }
+            .firstNotNullOfOrNull { builtIn(it.parentFile) }
+
+        private fun variantIn(metadata: File): String? = try {
+            ((Json.parseToJsonElement(metadata.readText()) as? JsonObject)?.get("variantName") as? JsonPrimitive)?.content
+        } catch (_: Exception) {
+            null
+        }
+
+        /**
+         * How deep the description of an app is in the output folder at most: in its flavor's folder and its build type's.
+         */
+        private const val VARIANT_DEPTH = 3
+
+        /**
+         * The path of the task that builds the debug app of [entryPoint].
+         */
+        fun buildTaskPathOf(entryPoint: EntryPoint): String =
+            entryPoint.taskPathOf("assemble${entryPoint.variant.orEmpty().replaceFirstChar(Char::uppercaseChar)}Debug")
+
         private const val METADATA_FILE = "output-metadata.json"
 
         /**

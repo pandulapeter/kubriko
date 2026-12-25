@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.gradle.ProjectInspectionException
 import com.pandulapeter.kubrikoCreator.project.LocalProjectStore
 import com.pandulapeter.kubrikoCreator.project.ProjectProblem
@@ -36,42 +37,48 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class GameModuleChoiceTest {
+class EntryPointChoiceTest {
     private val directory = testDirectory()
     private val localFolder = File(directory, LocalProjectStore.FOLDER)
-    private val file = File(localFolder, GameModuleChoice.FILE_NAME)
+    private val file = File(localFolder, EntryPointChoice.FILE_NAME)
     private var paths = listOf(":app:desktop", ":editor:model", ":editor:region")
     private var chosenCount = 0
 
-    private fun TestScope.choice(findDesktopModulePaths: suspend () -> List<String> = { paths }): GameModuleChoice {
+    private fun found(paths: List<String> = this.paths) = desktopEntryPoints(*paths.toTypedArray(), root = directory)
+
+    private fun EntryPointChoice.choose(modulePath: String) = choose(entryPoints.value?.available?.firstOrNull { it.modulePath == modulePath } ?: entryPoint(EntryPoint.Kind.DESKTOP, modulePath, directory))
+
+    private suspend fun EntryPointChoice.awaitPath() = awaitDesktop().modulePath
+
+    private fun used(path: String) = found().let { available -> entryPointsOf(available, desktop = available.single { it.modulePath == path }) }
+
+    private fun TestScope.choice(findDesktopModulePaths: suspend () -> List<String> = { paths }): EntryPointChoice {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
-        return GameModuleChoice(directory, CoroutineScope(backgroundScope.coroutineContext + SupervisorJob() + dispatcher), dispatcher, findDesktopModulePaths) { chosenCount++ }
+        return EntryPointChoice(directory, CoroutineScope(backgroundScope.coroutineContext + SupervisorJob() + dispatcher), dispatcher, { found(findDesktopModulePaths()) }) { chosenCount++ }
     }
 
     @Test
     fun theFirstModuleInGradlesOrderIsTheGameUntilAnotherIsChosen() = runTest {
         val choice = choice()
-        assertEquals(":app:desktop", choice.await())
-        assertEquals(GameModules(paths, ":app:desktop"), choice.modules.value)
-        assertTrue(choice.modules.value?.isChoosable == true)
+        assertEquals(":app:desktop", choice.awaitPath())
+        assertEquals(used(":app:desktop"), choice.entryPoints.value)
         choice.choose(":editor:model")
-        assertEquals(":editor:model", choice.await())
+        assertEquals(":editor:model", choice.awaitPath())
         assertEquals(1, chosenCount)
-        assertEquals("""{"module":":editor:model"}""", file.readText().filterNot { it.isWhitespace() })
+        assertEquals("""{"chosen":["desktop:editor:model"]}""", file.readText().filterNot { it.isWhitespace() })
     }
 
     @Test
     fun theChoiceIsKeptForTheNextTime() = runTest {
         choice().choose(":editor:region")
-        assertEquals(":editor:region", choice().await())
+        assertEquals(":editor:region", choice().awaitPath())
     }
 
     @Test
-    fun aSingleModuleIsNoChoice() = runTest {
+    fun theGameOfASingleModuleIsInTheRoot() = runTest {
         paths = listOf(":")
         val choice = choice()
-        assertEquals(":", choice.await())
-        assertEquals(false, choice.modules.value?.isChoosable)
+        assertEquals(":", choice.awaitPath())
     }
 
     @Test
@@ -79,7 +86,7 @@ class GameModuleChoiceTest {
         val choice = choice()
         choice.choose(":app:desktop")
         choice.choose(":tools")
-        assertEquals(":app:desktop", choice.await())
+        assertEquals(":app:desktop", choice.awaitPath())
         assertEquals(0, chosenCount)
         assertFalse(file.exists())
     }
@@ -89,9 +96,9 @@ class GameModuleChoiceTest {
         val lookup = CompletableDeferred<List<String>>()
         val choice = choice { lookup.await() }
         choice.choose(":editor:model")
-        assertNull(choice.modules.value)
+        assertNull(choice.entryPoints.value)
         lookup.complete(paths)
-        assertEquals(":app:desktop", choice.await())
+        assertEquals(":app:desktop", choice.awaitPath())
         assertEquals(0, chosenCount)
     }
 
@@ -99,23 +106,41 @@ class GameModuleChoiceTest {
     fun aSavedModuleThatIsGoneMeansTheFirstUntilItIsBack() = runTest {
         choice().choose(":editor:model")
         paths = listOf(":app:desktop")
-        assertEquals(":app:desktop", choice().await())
+        assertEquals(":app:desktop", choice().awaitPath())
         paths = listOf(":app:desktop", ":editor:model")
-        assertEquals(":editor:model", choice().await())
+        assertEquals(":editor:model", choice().awaitPath())
     }
 
     @Test
     fun anUnreadableSavedChoiceMeansTheFirstModule() = runTest {
         localFolder.mkdirs()
         file.writeText("{ not json")
-        assertEquals(":app:desktop", choice().await())
+        assertEquals(":app:desktop", choice().awaitPath())
     }
 
     @Test
     fun aProjectWithoutADesktopModuleIsRejectedWithAReason() = runTest {
         paths = emptyList()
-        val exception = assertFailsWith<ProjectInspectionException> { choice().await() }
+        val exception = assertFailsWith<ProjectInspectionException> { choice().awaitPath() }
         assertEquals(ProjectProblem.NO_DESKTOP_MODULE, exception.reason)
+    }
+
+    @Test
+    fun aMissingEntryPointIsAskedForAgainTheNextTimeItIsNeeded() = runTest {
+        var askedCount = 0
+        val choice = choice {
+            askedCount++
+            paths
+        }
+        assertNull(choice.await(EntryPoint.Kind.WEB).chosen[EntryPoint.Kind.WEB])
+        assertEquals(1, askedCount)
+        paths = emptyList()
+        assertFailsWith<ProjectInspectionException> { choice.awaitDesktop() }
+        paths = listOf(":game")
+        assertEquals(":game", choice.awaitPath())
+        assertEquals(3, askedCount)
+        choice.awaitPath()
+        assertEquals(3, askedCount)
     }
 
     @Test
@@ -126,9 +151,9 @@ class GameModuleChoiceTest {
         choice.onBuildFilesChanged()
         assertEquals(1, lookups)
         paths = listOf(":app:desktop", ":editor:model")
-        assertEquals(":app:desktop", choice.await(), "the chosen module is gone, and nothing else was saved")
+        assertEquals(":app:desktop", choice.awaitPath(), "the chosen module is gone, and nothing else was saved")
         assertEquals(2, lookups)
-        assertEquals(GameModules(paths, ":app:desktop"), choice.modules.value)
+        assertEquals(used(":app:desktop"), choice.entryPoints.value)
     }
 
     @Test
@@ -137,8 +162,8 @@ class GameModuleChoiceTest {
         choice.choose(":editor:model")
         choice.onBuildFilesChanged()
         paths = paths + ":editor:sound"
-        assertEquals(":editor:model", choice.await())
-        assertEquals(GameModules(paths, ":editor:model"), choice.modules.value)
+        assertEquals(":editor:model", choice.awaitPath())
+        assertEquals(used(":editor:model"), choice.entryPoints.value)
     }
 
     @Test
@@ -146,15 +171,15 @@ class GameModuleChoiceTest {
         val first = CompletableDeferred<List<String>>()
         var lookups = 0
         val choice = choice { if (++lookups == 1) first.await() else paths }
-        val shown = mutableListOf<GameModules?>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { choice.modules.collect(shown::add) }
+        val shown = mutableListOf<EntryPoints?>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { choice.entryPoints.collect(shown::add) }
         repeat(2) { choice.onBuildFilesChanged() }
-        val path = async(UnconfinedTestDispatcher(testScheduler)) { choice.await() }
+        val path = async(UnconfinedTestDispatcher(testScheduler)) { choice.awaitPath() }
         assertEquals(1, lookups, "Gradle is asked one thing at a time")
         first.complete(listOf(":old"))
         assertEquals(":app:desktop", path.await())
         assertEquals(2, lookups)
-        assertEquals(listOf(null, GameModules(paths, ":app:desktop")), shown)
+        assertEquals(listOf(null, used(":app:desktop")), shown)
     }
 
     @Test
@@ -163,7 +188,7 @@ class GameModuleChoiceTest {
         var lookups = 0
         val choice = choice { if (++lookups == 1) first.await() else paths }
         choice.onBuildFilesChanged()
-        val path = async(UnconfinedTestDispatcher(testScheduler)) { choice.await() }
+        val path = async(UnconfinedTestDispatcher(testScheduler)) { choice.awaitPath() }
         first.completeExceptionally(IOException("The build file is half written."))
         assertEquals(":app:desktop", path.await())
     }
@@ -172,11 +197,11 @@ class GameModuleChoiceTest {
     fun lookupsReplacedBeforeTheyStartedDontStayInTheWorkspacesScope() = runTest {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         val job = Job()
-        val choice = GameModuleChoice(directory, CoroutineScope(backgroundScope.coroutineContext + job + dispatcher), dispatcher, { paths }) {}
-        choice.await()
+        val choice = EntryPointChoice(directory, CoroutineScope(backgroundScope.coroutineContext + job + dispatcher), dispatcher, { found() }) {}
+        choice.awaitPath()
         repeat(3) { choice.onBuildFilesChanged() }
         assertEquals(2, job.children.count(), "the loop saving the choice, and the one lookup that would run next")
-        assertEquals(":app:desktop", choice.await())
+        assertEquals(":app:desktop", choice.awaitPath())
     }
 
     @Test
@@ -184,7 +209,7 @@ class GameModuleChoiceTest {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         val scope = CoroutineScope(backgroundScope.coroutineContext + Job() + dispatcher)
         var isCancelled = false
-        GameModuleChoice(directory, scope, dispatcher, {
+        EntryPointChoice(directory, scope, dispatcher, {
             try {
                 awaitCancellation()
             } finally {
@@ -205,11 +230,30 @@ class GameModuleChoiceTest {
     fun aChoiceMadeJustBeforeClosingIsKept() = runTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val scope = CoroutineScope(backgroundScope.coroutineContext + Job() + dispatcher)
-        val choice = GameModuleChoice(directory, scope, dispatcher, { paths }) {}
-        choice.await()
+        val choice = EntryPointChoice(directory, scope, dispatcher, { found() }) {}
+        choice.awaitPath()
         choice.choose(":editor:model")
         choice.flush()
         scope.cancel()
-        assertEquals("""{"module":":editor:model"}""", file.readText().filterNot { it.isWhitespace() })
+        assertEquals("""{"chosen":["desktop:editor:model"]}""", file.readText().filterNot { it.isWhitespace() })
+    }
+
+    @Test
+    fun eachKindIsChosenOnItsOwnAndKeepsWhatWasChosenBeforeOfTheOthers() = runTest {
+        val available = found() + listOf(":app:web", ":demo:web").map { entryPoint(EntryPoint.Kind.WEB, it, directory) }
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        fun open() = EntryPointChoice(directory, CoroutineScope(backgroundScope.coroutineContext + SupervisorJob() + dispatcher), dispatcher, { available }) { chosenCount++ }
+        open().choose(available.last())
+        assertEquals(0, chosenCount, "the classes of the Scene editor stay as they are")
+        open().choose(":editor:model")
+        assertEquals(mapOf(EntryPoint.Kind.DESKTOP to available[1], EntryPoint.Kind.WEB to available.last()), open().await().chosen)
+    }
+
+    @Test
+    fun aToolIsNeverWhatIsStartedUntilItIsChosen() = runTest {
+        val available = listOf(entryPoint(EntryPoint.Kind.DESKTOP, ":a:tool", directory, isTool = true), entryPoint(EntryPoint.Kind.DESKTOP, ":game", directory))
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val choice = EntryPointChoice(directory, CoroutineScope(backgroundScope.coroutineContext + SupervisorJob() + dispatcher), dispatcher, { available }) {}
+        assertEquals(":game", choice.awaitPath())
     }
 }

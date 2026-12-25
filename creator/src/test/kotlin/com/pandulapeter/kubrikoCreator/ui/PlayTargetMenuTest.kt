@@ -9,15 +9,23 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.PlayTargets
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
+import com.pandulapeter.kubrikoCreator.workspace.entryPoint
+import com.pandulapeter.kubrikoCreator.workspace.entryPointsOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -104,6 +112,46 @@ class PlayTargetMenuTest {
         onNodeWithText("Set up more emulators…").performClick()
         waitForIdle()
         assertEquals(listOf("set up ANDROID"), events)
+    }
+
+    @Test
+    fun whatToPlayIsChosenOnEachPlatformWithSeveralApps() = uiTest(width = 900, height = 480) {
+        val apps = listOf(
+            entryPoint(EntryPoint.Kind.DESKTOP, ":app:desktop"),
+            entryPoint(EntryPoint.Kind.WEB, ":app:web"),
+            entryPoint(EntryPoint.Kind.ANDROID, ":app:android", variant = "demo"),
+            entryPoint(EntryPoint.Kind.ANDROID, ":app:android", variant = "full"),
+            entryPoint(EntryPoint.Kind.IOS, ":app:ios", variant = "Game"),
+            entryPoint(EntryPoint.Kind.IOS, ":app:ios", variant = "Demo"),
+        )
+        val chosen = mutableListOf<EntryPoint>()
+        var entryPoints by mutableStateOf(entryPointsOf(apps.take(3)))
+        showing {
+            PlayTargetMenu(
+                targets = PlayTargets(listOf(PlayTarget.DESKTOP), PlayTarget.DESKTOP, setOf(PlayTarget.Kind.DESKTOP, PlayTarget.Kind.WEB, PlayTarget.Kind.ANDROID)),
+                onOpened = {},
+                onChosen = {},
+                onConfigurePlatforms = {},
+                onSetUpMore = {},
+                statesSetting = StatesSetting(),
+                entryPoints = entryPoints,
+                onEntryPointChosen = { chosen += it },
+            )
+        }
+        onNodeWithText("Desktop").performClick()
+        waitForIdle()
+        onNodeWithText("What to play").assertDoesNotExist()
+        entryPoints = entryPointsOf(apps)
+        waitForIdle()
+        onNodeWithText("What to play").performClick()
+        waitForIdle()
+        onNodeWithText("iOS").assertDoesNotExist()
+        onAllNodesWithText("Android").onLast().performClick()
+        waitForIdle()
+        saveSnapshot("play-target-menu-entry-points")
+        onNodeWithText("app:android (full)").performClick()
+        waitForIdle()
+        assertEquals(listOf(apps[3]), chosen)
     }
 
     @Test

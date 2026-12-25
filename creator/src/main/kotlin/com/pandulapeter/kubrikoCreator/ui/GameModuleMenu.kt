@@ -20,12 +20,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.components.rememberMenuAnchor
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
-import com.pandulapeter.kubrikoCreator.workspace.GameModules
+import com.pandulapeter.kubrikoCreator.workspace.EntryPoints
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_choose_game_module
 import kubriko.creator.generated.resources.ic_chevron
@@ -40,8 +41,8 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun GameModuleMenu(
-    modules: GameModules,
-    onChosen: (String) -> Unit,
+    entryPoints: EntryPoints,
+    onChosen: (EntryPoint) -> Unit,
 ) = Box {
     val menu = rememberRightClickMenuState()
     val anchor = rememberMenuAnchor(menu)
@@ -52,14 +53,14 @@ internal fun GameModuleMenu(
             onClick = anchor::open,
         ) {
             Icon(modifier = Modifier.size(16.dp), painter = painterResource(Res.drawable.ic_module), contentDescription = null)
-            Text(modifier = Modifier.padding(start = 6.dp), text = gradleModuleName(modules.chosen))
+            Text(modifier = Modifier.padding(start = 6.dp), text = gradleModuleName(entryPoints.chosenDesktop?.modulePath.orEmpty()))
             Icon(modifier = Modifier.size(16.dp), painter = painterResource(Res.drawable.ic_chevron), contentDescription = null)
         }
     }
     RightClickMenu(
         state = menu,
-        actions = modules.available.map { path ->
-            ContextAction(label = gradleModuleName(path), isCurrent = path == modules.chosen) { onChosen(path) }
+        actions = entryPoints.desktop.map { entryPoint ->
+            ContextAction(label = gradleModuleName(entryPoint.modulePath), isCurrent = entryPoint == entryPoints.chosenDesktop) { onChosen(entryPoint) }
         },
     )
 }

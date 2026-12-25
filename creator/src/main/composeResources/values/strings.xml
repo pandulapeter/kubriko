@@ -24,6 +24,12 @@
     <string name="action_play">Play</string>
     <string name="action_choose_play_target">Where to play the game</string>
     <string name="action_choose_game_module">Which module is the game</string>
+    <string name="action_choose_entry_point">What to play</string>
+    <string name="entry_point_variant">%1$s (%2$s)</string>
+    <string name="tools_menu">Tools</string>
+    <string name="tools_menu_description">The project's own tools, which run beside the game</string>
+    <string name="action_run_tool">Run %1$s</string>
+    <string name="action_stop_tool">Stop %1$s</string>
     <string name="game_module_root">Root module</string>
     <string name="action_show_states">Show the Actors' states</string>
     <string name="action_show_states_description">Above each Actor that has states, in the game played on the desktop</string>
@@ -194,6 +200,12 @@
     <string name="status_building_with_unsaved_types">Building with %1$s as it is on disk, since Kubriko Creator couldn't save it: %2$s</string>
     <string name="status_building_with_unwritten_generated_code">Building with the generated code as it is on disk, since Kubriko Creator couldn't write it: %1$s</string>
     <string name="status_session_started">Session started.</string>
+    <string name="status_tool_code_changed">%1$s didn't run, since the project's code was changed while it was built. Run it again to allow the changed code to run.</string>
+    <string name="status_tool_ended">%1$s ended.</string>
+    <string name="status_tool_failed">%1$s ended with exit code %2$s.</string>
+    <string name="status_tool_not_started">%1$s couldn't be started: %2$s</string>
+    <string name="status_tool_started">%1$s runs beside the game. What it prints shows here.</string>
+    <string name="status_tool_without_main_class">%1$s was built, but its build doesn't say how to start it. Set mainClass under compose.desktop in its build.gradle.kts, then run it again.</string>
     <string name="status_session_ended">Session ended.</string>
     <string name="status_android_app_missing">The Android build finished, but there's no app in %1$s to install.</string>
     <string name="status_android_device_left">%1$s was disconnected, so the game ended.</string>
@@ -246,6 +258,7 @@
     <string name="status_play_from_beat_not_read">%2$s doesn't set KubrikoWiring.firstBeatOverride, so the story may start at its beginning instead of at %1$s.</string>
     <string name="status_play_from_beat_needs_upgrade">This project's files are older than playing from a beat needs, so the story may start at its beginning instead of at %1$s. Upgrading the project fixes that.</string>
     <string name="status_play_from_scene_needs_upgrade">This project's files are older than playing from a Scene needs, so the game may start with its first Scene instead of %1$s. Upgrading the project fixes that.</string>
+    <string name="status_entry_point_missing">The project's build has nothing that starts there any more. Choose another place in Play's menu.</string>
     <string name="status_game_failed">The game stopped with an error (exit code %1$s). The last lines it printed:</string>
     <string name="status_game_without_main_class">The project was built, but its build doesn't say how to start the game. Set mainClass under compose.desktop in the game module's build.gradle.kts, then play again.</string>
     <string name="status_game_not_started">The game couldn't be started: %1$s</string>

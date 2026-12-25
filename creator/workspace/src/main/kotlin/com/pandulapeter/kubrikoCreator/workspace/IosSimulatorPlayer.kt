@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
@@ -21,7 +22,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * Plays the game on an iOS simulator: builds the Xcode project in `iosApp/` for it while it boots, installs the app,
+ * Plays the game on an iOS simulator: builds the project's iOS entry point for it while it boots, installs the app,
  * and starts it with Kubriko Creator's switches as launch arguments, showing what it prints in the console until it
  * ends, the simulator shuts down, or it is stopped, which ends the app.
  *
@@ -37,8 +38,6 @@ internal class IosSimulatorPlayer(
     private val ioDispatcher: CoroutineDispatcher,
     private val bootTimeoutInMilliseconds: Long = BOOT_TIMEOUT_IN_MILLISECONDS,
 ) {
-    private val buildDirectory = File(rootDirectory, BUILD_PATH)
-
     /**
      * Plays the game on [target], starting at [start], calling [onUp] once it runs.
      *
@@ -64,7 +63,7 @@ internal class IosSimulatorPlayer(
             return false
         }
         val (built, _) = builtAlongside(
-            build = { builds.buildAndRun(permission, build = { if (build(udid)) builtApp() else null }) { _, app -> app } },
+            build = { builds.buildAndRun(permission, build = { hold -> hold.entryPoint(EntryPoint.Kind.IOS)?.let { if (build(it, udid)) builtApp(it) else null } }) { _, app -> app } },
             ready = { booted(simulators, udid, name, phases) },
         ) ?: return false
         val (app, bundleId) = built
@@ -87,12 +86,12 @@ internal class IosSimulatorPlayer(
      * Builds the app with Xcode, which builds the game's framework through Gradle, showing its errors (Xcode's and
      * Kotlin's), or, when it names none, the end of its output, when it fails.
      */
-    private suspend fun build(udid: String): Boolean {
+    private suspend fun build(entryPoint: EntryPoint, udid: String): Boolean {
         val tail = OutputTail()
         val errors = LinkedHashSet<String>()
         val command = listOf(
-            "xcrun", "xcodebuild", "-project", File(rootDirectory, PROJECT_PATH).path, "-scheme", SCHEME, "-configuration", "Debug",
-            "-sdk", "iphonesimulator", "-destination", "id=$udid", "-derivedDataPath", buildDirectory.path, "CODE_SIGNING_ALLOWED=NO", "build",
+            "xcrun", "xcodebuild", "-project", checkNotNull(entryPoint.xcodeProject).path, "-scheme", checkNotNull(entryPoint.variant), "-configuration", "Debug",
+            "-sdk", "iphonesimulator", "-destination", "id=$udid", "-derivedDataPath", buildDirectoryOf(rootDirectory, entryPoint).path, "CODE_SIGNING_ALLOWED=NO", "build",
         )
         val exitCode = tools.stream(command) { line ->
             tail.add(line)
@@ -107,11 +106,12 @@ internal class IosSimulatorPlayer(
     /**
      * The app the build made with its bundle ID, or null once the console says that there is none.
      */
-    private suspend fun builtApp(): Pair<File, String>? {
-        val app = withContext(ioDispatcher) { newestApp() }
+    private suspend fun builtApp(entryPoint: EntryPoint): Pair<File, String>? {
+        val products = File(buildDirectoryOf(rootDirectory, entryPoint), PRODUCTS_PATH)
+        val app = withContext(ioDispatcher) { newestAppIn(products) }
         val bundleId = app?.let { bundleIdOf(it) }
         if (bundleId != null) return app to bundleId
-        console.append(ConsoleEntry.Status(WorkspaceStatus.IOS_APP_MISSING, isError = true, arguments = listOf(File(BUILD_PATH, PRODUCTS_PATH).path)))
+        console.append(ConsoleEntry.Status(WorkspaceStatus.IOS_APP_MISSING, isError = true, arguments = listOf(products.path)))
         return null
     }
 
@@ -156,7 +156,7 @@ internal class IosSimulatorPlayer(
     /**
      * The app the last build made, which is the newest one if an earlier build, under another product name, left one too.
      */
-    private fun newestApp() = buildDirectory.resolve(PRODUCTS_PATH).listFiles().orEmpty().filter { it.isDirectory && it.extension == "app" }.maxByOrNull { it.lastModified() }
+    private fun newestAppIn(products: File) = products.listFiles().orEmpty().filter { it.isDirectory && it.extension == "app" }.maxByOrNull { it.lastModified() }
 
     private suspend fun bundleIdOf(app: File) = tools.run(listOf("/usr/bin/plutil", "-extract", "CFBundleIdentifier", "raw", "-o", "-", File(app, "Info.plist").path), COMMAND_TIMEOUT_IN_MILLISECONDS)
         .takeIf { it.isSuccessful }
@@ -207,14 +207,16 @@ internal class IosSimulatorPlayer(
 
     internal companion object {
         const val BOOT_TIMEOUT_IN_MILLISECONDS = 5 * 60_000L
-        const val PROJECT_PATH = "iosApp/iosApp.xcodeproj"
-        const val SCHEME = "iosApp"
 
         /**
-         * Where Xcode builds the app for the simulator, under the project, in the output folder Kubriko Creator's watcher
-         * and git leave alone.
+         * Where Xcode builds the app of [entryPoint] for the simulator, each in a folder of its own, since the app a build made is
+         * told by being its folder's newest, in the output folder Kubriko Creator's watcher and git leave alone.
          */
-        val BUILD_PATH: String = listOf("build", "kubriko-creator", "ios-simulator").joinToString(File.separator)
+        fun buildDirectoryOf(rootDirectory: File, entryPoint: EntryPoint): File {
+            val name = entryPoint.id.removePrefix("ios:").map { if (it.isLetterOrDigit() || it in "-_") it else '_' }.joinToString("")
+            return File(rootDirectory, listOf("build", "kubriko-creator", "ios-simulator", name).joinToString(File.separator))
+        }
+
         val PRODUCTS_PATH: String = listOf("Build", "Products", "Debug-iphonesimulator").joinToString(File.separator)
         private const val COMMAND_TIMEOUT_IN_MILLISECONDS = 10_000L
         private const val INSTALL_TIMEOUT_IN_MILLISECONDS = 2 * 60_000L

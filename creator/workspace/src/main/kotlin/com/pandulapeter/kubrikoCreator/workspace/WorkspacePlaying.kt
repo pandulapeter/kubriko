@@ -21,7 +21,11 @@ import com.pandulapeter.kubrikoCreator.template.TargetHost
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -33,6 +37,7 @@ import java.io.IOException
  *
  * @param runGate Asks for the user's approval before code an agent changed runs, which the Scene editor shares.
  * @param gameTargets The platforms the game is built for, or null if they aren't the template's.
+ * @param entryPoints What the project can start, once Gradle has named it.
  * @param projectUpgrade What the project's template files need: older ones may not honor where it starts.
  */
 public class WorkspacePlaying internal constructor(
@@ -45,6 +50,7 @@ public class WorkspacePlaying internal constructor(
     currentTimeMillis: () -> Long,
     private val runGate: RunGate,
     private val gameTargets: () -> GameTargets?,
+    private val entryPoints: StateFlow<EntryPoints?>,
     private val projectUpgrade: () -> TemplateUpgrade,
 ) {
     private val upgrader = ProjectUpgrader(rootDirectory)
@@ -65,8 +71,19 @@ public class WorkspacePlaying internal constructor(
         scope = scope,
         builds = tasks,
         runGame = processes.runGame,
-        isFirstBuild = FirstBuilds(rootDirectory, tasks::awaitKnownGameModulePath, ioDispatcher)::isFirstFor,
+        isFirstBuild = FirstBuilds(rootDirectory, tasks::awaitKnownEntryPoints, ioDispatcher)::isFirstFor,
         onEnding = heldChange::clear,
+    )
+
+    /** The project's own tools, which run beside the game. */
+    public val tools: ToolRuns = ToolRuns(
+        rootDirectory = rootDirectory,
+        builds = tasks,
+        runTool = processes.runTool,
+        permission = runGate::permissionOnce,
+        console = console,
+        scope = scope,
+        ioDispatcher = ioDispatcher,
     )
 
     private val shownStates = ShownStates(sessions, console, projectUpgrade, scope)
@@ -86,6 +103,7 @@ public class WorkspacePlaying internal constructor(
         console = console,
         ioDispatcher = ioDispatcher,
         targets = gameTargets,
+        entryPoints = entryPoints::value,
         androidDevices = ::androidDevices,
         iosSimulators = ::iosSimulators,
         heldChange = heldChange,
@@ -98,6 +116,13 @@ public class WorkspacePlaying internal constructor(
         scope = scope,
         ioDispatcher = ioDispatcher,
     )
+
+    init {
+        // Gradle names what a project laid out by hand is built for only a while after the places were first looked for.
+        scope.launch {
+            entryPoints.map { TargetPlayers.targetsBeside(it, isTemplates = false) }.distinctUntilChanged().drop(1).collect { playTargets.startRefresh() }
+        }
+    }
 
     /** Makes new iOS simulators, each chosen in Play's menu once it is made. */
     public val iosSimulatorSetup: IosSimulatorSetup = IosSimulatorSetup(processes.tools, scope, ioDispatcher) { target ->
@@ -196,6 +221,14 @@ public class WorkspacePlaying internal constructor(
     internal fun onCodeChanged() {
         gameBuilds.onCodeChanged()
         players.onCodeChanged()
+    }
+
+    /**
+     * Stops the game and the tools, and returns once they are gone.
+     */
+    internal suspend fun closeAndJoin() = coroutineScope {
+        launch { tools.closeAndJoin() }
+        sessions.closeAndJoin()
     }
 
     private fun androidDevices() = gameTargets()?.androidSdk()?.let { AndroidDevices(it, processes.tools) }

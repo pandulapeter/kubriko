@@ -23,7 +23,7 @@ Every test is a rehearsal, whether Creator wrote it or not: a project's existing
 is Creator's, in the UI and in what the AI reads (tool names, results, the system prompt, which says a rehearsal is a Kotlin test);
 files, folders, Gradle tasks, and the library keep the usual test names, since that is what IntelliJ and Gradle show.
 
-What exists to build on: `ProjectModules` and `DesktopModules` (the project's modules, from the files and from Gradle's `GradleProject`
+What exists to build on: `ProjectModules` and `EntryPointFinder` (the project's modules, from the files and from Gradle's `GradleProject`
 model), `ProjectTree.walk`, the build lock and arguments every build shares (`buildLock`, `SessionInitScript.gradleArguments`),
 `KotlinIdentifiers` for renames, the health checks, `WriteDescriptionButton`'s way of sending a prompt to the shown conversation,
 Keep and Undo for a turn's changes (`TurnChangesCard`), the AI activity settings (`LocalAiActivitySettings`), and, in the library,
@@ -43,7 +43,7 @@ The priority, since every existing project (Tesselar has about seventy test file
   `src/<sourceSet>Test/kotlin` (`commonTest`, `desktopTest`, `jvmTest`, `wasmJsTest`, `iosTest`, `androidUnitTest`,
   `androidInstrumentedTest`, and the rest), and plain JVM and Android modules' `src/test` and `src/androidTest`, Kotlin and Java alike.
   Every module counts, not only the ones that use Kubriko (`ProjectModules`), since a game's model module is often where its tests are.
-- **From Gradle second:** the `GradleProject` model `DesktopModules` already fetches names each module's test tasks (`desktopTest`,
+- **From Gradle second:** the `GradleProject` model `EntryPointFinder` already fetches names each module's test tasks (`desktopTest`,
   `jvmTest`, `test`, `testDebugUnitTest`, `wasmJsBrowserTest`, `iosSimulatorArm64Test`, …), which decide what can run and where. A
   source folder a build file sets itself (`kotlin.srcDir`) comes from the session init script, which already reads the Kotlin
   extension, once a project is found to need it. Asked in the background after opening and again before the next run once a build

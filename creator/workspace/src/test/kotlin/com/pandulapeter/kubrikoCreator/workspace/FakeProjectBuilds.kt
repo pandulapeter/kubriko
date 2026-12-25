@@ -9,13 +9,16 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.File
 
 /**
- * Builds with [runTask], given a task's name or path and its properties, one hold at a time, as [CreatorTaskRunner] does.
+ * Builds a project that can start [entryPoints] with [runTask], given a task's name or path and its properties, one hold at a time, as [CreatorTaskRunner] does.
  */
 internal class FakeProjectBuilds(
+    var entryPoints: List<EntryPoint> = templateEntryPoints(File("/projects/game")),
     private val runTask: suspend (task: String, properties: Map<String, String>) -> Boolean = { _, _ -> true },
 ) : ProjectBuilds {
     private val lock = Mutex()
@@ -40,11 +43,12 @@ internal class FakeProjectBuilds(
     var whenReporting: () -> Boolean = { false }
 
     private val hold = object : BuildHold {
-        override suspend fun runTask(taskName: String, properties: Map<String, String>) = this@FakeProjectBuilds.runTask(taskName, properties)
+        override suspend fun runTask(taskName: String, properties: Map<String, String>, entryPoint: EntryPoint?) =
+            this@FakeProjectBuilds.runTask(entryPoint?.taskPathOf(taskName) ?: taskName, properties)
 
         override suspend fun runTaskAt(taskPath: String) = this@FakeProjectBuilds.runTask(taskPath, emptyMap())
 
-        override suspend fun gameModulePath() = ":"
+        override suspend fun entryPoint(kind: EntryPoint.Kind) = entryPoints.firstOrNull { it.kind == kind }
 
         override fun onBuilt() {
             isBuilt = true

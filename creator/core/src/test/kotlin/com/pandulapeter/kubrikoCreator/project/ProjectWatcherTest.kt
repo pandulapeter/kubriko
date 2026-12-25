@@ -59,6 +59,8 @@ class ProjectWatcherTest {
         assertEquals(ProjectChange.MODULES, ProjectWatcher.areaOf("build.gradle"))
         assertEquals(ProjectChange.MODULES, ProjectWatcher.areaOf("settings.gradle.kts"))
         assertEquals(ProjectChange.MODULES, ProjectWatcher.areaOf("gradle/libs.versions.toml"), "The catalog decides which modules use Kubriko")
+        assertEquals(ProjectChange.MODULES, ProjectWatcher.areaOf("iosApp/iosApp.xcodeproj/project.pbxproj"))
+        assertEquals(ProjectChange.MODULES, ProjectWatcher.areaOf("iosApp/iosApp.xcodeproj/xcshareddata/xcschemes/Game.xcscheme"))
         assertEquals(ProjectChange.GAME_SETTINGS, ProjectWatcher.areaOf("gradle.properties"))
         assertNull(ProjectWatcher.areaOf("shared/gradle.properties"))
         assertNull(ProjectWatcher.areaOf("shared/settings.gradle.kts"))

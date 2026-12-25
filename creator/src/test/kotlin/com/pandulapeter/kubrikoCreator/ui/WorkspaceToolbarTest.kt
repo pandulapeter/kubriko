@@ -44,10 +44,12 @@ import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
-import com.pandulapeter.kubrikoCreator.workspace.GameModules
+import com.pandulapeter.kubrikoCreator.workspace.EntryPoints
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import com.pandulapeter.kubrikoCreator.workspace.StartPhase
 import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
+import com.pandulapeter.kubrikoCreator.workspace.desktopEntryPoints
+import com.pandulapeter.kubrikoCreator.workspace.entryPointsOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.abs
 import kotlin.test.Test
@@ -72,12 +74,12 @@ class WorkspaceToolbarTest {
     @Test
     fun theGameModuleIsOfferedOnlyWhileThereIsAChoiceAndNothingRuns() = uiTest(width = 1200, height = 80) {
         var sessionState by mutableStateOf<SessionState>(SessionState.Idle)
-        var gameModules by mutableStateOf<GameModules?>(null)
-        showing { Toolbar(sessionState, gameModules) }
-        gameModules = GameModules(listOf(":"), ":")
+        var entryPoints by mutableStateOf<EntryPoints?>(null)
+        showing { Toolbar(sessionState, entryPoints) }
+        entryPoints = entryPointsOf(desktopEntryPoints(":"))
         waitForIdle()
         onNodeWithText("Root module").assertDoesNotExist()
-        gameModules = GameModules(listOf(":app:desktop", ":editor:model"), ":app:desktop")
+        entryPoints = entryPointsOf(desktopEntryPoints(":app:desktop") + desktopEntryPoints(":app:demo"))
         waitForIdle()
         val play = onNode(hasText("Play") and hasClickAction()).fetchSemanticsNode().boundsInRoot
         val module = onNodeWithText("app:desktop").fetchSemanticsNode().boundsInRoot
@@ -286,7 +288,7 @@ class WorkspaceToolbarTest {
     @Composable
     private fun Toolbar(
         sessionState: SessionState,
-        gameModules: GameModules? = null,
+        entryPoints: EntryPoints? = null,
         isBuilding: Boolean = false,
         onPlay: () -> Unit = {},
         editorHistory: EditorHistory? = null,
@@ -311,8 +313,11 @@ class WorkspaceToolbarTest {
         playTargets = PlayTargets(listOf(PlayTarget.DESKTOP), PlayTarget.DESKTOP),
         onPlayTargetsOpened = {},
         onPlayTargetChosen = {},
-        gameModules = gameModules,
-        onGameModuleChosen = {},
+        entryPoints = entryPoints,
+        onEntryPointChosen = {},
+        runningTools = emptyList(),
+        onRunTool = {},
+        onStopTool = {},
         onPlay = onPlay,
         onStop = {},
         onOpenProjectSettings = {},

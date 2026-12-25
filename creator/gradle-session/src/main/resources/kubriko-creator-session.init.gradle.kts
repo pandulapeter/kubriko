@@ -68,7 +68,9 @@ gradle.projectsEvaluated {
         val hotSnapshotTask = tasks.findByName("hotSnapshot${target.replaceFirstChar { it.uppercase() }}Main")?.takeIf { properties["kubrikoCreatorHotReload"] != null }
         tasks.register("kubrikoCreatorClasspath") {
             group = "kubriko creator"
-            val version = kubrikoVersion(runtime)
+            // One of the project's tools runs on its own, and may not use Kubriko at all.
+            val isTool = properties["kubrikoCreatorMode"] == "tool"
+            val version = if (isTool) "" else kubrikoVersion(runtime)
             val resolvedArtifacts = runtime.incoming.artifacts.resolvedArtifacts
             val isPackedJarOnly = jar != null && run.classpath.minus(runtime).files == setOf(jar.archiveFile.get().asFile)
             val classpath = if (isPackedJarOnly) runtime else run.classpath
@@ -79,7 +81,7 @@ gradle.projectsEvaluated {
             val jvmArgs = run.jvmArgs.orEmpty()
             val workingDirectory = run.workingDir
             // Lenient, so that a project whose Kubriko version has no session library still gets its classpath.
-            val sessionFiles = session.incoming.artifactView { lenient(true) }.files
+            val sessionFiles = if (isTool) runtime.incoming.files else session.incoming.artifactView { lenient(true) }.files
             val ownFiles = run.classpath.minus(runtime)
             val hotJava = hotRun?.javaLauncher?.map { it.executablePath.asFile.absolutePath }
             val hotArgumentFiles = hotArgumentFileTask?.outputs?.files

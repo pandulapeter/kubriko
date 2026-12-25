@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.testing.blockingTest
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.workspace.FakeToolProcesses.Companion.failed
@@ -34,11 +35,11 @@ class IosSimulatorPlayerTest {
     private val tools = FakeToolProcesses()
     private val console = ConsoleLog()
     private var canBuildIos = true
-    private val projectBuilds = FakeProjectBuilds()
+    private val projectBuilds = FakeProjectBuilds(templateEntryPoints(root))
     private val target = PlayTarget(id = "ios-simulator:U1", kind = PlayTarget.Kind.IOS, name = "iPhone 16 (iOS 18.2)")
-    private val app = File(root, "${IosSimulatorPlayer.BUILD_PATH}/${IosSimulatorPlayer.PRODUCTS_PATH}/Game.app")
-    private val build = "xcodebuild -project ${File(root, IosSimulatorPlayer.PROJECT_PATH).path} -scheme iosApp -configuration Debug -sdk iphonesimulator " +
-        "-destination id=U1 -derivedDataPath ${File(root, IosSimulatorPlayer.BUILD_PATH).path} CODE_SIGNING_ALLOWED=NO build"
+    private val app = File(root, "build/kubriko-creator/ios-simulator/_iosApp/Build/Products/Debug-iphonesimulator/Game.app")
+    private val build = "xcodebuild -project ${File(root, "iosApp/iosApp.xcodeproj").path} -scheme iosApp -configuration Debug -sdk iphonesimulator " +
+        "-destination id=U1 -derivedDataPath ${File(root, "build/kubriko-creator/ios-simulator/_iosApp").path} CODE_SIGNING_ALLOWED=NO build"
     private val launch = "-q /dev/null xcrun simctl launch --console-pty --terminate-running-process U1 com.example.mygame -kubriko.creator.logging YES"
 
     private val statuses get() = console.lines.value.entries.filterIsInstance<ConsoleEntry.Status>().map { it.text }
@@ -89,6 +90,18 @@ class IosSimulatorPlayerTest {
             console.lines.value.entries.filterIsInstance<ConsoleEntry.Log>().map { it.message },
         )
         assertEquals(listOf(WorkspaceStatus.IOS_SIMULATOR_BOOTING, WorkspaceStatus.IOS_GAME_STARTED), statuses)
+    }
+
+    @Test
+    fun theSchemeOfAnXcodeProjectAnywhereIsBuiltInAFolderOfItsOwn() = blockingTest {
+        val project = File(root, "app/ios/iosApp/iosApp.xcodeproj")
+        val tesselar = entryPoint(EntryPoint.Kind.IOS, ":app:ios", root, variant = "[iOS] Tesselar", xcodeProject = project)
+        tools.answer("simctl list devices available --json", simulator("Booted"))
+        assertFalse(IosSimulatorPlayer(root, { IosSimulators(tools) }, FakeProjectBuilds(listOf(tesselar)), tools, console, Dispatchers.IO).play(target, start = GameStart()) {})
+        val command = tools.commands.single { "xcodebuild" in it }
+        assertEquals(project.path, command[command.indexOf("-project") + 1])
+        assertEquals("[iOS] Tesselar", command[command.indexOf("-scheme") + 1])
+        assertEquals(File(root, "build/kubriko-creator/ios-simulator/app_ios__iOS__Tesselar").path, command[command.indexOf("-derivedDataPath") + 1])
     }
 
     @Test
@@ -145,7 +158,7 @@ class IosSimulatorPlayerTest {
                 }
             }
         }
-        val player = IosSimulatorPlayer(root, { IosSimulators(slowBuild) }, FakeProjectBuilds(), slowBuild, console, Dispatchers.IO)
+        val player = IosSimulatorPlayer(root, { IosSimulators(slowBuild) }, FakeProjectBuilds(templateEntryPoints(root)), slowBuild, console, Dispatchers.IO)
         assertFalse(withTimeout(5_000) { player.play(target, start = GameStart()) {} })
         assertTrue(buildCancelled.isCompleted)
         tools.answer("simctl list devices available --json", simulator("Shutdown"))

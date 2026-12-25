@@ -70,6 +70,12 @@ public object SessionInitScript {
         .apply { parentFile.mkdirs() }
 
     /**
+     * Where the classpath task writes how to start one of the project's own tools, for the project in [rootDirectory].
+     */
+    public fun toolClasspathFileOf(rootDirectory: File): File = File(directory, "tool-classpath-${hashOf(rootDirectory.absoluteFile.normalize().path.toByteArray())}.txt")
+        .apply { parentFile.mkdirs() }
+
+    /**
      * Where the classpath task writes the classpath of the project in [rootDirectory] for a build that brings the game
      * that plays up to date, which the Scene editor's builds, deleting theirs once read, don't touch.
      */

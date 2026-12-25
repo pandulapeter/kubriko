@@ -38,7 +38,7 @@ A project made without Creator is opted in from its notice or Project settings (
   - **Code.** Each module gets its own generated package with its own registry, Scene loader, audio, and `KubrikoWiring` part, written
     by the same generators run once per module, and the build file sync runs per module (each depends on the libraries its own sources
     name). A type may refer only to types of its own module and of modules it depends on; the dependencies come from the Gradle model
-    `DesktopModules` already fetches (`project(":x")` lines), and `validate` rejects the rest in the user's words, naming both modules.
+    `EntryPointFinder` already fetches (`project(":x")` lines), and `validate` rejects the rest in the user's words, naming both modules.
     Parent types follow the same rule.
   - **Scenes.** A Scene is named by its path within its module's Scenes folder, so names repeat across modules: `SceneStore` keys
     Scenes by module and path (`tools/sandbox` written as `tools:sandbox` wherever a module is named, the game's needing none), commands
@@ -60,37 +60,21 @@ A project made without Creator is opted in from its notice or Project settings (
 
 An entry point is something the project can start: a desktop `main`, a web page, an Android app, or an iOS app. A template project has
 one per target it turns on and should never show more unless asked to; Tesselar has its game on four platforms beside two desktop
-tools; a game with a demo has every target twice. Today Play's web, Android, and iOS targets come only from `GameTargets`, which reads
-the template's layout (one module, `androidApp/`, and `iosApp/` at the root), so a project with an entry point module per platform plays
-only on the desktop, and the toolbar's choice of the game's module (`GameModuleChoice`) mixes up what to play with what the Scene
-editor loads. Three levels, each appearing once the project has it: a beginner sees one entry point per target and the Play menu as it is
+tools; a game with a demo has every target twice. Creator finds them in the build and in Xcode's files and plays the one of each
+kind chosen on this computer (`EntryPointFinder`, `EntryPointChoice`), telling a tool from the game (`EntryPoint.isTool`). Three levels, each appearing once the project has it: a beginner sees one entry point per target and the Play menu as it is
 now; someone who wants a demo adds an edition from Project settings without touching Gradle; and a project laid out by hand in
 IntelliJ is read as it is, its run configurations included, without Creator changing its build. Whatever below names an edition
 lands with `10-export.md` → Editions; until then a project has one.
 
-- **Found in the build.** Creator reads every entry point from the Gradle model `DesktopModules` already fetches, never changing the
-  build: a `run` task is a desktop one, `wasmJsBrowserDevelopmentExecutableDistribution` a web one (it exists only with
-  `binaries.executable()`), an `install…Debug` task an Android app (each flavor its own), and `embedAndSignAppleFrameworkForXcode` the
-  framework of an iOS app, whose Xcode project is found beside it or in `iosApp/` and whose schemes come from `xcodebuild -list -json`
-  (each scheme its own entry point), with a console line naming the missing scheme when a clone has none shared. Each has a stable ID
-  from its kind and where it is (`desktop:app:desktop`, `android:app:android:demo`, `ios:app/ios/iosApp:[iOS] Tesselar`), which
-  everything below is keyed by. `GameModules` becomes `EntryPoints`, and `WebPlayer`, `AndroidPlayer` (its `output-metadata.json` under
-  the chosen module's `build/`), and `IosSimulatorPlayer` take the chosen entry point instead of their fixed paths. An entry point that
-  isn't the template's starts as it always does, so Play from this Scene and the Log Blocks switch say in the console that they can't
-  reach it.
-- **The game's or a tool.** Tools (Tesselar's model and region editors, a level generator, an asset converter with a window) are left
-  out of Play's choices and run from a Tools menu beside Play (and the `run_tool` command), their output in the console like a game's,
-  without what only a game has: Play from this Scene, the Log Blocks switch, hot reload's restart from the same Scene, and the game
-  tools (`start_game` and the rest), which a tool's session refuses as `GameStep.Elsewhere` does. A tool and the game can run at once,
-  each with its own Stop. Unless told otherwise, an entry point is the game's when it is the template's, when its module has an entry
-  point of another kind beside it under the same parent (`:app:desktop` beside `:app:web`), or when it is the project's only desktop
-  one; any other desktop-only one is a tool. Tesselar comes out right with no setting; a wrong guess is put right in Project settings
-  → Entry points, and that is committed.
+- **Starting where the user is.** An entry point that isn't the template's starts as it always does, so Play from this Scene and the Log
+  Blocks switch say in the console that they can't reach it.
+- **The game's or a tool.** Tools run from the Tools menu beside the game (`ToolRuns`). The `run_tool` command does the same, and
+  `EntryPointFinder`'s guess of which is which is put right in Project settings → Entry points, and that is committed. Until it can
+  be, a tool stays among the toolbar's choices of the game's module, and then leaves it.
 - **What the Scene editor loads** is the game's desktop entry point (of the edition chosen, once `10-export.md` adds editions), never a tool's, so running a tool or
   playing on another target never builds its classes again. Today's toolbar choice of the game's module becomes this, and is offered
   only when the game has several desktop entry points, which is rare once tools are told apart.
-- **Choosing which to play.** For each kind, the entry point Play starts is this computer's choice (`.kubriko/local/module.json`
-  is replaced by `entry-points.json`), offered in Play's menu only when a kind has several. The project names
+- **Choosing which to play.** For each kind, the entry point Play starts is this computer's choice. The project names
   a default for each kind in `.kubriko/project.json`, so a fresh clone plays the same one as everyone else; until it names one, the
   first in Gradle's order is the default, as today.
 - **From IntelliJ.** Shared run configurations (`.run/*.run.xml` and `.idea/runConfigurations/*.xml`) and this computer's own (the

@@ -59,15 +59,17 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
   builds free, after which it is all done again. `buildOnly` is for a build nothing runs of, an agent's own included.
   What an agent does to the build files while a build runs can't be asked about, so it is said after it
   (`BuildHold.reportBuildChanges`).
-- **The game's module** (`GameModuleChoice`) is the desktop module every build, play session, and Scene class comes
-  from. A changed build file asks Gradle for the modules again before the next build rather than at once, since that
-  configures the whole build.
+- **What the project starts** (`EntryPointChoice`) is one entry point of each kind, which Gradle names (`EntryPointFinder`), so
+  a project laid out by hand is read as it is: a player asks its build hold for the one of its kind and never assumes where
+  the template has it. The desktop one's module is what every build, play session, and Scene class comes from. A changed
+  build file asks Gradle for them again before the next build rather than at once, since that configures the whole build, so
+  what turns the template's own platforms on in Play's menu is its files (`TargetPlayers`).
 
 ## Playing
 
 - What plays the game is wired in `WorkspacePlaying`: a new way of playing, or of looking into a game that plays, goes
   there rather than into the controller. The gate stays in the controller, since the Scene editor shares it.
-- Where to play (`PlayTargetChoice`) and the module are this computer's choices (`.kubriko/local/`).
+- Where to play (`PlayTargetChoice`) and which entry points are this computer's choices (`.kubriko/local/`).
 - **The web** (`WebPlayer`) builds the development distribution rather than running webpack's dev server, which would
   hold a Gradle daemon while the game is open, and serves a copy of it (`WebGameCopies`), so that a build that may not
   run yet reaches no page. Only the files that changed are copied, told by size and time. The browser's console isn't

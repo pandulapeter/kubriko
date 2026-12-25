@@ -38,6 +38,7 @@ import kubriko.creator.generated.resources.status_building_with_unsaved_types
 import kubriko.creator.generated.resources.status_building_with_unwritten_generated_code
 import kubriko.creator.generated.resources.status_built
 import kubriko.creator.generated.resources.status_definition_file_name_reserved_on_windows
+import kubriko.creator.generated.resources.status_entry_point_missing
 import kubriko.creator.generated.resources.status_game_changes_not_applied
 import kubriko.creator.generated.resources.status_game_failed
 import kubriko.creator.generated.resources.status_game_not_started
@@ -87,6 +88,12 @@ import kubriko.creator.generated.resources.status_session_stopped
 import kubriko.creator.generated.resources.status_sprite_changes_dropped
 import kubriko.creator.generated.resources.status_states_need_upgrade
 import kubriko.creator.generated.resources.status_support_file_changed_by_hand
+import kubriko.creator.generated.resources.status_tool_code_changed
+import kubriko.creator.generated.resources.status_tool_ended
+import kubriko.creator.generated.resources.status_tool_failed
+import kubriko.creator.generated.resources.status_tool_not_started
+import kubriko.creator.generated.resources.status_tool_started
+import kubriko.creator.generated.resources.status_tool_without_main_class
 import kubriko.creator.generated.resources.status_type_changed_outside_overwritten
 import kubriko.creator.generated.resources.status_type_changes_dropped
 import kubriko.creator.generated.resources.status_type_file_name_duplicate
@@ -153,6 +160,7 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.BUILDING_WITH_UNSAVED_TYPES -> Res.string.status_building_with_unsaved_types
     WorkspaceStatus.BUILDING_WITH_UNWRITTEN_GENERATED_CODE -> Res.string.status_building_with_unwritten_generated_code
     WorkspaceStatus.BUILT -> Res.string.status_built
+    WorkspaceStatus.ENTRY_POINT_MISSING -> Res.string.status_entry_point_missing
     WorkspaceStatus.GAME_CHANGES_NOT_APPLIED -> Res.string.status_game_changes_not_applied
     WorkspaceStatus.GAME_FAILED -> Res.string.status_game_failed
     WorkspaceStatus.GAME_NOT_STARTED -> Res.string.status_game_not_started
@@ -182,6 +190,12 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.PLAY_FROM_BEAT_NEEDS_UPGRADE -> Res.string.status_play_from_beat_needs_upgrade
     WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE -> Res.string.status_play_from_scene_needs_upgrade
     WorkspaceStatus.STATES_NEED_UPGRADE -> Res.string.status_states_need_upgrade
+    WorkspaceStatus.TOOL_CODE_CHANGED -> Res.string.status_tool_code_changed
+    WorkspaceStatus.TOOL_ENDED -> Res.string.status_tool_ended
+    WorkspaceStatus.TOOL_FAILED -> Res.string.status_tool_failed
+    WorkspaceStatus.TOOL_NOT_STARTED -> Res.string.status_tool_not_started
+    WorkspaceStatus.TOOL_STARTED -> Res.string.status_tool_started
+    WorkspaceStatus.TOOL_WITHOUT_MAIN_CLASS -> Res.string.status_tool_without_main_class
     WorkspaceStatus.SESSION_ENDED -> Res.string.status_session_ended
     WorkspaceStatus.SESSION_STARTED -> Res.string.status_session_started
     WorkspaceStatus.SESSION_STOPPED -> Res.string.status_session_stopped

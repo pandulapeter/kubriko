@@ -17,7 +17,8 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.foundation.CreatorConfiguration
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.gradle.CompilationMode
-import com.pandulapeter.kubrikoCreator.gradle.DesktopModules
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
+import com.pandulapeter.kubrikoCreator.gradle.EntryPointFinder
 import com.pandulapeter.kubrikoCreator.gradle.GradleProjectConnection
 import com.pandulapeter.kubrikoCreator.project.AspectRatio
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
@@ -63,7 +64,7 @@ class ProjectTemplateIntegrationTest {
                     assertEquals(pluginsUsed, "libs.kubriko.$plugin" in buildFile.readText(), "${template.id}: the $plugin plugin")
                 }
                 GradleProjectConnection(directory).use { connection ->
-                    assertEquals(listOf(":"), runBlocking { DesktopModules.pathsOf(connection) }, template.id)
+                    assertEquals(listOf(":"), runBlocking { EntryPointFinder.entryPointsOf(connection).filter { it.kind == EntryPoint.Kind.DESKTOP }.map { it.modulePath } }, template.id)
                     assertCompiles(connection, directory, "${template.id} as created")
                     if (template == ProjectTemplate.STARTER) assertPackagedUnderASafeName(connection, directory)
                     BlockTypeStore.open(directory)?.let { store ->
@@ -118,7 +119,7 @@ class ProjectTemplateIntegrationTest {
                 assertTrue(targets.apply(assertIs<TargetChange.Proposed>(targets.change(target, isOn = true))), target.key)
             }
             GradleProjectConnection(directory).use { connection ->
-                assertEquals(listOf(":"), runBlocking { DesktopModules.pathsOf(connection) })
+                assertEquals(listOf(":"), runBlocking { EntryPointFinder.entryPointsOf(connection).filter { it.kind == EntryPoint.Kind.DESKTOP }.map { it.modulePath } })
                 assertCompiles(connection, directory, "every target")
                 assertTaskRuns(connection, ":androidApp:assembleDebug", "every target")
                 val apk = directory.resolve("androidApp/build/outputs/apk/debug/androidApp-debug.apk")

@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.testing.blockingTest
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.workspace.FakeToolProcesses.Companion.failed
@@ -36,19 +37,19 @@ class AndroidPlayerTest {
     private val sdk = testDirectory()
     private val tools = FakeToolProcesses()
     private val console = ConsoleLog()
+    private var entryPoints = templateEntryPoints(root)
     private val builds = mutableListOf<String>()
     private var isBuildSuccessful = true
     private var hasSdk = true
     private val phone = PlayTarget(id = "android:R58M12345", kind = PlayTarget.Kind.ANDROID, name = "Pixel 7")
     private val emulator = AndroidDevices.emulatorTarget("Medium_Phone")
-    private val apk = File(root, "${AndroidApp.OUTPUT_PATH}/androidApp-debug.apk")
+    private val apk = File(root, "androidApp/build/outputs/apk/debug/androidApp-debug.apk")
 
     private val statuses get() = console.lines.value.entries.filterIsInstance<ConsoleEntry.Status>().map { it.text }
 
     private fun player(runTask: suspend (String) -> Boolean = { taskPath -> builds += taskPath; isBuildSuccessful }) = AndroidPlayer(
-        rootDirectory = root,
         devices = { if (hasSdk) AndroidDevices(sdk, tools, isWindows = false) else null },
-        builds = FakeProjectBuilds { taskPath, _ -> runTask(taskPath) },
+        builds = FakeProjectBuilds(entryPoints) { taskPath, _ -> runTask(taskPath) },
         tools = tools,
         console = console,
         ioDispatcher = Dispatchers.IO,
@@ -58,7 +59,7 @@ class AndroidPlayerTest {
 
     private fun built() {
         apk.apply { parentFile.mkdirs() }.writeText("apk")
-        File(apk.parentFile, "output-metadata.json").writeText("""{ "applicationId": "com.example.mygame", "elements": [{ "outputFile": "androidApp-debug.apk" }] }""")
+        File(apk.parentFile, "output-metadata.json").writeText("""{ "variantName": "debug", "applicationId": "com.example.mygame", "elements": [{ "outputFile": "androidApp-debug.apk" }] }""")
     }
 
     private fun startsOn(serial: String, scene: String = "") {
@@ -85,7 +86,7 @@ class AndroidPlayerTest {
         assertTrue(hadBuiltOnly, "the game that plays goes on until the new one is built, and ends before that is installed")
         assertEquals(listOf<StartPhase?>(StartPhase(WorkspaceStatus.ANDROID_INSTALLING, listOf("Pixel 7"))), phases)
         assertTrue(isUp)
-        assertEquals(listOf(AndroidPlayer.BUILD_TASK_PATH), builds)
+        assertEquals(listOf(":androidApp:assembleDebug"), builds)
         assertTrue(tools.ran("-s R58M12345 shell am force-stop com.example.mygame"))
         assertTrue(
             tools.ran("-s R58M12345 shell am start -W -n com.example.mygame/.MainActivity --ez kubriko.creator.logging true --es kubriko.creator.scene 'levels/it'\\''s 1' --es kubriko.creator.beat 'FeedTheDucks'"),
@@ -101,8 +102,20 @@ class AndroidPlayerTest {
         connected("R58M12345 device usb:1-1 model:Pixel_7")
         startsOn("R58M12345")
         assertFalse(player().play(phone, start = GameStart(), permission = FakeRunPermission { builds.isEmpty() }) {})
-        assertEquals(listOf(AndroidPlayer.BUILD_TASK_PATH), builds)
+        assertEquals(listOf(":androidApp:assembleDebug"), builds)
         assertFalse(tools.commands.any { "install" in it })
+    }
+
+    @Test
+    fun aFlavorOfAnAppInAModuleOfItsOwnIsBuiltAndInstalledFromThere() = blockingTest {
+        entryPoints = listOf(entryPoint(EntryPoint.Kind.ANDROID, ":app:android", root, variant = "demoFree"))
+        val app = File(root, "app/android/build/outputs/apk/demoFree/debug/android-demo-free-debug.apk").apply { parentFile.mkdirs() }.apply { writeText("apk") }
+        File(app.parentFile, "output-metadata.json").writeText("""{ "variantName": "demoFreeDebug", "applicationId": "com.example.demo", "elements": [{ "outputFile": "android-demo-free-debug.apk" }] }""")
+        connected("R58M12345 device usb:1-1 model:Pixel_7")
+        tools.answer("-s R58M12345 install -r ${app.path}", ok("Success\n"))
+        player().play(phone, start = GameStart()) {}
+        assertEquals(listOf(":app:android:assembleDemoFreeDebug"), builds)
+        assertTrue(tools.ran("-s R58M12345 install -r ${app.path}"))
     }
 
     @Test

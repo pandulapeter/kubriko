@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
@@ -22,18 +23,16 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Plays the game on an Android device or emulator: builds the `androidApp` module's debug app while the device gets ready,
+ * Plays the game on an Android device or emulator: builds the debug app of the project's Android entry point while the device gets ready,
  * installs it, starts it with Kubriko Creator's switches, and streams what its process logs into the console until it
  * ends, the device leaves, or it is stopped, which stops the app.
  *
  * @param devices The devices of the Android SDK the project builds with, or null if there is none. Blocks.
  */
 internal class AndroidPlayer(
-    private val rootDirectory: File,
     private val devices: () -> AndroidDevices?,
     private val builds: ProjectBuilds,
     private val tools: ToolProcesses,
@@ -66,7 +65,7 @@ internal class AndroidPlayer(
             return false
         }
         val (app, serial) = builtAlongside(
-            build = { builds.buildAndRun(permission, build = { hold -> if (hold.runTaskAt(BUILD_TASK_PATH)) builtApp() else null }) { _, app -> app } },
+            build = { builds.buildAndRun(permission, build = { hold -> hold.entryPoint(EntryPoint.Kind.ANDROID)?.let { if (hold.runTaskAt(AndroidApp.buildTaskPathOf(it))) builtApp(it) else null } }) { _, app -> app } },
             ready = { AndroidDeviceStart(devices, tools, console, phases, pollIntervalInMilliseconds, bootTimeoutInMilliseconds).readySerialOf(target) },
         ) ?: return false
         val shell = listOf(devices.adb, "-s", serial)
@@ -86,9 +85,12 @@ internal class AndroidPlayer(
     /**
      * The app the build made, or null once the console says that there is none.
      */
-    private suspend fun builtApp(): AndroidApp? = withContext(ioDispatcher) { AndroidApp.builtIn(File(rootDirectory, AndroidApp.OUTPUT_PATH)) } ?: run {
-        console.append(ConsoleEntry.Status(WorkspaceStatus.ANDROID_APP_MISSING, isError = true, arguments = listOf(AndroidApp.OUTPUT_PATH)))
-        null
+    private suspend fun builtApp(entryPoint: EntryPoint): AndroidApp? {
+        val directory = AndroidApp.outputDirectoryOf(entryPoint)
+        return withContext(ioDispatcher) { AndroidApp.builtBy(entryPoint) } ?: run {
+            console.append(ConsoleEntry.Status(WorkspaceStatus.ANDROID_APP_MISSING, isError = true, arguments = listOf(directory.path)))
+            null
+        }
     }
 
     private suspend fun install(shell: List<String>, app: AndroidApp, name: String, phases: StartPhases): Boolean {
@@ -188,7 +190,6 @@ internal class AndroidPlayer(
     }
 
     internal companion object {
-        const val BUILD_TASK_PATH = ":androidApp:assembleDebug"
         const val BOOT_TIMEOUT_IN_MILLISECONDS = 5 * 60_000L
         private const val COMMAND_TIMEOUT_IN_MILLISECONDS = 10_000L
         private const val INSTALL_TIMEOUT_IN_MILLISECONDS = 5 * 60_000L

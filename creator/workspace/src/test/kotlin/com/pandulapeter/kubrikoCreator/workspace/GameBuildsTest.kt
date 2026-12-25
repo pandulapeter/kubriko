@@ -61,7 +61,7 @@ class GameBuildsTest {
             tasks += taskName to properties
             (properties["kubrikoCreatorMode"] != "reload" || isReloadSuccessful) && classpath?.also { content -> properties["kubrikoCreatorClasspathFile"]?.let { File(it).writeText(content) } } != null
         }
-        builds = FakeProjectBuilds(runTask)
+        builds = FakeProjectBuilds(runTask = runTask)
         sessions = SessionController(channel, console, scope, builds, runGame = { _, _ -> awaitCancellation() })
         return GameBuilds(
             rootDirectory = rootDirectory,

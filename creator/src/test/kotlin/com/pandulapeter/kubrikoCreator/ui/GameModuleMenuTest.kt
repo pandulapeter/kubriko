@@ -15,7 +15,8 @@ import androidx.compose.ui.test.performClick
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
-import com.pandulapeter.kubrikoCreator.workspace.GameModules
+import com.pandulapeter.kubrikoCreator.workspace.desktopEntryPoints
+import com.pandulapeter.kubrikoCreator.workspace.entryPointsOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -24,11 +25,12 @@ class GameModuleMenuTest {
 
     @Test
     fun theMenuListsEveryModuleByItsPathWithoutTheLeadingSeparatorAndChoosesTheGame() = uiTest(width = 480, height = 320) {
+        val available = desktopEntryPoints(":", ":app:desktop", ":editor:model")
         val chosen = mutableListOf<String>()
         showing {
             GameModuleMenu(
-                modules = GameModules(listOf(":", ":app:desktop", ":editor:model"), ":app:desktop"),
-                onChosen = { chosen += it },
+                entryPoints = entryPointsOf(available, desktop = available[1]),
+                onChosen = { chosen += it.modulePath },
             )
         }
         onNodeWithText("app:desktop").performClick()

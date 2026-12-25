@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeRepository
 import com.pandulapeter.kubrikoCreator.git.GitRepository
 import com.pandulapeter.kubrikoCreator.git.JGitRepository
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.gradle.ProjectBuild
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFileChanges
@@ -47,8 +48,9 @@ public fun workspaceController(
     ioDispatcher: CoroutineDispatcher,
     build: ProjectBuild = FakeProjectBuild(),
     sessionChannel: SessionChannel = FakeSessionChannel(),
-    findDesktopModulePaths: suspend () -> List<String> = { listOf(":") },
+    findEntryPoints: suspend () -> List<EntryPoint> = { templateEntryPoints(project.rootDirectory) },
     runGame: suspend (GameLaunch, Map<String, String>) -> GameProcess.Exit = GameProcess(project.rootDirectory, SessionInitScript.playDirectoryOf(project.rootDirectory))::run,
+    runTool: suspend (GameLaunch, () -> Unit, (String) -> Unit) -> GameProcess.Exit = { _, _, _ -> GameProcess.Exit(0, emptyList()) },
     ownWrites: OwnWrites = OwnWrites(),
     scanResources: (File, ProjectSnapshot?) -> Map<ResourceGroup, List<ProjectResource>> = { root, snapshot -> ResourceScanner.scan(root, snapshot = snapshot) },
     startWatching: (onChange: (Set<ProjectChange>, ProjectSnapshot) -> Unit, onRootPresence: (Boolean) -> Unit) -> AutoCloseable = { _, _ -> AutoCloseable {} },
@@ -69,9 +71,9 @@ public fun workspaceController(
 ): WorkspaceController = WorkspaceController(
     project = project,
     processes = if (tools == null) {
-        ProjectProcesses(build, sessionChannel, runGame, findDesktopModulePaths, openBrowser, projectLock = projectLock)
+        ProjectProcesses(build, sessionChannel, runGame, runTool, findEntryPoints, openBrowser, projectLock = projectLock)
     } else {
-        ProjectProcesses(build, sessionChannel, runGame, findDesktopModulePaths, openBrowser, tools, projectLock)
+        ProjectProcesses(build, sessionChannel, runGame, runTool, findEntryPoints, openBrowser, tools, projectLock)
     },
     parentScope = parentScope,
     ioDispatcher = ioDispatcher,

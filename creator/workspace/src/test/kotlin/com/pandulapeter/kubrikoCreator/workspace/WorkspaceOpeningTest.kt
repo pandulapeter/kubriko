@@ -49,6 +49,8 @@ class WorkspaceOpeningTest {
                 build = opening.track(build),
                 sessionChannel = opening.track(channel),
                 runGame = { _, _ -> GameProcess.Exit(0, emptyList()) },
+                runTool = { _, _, _ -> GameProcess.Exit(0, emptyList()) },
+                findEntryPoints = { desktopEntryPoints(":") },
             ),
             parentScope = parentScope(),
             workspaceScope = opening.scope,

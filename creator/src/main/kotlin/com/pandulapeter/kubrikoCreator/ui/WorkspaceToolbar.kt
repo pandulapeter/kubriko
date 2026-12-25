@@ -46,13 +46,14 @@ import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.PlayTargets
 import com.pandulapeter.kubrikoCreator.git.GitState
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.components.LocalIsAiEnabled
 import com.pandulapeter.kubrikoCreator.ui.components.MenuIconButton
 import com.pandulapeter.kubrikoCreator.ui.components.Spinner
 import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.theme.CreatorMotion
-import com.pandulapeter.kubrikoCreator.workspace.GameModules
+import com.pandulapeter.kubrikoCreator.workspace.EntryPoints
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import com.pandulapeter.kubrikoCreator.workspace.playTarget
 import kotlinx.coroutines.flow.StateFlow
@@ -104,8 +105,11 @@ internal fun WorkspaceToolbar(
     playTargets: PlayTargets,
     onPlayTargetsOpened: () -> Unit,
     onPlayTargetChosen: (PlayTarget) -> Unit,
-    gameModules: GameModules?,
-    onGameModuleChosen: (String) -> Unit,
+    entryPoints: EntryPoints?,
+    onEntryPointChosen: (EntryPoint) -> Unit,
+    runningTools: List<EntryPoint>,
+    onRunTool: (EntryPoint) -> Unit,
+    onStopTool: (EntryPoint) -> Unit,
     onPlay: () -> Unit,
     onStop: () -> Unit,
     onOpenProjectSettings: () -> Unit,
@@ -135,10 +139,10 @@ internal fun WorkspaceToolbar(
                 ButtonContent(Res.drawable.ic_play, Res.string.action_play, isBusy = isBuilding)
             }
         }
-        if (gameModules?.isChoosable == true) {
+        if (entryPoints != null && entryPoints.desktop.size > 1) {
             GameModuleMenu(
-                modules = gameModules,
-                onChosen = onGameModuleChosen,
+                entryPoints = entryPoints,
+                onChosen = onEntryPointChosen,
             )
         }
         PlayTargetMenu(
@@ -148,27 +152,23 @@ internal fun WorkspaceToolbar(
             onConfigurePlatforms = onOpenTargets,
             onSetUpMore = onSetUpMoreDevices,
             statesSetting = statesSetting,
+            entryPoints = entryPoints,
+            onEntryPointChosen = onEntryPointChosen,
             beats = beats,
             onPlayFromBeat = LocalBeatPlaying.current ?: {},
         )
     } else {
-        WithTooltip(
-            label = stringResource(Res.string.action_stop),
-            shortcut = AppAction.STOP.shortcut?.label(),
-        ) {
-            FilledTonalButton(
-                modifier = ToolbarButtonModifier,
-                contentPadding = ToolbarButtonPadding,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                ),
-                onClick = onStop,
-            ) {
-                ButtonContent(Res.drawable.ic_stop, Res.string.action_stop)
-            }
-        }
+        StopButton(onStop)
         if (sessionState.playTarget == PlayTarget.DESKTOP) StatesButton(statesSetting)
+    }
+    val tools = entryPoints?.tools.orEmpty()
+    if (tools.isNotEmpty() || runningTools.isNotEmpty()) {
+        ToolsMenu(
+            tools = tools,
+            running = runningTools,
+            onRun = onRunTool,
+            onStop = onStopTool,
+        )
     }
     SessionStatus(sessionState)
     HistoryButtons(
@@ -195,6 +195,26 @@ internal fun WorkspaceToolbar(
         optionIcon = { null },
         onSelected = { it.second() },
     )
+}
+
+@Composable
+private fun StopButton(onStop: () -> Unit) {
+    WithTooltip(
+        label = stringResource(Res.string.action_stop),
+        shortcut = AppAction.STOP.shortcut?.label(),
+    ) {
+        FilledTonalButton(
+            modifier = ToolbarButtonModifier,
+            contentPadding = ToolbarButtonPadding,
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer,
+                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+            ),
+            onClick = onStop,
+        ) {
+            ButtonContent(Res.drawable.ic_stop, Res.string.action_stop)
+        }
+    }
 }
 
 /**

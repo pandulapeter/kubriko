@@ -81,8 +81,8 @@ class WorkspaceDevicePlayTest {
      */
     private fun connectPhone() {
         tools.answer("devices -l", ok("List of devices attached\nR58M12345 device usb:1-1 model:Pixel_7\n"))
-        val apk = File(directory, "${AndroidApp.OUTPUT_PATH}/androidApp-debug.apk").apply { parentFile.mkdirs() }.also { it.writeText("apk") }
-        File(apk.parentFile, "output-metadata.json").writeText("""{ "applicationId": "com.example.mygame", "elements": [{ "outputFile": "androidApp-debug.apk" }] }""")
+        val apk = File(directory, "androidApp/build/outputs/apk/debug/androidApp-debug.apk").apply { parentFile.mkdirs() }.also { it.writeText("apk") }
+        File(apk.parentFile, "output-metadata.json").writeText("""{ "variantName": "debug", "applicationId": "com.example.mygame", "elements": [{ "outputFile": "androidApp-debug.apk" }] }""")
         tools.answer("-s R58M12345 install -r ${apk.path}", ok("Success\n"))
         tools.answer("-s R58M12345 shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER com.example.mygame", ok("com.example.mygame/.MainActivity\n"))
         tools.answer("-s R58M12345 shell am start -W -n com.example.mygame/.MainActivity --ez kubriko.creator.logging true", ok("Status: ok\n"))
@@ -97,7 +97,7 @@ class WorkspaceDevicePlayTest {
         assertEquals(listOf(PlayTarget.DESKTOP, PlayTarget.WEB, phone), controller.playing.playTargets.refresh().available)
         controller.playing.play(start = GameStart(), target = phone)
         while (build.runs.isEmpty()) delay(10)
-        assertEquals(AndroidPlayer.BUILD_TASK_PATH, build.currentRun.taskPath)
+        assertEquals(":androidApp:assembleDebug", build.currentRun.taskPath)
         build.currentRun.finish(isSuccessful = true)
         assertEquals(SessionState.Running(SessionMode.PLAY, phone), controller.playing.sessionState.first { it is SessionState.Running })
         controller.playing.stop()
@@ -137,7 +137,7 @@ class WorkspaceDevicePlayTest {
     @Test
     fun aGameForASimulatorWaitsUntilWhatAnAgentWroteDuringItsBuildIsAllowed() = blockingTest {
         turnOn(GameTarget.IOS)
-        val products = File(directory, IosSimulatorPlayer.BUILD_PATH)
+        val products = File(directory, "build/kubriko-creator/ios-simulator/_iosApp")
         val app = File(products, "${IosSimulatorPlayer.PRODUCTS_PATH}/Game.app").apply { mkdirs() }
         tools.answer(
             "simctl list devices available --json",
@@ -146,7 +146,7 @@ class WorkspaceDevicePlayTest {
         tools.answer("-a Simulator --args -CurrentDeviceUDID U1", ok(""))
         tools.answer("-extract CFBundleIdentifier raw -o - ${File(app, "Info.plist").path}", ok("com.example.mygame\n"))
         tools.answer("simctl install U1 ${app.path}", ok(""))
-        val xcodeBuild = "xcodebuild -project ${File(directory, IosSimulatorPlayer.PROJECT_PATH).path} -scheme iosApp -configuration Debug -sdk iphonesimulator " +
+        val xcodeBuild = "xcodebuild -project ${File(directory, "iosApp/iosApp.xcodeproj").path} -scheme iosApp -configuration Debug -sdk iphonesimulator " +
             "-destination id=U1 -derivedDataPath ${products.path} CODE_SIGNING_ALLOWED=NO build"
         tools.stream(xcodeBuild, listOf("** BUILD SUCCEEDED **"), keepsRunning = false)
         tools.stream("-q /dev/null xcrun simctl launch --console-pty --terminate-running-process U1 com.example.mygame -kubriko.creator.logging YES", listOf("com.example.mygame: 4321"))

@@ -30,6 +30,7 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.gradle.ProjectInspectionException
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.project.LocalProjectStore
@@ -100,7 +101,7 @@ class WorkspaceControllerTest {
     private val channel = FakeSessionChannel()
 
     private fun TestScope.createController(
-        findDesktopModulePaths: suspend () -> List<String> = { listOf(":") },
+        findEntryPoints: suspend () -> List<EntryPoint> = { desktopEntryPoints(":") },
         ioDispatcher: CoroutineDispatcher? = null,
         scanResources: (File, ProjectSnapshot?) -> Map<ResourceGroup, List<ProjectResource>> = { _, _ -> emptyMap() },
         blockTypeRepository: FakeBlockTypeRepository? = null,
@@ -121,7 +122,7 @@ class WorkspaceControllerTest {
             sessionChannel = channel,
             parentScope = CoroutineScope(backgroundScope.coroutineContext + dispatcher),
             ioDispatcher = ioDispatcher ?: dispatcher,
-            findDesktopModulePaths = findDesktopModulePaths,
+            findEntryPoints = findEntryPoints,
             scanResources = scanResources,
             blockTypeRepository = blockTypeRepository,
             startWatching = startWatching,
@@ -197,7 +198,7 @@ class WorkspaceControllerTest {
     fun nothingReadsAPartBeforeItExists() = runTest {
         val controller = createController(
             blockTypeRepository = FakeBlockTypeRepository(listOf(ActorTypeDefinition(name = "Ball"))),
-            findDesktopModulePaths = { listOf(":desktop") },
+            findEntryPoints = { desktopEntryPoints(":desktop") },
             gitRepository = FakeGitRepository(),
         )
         assertEquals(emptyList(), controller.console.value.entries.filterIsInstance<ConsoleEntry.Status>().filter { it.text == WorkspaceStatus.UNEXPECTED_PROBLEM })
@@ -281,9 +282,9 @@ class WorkspaceControllerTest {
     fun theDesktopModuleIsAskedForAgainAfterALookupThatFailed() = runTest {
         var lookups = 0
         val controller = createController(
-            findDesktopModulePaths = {
+            findEntryPoints = {
                 lookups++
-                if (lookups == 1) throw ProjectInspectionException(ProjectProblem.NO_DESKTOP_MODULE) else listOf(":")
+                if (lookups == 1) throw ProjectInspectionException(ProjectProblem.NO_DESKTOP_MODULE) else desktopEntryPoints(":")
             },
         )
         controller.playing.play()
@@ -296,8 +297,8 @@ class WorkspaceControllerTest {
     @Test
     fun theChosenGameModuleIsBuiltAndBuildFileChangesAskForTheModulesAgain() = runTest {
         var lookups = 0
-        val controller = createController(findDesktopModulePaths = { lookups++; listOf(":app:desktop", ":editor:model") }, rootDirectory = testDirectory())
-        controller.gameModule.choose(":editor:model")
+        val controller = createController(findEntryPoints = { lookups++; desktopEntryPoints(":app:desktop", ":editor:model") }, rootDirectory = testDirectory())
+        controller.entryPoints.choose(desktopEntryPoints(":app:desktop", ":editor:model").last())
         controller.playing.play()
         assertEquals(":editor:model:${SessionInitScript.CLASSPATH_TASK_NAME}", build.currentRun.taskPath)
         controller.onProjectChanged(setOf(ProjectChange.MODULES))

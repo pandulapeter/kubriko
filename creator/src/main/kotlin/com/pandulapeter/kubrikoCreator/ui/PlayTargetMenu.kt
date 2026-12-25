@@ -22,11 +22,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.PlayTargets
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.ui.components.ContextAction
 import com.pandulapeter.kubrikoCreator.ui.components.RightClickMenu
 import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.components.rememberMenuAnchor
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
+import com.pandulapeter.kubrikoCreator.workspace.EntryPoints
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_choose_play_target
 import kubriko.creator.generated.resources.action_configure_platforms
@@ -53,6 +55,7 @@ import org.jetbrains.compose.resources.stringResource
  * Where Play plays the game: the chosen place, and a menu of every place it can be played now, looked for again each time
  * it opens ([onOpened]), with the way to choose the platforms the game is built for ([onConfigurePlatforms]). Android's and iOS's devices are in menus
  * of their own, ending in the way to set up more emulators or simulators ([onSetUpMore]); only the top level has icons.
+ * Which of the project's apps is played on a platform with several of them is chosen there ([entryPoints]).
  * What the game shows of itself as it plays is chosen there too ([statesSetting]), and the game is played from one of its story's
  * [beats] ([onPlayFromBeat]), listed under their storylines where there are several.
  */
@@ -64,6 +67,8 @@ internal fun PlayTargetMenu(
     onConfigurePlatforms: () -> Unit,
     onSetUpMore: (PlayTarget.Kind) -> Unit,
     statesSetting: StatesSetting,
+    entryPoints: EntryPoints? = null,
+    onEntryPointChosen: (EntryPoint) -> Unit = {},
     beats: Map<String, List<String>> = emptyMap(),
     onPlayFromBeat: (String) -> Unit = {},
 ) = Box {
@@ -102,7 +107,8 @@ internal fun PlayTargetMenu(
                     } + ContextAction(label = setUpText(entry.kind), isSeparated = entry.targets.isNotEmpty()) { onSetUpMore(entry.kind) },
                 )
             }
-        } + ContextAction(label = stringResource(Res.string.action_configure_platforms), icon = Res.drawable.ic_settings, isSeparated = true, onClick = onConfigurePlatforms) +
+        } + listOfNotNull(entryPointAction(entryPoints, targets.configured, onEntryPointChosen)) +
+            ContextAction(label = stringResource(Res.string.action_configure_platforms), icon = Res.drawable.ic_settings, isSeparated = true, onClick = onConfigurePlatforms) +
             ContextAction(
                 label = stringResource(Res.string.action_show_states),
                 description = stringResource(Res.string.action_show_states_description),
@@ -131,7 +137,7 @@ private fun beatActions(beats: Map<String, List<String>>, onPlayFromBeat: (Strin
 private fun playTargetText(target: PlayTarget) = target.name ?: kindText(target.kind)
 
 @Composable
-private fun kindText(kind: PlayTarget.Kind) = when (kind) {
+internal fun kindText(kind: PlayTarget.Kind) = when (kind) {
     PlayTarget.Kind.DESKTOP -> stringResource(Res.string.play_target_desktop)
     PlayTarget.Kind.WEB -> stringResource(Res.string.play_target_web)
     PlayTarget.Kind.ANDROID -> stringResource(Res.string.play_target_android)
@@ -141,7 +147,7 @@ private fun kindText(kind: PlayTarget.Kind) = when (kind) {
 @Composable
 private fun setUpText(kind: PlayTarget.Kind) = stringResource(if (kind == PlayTarget.Kind.IOS) Res.string.action_new_ios_simulator else Res.string.action_set_up_android_emulators)
 
-private fun iconOf(kind: PlayTarget.Kind) = when (kind) {
+internal fun iconOf(kind: PlayTarget.Kind) = when (kind) {
     PlayTarget.Kind.DESKTOP -> Res.drawable.ic_desktop
     PlayTarget.Kind.WEB -> Res.drawable.ic_web
     PlayTarget.Kind.ANDROID -> Res.drawable.ic_android

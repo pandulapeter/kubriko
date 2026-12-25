@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
@@ -25,8 +26,15 @@ import kotlin.test.assertTrue
 
 class FirstBuildsTest {
     private val root = testDirectory()
-    private val gameModule = CompletableDeferred(":app:desktop")
-    private val firstBuilds = FirstBuilds(root, { gameModule.await() }, Dispatchers.IO)
+    private val entryPoints = entryPointsOf(
+        listOf(
+            entryPoint(EntryPoint.Kind.DESKTOP, ":app:desktop", root),
+            entryPoint(EntryPoint.Kind.WEB, ":app:web", root),
+            entryPoint(EntryPoint.Kind.ANDROID, ":app:android", root, variant = "demo"),
+            entryPoint(EntryPoint.Kind.IOS, ":app:ios", root, variant = "Game"),
+        ),
+    )
+    private val firstBuilds = FirstBuilds(root, { entryPoints }, Dispatchers.IO)
 
     private fun isFirstFor(target: PlayTarget) = runBlocking { firstBuilds.isFirstFor(target) }
 
@@ -36,12 +44,15 @@ class FirstBuildsTest {
         val ios = PlayTarget(id = "ios-simulator:U1", kind = PlayTarget.Kind.IOS, name = "iPhone 16 (iOS 18.2)")
         val targets = listOf(PlayTarget.DESKTOP, PlayTarget.WEB, android, ios)
         assertTrue(targets.all(::isFirstFor))
-        File(root, "app/desktop/build/dist/wasmJs/developmentExecutable").mkdirs()
+        File(root, "app/web/build/dist/wasmJs/developmentExecutable").mkdirs()
         assertFalse(isFirstFor(PlayTarget.WEB))
         assertTrue((targets - PlayTarget.WEB).all(::isFirstFor), "each platform has its own")
-        File(root, "androidApp/build/outputs/apk/debug").mkdirs()
+        File(root, "app/android/build/outputs/apk/demo/debug").apply { mkdirs() }.let {
+            File(it, "demo.apk").writeText("apk")
+            File(it, "output-metadata.json").writeText("""{ "variantName": "demoDebug", "applicationId": "com.example.demo", "elements": [{ "outputFile": "demo.apk" }] }""")
+        }
         assertFalse(isFirstFor(android))
-        File(root, "build/kubriko-creator/ios-simulator/Build/Products/Debug-iphonesimulator").mkdirs()
+        File(root, "build/kubriko-creator/ios-simulator/app_ios_Game/Build/Products/Debug-iphonesimulator").mkdirs()
         assertFalse(isFirstFor(ios))
         File(root, "app/desktop/build/classes/kotlin/main").mkdirs()
         assertFalse(isFirstFor(PlayTarget.DESKTOP))
@@ -57,14 +68,19 @@ class FirstBuildsTest {
     }
 
     @Test
-    fun aGameWhoseModuleIsNotKnownYetIsToldOnceItIs() = runBlocking {
-        val module = CompletableDeferred<String>()
-        val firstBuilds = FirstBuilds(root, { module.await() }, Dispatchers.IO)
-        assertTrue(firstBuilds.isFirstFor(PlayTarget(id = "android:R58M12345", kind = PlayTarget.Kind.ANDROID, name = "Pixel 7")), "Android's app is always in the same place")
+    fun aGameWhoseEntryPointsAreNotKnownYetIsToldOnceTheyAre() = runBlocking {
+        val known = CompletableDeferred<EntryPoints>()
+        val firstBuilds = FirstBuilds(root, { known.await() }, Dispatchers.IO)
         val answers = listOf(PlayTarget.DESKTOP, PlayTarget.WEB).map { target -> async(start = CoroutineStart.UNDISPATCHED) { firstBuilds.isFirstFor(target) } }
         assertTrue(answers.none { it.isCompleted })
         File(root, "app/desktop/build/classes/kotlin/main").mkdirs()
-        module.complete(":app:desktop")
+        known.complete(entryPoints)
         assertEquals(listOf(false, true), answers.awaitAll())
+    }
+
+    @Test
+    fun aPlatformTheProjectCantStartOnHasNoFirstBuild() = runBlocking {
+        val desktopOnly = FirstBuilds(root, { entryPointsOf(desktopEntryPoints(":", root = root)) }, Dispatchers.IO)
+        assertFalse(desktopOnly.isFirstFor(PlayTarget.WEB))
     }
 }

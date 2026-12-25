@@ -74,7 +74,7 @@ class WorkspaceWebPlayTest {
         assertEquals(listOf(PlayTarget.DESKTOP, PlayTarget.WEB), available.available)
         controller.playing.play(start = GameStart(), target = PlayTarget.WEB)
         while (build.runs.isEmpty()) delay(10)
-        assertEquals(":${WebPlayer.DISTRIBUTION_TASK_NAME}", build.currentRun.taskPath)
+        assertEquals(":wasmJsBrowserDevelopmentExecutableDistribution", build.currentRun.taskPath)
         build.currentRun.finish(isSuccessful = true)
         assertEquals(SessionState.Running(SessionMode.PLAY, PlayTarget.WEB), controller.playing.sessionState.first { it is SessionState.Running })
         assertTrue(opened.single().toString().startsWith("http://127.0.0.1:"))

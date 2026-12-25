@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.actors.store.UnsavedWrites
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.gradle.GradleBuildEvent
 import com.pandulapeter.kubrikoCreator.gradle.IncrementalCompilationPolicy
 import com.pandulapeter.kubrikoCreator.gradle.ProjectInspectionException
@@ -36,6 +37,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -45,7 +47,7 @@ class CreatorTaskRunnerTest {
     private val build = FakeProjectBuild()
     private val console = ConsoleLog()
 
-    private lateinit var gameModule: GameModuleChoice
+    private lateinit var entryPoints: EntryPointChoice
 
     private fun TestScope.createRunner(
         rootDirectory: File = this@CreatorTaskRunnerTest.rootDirectory,
@@ -56,17 +58,17 @@ class CreatorTaskRunnerTest {
         areBuildFilesChanged: suspend () -> Boolean = { false },
     ): CreatorTaskRunner {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
-        gameModule = GameModuleChoice(
+        entryPoints = EntryPointChoice(
             rootDirectory = rootDirectory,
             scope = CoroutineScope(backgroundScope.coroutineContext + SupervisorJob(backgroundScope.coroutineContext[Job]) + dispatcher),
             ioDispatcher = dispatcher,
-            findDesktopModulePaths = { listOf(findDesktopModulePath()) },
-            onChosen = {},
+            findEntryPoints = { desktopEntryPoints(findDesktopModulePath()) },
+            onDesktopChosen = {},
         )
         return CreatorTaskRunner(
             rootDirectory = rootDirectory,
             build = build,
-            gameModule = gameModule,
+            entryPoints = entryPoints,
             incrementalCompilation = IncrementalCompilationPolicy(hasExpectDeclarations),
             console = console,
             awaitWrites = awaitWrites,
@@ -114,6 +116,12 @@ class CreatorTaskRunnerTest {
     }
 
     @Test
+    fun anEntryPointTheBuildDoesntHaveIsSaidToBeMissing() = runTest {
+        assertNull(createRunner().holding { it.entryPoint(EntryPoint.Kind.WEB) })
+        assertEquals(ConsoleEntry.Status(WorkspaceStatus.ENTRY_POINT_MISSING, isError = true), console.lines.value.entries.last())
+    }
+
+    @Test
     fun aLookupFailingWithAnUnexpectedExceptionSaysItIsNotAGradleProject() = runTest {
         val result = start(createRunner(findDesktopModulePath = { throw IllegalStateException("Broken.") }))
         assertFalse(result.await())
@@ -129,7 +137,7 @@ class CreatorTaskRunnerTest {
         var lookupCount = 0
         val runner = createRunner(findDesktopModulePath = { ":".also { lookupCount++ } })
         val first = start(runner)
-        gameModule.onBuildFilesChanged()
+        entryPoints.onBuildFilesChanged()
         val second = start(runner)
         val warmUp = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.warmUpCompiler() }
         assertEquals(1, lookupCount, "the build that runs asked, and the others wait for it")
@@ -147,11 +155,11 @@ class CreatorTaskRunnerTest {
     fun whereTheGameIsIsAskedFromGradleOnce() = runTest {
         val lookups = mutableListOf<CompletableDeferred<String>>()
         val runner = createRunner(findDesktopModulePath = { CompletableDeferred<String>().also(lookups::add).await() })
-        val path = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { it.gameModulePath() } }
+        val path = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { it.entryPoint(EntryPoint.Kind.DESKTOP)?.modulePath } }
         assertFalse(path.isCompleted)
         lookups.single().complete(":app:desktop")
         assertEquals(":app:desktop", path.await())
-        assertEquals(":app:desktop", runner.holding { it.gameModulePath() })
+        assertEquals(":app:desktop", runner.holding { it.entryPoint(EntryPoint.Kind.DESKTOP)?.modulePath })
         assertEquals(1, lookups.size)
     }
 
@@ -194,7 +202,7 @@ class CreatorTaskRunnerTest {
         assertFalse(start(runner).await())
         val isBuilt = CompletableDeferred<Unit>()
         backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { isBuilt.await() } }
-        val path = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { it.gameModulePath() } }
+        val path = backgroundScope.async(UnconfinedTestDispatcher(testScheduler)) { runner.holding { it.entryPoint(EntryPoint.Kind.DESKTOP)?.modulePath } }
         assertEquals(1, lookupCount)
         isBuilt.complete(Unit)
         assertEquals(":app:desktop", path.await())
