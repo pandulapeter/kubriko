@@ -48,7 +48,7 @@ class SystemTerminalLauncherTest {
     })
 
     @Test
-    fun theCommandRunsInItsFolderWithItsVariablesAndItsExitCodeIsReadOnce() = blockingTest(timeout = 30.seconds) {
+    fun theCommandRunsInItsFolderWithItsVariablesAndItsExitCodeIsReadOnce() = blockingTest(timeout = SHELL_TIMEOUT) {
         val greeting = "it's \"quoted\" \$HOME ‘typographic’ %PATH%"
         val command = if (isWindows) {
             AgentCommand("powershell.exe", listOf("-NoProfile", "-Command", "[IO.File]::WriteAllText(\"\$PWD\\out.txt\", \$env:GREETING); exit 3"), mapOf("GREETING" to greeting))
@@ -62,7 +62,7 @@ class SystemTerminalLauncherTest {
     }
 
     @Test
-    fun aWorkingFolderThatIsGoneFailsTheCommandWithoutRunningIt() = blockingTest(timeout = 30.seconds) {
+    fun aWorkingFolderThatIsGoneFailsTheCommandWithoutRunningIt() = blockingTest(timeout = SHELL_TIMEOUT) {
         workingDirectory.deleteRecursively()
         val command = if (isWindows) AgentCommand("powershell.exe", listOf("-NoProfile", "-Command", "exit 0")) else AgentCommand("true")
         assertEquals(1, runningScripts(if (isWindows) SystemTerminal.Windows else SystemTerminal.Mac).launch(command).awaitExit())
@@ -131,5 +131,14 @@ class SystemTerminalLauncherTest {
         assertNull(SystemTerminal.find("linux", listOf(bin)))
         listOf("xterm", "konsole").forEach { File(bin, it).apply { writeText("") }.setExecutable(true) }
         assertEquals(SystemTerminal.Linux(listOf("konsole", "-e")), SystemTerminal.find("linux", listOf(bin)))
+    }
+
+    private companion object {
+
+        /**
+         * Longer than a launcher waits for a script to start, since a busy Windows computer may take most of that for PowerShell: one
+         * that never runs then fails the test with its own exit code.
+         */
+        val SHELL_TIMEOUT = 90.seconds
     }
 }
