@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.project
 
+import com.pandulapeter.kubrikoCreator.actors.CreatorProjectSettings
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import java.io.File
 
@@ -17,10 +18,13 @@ import java.io.File
  * depends on exactly the Kubriko libraries its sources use (generated code included, so a game without keys has no
  * keyboard plugin), at the version Kubriko Creator itself was built with, which embedded Scene editing needs.
  *
- * Only the Kubriko entries of `gradle/libs.versions.toml`, the lines of `build.gradle.kts` that add them, and Kubriko
- * Creator's own repository blocks in `settings.gradle.kts` (Maven Local, and JitPack for the audio plugin) change; a project whose files don't have that shape is left
- * alone. A project on a newer Kubriko version than Kubriko Creator's keeps it.
+ * Only the Kubriko entries of `gradle/libs.versions.toml`, the lines adding them in the `build.gradle.kts` of the module that
+ * holds the game's code, and Kubriko Creator's own repository blocks in `settings.gradle.kts` (Maven Local, and JitPack for
+ * the audio plugin) change. A project without those files is left alone, as is one whose build file has no place for
+ * what it lacks, which [KubrikoBuildFileChanges.missingArtifacts] names. A library a module the code depends on hands on
+ * to it isn't added again. A project on a newer Kubriko version than Kubriko Creator's keeps it.
  *
+ * @param sourceDirectory The Kotlin source folder of the game's code, relative to [rootDirectory], which tells its module.
  * @param useMavenLocal Whether [kubrikoVersion] is a development build in Maven Local, which the project's settings
  *   then have to look in.
  * @param isAvailable Whether a Kubriko version can be downloaded from where the project would look for it. A project is
@@ -32,38 +36,64 @@ public class KubrikoBuildFiles(
     private val rootDirectory: File,
     private val kubrikoVersion: String,
     private val useMavenLocal: Boolean,
+    private val sourceDirectory: String = CreatorProjectSettings.DEFAULT_SOURCE_DIRECTORY,
     private val isAvailable: (String) -> Boolean = { true },
     private val ownWrites: OwnWrites = OwnWrites(),
 ) {
+    private val moduleDependencies = ModuleDependencies(rootDirectory)
+
     /**
      * Brings the build files up to date with the sources.
      *
-     * @return What changed, or null if the project's build files don't have the template's shape.
+     * @return What changed, or null if the project has no build file or version catalog of a kind Kubriko Creator can read.
      */
     public fun sync(): KubrikoBuildFileChanges? {
         val catalogText = read(CATALOG_FILE) ?: return null
-        val buildText = read(BUILD_FILE) ?: return null
+        val module = ResourceScanner.moduleOf(rootDirectory, sourceDirectory)
+        val buildFile = buildFileOf(module)
+        val buildText = read(buildFile) ?: return null
         val projectVersion = VersionCatalog.kubrikoVersion(catalogText) ?: return null
         val unavailableVersion = kubrikoVersion.takeIf { compareVersions(projectVersion, it) <= 0 && projectVersion != it && !isAvailable(it) }
         val version = if (compareVersions(projectVersion, kubrikoVersion) > 0 || unavailableVersion != null) projectVersion else kubrikoVersion
-        val used = usedArtifacts()
+        val sourceSet = sourceSetOf(sourceDirectory)
+        val (used, usedInCommon) = usedArtifacts(module, sourceSet)
         val aliases = VersionCatalog.kubrikoLibraries(catalogText)
         val accessors = KubrikoArtifact.entries.associateWith { VersionCatalog.accessorOf(aliases[it] ?: VersionCatalog.aliasOf(it)) }
-        val added = used.filter { !BuildScript.refersTo(buildText, accessors.getValue(it)) }
+        val namedBy = KubrikoArtifact.entries.associateWith { artifact ->
+            listOf(accessors.getValue(artifact)) + aliases[artifact]?.let { VersionCatalog.bundlesHolding(catalogText, listOf(it)) }.orEmpty().map { VersionCatalog.accessorOf("bundles-$it") }
+        }
+        val addedToCommon = usedInCommon.filter { artifact ->
+            namedBy.getValue(artifact).let { names -> !BuildScript.isAddedTo(buildText, COMMON_SOURCE_SET, names) && !moduleDependencies.isHandedOn(module, COMMON_SOURCE_SET, names) }
+        }
+        val addedToOwn = (used - usedInCommon).filter { artifact ->
+            namedBy.getValue(artifact).let { names -> names.none { BuildScript.refersTo(buildText, it) } && !moduleDependencies.isHandedOn(module, sourceSet, names) }
+        }
+        val added = addedToCommon + addedToOwn
         val removed = aliases.keys.filter { it !in used && BuildScript.refersTo(buildText, accessors.getValue(it)) }
-        val changedBuild = BuildScript.withDependencies(buildText, added.map(accessors::getValue), removed.map(accessors::getValue)) ?: return null
-        val unusedAliases = aliases.filter { (artifact, _) -> artifact !in used && !BuildScript.refersTo(changedBuild, accessors.getValue(artifact)) }
+        val changedBuild = BuildScript.withDependencies(buildText, addedToCommon.map(accessors::getValue), removed.map(accessors::getValue), COMMON_SOURCE_SET)
+            ?.let { BuildScript.withDependencies(it, addedToOwn.map(accessors::getValue), emptyList(), sourceSet) }
+            ?: return KubrikoBuildFileChanges(version = projectVersion, missingArtifacts = added.map { it.artifactId }.sorted())
+        // In a module beside others, the entries this one never used are the others'.
+        val unusedAliases = aliases.filter { (artifact, _) -> artifact !in used && (module.isEmpty() || artifact in removed) && !BuildScript.refersTo(changedBuild, accessors.getValue(artifact)) }
+            .let { unused -> if (unused.isEmpty()) unused else unused.filterNot { (artifact, alias) -> isNamedElsewhere(catalogText, buildFile, alias, namedBy.getValue(artifact)) } }
         val completeCatalog = VersionCatalog.withKubrikoVersion(
-            VersionCatalog.withKubrikoLibraries(catalogText, used.filter { it !in aliases }, emptyList()),
+            VersionCatalog.withKubrikoLibraries(catalogText, used.filter { it !in aliases && (it in added || BuildScript.refersTo(buildText, accessors.getValue(it))) }, emptyList()),
             version,
         )
         // In this order the build file never names an entry the catalog lacks, wherever the writes are interrupted.
         write(CATALOG_FILE, catalogText, completeCatalog)
-        write(BUILD_FILE, buildText, changedBuild)
+        write(buildFile, buildText, changedBuild)
         write(CATALOG_FILE, completeCatalog, VersionCatalog.withKubrikoLibraries(completeCatalog, emptyList(), unusedAliases.values))
         read(SETTINGS_FILE)?.let { settings ->
             val withMavenLocal = if (version == kubrikoVersion) withRepository(settings, MAVEN_LOCAL_REPOSITORY, useMavenLocal, isFirst = true) else settings
-            write(SETTINGS_FILE, settings, withRepository(withMavenLocal, JITPACK_REPOSITORY, KubrikoArtifact.AUDIO_PLAYBACK in used, isFirst = false))
+            // The settings serve every module, whose code may play sounds where this one's no longer does.
+            val audioPlayback = namedBy.getValue(KubrikoArtifact.AUDIO_PLAYBACK)
+            val isAudioPlaybackNamed = {
+                audioPlayback.any { BuildScript.refersTo(changedBuild, it) } ||
+                    isNamedElsewhere(catalogText, buildFile, aliases[KubrikoArtifact.AUDIO_PLAYBACK] ?: VersionCatalog.aliasOf(KubrikoArtifact.AUDIO_PLAYBACK), audioPlayback)
+            }
+            val needsJitPack = KubrikoArtifact.AUDIO_PLAYBACK in used || (JITPACK_REPOSITORY in settings && isAudioPlaybackNamed())
+            write(SETTINGS_FILE, settings, withRepository(withMavenLocal, JITPACK_REPOSITORY, needsJitPack, isFirst = false))
         }
         return KubrikoBuildFileChanges(
             addedArtifacts = added.map { it.artifactId }.sorted(),
@@ -76,20 +106,44 @@ public class KubrikoBuildFiles(
     }
 
     /**
+     * Whether the catalog's library called [alias], which [accessors] name, is in one of its bundles, or named by a build script other
+     * than [buildFile] or by the code of the project's own Gradle plugins.
+     */
+    private fun isNamedElsewhere(catalogText: String, buildFile: String, alias: String, accessors: List<String>): Boolean {
+        if (accessors.size > 1) return true
+        val buildFiles = BuildFiles(rootDirectory)
+        return ProjectTree.walk(rootDirectory).filter { it.isFile }.any { file ->
+            val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
+            path != buildFile && path != CATALOG_FILE && buildFiles.isBuildCode(path) && file.readText().let { text -> "\"$alias\"" in text || accessors.any { BuildScript.refersTo(text, it) } }
+        }
+    }
+
+    /**
      * The Kubriko libraries each source file names, kept by its length and modification time, so that a sync reads only
      * the files that changed since the last one.
      */
     private val artifactsBySource = HashMap<File, SourceArtifacts>()
 
-    private fun usedArtifacts(): Set<KubrikoArtifact> {
-        val sources = ProjectTree.walkWithinSources(File(rootDirectory, SOURCE_DIRECTORY)).filter { it.isFile && it.extension == "kt" }.toSet()
+    /**
+     * The libraries the code of [module] uses, and those of them that its common code does where the game's own is in another
+     * [sourceSet], which has to be given them itself.
+     */
+    private fun usedArtifacts(module: String, sourceSet: String): Pair<Set<KubrikoArtifact>, Set<KubrikoArtifact>> {
+        val sourcesFolder = File(File(rootDirectory, module), SOURCE_DIRECTORY)
+        val sources = ProjectTree.walkWithinSources(sourcesFolder).filter { it.isFile && it.extension == "kt" }.toSet()
         artifactsBySource.keys.retainAll(sources)
-        return sources.flatMapTo(mutableSetOf()) { file ->
+        val commonFolder = File(sourcesFolder, COMMON_SOURCE_SET).takeIf { sourceSet != COMMON_SOURCE_SET }
+        val used = KubrikoArtifact.ALWAYS_USED.toMutableSet()
+        val usedInCommon = mutableSetOf<KubrikoArtifact>()
+        sources.forEach { file ->
             val length = file.length()
             val lastModified = file.lastModified()
-            artifactsBySource[file]?.takeIf { it.length == length && it.lastModified == lastModified }?.artifacts
-                ?: KubrikoArtifact.usedBy(sequenceOf(file.readText())).also { artifactsBySource[file] = SourceArtifacts(length, lastModified, it) }
+            val artifacts = artifactsBySource[file]?.takeIf { it.length == length && it.lastModified == lastModified }?.artifacts
+                ?: KubrikoArtifact.namedIn(file.readText()).also { artifactsBySource[file] = SourceArtifacts(length, lastModified, it) }
+            used += artifacts
+            if (commonFolder != null && file.startsWith(commonFolder)) usedInCommon += artifacts
         }
+        return used to usedInCommon
     }
 
     private class SourceArtifacts(val length: Long, val lastModified: Long, val artifacts: Set<KubrikoArtifact>)
@@ -107,11 +161,21 @@ public class KubrikoBuildFiles(
         public const val BUILD_FILE: String = "build.gradle.kts"
         public const val SETTINGS_FILE: String = "settings.gradle.kts"
         private const val SOURCE_DIRECTORY = "src"
+        internal const val COMMON_SOURCE_SET = "commonMain"
 
         /**
-         * The files [sync] changes, by their paths from the project's root.
+         * The files [sync] changes, by their paths from the project's [rootDirectory], for a game whose code is in
+         * [sourceDirectory], or null where the template puts it. Blocks.
          */
-        public val PATHS: Set<String> = setOf(CATALOG_FILE, BUILD_FILE, SETTINGS_FILE)
+        public fun pathsIn(rootDirectory: File, sourceDirectory: String?): Set<String> =
+            setOf(CATALOG_FILE, buildFileOf(ResourceScanner.moduleOf(rootDirectory, sourceDirectory ?: CreatorProjectSettings.DEFAULT_SOURCE_DIRECTORY)), SETTINGS_FILE)
+
+        private fun buildFileOf(module: String) = if (module.isEmpty()) BUILD_FILE else "$module/$BUILD_FILE"
+
+        /**
+         * The source set whose code is in [sourceDirectory] (`commonMain` of `src/commonMain/kotlin`).
+         */
+        internal fun sourceSetOf(sourceDirectory: String) = sourceDirectory.substringBeforeLast('/', "").substringAfterLast('/')
 
         /**
          * The repository block that lets a project use the development builds Kubriko Creator publishes to Maven Local.
@@ -173,6 +237,8 @@ public class KubrikoBuildFiles(
  * @param version The Kubriko version the project uses.
  * @param isNewerThanCreator Whether [version] is newer than Kubriko Creator's own, which the project keeps.
  * @param unavailableVersion Kubriko Creator's own version, if the project stayed on [version] because it can't be downloaded.
+ * @param missingArtifacts The Kubriko libraries the code needs that Kubriko Creator found no place for in the build file, which
+ *   then keeps everything as it is.
  */
 public data class KubrikoBuildFileChanges(
     val addedArtifacts: List<String> = emptyList(),
@@ -181,4 +247,5 @@ public data class KubrikoBuildFileChanges(
     val version: String,
     val isNewerThanCreator: Boolean = false,
     val unavailableVersion: String? = null,
+    val missingArtifacts: List<String> = emptyList(),
 )

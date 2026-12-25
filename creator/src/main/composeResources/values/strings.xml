@@ -290,6 +290,7 @@
     <string name="status_kubriko_version_unavailable">Kubriko %1$s, the version of this Kubriko Creator, can't be downloaded, so the project stays on Kubriko %2$s. A Kubriko Creator run from its repository needs ./gradlew :creator:run, which publishes the libraries to Maven Local first.</string>
     <string name="status_kubriko_version_newer">The project uses Kubriko %1$s, which is newer than this Kubriko Creator, so its Scenes can't be edited until Kubriko Creator is updated.</string>
     <string name="status_kubriko_libraries_added">The project now depends on %1$s, which its code uses.</string>
+    <string name="status_kubriko_libraries_missing">The project's code needs %1$s, but Kubriko Creator found no place for it in the dependencies of its build file, so add it there by hand.</string>
     <string name="status_kubriko_libraries_removed">The project no longer depends on %1$s, which nothing uses.</string>
     <string name="status_unsupported_protocol">This version of Kubriko Creator doesn't support the project's Kubriko version.</string>
     <string name="error_name_empty">Give it a name.</string>

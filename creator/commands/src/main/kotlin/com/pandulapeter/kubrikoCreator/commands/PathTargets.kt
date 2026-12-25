@@ -46,7 +46,13 @@ private fun isTypeDefinition(path: String) = BlockTypeKind.entries.any { path.st
  * ([FollowKotlinWords][com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords]). It follows them again once
  * they are put back.
  */
-internal fun isKeptInLine(path: String): Boolean = path in KubrikoBuildFiles.PATHS || isTypeDefinition(path) || DefinitionKinds.all.any { it.holds(path) }
+internal fun CommandContext.isKeptInLine(path: String): Boolean = isSyncedBuildFile(path) || isTypeDefinition(path) || DefinitionKinds.all.any { it.holds(path) }
+
+/**
+ * Whether the file at [path] is one of those that [KubrikoBuildFiles] brings in line with the code.
+ */
+internal fun CommandContext.isSyncedBuildFile(path: String): Boolean =
+    path in KubrikoBuildFiles.pathsIn(project.rootDirectory, blockTypes?.codeLocation?.sourceDirectory)
 
 /**
  * Whether one of the files at [paths] holds [target], or is in the folder it names.

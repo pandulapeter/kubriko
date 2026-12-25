@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.KotlinBlockScopeChecks
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFileChanges
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Says in the [console] what the project's type store did, and hands each saved batch to [onBatchSaved].
@@ -32,6 +33,7 @@ internal class BlockTypesReport(
 ) : BlockTypesListener {
     private val hasReportedNewerKubrikoVersion = AtomicBoolean(false)
     private val hasReportedUnavailableKubrikoVersion = AtomicBoolean(false)
+    private val reportedMissingArtifacts = AtomicReference<List<String>>(emptyList())
 
     override fun onSaved(haveTypesChanged: Boolean) = onBatchSaved(haveTypesChanged)
 
@@ -86,6 +88,9 @@ internal class BlockTypesReport(
         }
         if (changes.addedArtifacts.isNotEmpty()) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.KUBRIKO_LIBRARIES_ADDED, arguments = listOf(changes.addedArtifacts.joinToString())))
+        }
+        if (reportedMissingArtifacts.getAndSet(changes.missingArtifacts) != changes.missingArtifacts && changes.missingArtifacts.isNotEmpty()) {
+            console.append(ConsoleEntry.Status(WorkspaceStatus.KUBRIKO_LIBRARIES_MISSING, isError = true, arguments = listOf(changes.missingArtifacts.joinToString())))
         }
         if (changes.removedArtifacts.isNotEmpty()) {
             console.append(ConsoleEntry.Status(WorkspaceStatus.KUBRIKO_LIBRARIES_REMOVED, arguments = listOf(changes.removedArtifacts.joinToString())))

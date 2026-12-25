@@ -59,6 +59,16 @@ class BlockTypesReportTest {
     }
 
     @Test
+    fun librariesTheBuildFileHasNoPlaceForAreReportedOnceUntilTheyChange() {
+        listOf(emptyList(), listOf("plugin-physics"), listOf("plugin-physics"), listOf("plugin-physics", "plugin-sprites"), emptyList(), listOf("plugin-physics"))
+            .forEach { report.onBuildFilesSynced(KubrikoBuildFileChanges(version = "2.0.0", missingArtifacts = it)) }
+        assertEquals(
+            listOf("plugin-physics", "plugin-physics, plugin-sprites", "plugin-physics").map { ConsoleEntry.Status(WorkspaceStatus.KUBRIKO_LIBRARIES_MISSING, isError = true, arguments = listOf(it)) },
+            console.lines.value.entries,
+        )
+    }
+
+    @Test
     fun theFirstLoadNamesEachTypeWhoseKotlinBlocksRelyOnWhatTheEventFunctionsChangedOnce() {
         val kotlin = { code: String -> EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin(code))) }
         report.onFirstLoaded(

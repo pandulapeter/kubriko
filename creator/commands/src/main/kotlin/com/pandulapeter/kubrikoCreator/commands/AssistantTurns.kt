@@ -14,7 +14,6 @@ import com.pandulapeter.kubrikoCreator.context.ProjectMistake
 import com.pandulapeter.kubrikoCreator.context.asLines
 import com.pandulapeter.kubrikoCreator.context.projectMistakes
 import com.pandulapeter.kubrikoCreator.project.FileCheckpoint
-import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFiles
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import kotlinx.coroutines.NonCancellable
@@ -348,7 +347,7 @@ public class AssistantTurns internal constructor(
      * they are put back. Nor are the files Creator only kept in line with the others ([isKeptInLine]). Reads the disk.
      */
     private fun AssistantTurn.filesOthersChanged(conversationId: String): Set<String> =
-        writersSinceBegun().filter { (path, writers) -> !isGenerated(path) && (writers - conversationId - listOfNotNull(OwnWrites.CREATOR.takeIf { isKeptInLine(path) })).isNotEmpty() }.keys + filesOtherTurnsEdited()
+        writersSinceBegun().filter { (path, writers) -> !isGenerated(path) && (writers - conversationId - listOfNotNull(OwnWrites.CREATOR.takeIf { context.isKeptInLine(path) })).isNotEmpty() }.keys + filesOtherTurnsEdited()
 
     /**
      * Who wrote each file Kubriko Creator wrote since the turn began, by its path from the project's root.
@@ -363,7 +362,7 @@ public class AssistantTurns internal constructor(
      * began in a way no command of the [writers] made: a definition one changed is recorded as that command's.
      */
     private fun AssistantTurn.isEditedToo(path: String, writers: Set<String>): Boolean {
-        if (path !in KubrikoBuildFiles.PATHS && !(isKeptInLine(path) && writers == setOf(OwnWrites.CREATOR))) return false
+        if (!context.isSyncedBuildFile(path) && !(context.isKeptInLine(path) && writers == setOf(OwnWrites.CREATOR))) return false
         val root = context.project.rootDirectory
         val ownWrites = context.scenes.ownWrites
         return path in ownWrites.foundSince(before, root) || !ownWrites.isAsLastWritten(File(root, path))

@@ -45,7 +45,7 @@ public class BuildFiles(rootDirectory: File) {
     /**
      * Whether the file at [path] is a build script, or code of the project's own Gradle plugins, which may add dependencies too.
      */
-    private fun isBuildCode(path: String): Boolean {
+    internal fun isBuildCode(path: String): Boolean {
         val name = path.lowercase()
         return scriptSuffixes.any(name::endsWith) || (pluginCodeSuffixes.any(name::endsWith) && (name.startsWith("buildsrc/") || includedBuilds.any { path.startsWith("$it/", ignoreCase = true) }))
     }

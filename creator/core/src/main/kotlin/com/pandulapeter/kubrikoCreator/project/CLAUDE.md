@@ -73,10 +73,12 @@ details are.
 - **Every write requires the project's folder** (`ProjectRoot.requirePresent`, in each store's writes, moves, and
   deletes), since a write creates the folders it needs and would build a project at the old path holding only itself.
 - **Kubriko dependencies** (`KubrikoBuildFiles`): the build depends on exactly the Kubriko libraries the sources name
-  (the engine and `tool-creator-api` always), and its `kubriko` version is raised to Creator's, since the generated code
+  (the engine and `tool-creator-api` always), in the module holding the game's code, and its `kubriko` version is raised to Creator's, since the generated code
   relies on the library's batched drawing (a newer one is kept and reported once). A catalog entry stays while anything
-  else refers to it, libraries Creator doesn't know are never touched, a file without the template's shape is left alone
-  entirely, and so is a project that isn't opted in. The libraries in use (`LibraryInUse`) are the same ones, each with
+  else refers to it, libraries Creator doesn't know are never touched, nor `api` lines, which hand a library on to
+  other modules, and what such a line of a module it depends on hands on isn't added again (`ModuleDependencies`, which reads the
+  build files rather than waiting for Gradle). A build file without a block of its source set's dependencies is left alone
+  entirely, saying what is missing, and so is a project that isn't opted in. The libraries in use (`LibraryInUse`) are the same ones, each with
   what needs it.
 - **Project settings live where the build reads them**, so it builds the same without Creator. A key set twice is read
   and written at its last line, as Gradle reads it, and every change is one write (`GradlePropertiesFile.update`). A

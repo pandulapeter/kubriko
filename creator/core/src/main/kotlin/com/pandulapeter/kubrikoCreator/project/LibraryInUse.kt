@@ -10,7 +10,9 @@
 package com.pandulapeter.kubrikoCreator.project
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.CreatorProjectSettings
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginUse
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.scenes.SceneSettingsState
@@ -41,17 +43,21 @@ public data class LibraryInUse(
         private const val SOURCE_DIRECTORY = "src"
 
         /**
-         * Every library the project in [rootDirectory] uses, in [KubrikoArtifact]'s order: those its sources name, as its
-         * build does, with [definitions], [customEvents], and the [scenes] saying why. Reads every Kotlin file and Scene, so it is called
+         * Every library the project in [rootDirectory] uses, in [KubrikoArtifact]'s order: those the sources of its code's
+         * module and of the modules it uses name, as its build does, with [definitions], [customEvents], and the [scenes] saying why. Reads every Kotlin file and Scene, so it is called
          * off the main thread; one that can't be read right now (another program holds it on Windows) is left out.
          */
         public fun read(rootDirectory: File, definitions: List<BlockTypeDefinition>, scenes: SceneStore, customEvents: List<CustomEventDefinition> = emptyList()): List<LibraryInUse> {
-            val sources = ProjectTree.walk(File(rootDirectory, SOURCE_DIRECTORY))
+            val location = codeLocationOf(rootDirectory)
+            val sourceDirectory = location?.sourceDirectory ?: CreatorProjectSettings.DEFAULT_SOURCE_DIRECTORY
+            val module = ResourceScanner.moduleOf(rootDirectory, sourceDirectory)
+            val sources = ModuleDependencies(rootDirectory) { file -> readOrNull { file.readText() } }.modulesOf(module, KubrikoBuildFiles.sourceSetOf(sourceDirectory)).asSequence()
+                .flatMap { ProjectTree.walk(File(File(rootDirectory, it), SOURCE_DIRECTORY)) }
                 .filter { it.isFile && it.extension == "kt" }
                 .mapNotNull { file -> readOrNull { file.readText() }?.let { file.relativeTo(rootDirectory).invariantSeparatorsPath to it } }
                 .toMap()
             val sceneMusic = scenes.names().sorted().mapNotNull { scene -> readOrNull { scenes.read(scene) }?.let(SceneSettingsState::musicOf)?.let { scene to it } }.toMap()
-            return of(sources, PluginUse.of(definitions, sceneMusic, customEvents = customEvents), generatedPathOf(rootDirectory))
+            return of(sources, PluginUse.of(definitions, sceneMusic, customEvents = customEvents), location?.directoryOf(ActorTypeCodeGenerator.GENERATED_PACKAGE))
         }
 
         /**
@@ -73,8 +79,8 @@ public data class LibraryInUse(
             }
         }
 
-        private fun generatedPathOf(rootDirectory: File) = try {
-            BlockTypeStore.open(rootDirectory)?.generatedPath
+        private fun codeLocationOf(rootDirectory: File) = try {
+            BlockTypeStore.open(rootDirectory)?.codeLocation
         } catch (_: IOException) {
             null
         }

@@ -81,4 +81,12 @@ class VersionCatalogTest {
         assertEquals(false, VersionCatalog.hasEntry(VersionCatalog.withoutEntry(catalog, VersionCatalog.PLUGINS, "android"), VersionCatalog.PLUGINS, "android"))
         assertEquals(true, VersionCatalog.hasEntry(catalog, VersionCatalog.VERSIONS, "android"))
     }
+
+    @Test
+    fun aBundleIsFoundOverHoweverManyLinesItIsWritten() {
+        val catalog = "[libraries]\na = \"b:c:1\"\n\n[bundles]\none = [\"a\"]\ngame = [\n    \"kubriko-engine\", # The engine [always].\n    \"kubriko-collision\",\n]\nother = [ \"b\" ]\n\n[plugins]\n"
+        assertEquals(listOf("game"), VersionCatalog.bundlesHolding(catalog, listOf("kubriko-collision")))
+        assertEquals(listOf("one", "other"), VersionCatalog.bundlesHolding(catalog, listOf("a", "b")))
+        assertEquals(emptyList(), VersionCatalog.bundlesHolding(catalog, listOf("kubriko")))
+    }
 }

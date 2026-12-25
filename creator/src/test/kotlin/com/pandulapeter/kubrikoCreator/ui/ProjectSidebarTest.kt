@@ -360,7 +360,7 @@ class ProjectSidebarTest {
     }
 
     @Test
-    fun aProjectOfSeveralModulesShowsEachUnderItsOwnBandAndAddsOnlyWhereCreatorWrites() = uiTest(width = 300, height = 780) {
+    fun aProjectOfSeveralModulesShowsEachUnderItsOwnBandAndAddsOnlyWhereCreatorWrites() = uiTest(width = 300, height = 900) {
         fun resource(group: ResourceGroup, path: String, module: String) = ProjectResource(group, File(path), path, if (group == ResourceGroup.KOTLIN) "com.game" else null, module)
         showing {
             ProjectSidebar(

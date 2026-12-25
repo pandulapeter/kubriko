@@ -69,6 +69,7 @@ import kubriko.creator.generated.resources.status_ios_simulators_unreadable
 import kubriko.creator.generated.resources.status_ios_xcode_missing
 import kubriko.creator.generated.resources.status_kotlin_block_scope_changed
 import kubriko.creator.generated.resources.status_kubriko_libraries_added
+import kubriko.creator.generated.resources.status_kubriko_libraries_missing
 import kubriko.creator.generated.resources.status_kubriko_libraries_removed
 import kubriko.creator.generated.resources.status_kubriko_version_changed
 import kubriko.creator.generated.resources.status_kubriko_version_newer
@@ -172,6 +173,7 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.GENERATED_LEFTOVERS_REMOVED -> Res.string.status_generated_leftovers_removed
     WorkspaceStatus.KOTLIN_BLOCK_SCOPE_CHANGED -> Res.string.status_kotlin_block_scope_changed
     WorkspaceStatus.KUBRIKO_LIBRARIES_ADDED -> Res.string.status_kubriko_libraries_added
+    WorkspaceStatus.KUBRIKO_LIBRARIES_MISSING -> Res.string.status_kubriko_libraries_missing
     WorkspaceStatus.KUBRIKO_LIBRARIES_REMOVED -> Res.string.status_kubriko_libraries_removed
     WorkspaceStatus.KUBRIKO_VERSION_CHANGED -> Res.string.status_kubriko_version_changed
     WorkspaceStatus.KUBRIKO_VERSION_NEWER -> Res.string.status_kubriko_version_newer

@@ -76,6 +76,7 @@ public enum class WorkspaceStatus(override val english: String) : DomainText {
     IOS_XCODE_MISSING("The game can be played on iOS only on a Mac with Xcode."),
     KOTLIN_BLOCK_SCOPE_CHANGED("Kotlin Blocks of %1\$s use return, or a name their Event no longer has, which work differently now that each kind of Event runs in a function of its own. The Game map lists them."),
     KUBRIKO_LIBRARIES_ADDED("The project now depends on %1\$s, which its code uses."),
+    KUBRIKO_LIBRARIES_MISSING("The project's code needs %1\$s, but Kubriko Creator found no place for it in the dependencies of its build file, so add it there by hand."),
     KUBRIKO_LIBRARIES_REMOVED("The project no longer depends on %1\$s, which nothing uses."),
     KUBRIKO_VERSION_CHANGED("The project now uses Kubriko %1\$s, the version of this Kubriko Creator, instead of %2\$s."),
     KUBRIKO_VERSION_UNAVAILABLE(

@@ -95,6 +95,18 @@ class LibraryInUseTest {
     }
 
     @Test
+    fun aBuildFileThatCantBeReadHasNoDependencies() {
+        File(root, "src/commonMain/kotlin/game/Sounds.kt").apply { parentFile.mkdirs() }.writeText("import com.pandulapeter.kubriko.audioPlayback.SoundManager\n")
+        val locked = File(root, "build.gradle.kts").apply { writeText("dependencies {\n    implementation(projects.content)\n}\n") }
+        locked.setReadable(false)
+        assumeFalse(locked.canRead())
+        assertEquals(
+            listOf(KubrikoArtifact.ENGINE, KubrikoArtifact.AUDIO_PLAYBACK, KubrikoArtifact.CREATOR_API),
+            LibraryInUse.read(root, emptyList(), SceneStore(root) { emptyList() }).map { it.artifact },
+        )
+    }
+
+    @Test
     fun generatedCodeIsWhereTheProjectGeneratesIt() {
         File(root, ".kubriko").mkdirs()
         File(root, ".kubriko/project.json").writeText("""{ "packageName": "com.generated.game" }""")

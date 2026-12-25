@@ -28,8 +28,12 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data class CreatorProjectSettings(
     @SerialName("packageName") val packageName: String,
-    @SerialName("sourceDirectory") val sourceDirectory: String = "src/commonMain/kotlin",
+    @SerialName("sourceDirectory") val sourceDirectory: String = DEFAULT_SOURCE_DIRECTORY,
     @SerialName("templateVersion") val templateVersion: Int = 1,
     @SerialName("formatVersion") val formatVersion: Int = 0,
     @SerialName("minimumCreatorVersion") val minimumCreatorVersion: String? = null,
-)
+) {
+    companion object {
+        const val DEFAULT_SOURCE_DIRECTORY = "src/commonMain/kotlin"
+    }
+}

@@ -23,6 +23,7 @@ public object VersionCatalog {
     private const val BUNDLES = "[bundles]"
     private val headerPattern = Regex("""^\s*\[\s*([A-Za-z0-9_-]+)\s*]\s*(#.*)?$""")
     private val entryPattern = Regex("""^\s*([A-Za-z0-9_-]+)\s*=""")
+    private val bundlePattern = Regex("""([A-Za-z0-9_-]+)\s*=\s*\[([^\]]*)]""")
     private const val VERSION_NAME = "kubriko"
     private val versionPattern = Regex("""^\s*$VERSION_NAME\s*=\s*"([^"]*)"\s*(?:#.*)?$""")
     private val libraryPattern = Regex("""^\s*([A-Za-z0-9_-]+)\s*=\s*\{(.*)\}\s*$""")
@@ -90,10 +91,8 @@ public object VersionCatalog {
      */
     internal fun bundlesHolding(text: String, aliases: Collection<String>): List<String> {
         val lines = text.lines()
-        return section(lines, BUNDLES).mapNotNull { index ->
-            val (alias, entries) = lines[index].split('=', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
-            alias.trim().takeIf { bundle -> bundle.isNotEmpty() && aliases.any { "\"$it\"" in entries } }
-        }
+        val bundles = section(lines, BUNDLES).joinToString("\n") { lines[it].substringBefore('#') }
+        return bundlePattern.findAll(bundles).filter { bundle -> aliases.any { "\"$it\"" in bundle.groupValues[2] } }.map { it.groupValues[1] }.toList()
     }
 
     /**

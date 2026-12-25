@@ -23,11 +23,6 @@ in place of the policy, measure it with `CreatorBuildBenchmarkTest` against the 
 project with an `expect` declaration and a failed build followed by a fixed one are the cases to test first, and a module with a
 single target, which it doesn't cover yet, keeps a clean build after a failed one.
 
-## Kubriko dependencies
-
-The sync (`KubrikoBuildFiles`) only knows the template's single-module layout: one root `build.gradle.kts` with a `commonMain` block.
-Multi-module projects (a shared module plus platform apps) need it to find the module that holds the code it scans.
-
 ## Existing projects
 
 A clear "level" per project (any project: build, play, export; with `Editable` Actor types and a `CreatorEntryPoint`: Scene editing; opted
@@ -36,8 +31,9 @@ while AI features are on, offers the assistant's Write the screenplay for a game
 for layouts Creator can't interpret.
 
 - **Every entry point** and **several editions:** see Entry points below and `10-export.md` → Editions, which every layout but the template's waits for.
-- **The code's module.** Generated code, the build file sync, and the sources Creator scans need the module that holds the game's code,
-  which in a multi-module project isn't the desktop one (see Kubriko dependencies above).
+- **The code's module.** Generated code, the build file sync, and the sources Creator scans go by the module of `.kubriko/project.json`'s
+  `sourceDirectory`; opting in finds that module, and its resources' package, which the generated code takes to be the template's
+  (`<package>.resources`).
 - **Types and Scenes in every Kubriko module.** The sidebar already lists every group in each module that uses Kubriko
   (`ProjectModules`), but only the module the generated code goes to (`CreatorProjectSettings.sourceDirectory`) adds Actor types and
   Manager types, and only the one the game loads Scenes from adds Scenes. Each of them should take new ones (the user's choice, after
@@ -166,7 +162,6 @@ lands with `10-export.md` → Editions; until then a project has one.
 
 ## Order
 
-Kubriko dependencies and the code's module first, since every multi-module layout needs them, then a game with Kubriko
-instances of its own and the rest of opting existing projects in, Entry points, types and Scenes in every module, every
+A game with Kubriko instances of its own first, then the rest of opting existing projects in, Entry points, types and Scenes in every module, every
 resource, and Kubriko versions, which together are what `05-tesselar-gameplay.md` opens Tesselar with, then incremental
 builds.
