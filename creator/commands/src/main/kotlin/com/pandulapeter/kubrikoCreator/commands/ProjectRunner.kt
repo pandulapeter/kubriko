@@ -30,12 +30,28 @@ public interface ProjectRunner {
     public suspend fun playTargets(): PlayTargets
 
     /**
+     * What the project can start its game from, once Gradle named it, or null if it can't.
+     */
+    public suspend fun gameEntryPoints(): List<GameEntryPoint>?
+
+    /**
+     * [gameEntryPoints] as far as they are known, without asking Gradle or waiting for a build, or null while they aren't.
+     */
+    public fun knownGameEntryPoints(): List<GameEntryPoint>?
+
+    /**
      * Builds and starts the game on [target], lets it run for [durationInMilliseconds] once it is up, and stops it.
      *
      * @param permission What the game starts with once the project is built.
+     * @param entryPoint The ID of what is started, one of [gameEntryPoints] of the target's kind, or null for the one the user plays.
      * @return Whether the game started, and what the console showed meanwhile.
      */
-    public suspend fun play(durationInMilliseconds: Long, target: PlayTarget = PlayTarget.DESKTOP, permission: RunPermission = RunPermission.Given): RunResult
+    public suspend fun play(
+        durationInMilliseconds: Long,
+        target: PlayTarget = PlayTarget.DESKTOP,
+        permission: RunPermission = RunPermission.Given,
+        entryPoint: String? = null,
+    ): RunResult
 
     /**
      * Builds and starts the game on [target], waits until it is up, and leaves it running for [pressKeys], [wait], and
@@ -43,9 +59,15 @@ public interface ProjectRunner {
      *
      * @param start Where in the game it starts.
      * @param permission What the game starts with once the project is built.
+     * @param entryPoint As in [play].
      * @return Whether the game started, and what the console showed meanwhile.
      */
-    public suspend fun startGame(start: GameStart = GameStart(), target: PlayTarget = PlayTarget.DESKTOP, permission: RunPermission = RunPermission.Given): RunResult
+    public suspend fun startGame(
+        start: GameStart = GameStart(),
+        target: PlayTarget = PlayTarget.DESKTOP,
+        permission: RunPermission = RunPermission.Given,
+        entryPoint: String? = null,
+    ): RunResult
 
     /**
      * @return Whether a game was running, and what the console showed while it stopped.

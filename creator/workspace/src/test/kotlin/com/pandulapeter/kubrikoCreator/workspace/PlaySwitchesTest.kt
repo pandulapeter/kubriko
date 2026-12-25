@@ -62,6 +62,8 @@ class PlaySwitchesTest {
         assertEquals(PlaySwitches.Unset(emptySet(), main), unsetOn())
         start(EntryPoint.Kind.DESKTOP, ":demo")
         assertEquals(PlaySwitches.Unset(setOf("firstSceneOverride", "isLoggingEnabled"), "demo"), unsetOn(), "What the template's own main sets isn't set for the demo.")
+        val template = EntryPoint(EntryPoint.Kind.DESKTOP, ":", root)
+        assertEquals(PlaySwitches.Unset(emptySet(), main), switches.unsetOn(PlayTarget.Kind.DESKTOP, setOf("firstSceneOverride"), started = template), "the demo is chosen, but not started")
         start(EntryPoint.Kind.DESKTOP, ":")
         file(main, "fun main() = Game()\n")
         assertEquals(PlaySwitches.Unset(setOf("firstSceneOverride", "isLoggingEnabled"), main), unsetOn())

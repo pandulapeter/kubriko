@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.FakeProjectRunner
+import com.pandulapeter.kubrikoCreator.commands.GameEntryPoint
 import com.pandulapeter.kubrikoCreator.commands.GameStep
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
@@ -217,6 +218,50 @@ class GameCommandsTest {
         assertIs<CommandOutcome.Success>(executor.call("start_game", buildJsonObject { put("target", "desktop") }))
         assertIs<CommandOutcome.Success>(executor.call("play", buildJsonObject { put("target", "elsewhere") }))
         assertEquals(listOf("targets", "start on elsewhere", "start", "targets", "play 5000 on elsewhere"), runner.calls)
+    }
+
+    @Test
+    fun theGameStartsFromTheEntryPointItIsGivenWhereThatOneStarts() = runTest {
+        runner.targets = PlayTargets(available = listOf(PlayTarget.DESKTOP, PlayTarget.WEB), chosen = PlayTarget.DESKTOP)
+        runner.entryPoints = listOf("desktop:game" to PlayTarget.Kind.DESKTOP, "desktop:demo" to PlayTarget.Kind.DESKTOP, "web:demo" to PlayTarget.Kind.WEB, "ios:demo" to PlayTarget.Kind.IOS)
+            .map { (id, kind) -> GameEntryPoint(id, kind) }
+        val executor = executor()
+        suspend fun start(entryPoint: String, target: String? = null) = executor.call(
+            "start_game",
+            buildJsonObject {
+                put("entryPoint", entryPoint)
+                target?.let { put("target", it) }
+            },
+        )
+        assertEquals(
+            CommandOutcome.Rejected(Rejection(CommandProblem.GAME_ENTRY_POINT_MISSING, "desktop:gone", "desktop:game, desktop:demo, web:demo, ios:demo")),
+            start("desktop:gone"),
+        )
+        assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.GAME_ENTRY_POINT_ELSEWHERE, "web:demo", "desktop")), start("web:demo", target = "desktop"))
+        assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.GAME_ENTRY_POINT_ELSEWHERE, "desktop:demo", "web")), start("desktop:demo", target = "web"))
+        assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.PLAY_TARGET_MISSING, "ios:demo", "desktop, web")), start("ios:demo"))
+        runner.calls.clear()
+        assertIs<CommandOutcome.Success>(start("desktop:demo"))
+        assertIs<CommandOutcome.Success>(start("web:demo"))
+        assertIs<CommandOutcome.Success>(executor.call("play", buildJsonObject { put("entryPoint", "desktop:demo") }))
+        assertEquals(listOf("start from desktop:demo", "targets", "start on web from web:demo", "play 5000 from desktop:demo"), runner.calls)
+        runner.entryPoints = null
+        assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.TOOLS_UNKNOWN)), start("desktop:demo"))
+    }
+
+    @Test
+    fun whatTheGameCanBeStartedFromIsListedOnlyWhereThereIsAChoice() = runTest {
+        val game = GameEntryPoint("desktop:game", PlayTarget.Kind.DESKTOP, isChosen = true)
+        suspend fun list() = assertIs<CommandOutcome.Success>(executor().call("list_play_targets", JsonObject(emptyMap()))).result.toString()
+        runner.entryPoints = null
+        assertEquals("""{"targets":[{"id":"desktop","kind":"desktop"}],"chosenByUser":"desktop","areEntryPointsKnown":false}""", list())
+        runner.entryPoints = listOf(game, GameEntryPoint("web:game", PlayTarget.Kind.WEB, isChosen = true))
+        assertEquals("""{"targets":[{"id":"desktop","kind":"desktop"}],"chosenByUser":"desktop"}""", list())
+        runner.entryPoints = listOf(game, GameEntryPoint("desktop:demo", PlayTarget.Kind.DESKTOP, name = "Demo"))
+        assertEquals(
+            """{"targets":[{"id":"desktop","kind":"desktop"}],"chosenByUser":"desktop","entryPoints":[{"id":"desktop:game","kind":"desktop","isChosen":true},{"id":"desktop:demo","kind":"desktop","name":"Demo"}]}""",
+            list(),
+        )
     }
 
     @Test

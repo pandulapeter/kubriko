@@ -1634,6 +1634,8 @@
     <string name="error_command_tool_missing">The project has no tool called %1$s. Its tools are: %2$s.</string>
     <string name="error_command_no_tools">The project has no tools of its own. A tool is a desktop module beside the game's, and Project settings say which modules are tools.</string>
     <string name="error_command_tools_unknown">Gradle can't tell what this project can start. Building the project says why.</string>
+    <string name="error_command_game_entry_point_missing">The game can't be started from %1$s. It can be started from: %2$s.</string>
+    <string name="error_command_game_entry_point_elsewhere">%1$s doesn't start on %2$s. Leave the target out to play it where it does.</string>
     <string name="error_command_play_target_missing">The game can't be played on %1$s here. It can be played on: %2$s.</string>
     <string name="error_mcp_internal">Kubriko Creator ran into an internal error, so nothing was done: %1$s. This is a problem in Kubriko Creator, not in the request.</string>
     <string name="action_copy">Copy</string>

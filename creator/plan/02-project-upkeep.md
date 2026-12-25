@@ -115,9 +115,7 @@ lands with `10-export.md` → Editions; until then a project has one.
     template's layout it waits for The code's module above.
   - Anything else (a module laid out by hand, an Android flavor that is more than an edition) is written in IntelliJ or by hand,
     and found from there.
-- **Commands and AI.** The digest lists the entry points by kind (only in a project of more than one per target), `play`
-  and `start_game` take an optional `entryPoint` and `edition` beside `target`, keeping today's rule that a call with none plays the
-  same place every time, `create_entry_point` and `set_entry_point` (its settings, as Project settings shows them) are commands whose files are
+- **Commands and AI.** `play` and `start_game` take an optional `edition` beside `target` and `entryPoint`, `create_entry_point` and `set_entry_point` (its settings, as Project settings shows them) are commands whose files are
   described for the AI, with the same diffs and confirmations as the panel.
 - **Checked** against the Showcase's `app/` modules and Tesselar's (the same layout) with unit tests over recorded Gradle models,
   run configuration files written by IntelliJ (not by hand; Tesselar's four among them), `workspace.xml`, and `xcodebuild -list`

@@ -44,6 +44,7 @@ internal class AndroidPlayer(
     /**
      * Plays the game on [target], starting at [start], calling [onUp] once it runs.
      *
+     * @param entryPoint What is built and started, or null for the one that is chosen by then.
      * @param permission What the game is installed with once it is built. Creator builds the app only here, for one game at a
      *   time, so it stays as it was compared until it is installed, which waits for the device.
      * @param takeOver Ends the game that plays until then, if any, once the new one can be installed.
@@ -53,6 +54,7 @@ internal class AndroidPlayer(
     suspend fun play(
         target: PlayTarget,
         start: GameStart,
+        entryPoint: EntryPoint? = null,
         permission: RunPermission = RunPermission.Given,
         takeOver: suspend () -> Unit = {},
         onPhase: (StartPhase?) -> Unit = {},
@@ -65,7 +67,7 @@ internal class AndroidPlayer(
             return false
         }
         val (app, serial) = builtAlongside(
-            build = { builds.buildAndRun(permission, build = { hold -> hold.entryPoint(EntryPoint.Kind.ANDROID)?.let { if (hold.runOwnTask(AndroidApp.buildTaskNameOf(it), it)) builtApp(it) else null } }) { _, app -> app } },
+            build = { builds.buildAndRun(permission, build = { hold -> (entryPoint ?: hold.entryPoint(EntryPoint.Kind.ANDROID))?.let { if (hold.runOwnTask(AndroidApp.buildTaskNameOf(it), it)) builtApp(it) else null } }) { _, app -> app } },
             ready = { AndroidDeviceStart(devices, tools, console, phases, pollIntervalInMilliseconds, bootTimeoutInMilliseconds).readySerialOf(target) },
         ) ?: return false
         val shell = listOf(devices.adb, "-s", serial)

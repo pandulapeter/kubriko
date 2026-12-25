@@ -65,6 +65,8 @@ import kubriko.creator.generated.resources.error_command_document_too_long
 import kubriko.creator.generated.resources.error_command_document_unreadable
 import kubriko.creator.generated.resources.error_command_failed
 import kubriko.creator.generated.resources.error_command_first_scene_not_followed
+import kubriko.creator.generated.resources.error_command_game_entry_point_elsewhere
+import kubriko.creator.generated.resources.error_command_game_entry_point_missing
 import kubriko.creator.generated.resources.error_command_game_settings_unavailable
 import kubriko.creator.generated.resources.error_command_generated_code_not_written
 import kubriko.creator.generated.resources.error_command_input_invalid
@@ -252,6 +254,8 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.TOOL_MISSING -> Res.string.error_command_tool_missing
     CommandProblem.NO_TOOLS -> Res.string.error_command_no_tools
     CommandProblem.TOOLS_UNKNOWN -> Res.string.error_command_tools_unknown
+    CommandProblem.GAME_ENTRY_POINT_MISSING -> Res.string.error_command_game_entry_point_missing
+    CommandProblem.GAME_ENTRY_POINT_ELSEWHERE -> Res.string.error_command_game_entry_point_elsewhere
     CommandProblem.PLAY_TARGET_MISSING -> Res.string.error_command_play_target_missing
     CommandProblem.FIRST_SCENE_NOT_FOLLOWED -> Res.string.error_command_first_scene_not_followed
     CommandProblem.GAME_SETTINGS_UNAVAILABLE -> Res.string.error_command_game_settings_unavailable

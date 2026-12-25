@@ -31,14 +31,14 @@ internal class PlaySwitches(
     private val upgrader = ProjectUpgrader(rootDirectory)
 
     /**
-     * Those of [switches] nothing sets when the game is played on [kind], and what doesn't. Reads the disk: the template's
+     * Those of [switches] nothing sets when the game is played on [kind] from [started], or from the one that is chosen, and what doesn't. Reads the disk: the template's
      * file where the game starts from that, and otherwise all of the project's own Kotlin, since any of it may set them.
      *
      * @throws java.io.IOException If a file can't be read.
      */
-    fun unsetOn(kind: PlayTarget.Kind, switches: Set<String>): Unset {
+    fun unsetOn(kind: PlayTarget.Kind, switches: Set<String>, started: EntryPoint? = null): Unset {
         val templateFiles = upgrader.entryPointFiles()
-        val entryPoint = entryPoints()?.chosen?.get(kind.entryPointKind)
+        val entryPoint = started ?: entryPoints()?.chosen?.get(kind.entryPointKind)
         val templateFile = templateFiles[kind.gameTarget]?.takeIf { entryPoint == null || entryPoint.modulePath == TargetPlayers.templateModuleOf(kind.gameTarget) }
         if (templateFile != null) {
             val text = File(rootDirectory, templateFile).readText()
@@ -86,7 +86,10 @@ private val PlayTarget.Kind.gameTarget
         PlayTarget.Kind.IOS -> GameTarget.IOS
     }
 
-private val PlayTarget.Kind.entryPointKind
+/**
+ * What is started on a place of this kind.
+ */
+internal val PlayTarget.Kind.entryPointKind
     get() = when (this) {
         PlayTarget.Kind.DESKTOP -> EntryPoint.Kind.DESKTOP
         PlayTarget.Kind.WEB -> EntryPoint.Kind.WEB

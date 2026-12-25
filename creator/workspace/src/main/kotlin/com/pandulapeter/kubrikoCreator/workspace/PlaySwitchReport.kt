@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -43,7 +44,10 @@ internal class PlaySwitchReport(
      */
     private val lookedAt = mutableSetOf<String>()
 
-    fun onPlayed(start: GameStart, kind: PlayTarget.Kind) {
+    /**
+     * Says what a game started on [kind] from [entryPoint], or the one that is chosen, won't do of what was asked for with [start].
+     */
+    fun onPlayed(start: GameStart, kind: PlayTarget.Kind, entryPoint: EntryPoint? = null) {
         val model = model()
         when {
             projectUpgrade() is TemplateUpgrade.Needed -> {
@@ -51,12 +55,12 @@ internal class PlaySwitchReport(
                 start.beat?.let { append(WorkspaceStatus.PLAY_FROM_BEAT_NEEDS_UPGRADE, it) }
             }
             model == null -> start.scene?.let { append(WorkspaceStatus.PLAY_FROM_SCENE_NOT_OPTED_IN, it) }
-            else -> scope.launch { reportUnset(start, kind, hasLogs = model.hasLogBlocks()) }
+            else -> scope.launch { reportUnset(start, kind, entryPoint, hasLogs = model.hasLogBlocks()) }
         }
     }
 
-    private suspend fun reportUnset(start: GameStart, kind: PlayTarget.Kind, hasLogs: Boolean) {
-        val entryPoint = switches.entryPointOn(kind)
+    private suspend fun reportUnset(start: GameStart, kind: PlayTarget.Kind, started: EntryPoint?, hasLogs: Boolean) {
+        val entryPoint = started?.id ?: switches.entryPointOn(kind)
         val looksAtLogs = hasLogs && lookedAt.add(entryPoint)
         val needed = setOfNotNull(
             ManagerTypeCodeGenerator.FIRST_SCENE_FLAG.takeIf { start.scene != null },
@@ -66,7 +70,7 @@ internal class PlaySwitchReport(
         if (needed.isEmpty()) return
         val unset = withContext(ioDispatcher) {
             try {
-                switches.unsetOn(kind, needed)
+                switches.unsetOn(kind, needed, started)
             } catch (_: IOException) {
                 null
             } catch (_: IllegalArgumentException) {

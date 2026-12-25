@@ -13,6 +13,7 @@ import com.pandulapeter.kubriko.creatorSession.protocol.KeyHold
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionCommand
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
 import com.pandulapeter.kubrikoCreator.actors.GameStart
+import com.pandulapeter.kubrikoCreator.commands.GameEntryPoint
 import com.pandulapeter.kubrikoCreator.commands.GameStep
 import com.pandulapeter.kubrikoCreator.commands.HeldKeys
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
@@ -31,14 +32,15 @@ import java.util.Base64
  */
 internal class WorkspaceRunner(
     private val sessions: SessionController,
-    private val startSession: (start: GameStart, target: PlayTarget, permission: RunPermission) -> Unit,
+    private val startSession: (start: GameStart, target: PlayTarget, permission: RunPermission, entryPoint: EntryPoint?) -> Unit,
     private val playTargets: suspend () -> PlayTargets = { PlayTargets(listOf(PlayTarget.DESKTOP), PlayTarget.DESKTOP) },
     private val builds: ProjectBuilds,
     private val console: ConsoleLog,
     private val classpathFile: File,
     private val rootDirectory: File,
     private val tools: ToolRuns,
-    private val toolsByName: suspend () -> Map<String, EntryPoint>?,
+    private val entryPoints: suspend () -> EntryPoints?,
+    private val knownEntryPoints: () -> EntryPoints?,
 ) : ProjectRunner {
 
     override suspend fun build(permission: RunPermission) = recordConsole {
@@ -52,8 +54,8 @@ internal class WorkspaceRunner(
 
     override suspend fun playTargets() = playTargets.invoke()
 
-    override suspend fun play(durationInMilliseconds: Long, target: PlayTarget, permission: RunPermission) = recordConsole {
-        startSession(GameStart(), target, permission)
+    override suspend fun play(durationInMilliseconds: Long, target: PlayTarget, permission: RunPermission, entryPoint: String?) = recordConsole {
+        if (!startSession(GameStart(), target, permission, entryPoint)) return@recordConsole false
         val play = sessions.lastSession?.play
         val hasStarted = sessions.awaitStarted()
         if (hasStarted) {
@@ -64,8 +66,8 @@ internal class WorkspaceRunner(
         hasStarted
     }
 
-    override suspend fun startGame(start: GameStart, target: PlayTarget, permission: RunPermission) = recordConsole {
-        startSession(start, target, permission)
+    override suspend fun startGame(start: GameStart, target: PlayTarget, permission: RunPermission, entryPoint: String?) = recordConsole {
+        if (!startSession(start, target, permission, entryPoint)) return@recordConsole false
         sessions.awaitStarted().also { hasStarted ->
             if (hasStarted && target == PlayTarget.DESKTOP) {
                 sessions.request(ANSWER_TIMEOUT, create = SessionCommand::BringToFront)
@@ -77,13 +79,30 @@ internal class WorkspaceRunner(
         }
     }
 
+    /**
+     * Starts the game from the entry point whose ID is [entryPoint], or the one that is chosen, unless that one is gone.
+     */
+    private suspend fun startSession(start: GameStart, target: PlayTarget, permission: RunPermission, entryPoint: String?): Boolean {
+        val started = entryPoint?.let { id -> entryPoints()?.available?.firstOrNull { it.id == id } ?: return false }
+        startSession(start, target, permission, started)
+        return true
+    }
+
+    override suspend fun gameEntryPoints(): List<GameEntryPoint>? = entryPoints()?.ofGame()
+
+    override fun knownGameEntryPoints(): List<GameEntryPoint>? = knownEntryPoints()?.ofGame()
+
+    private fun EntryPoints.ofGame() = (available - tools.toSet()).map { found ->
+        GameEntryPoint(id = found.id, kind = PlayTarget.Kind.entries.first { it.entryPointKind == found.kind }, name = found.name, isChosen = chosen[found.kind]?.id == found.id)
+    }
+
     override suspend fun stopGame() = recordConsole { sessions.stopAndAwait() }
 
-    override suspend fun tools(): List<String>? = toolsByName()?.keys?.toList()
+    override suspend fun tools(): List<String>? = entryPoints()?.tools?.map { it.nameIn(rootDirectory) }
 
     override fun runningTools() = tools.running.value.map { it.nameIn(rootDirectory) }
 
-    override suspend fun runTool(name: String, permission: RunPermission) = recordConsole { toolsByName()?.get(name)?.let { tools.runAndAwait(it, permission) } == true }
+    override suspend fun runTool(name: String, permission: RunPermission) = recordConsole { entryPoints()?.tools?.firstOrNull { it.nameIn(rootDirectory) == name }?.let { tools.runAndAwait(it, permission) } == true }
 
     override suspend fun stopTool(name: String) = recordConsole {
         tools.running.value.firstOrNull { it.nameIn(rootDirectory) == name }?.let { tools.stopAndAwait(it) } == true

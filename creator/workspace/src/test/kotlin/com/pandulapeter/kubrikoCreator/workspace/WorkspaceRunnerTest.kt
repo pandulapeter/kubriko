@@ -16,6 +16,7 @@ import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
 import com.pandulapeter.kubrikoCreator.actors.GameStart
+import com.pandulapeter.kubrikoCreator.commands.GameEntryPoint
 import com.pandulapeter.kubrikoCreator.commands.GameStep
 import com.pandulapeter.kubrikoCreator.commands.HeldKeys
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
@@ -95,7 +96,10 @@ class WorkspaceRunnerTest {
                 }
             },
         )
-        val startSession: (GameStart, PlayTarget, RunPermission) -> Unit = { start, _, permission -> sessions.play(start, permission) { GameLaunchPreparation.Ready(launch) } }
+        val startSession: (GameStart, PlayTarget, RunPermission, EntryPoint?) -> Unit = { start, _, permission, entryPoint ->
+            startedFrom += entryPoint
+            sessions.play(start, permission) { GameLaunchPreparation.Ready(launch) }
+        }
         return WorkspaceRunner(
             sessions = sessions,
             startSession = startSession,
@@ -104,12 +108,20 @@ class WorkspaceRunnerTest {
             classpathFile = classpathFile,
             rootDirectory = File("/game"),
             tools = toolRuns(),
-            toolsByName = { toolsByName },
+            entryPoints = { entryPoints },
+            knownEntryPoints = { entryPoints },
         )
     }
 
     private val editor = EntryPoint(EntryPoint.Kind.DESKTOP, ":tools:editor", File("/game/tools/editor"), isTool = true)
-    private var toolsByName: Map<String, EntryPoint>? = mapOf("tools:editor" to editor)
+    private val game = EntryPoint(EntryPoint.Kind.DESKTOP, ":app:desktop", File("/game/app/desktop"))
+    private val demo = EntryPoint(EntryPoint.Kind.DESKTOP, ":app:demo", File("/game/app/demo"), name = "Demo")
+    private var entryPoints: EntryPoints? = entryPointsOf(listOf(game, demo, editor))
+
+    /**
+     * What each game was asked to start from, in order.
+     */
+    private val startedFrom = mutableListOf<EntryPoint?>()
 
     /**
      * Its tools are built, but have no main class to run.
@@ -134,8 +146,29 @@ class WorkspaceRunnerTest {
         assertEquals(emptyList(), runner.runningTools())
         assertFalse(runner.stopTool("tools:editor").isSuccessful)
         assertFalse(runner.runTool("tools:gone").isSuccessful)
-        toolsByName = null
+        entryPoints = null
         assertEquals(null, runner.tools())
+        assertEquals(null, runner.gameEntryPoints())
+    }
+
+    @Test
+    fun theGameStartsFromTheEntryPointNamedUnlessItIsGone() = runTest {
+        val runner = createRunner()
+        assertEquals(
+            listOf(
+                GameEntryPoint("desktop:app:desktop", PlayTarget.Kind.DESKTOP, isChosen = true),
+                GameEntryPoint("desktop:app:demo", PlayTarget.Kind.DESKTOP, name = "Demo"),
+            ),
+            runner.gameEntryPoints(),
+            "a tool isn't one of the game's",
+        )
+        assertFalse(runner.startGame(entryPoint = "desktop:app:gone").isSuccessful)
+        assertFalse(runner.play(durationInMilliseconds = 10, entryPoint = "desktop:app:gone").isSuccessful)
+        assertEquals(emptyList(), startedFrom)
+        val started = async { runner.startGame(entryPoint = "desktop:app:demo") }
+        runCurrent()
+        assertEquals(listOf<EntryPoint?>(demo), startedFrom)
+        started.cancel()
     }
 
     private fun hello(protocolVersion: Int = SessionProtocol.VERSION) = channel.receive(SessionMessage.Hello(protocolVersion = protocolVersion, mode = SessionMode.PLAY))

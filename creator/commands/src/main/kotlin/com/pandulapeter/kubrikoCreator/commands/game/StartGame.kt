@@ -39,6 +39,8 @@ public object StartGame : ActionCommand<StartGame.Input> {
         val beat: String? = null,
         @Description("Where to start it, from list_play_targets, or none for the desktop.")
         val target: String? = null,
+        @Description("What to start, an entryPoints id from list_play_targets, or none for the one the user plays.")
+        val entryPoint: String? = null,
     )
 
     override fun target(context: CommandContext, input: Input): CommandTarget? = CommandTarget.Game
@@ -50,10 +52,10 @@ public object StartGame : ActionCommand<StartGame.Input> {
             return CommandOutcome.Rejected(context.missingScene(input.scene))
         }
         input.beat?.let { beat -> context.validateBeat(beat)?.let { return CommandOutcome.Rejected(it) } }
-        val target = when (val lookup = PlayTargetLookup.of(context, input.target)) {
-            is PlayTargetLookup.Found -> lookup.target
+        val found = when (val lookup = PlayTargetLookup.of(context, input.target, input.entryPoint)) {
+            is PlayTargetLookup.Found -> lookup
             is PlayTargetLookup.Missing -> return lookup.outcome
         }
-        return startUnlessRejected(permission) { context.runner.startGame(GameStart(input.scene, input.beat), target = target, permission = permission) }
+        return startUnlessRejected(permission) { context.runner.startGame(GameStart(input.scene, input.beat), found.target, permission, found.entryPoint) }
     }
 }

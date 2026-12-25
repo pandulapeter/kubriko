@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands.game
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
+import com.pandulapeter.kubrikoCreator.commands.GameEntryPoint
 import com.pandulapeter.kubrikoCreator.commands.NoInput
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.ReadCommand
@@ -23,7 +24,8 @@ import kotlinx.serialization.json.putJsonArray
 
 public object ListPlayTargets : ReadCommand<NoInput> {
     override val name: String = "list_play_targets"
-    override val description: String = "Lists where the game can be played now, by the ids play and start_game take as target, and the one the user's Play button uses."
+    override val description: String = "Lists where the game can be played now, by the ids play and start_game take as target, and the one the user's Play button uses. " +
+        "A game that can be started in several ways has entryPoints too."
     override val inputSerializer: KSerializer<NoInput> = NoInput.serializer()
 
     /**
@@ -35,10 +37,14 @@ public object ListPlayTargets : ReadCommand<NoInput> {
 
     override suspend fun read(context: CommandContext, input: NoInput): CommandOutcome {
         val targets = context.runner.playTargets()
+        val entryPoints = context.runner.knownGameEntryPoints()
+        val hasChoice = entryPoints.orEmpty().groupingBy { it.kind }.eachCount().values.any { it > 1 }
         return CommandOutcome.Success(
             buildJsonObject {
                 putJsonArray("targets") { targets.available.forEach { add(Json.encodeToJsonElement(PlayTarget.serializer(), it)) } }
                 put("chosenByUser", targets.chosen.id)
+                if (entryPoints == null) put("areEntryPointsKnown", false)
+                if (hasChoice) putJsonArray("entryPoints") { entryPoints.orEmpty().forEach { add(Json.encodeToJsonElement(GameEntryPoint.serializer(), it)) } }
             },
         )
     }

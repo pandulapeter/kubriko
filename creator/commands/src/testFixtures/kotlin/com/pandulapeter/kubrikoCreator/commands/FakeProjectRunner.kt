@@ -29,10 +29,20 @@ public class FakeProjectRunner(
      */
     var onAboutToAsk: suspend () -> Unit = {}
 
-    override suspend fun play(durationInMilliseconds: Long, target: PlayTarget, permission: RunPermission) = run("play $durationInMilliseconds" + target.suffix, permission)
+    /**
+     * What [gameEntryPoints] answers.
+     */
+    var entryPoints: List<GameEntryPoint>? = emptyList()
 
-    override suspend fun startGame(start: GameStart, target: PlayTarget, permission: RunPermission) =
-        run(listOfNotNull("start", start.scene, start.beat?.let { "at $it" }).joinToString(" ") + target.suffix, permission)
+    override suspend fun gameEntryPoints() = entryPoints
+
+    override fun knownGameEntryPoints() = entryPoints
+
+    override suspend fun play(durationInMilliseconds: Long, target: PlayTarget, permission: RunPermission, entryPoint: String?) =
+        run("play $durationInMilliseconds" + target.suffix + entryPoint.suffix, permission)
+
+    override suspend fun startGame(start: GameStart, target: PlayTarget, permission: RunPermission, entryPoint: String?) =
+        run(listOfNotNull("start", start.scene, start.beat?.let { "at $it" }).joinToString(" ") + target.suffix + entryPoint.suffix, permission)
 
     private suspend fun run(call: String, permission: RunPermission): ProjectRunner.RunResult {
         onAboutToAsk()
@@ -84,6 +94,8 @@ public class FakeProjectRunner(
     override suspend fun captureActors(actorTypes: List<String>) = (capturedActors ?: step).also { calls += "capture ${actorTypes.joinToString("+")}" }
 
     private val PlayTarget.suffix get() = if (this == PlayTarget.DESKTOP) "" else " on $id"
+
+    private val String?.suffix get() = if (this == null) "" else " from $this"
 
     companion object {
         fun failing(vararg console: ConsoleEntry) = FakeProjectRunner(ProjectRunner.RunResult(isSuccessful = false, console = console.toList()))

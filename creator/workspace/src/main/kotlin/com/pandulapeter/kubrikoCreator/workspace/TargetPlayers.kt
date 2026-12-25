@@ -47,13 +47,14 @@ internal class TargetPlayers(
     )
 
     /**
-     * Plays the game on [target], as [SessionController.playElsewhere] runs it, telling [progress] how it goes.
+     * Plays the game on [target] from [entryPoint], or the one of its kind that is chosen, as [SessionController.playElsewhere]
+     * runs it, telling [progress] how it goes.
      */
-    suspend fun play(target: PlayTarget, start: GameStart, progress: SessionProgress): Boolean = when (target.kind) {
+    suspend fun play(target: PlayTarget, start: GameStart, entryPoint: EntryPoint?, progress: SessionProgress): Boolean = when (target.kind) {
         PlayTarget.Kind.DESKTOP -> error("The desktop is played through a session.")
-        PlayTarget.Kind.WEB -> web.play(start, progress.permission, progress::takeOver, progress::onUp)
-        PlayTarget.Kind.ANDROID -> android.play(target, start, progress.permission, progress::takeOver, progress::onPhase, progress::onUp)
-        PlayTarget.Kind.IOS -> ios.play(target, start, progress.permission, progress::takeOver, progress::onPhase, progress::onUp)
+        PlayTarget.Kind.WEB -> web.play(start, entryPoint, progress.permission, progress::takeOver, progress::onUp)
+        PlayTarget.Kind.ANDROID -> android.play(target, start, entryPoint, progress.permission, progress::takeOver, progress::onPhase, progress::onUp)
+        PlayTarget.Kind.IOS -> ios.play(target, start, entryPoint, progress.permission, progress::takeOver, progress::onPhase, progress::onUp)
     }
 
     /**

@@ -225,7 +225,7 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.CONVERT_FAILED, CommandProblem.CONVERT_SERIALIZATION_BY_HAND, CommandProblem.NAME_UNCHANGED,
         CommandProblem.NAME_DIFFERS_ONLY_IN_CASE, CommandProblem.NOTHING_TO_COMMIT, CommandProblem.SIGNING_CANCELLED,
         CommandProblem.PLAY_DURATION_INVALID, CommandProblem.PLAY_TARGET_MISSING, CommandProblem.FIRST_SCENE_NOT_FOLLOWED,
-        CommandProblem.TOOL_MISSING, CommandProblem.NO_TOOLS, CommandProblem.TOOLS_UNKNOWN,
+        CommandProblem.GAME_ENTRY_POINT_MISSING, CommandProblem.GAME_ENTRY_POINT_ELSEWHERE, CommandProblem.TOOL_MISSING, CommandProblem.NO_TOOLS, CommandProblem.TOOLS_UNKNOWN,
         CommandProblem.GAME_SETTINGS_UNAVAILABLE, CommandProblem.PAGE_NOT_UTF8, CommandProblem.PAGE_NOT_MOVED, CommandProblem.MENTIONS_NOT_FOLLOWED,
         CommandProblem.MARKDOWN_MISSING, CommandProblem.PAGE_IMAGE_SOURCE, CommandProblem.PAGE_IMAGE_OUTSIDE_PROJECT,
         CommandProblem.PAGE_IMAGE_UNREADABLE, CommandProblem.SETTINGS_FILE_UNREADABLE, CommandProblem.PLAN_OUTSIDE_PANEL,

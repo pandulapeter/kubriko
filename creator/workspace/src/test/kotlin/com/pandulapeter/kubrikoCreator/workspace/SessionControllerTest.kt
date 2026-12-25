@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.session.GameLaunch
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
 import com.pandulapeter.kubrikoCreator.session.GameProcess
@@ -70,7 +71,7 @@ class SessionControllerTest {
                 throw exception
             }
         },
-        isFirstBuild: suspend (PlayTarget) -> Boolean = { false },
+        isFirstBuild: suspend (PlayTarget, EntryPoint?) -> Boolean = { _, _ -> false },
         onEnding: () -> Unit = {},
     ) = SessionController(
         channel = channel,
@@ -692,7 +693,7 @@ class SessionControllerTest {
 
     @Test
     fun whatAStartingGameWaitsForIsItsStateUntilItIsUpOrReplaced() = runTest {
-        val controller = createController(isFirstBuild = { it == PlayTarget.WEB })
+        val controller = createController(isFirstBuild = { target, _ -> target == PlayTarget.WEB })
         val phase = StartPhase(WorkspaceStatus.ANDROID_INSTALLING, listOf("Pixel 7"))
         lateinit var first: SessionProgress
         controller.playElsewhere(PlayTarget.WEB) { progress ->
@@ -716,7 +717,7 @@ class SessionControllerTest {
     fun aFirstBuildIsToldOnceThatIsKnownThoughTheBuildAlreadyRuns() = runTest {
         val isFirst = CompletableDeferred<Boolean>()
         var isBuilding = false
-        val controller = createController(isFirstBuild = { isFirst.await() })
+        val controller = createController(isFirstBuild = { _, _ -> isFirst.await() })
         controller.play(start = GameStart()) {
             isBuilding = true
             awaitCancellation()
@@ -729,7 +730,7 @@ class SessionControllerTest {
 
     @Test
     fun aSessionIsOverThoughWhetherItsBuildWasTheFirstWasNeverKnown() = runTest {
-        val controller = createController(isFirstBuild = { awaitCancellation() })
+        val controller = createController(isFirstBuild = { _, _ -> awaitCancellation() })
         controller.play(start = GameStart()) { GameLaunchPreparation.Failed }
         assertEquals(SessionState.Idle, controller.state.value)
         assertFalse(checkNotNull(controller.job).isActive)

@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.session.GameLaunch
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
 import com.pandulapeter.kubrikoCreator.session.GameProcess
@@ -60,7 +61,7 @@ internal class SessionController(
     private val scope: CoroutineScope,
     private val builds: ProjectBuilds,
     private val runGame: suspend (GameLaunch, Map<String, String>) -> GameProcess.Exit = { _, _ -> GameProcess.Exit(0, emptyList()) },
-    private val isFirstBuild: suspend (PlayTarget) -> Boolean = { false },
+    private val isFirstBuild: suspend (PlayTarget, EntryPoint?) -> Boolean = { _, _ -> false },
     private val onEnding: () -> Unit = {},
 ) : AutoCloseable {
     private val _state = MutableStateFlow<SessionState>(SessionState.Idle)
@@ -132,14 +133,16 @@ internal class SessionController(
      * @param permission What the game starts with once the project is built.
      * @param compile Compiles the project without changing what a desktop game that plays runs from, which [prepareLaunch]
      *   does, returning whether it worked: such a game plays on until the new one compiles and may start.
+     * @param entryPoint What [compile] and [prepareLaunch] build, or null for the one that is chosen by then.
      * @param prepareLaunch Builds the project for the session, saying how to start the game.
      */
     fun play(
         start: GameStart,
         permission: RunPermission = RunPermission.Given,
+        entryPoint: EntryPoint? = null,
         compile: suspend (BuildHold) -> Boolean = { true },
         prepareLaunch: suspend (BuildHold) -> GameLaunchPreparation,
-    ) = playOnDesktop(DesktopStart(start, compile, prepareLaunch), permission, builds)
+    ) = playOnDesktop(DesktopStart(start, entryPoint, compile, prepareLaunch), permission, builds)
 
     /**
      * Plays the game as [start] says, built by [builds].
@@ -147,7 +150,7 @@ internal class SessionController(
      * @param compiledHold The hold that compiled the project already, if one did.
      */
     private fun playOnDesktop(start: DesktopStart, permission: RunPermission, builds: ProjectBuilds, compiledHold: BuildHold? = null) {
-        launchSession(PlayTarget.DESKTOP, play = start) { session ->
+        launchSession(PlayTarget.DESKTOP, start.entryPoint, play = start) { session ->
             coroutineScope {
                 val game = builds.buildAndRun(
                     permission = toldOf(session, permission),
@@ -207,8 +210,15 @@ internal class SessionController(
      * Plays the game on [target] through [run] rather than a session process, replacing the session that runs, if any:
      * [run] starts it with its argument's permission ([permission]), tells it how the start goes, and plays until it returns
      * whether it ended well, or is cancelled.
+     *
+     * @param entryPoint What [run] builds, or null for the one that is chosen by then.
      */
-    fun playElsewhere(target: PlayTarget, permission: RunPermission = RunPermission.Given, run: suspend (SessionProgress) -> Boolean) = launchSession(target) { session ->
+    fun playElsewhere(
+        target: PlayTarget,
+        permission: RunPermission = RunPermission.Given,
+        entryPoint: EntryPoint? = null,
+        run: suspend (SessionProgress) -> Boolean,
+    ) = launchSession(target, entryPoint) { session ->
         val toldPermission = toldOf(session, permission)
         run(
             object : SessionProgress {
@@ -242,7 +252,7 @@ internal class SessionController(
      * Replaces the session that runs, if any, with one on [target] that runs [run], and is over once it returns whether it
      * ended well. A game that is up plays on until the new one's turn ([takeTurn]), and one still starting ends at once.
      */
-    private fun launchSession(target: PlayTarget, play: Any = Any(), run: suspend (GameSession) -> Boolean) {
+    private fun launchSession(target: PlayTarget, entryPoint: EntryPoint?, play: Any = Any(), run: suspend (GameSession) -> Boolean) {
         val session = GameSession(target, play)
         val earlier = currentSession
         if (earlier?.running != null) replacedSession = earlier
@@ -255,7 +265,7 @@ internal class SessionController(
         if (replacedSession == null) onEnding()
         session.job = scope.launch(start = CoroutineStart.LAZY) {
             val firstBuildCheck = launch(start = CoroutineStart.UNDISPATCHED) {
-                if (isFirstBuild(target)) updateStarting(session) { it.copy(isFirstBuild = true) }
+                if (isFirstBuild(target, entryPoint)) updateStarting(session) { it.copy(isFirstBuild = true) }
             }
             try {
                 if (replacedSession == null) takeTurn(session)
@@ -449,6 +459,7 @@ internal class SessionController(
      */
     private class DesktopStart(
         val start: GameStart,
+        val entryPoint: EntryPoint?,
         val compile: suspend (BuildHold) -> Boolean,
         val prepareLaunch: suspend (BuildHold) -> GameLaunchPreparation,
     )

@@ -34,11 +34,11 @@ public object Play : ActionCommand<Play.Input> {
 
     override suspend fun run(context: CommandContext, input: Input, origin: AiStepOrigin?, permission: CommandRunPermission): CommandOutcome {
         if (input.seconds !in 1..MAXIMUM_SECONDS) return CommandOutcome.Rejected(Rejection(CommandProblem.PLAY_DURATION_INVALID, MAXIMUM_SECONDS.toString()))
-        val target = when (val lookup = PlayTargetLookup.of(context, input.target)) {
-            is PlayTargetLookup.Found -> lookup.target
+        val found = when (val lookup = PlayTargetLookup.of(context, input.target, input.entryPoint)) {
+            is PlayTargetLookup.Found -> lookup
             is PlayTargetLookup.Missing -> return lookup.outcome
         }
-        return startUnlessRejected(permission) { context.runner.play(durationInMilliseconds = input.seconds * 1000L, target = target, permission = permission) }
+        return startUnlessRejected(permission) { context.runner.play(input.seconds * 1000L, found.target, permission, found.entryPoint) }
     }
 
     private const val MAXIMUM_SECONDS = 60
@@ -47,5 +47,6 @@ public object Play : ActionCommand<Play.Input> {
     public data class Input(
         @SerialName("seconds") val seconds: Int = 5,
         @SerialName("target") val target: String? = null,
+        @SerialName("entryPoint") val entryPoint: String? = null,
     )
 }

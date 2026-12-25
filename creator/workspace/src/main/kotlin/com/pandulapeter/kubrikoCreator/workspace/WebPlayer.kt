@@ -57,12 +57,19 @@ internal class WebPlayer(
      * Builds and serves the game, starting at [start], calls [onUp] once the console
      * says where and the browser is on it, and serves it, building it again after each change, until cancelled.
      *
+     * @param entryPoint What is built and served, or null for the one that is chosen by then.
      * @param permission What the game is served with once it is built.
      * @param takeOver Ends the game that plays until then, if any, whose copies take the same place.
      * @return False if it couldn't be built or may not start; it never returns otherwise.
      * @throws java.io.IOException If it can't be served.
      */
-    suspend fun play(start: GameStart, permission: RunPermission = RunPermission.Given, takeOver: suspend () -> Unit = {}, onUp: () -> Unit): Boolean {
+    suspend fun play(
+        start: GameStart,
+        entryPoint: EntryPoint? = null,
+        permission: RunPermission = RunPermission.Given,
+        takeOver: suspend () -> Unit = {},
+        onUp: () -> Unit,
+    ): Boolean {
         val changes = Channel<Unit>(Channel.CONFLATED).also { rebuilds += it }
         var played: Played? = null
         try {
@@ -71,7 +78,7 @@ internal class WebPlayer(
                 build = { hold ->
                     // Whatever changed until now is built with the rest, however long the start waited.
                     changes.tryReceive()
-                    hold.entryPoint(EntryPoint.Kind.WEB)?.let { if (isBuilt(hold, it)) copiesOf(it.directory)?.let { copies -> Played(it, copies) } else null }
+                    (entryPoint ?: hold.entryPoint(EntryPoint.Kind.WEB))?.let { if (isBuilt(hold, it)) copiesOf(it.directory)?.let { copies -> Played(it, copies) } else null }
                 },
             ) { _, built ->
                 takeOver()

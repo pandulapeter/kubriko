@@ -77,13 +77,14 @@ internal class CreatorTaskRunner(
         }
 
         override suspend fun runTask(taskName: String, properties: Map<String, String>, entryPoint: EntryPoint?): Boolean {
-            val desktop = entryPoint ?: findOrReport { awaitDesktop() } ?: return false
+            val desktop = entryPoint ?: entryPoint(EntryPoint.Kind.DESKTOP) ?: return false
             return runBuild(desktop, taskName, properties, reportsTime = taskName == SessionInitScript.CLASSPATH_TASK_NAME)
         }
 
         override suspend fun runOwnTask(taskName: String, entryPoint: EntryPoint) = runBuild(entryPoint, taskName, properties = emptyMap(), reportsTime = false)
 
         override suspend fun entryPoint(kind: EntryPoint.Kind): EntryPoint? {
+            if (kind == EntryPoint.Kind.DESKTOP) return findOrReport { awaitDesktop() }
             val found = findOrReport { await(kind) } ?: return null
             return found.chosen[kind] ?: null.also { console.append(ConsoleEntry.Status(WorkspaceStatus.ENTRY_POINT_MISSING, isError = true)) }
         }

@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.project.ProjectOutput
 import com.pandulapeter.kubrikoCreator.session.ClassShape
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
@@ -41,14 +42,18 @@ internal class GameBuilds(
     private val ioDispatcher: CoroutineDispatcher,
     currentTimeMillis: () -> Long,
 ) {
+    /**
+     * What the game that plays was started from, which its changes are built for, whichever is chosen since.
+     */
+    private var played: EntryPoint? = null
     private val reloader = GameReloader(
         scope = scope,
         builds = builds,
-        buildClasses = ::buildProjectClasses,
+        buildClasses = { hold -> buildProjectClasses(hold, played) },
         readShapes = { withContext(ioDispatcher) { ClassShape.read(it) } },
         isGameRunning = { sessions.state.first { it !is SessionState.Starting } == SessionState.Running(SessionMode.PLAY) },
         isGamePlaying = { sessions.state.value == SessionState.Running(SessionMode.PLAY) },
-        reload = { hold, taskName -> hold.runTask(taskName, mapOf(MODE_PROPERTY to "reload")) },
+        reload = { hold, taskName -> hold.runTask(taskName, mapOf(MODE_PROPERTY to "reload"), played) },
         restartGame = { hold -> sessions.restart(hold, restartPermission()) },
         console = console,
         heldChange = heldChange,
@@ -56,18 +61,18 @@ internal class GameBuilds(
     )
 
     /**
-     * Compiles the project with [hold] without changing anything a game started with Compose Hot Reload runs from, returning
+     * Compiles [entryPoint], or the desktop one that is chosen, with [hold] without changing anything a game started with Compose Hot Reload runs from, returning
      * whether that worked.
      */
-    suspend fun compile(hold: BuildHold): Boolean = buildProjectClasses(hold) != null
+    suspend fun compile(hold: BuildHold, entryPoint: EntryPoint? = null): Boolean = buildProjectClasses(hold, entryPoint) != null
 
     /**
-     * Builds the project's classpath for a play session with [hold], with how to start the game from it. Compose Hot Reload
+     * Builds [entryPoint]'s classpath for a play session with [hold], with how to start the game from it. Compose Hot Reload
      * copies what the game runs from again, so none that it started may play by then.
      */
-    suspend fun prepareLaunch(hold: BuildHold): GameLaunchPreparation {
+    suspend fun prepareLaunch(hold: BuildHold, entryPoint: EntryPoint): GameLaunchPreparation {
         val file = SessionInitScript.playClasspathFileOf(rootDirectory)
-        if (!hold.runTask(SessionInitScript.CLASSPATH_TASK_NAME, classpathPropertiesOf(file) + (HOT_RELOAD_PROPERTY to "true"))) return GameLaunchPreparation.Failed
+        if (!hold.runTask(SessionInitScript.CLASSPATH_TASK_NAME, classpathPropertiesOf(file) + (HOT_RELOAD_PROPERTY to "true"), entryPoint)) return GameLaunchPreparation.Failed
         val (launch, shapes) = withContext(ioDispatcher) {
             val classpath = file.takeIf { it.isFile }?.readText()?.let(ProjectClasspath::parse)
             val launch = classpath?.launch?.let { launch ->
@@ -81,6 +86,7 @@ internal class GameBuilds(
             console.append(ConsoleEntry.Status(WorkspaceStatus.GAME_WITHOUT_MAIN_CLASS, isError = true))
             return GameLaunchPreparation.Failed
         }
+        played = entryPoint
         reloader.onGameStarting(launch.reloadTaskName, shapes)
         return GameLaunchPreparation.Ready(launch)
     }
@@ -94,9 +100,9 @@ internal class GameBuilds(
      * Builds all that a reload hands to the running game with [hold], since the reload compiles none of the game's code,
      * returning the folders of the project's own classes, or null if the build failed.
      */
-    private suspend fun buildProjectClasses(hold: BuildHold): List<File>? {
+    private suspend fun buildProjectClasses(hold: BuildHold, entryPoint: EntryPoint?): List<File>? {
         val file = SessionInitScript.reloadClasspathFileOf(rootDirectory)
-        if (!hold.runTask(SessionInitScript.CLASSPATH_TASK_NAME, classpathPropertiesOf(file) + (HOT_RELOAD_PROPERTY to "changes"))) return null
+        if (!hold.runTask(SessionInitScript.CLASSPATH_TASK_NAME, classpathPropertiesOf(file) + (HOT_RELOAD_PROPERTY to "changes"), entryPoint)) return null
         return withContext(ioDispatcher) { file.takeIf { it.isFile }?.readText()?.let(ProjectClasspath::parse).ownClassFolders() }
     }
 

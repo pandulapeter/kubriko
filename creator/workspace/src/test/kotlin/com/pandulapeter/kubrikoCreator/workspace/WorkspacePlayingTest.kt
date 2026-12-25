@@ -17,7 +17,9 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
+import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.gradle.IncrementalCompilationPolicy
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
@@ -44,6 +46,8 @@ class WorkspacePlayingTest {
     private val opened = mutableListOf<URI>()
     private val statuses get() = console.lines.value.entries.filterIsInstance<ConsoleEntry.Status>()
 
+    private var available = templateEntryPoints(root)
+
     private fun TestScope.playing(projectUpgrade: TemplateUpgrade = TemplateUpgrade.UpToDate, model: ProjectModel? = ProjectModel.EMPTY): WorkspacePlaying {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         val scope = CoroutineScope(backgroundScope.coroutineContext + dispatcher)
@@ -52,7 +56,7 @@ class WorkspacePlayingTest {
             sessionChannel = channel,
             runGame = { _, _ -> awaitCancellation() },
             runTool = { _, _, _ -> awaitCancellation() },
-            findEntryPoints = { templateEntryPoints(root) },
+            findEntryPoints = { available },
             openBrowser = { address -> opened.add(address) },
             tools = FakeToolProcesses(),
         )
@@ -94,6 +98,22 @@ class WorkspacePlayingTest {
         assertEquals(1, channel.expectedSessions, "the browser reports to no session")
         playing.stop()
         assertEquals(SessionState.Idle, playing.sessionState.value)
+    }
+
+    @Test
+    fun theGameIsBuiltFromTheEntryPointItIsStartedFromRatherThanTheChosenOne() = runTest {
+        val demos = listOf(EntryPoint.Kind.DESKTOP, EntryPoint.Kind.WEB, EntryPoint.Kind.ANDROID).associateWith { kind -> entryPoint(kind, ":demo", root) }
+        available = available + demos.values
+        val playing = playing()
+        playing.start(GameStart(), PlayTarget.DESKTOP, RunPermission.Given, demos[EntryPoint.Kind.DESKTOP])
+        assertEquals(":demo:${SessionInitScript.CLASSPATH_TASK_NAME}", build.currentRun.taskPath)
+        File(root, "demo/build/dist/wasmJs/developmentExecutable").mkdirs()
+        playing.start(GameStart(), PlayTarget.WEB, RunPermission.Given, demos[EntryPoint.Kind.WEB])
+        assertEquals(":demo:wasmJsBrowserDevelopmentExecutableDistribution", build.currentRun.taskPath)
+        assertEquals(SessionState.Starting(SessionMode.PLAY, PlayTarget.WEB, number = 2), playing.sessionState.value, "the demo was built before")
+        playing.play(target = PlayTarget.WEB)
+        assertEquals(":wasmJsBrowserDevelopmentExecutableDistribution", build.currentRun.taskPath)
+        playing.stop()
     }
 
     @Test

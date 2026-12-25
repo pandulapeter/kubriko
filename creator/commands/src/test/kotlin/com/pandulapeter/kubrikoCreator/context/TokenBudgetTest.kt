@@ -82,9 +82,8 @@ class TokenBudgetTest {
         val PLANNED_TOOLS = mapOf(
             "running a rehearsal and reading its results" to 350,
             "the debugger's game tools" to 500,
-            "playing from an entry point" to 100,
         )
-        const val ALWAYS_LOADED_BUDGET = 1_250
+        const val ALWAYS_LOADED_BUDGET = 1_300
         const val DIGEST_BUDGET = 300
 
         /**

@@ -50,6 +50,7 @@ internal class IosSimulatorPlayer(
     suspend fun play(
         target: PlayTarget,
         start: GameStart,
+        entryPoint: EntryPoint? = null,
         permission: RunPermission = RunPermission.Given,
         takeOver: suspend () -> Unit = {},
         onPhase: (StartPhase?) -> Unit = {},
@@ -63,7 +64,7 @@ internal class IosSimulatorPlayer(
             return false
         }
         val (built, _) = builtAlongside(
-            build = { builds.buildAndRun(permission, build = { hold -> hold.entryPoint(EntryPoint.Kind.IOS)?.let { if (build(it, udid)) builtApp(it) else null } }) { _, app -> app } },
+            build = { builds.buildAndRun(permission, build = { hold -> (entryPoint ?: hold.entryPoint(EntryPoint.Kind.IOS))?.let { if (build(it, udid)) builtApp(it) else null } }) { _, app -> app } },
             ready = { booted(simulators, udid, name, phases) },
         ) ?: return false
         val (app, bundleId) = built

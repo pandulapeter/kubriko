@@ -12,7 +12,7 @@
 The AI's tools for playing the game.
 
 - `play` and `start_game` take the desktop when no `target` is given, not the user's choice, so the same call always
-  plays in the same place.
+  plays in the same place. An `entryPoint` names what of the project is started, and where, unless a `target` does too.
 - **`start_game` and `play` are gated by Creator itself** (`runsProjectCode`, `RunApprovals`), before the build and once
   more after it (`startUnlessRejected`): an agent may tell its client to allow every tool, so code an agent changed runs
   only once the user allowed it, played the game, or reloaded the Scene.

@@ -14,6 +14,8 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.StoryReading
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
+import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import com.pandulapeter.kubrikoCreator.template.TargetHost
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
@@ -175,15 +177,34 @@ public class WorkspacePlaying internal constructor(
     /**
      * Plays the game as [play] does, but without approving what an agent changed: the AI's tool asks the user itself,
      * once more through [permission] when the game is built.
+     *
+     * @param entryPoint What is started, one of the kind [target] plays, or null for the one that is chosen.
      */
-    internal fun start(start: GameStart, target: PlayTarget, permission: RunPermission) {
-        switchReport.onPlayed(start, target.kind)
+    internal fun start(start: GameStart, target: PlayTarget, permission: RunPermission, entryPoint: EntryPoint? = null) {
+        switchReport.onPlayed(start, target.kind, entryPoint)
         when (target.kind) {
-            PlayTarget.Kind.DESKTOP -> sessions.play(start, permission, gameBuilds::compile, gameBuilds::prepareLaunch)
-            PlayTarget.Kind.WEB, PlayTarget.Kind.ANDROID, PlayTarget.Kind.IOS -> sessions.playElsewhere(target, permission) { progress ->
-                players.play(target, start, progress)
+            PlayTarget.Kind.DESKTOP -> playOnDesktop(start, permission, entryPoint)
+            PlayTarget.Kind.WEB, PlayTarget.Kind.ANDROID, PlayTarget.Kind.IOS -> sessions.playElsewhere(target, permission, entryPoint) { progress ->
+                players.play(target, start, entryPoint, progress)
             }
         }
+    }
+
+    private fun playOnDesktop(start: GameStart, permission: RunPermission, entryPoint: EntryPoint?) {
+        // Kept for when the game starts again to take a change in, which another one chosen meanwhile doesn't change.
+        var started = entryPoint
+        sessions.play(
+            start = start,
+            permission = permission,
+            entryPoint = entryPoint,
+            compile = { hold -> gameBuilds.compile(hold, started) },
+            prepareLaunch = { hold ->
+                (started ?: hold.entryPoint(EntryPoint.Kind.DESKTOP))?.let { found ->
+                    started = found
+                    gameBuilds.prepareLaunch(hold, found)
+                } ?: GameLaunchPreparation.Failed
+            },
+        )
     }
 
     /**

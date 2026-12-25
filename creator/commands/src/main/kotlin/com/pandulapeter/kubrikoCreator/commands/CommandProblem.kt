@@ -99,6 +99,8 @@ public enum class CommandProblem(override val english: String) : DomainText {
     NO_TOOLS("The project has no tools of its own. A tool is a desktop module beside the game's, and Project settings say which modules are tools."),
     TOOLS_UNKNOWN("Gradle can't tell what this project can start. Building the project says why."),
     PLAY_TARGET_MISSING("The game can't be played on %1\$s here. It can be played on: %2\$s."),
+    GAME_ENTRY_POINT_MISSING("The game can't be started from %1\$s. It can be started from: %2\$s."),
+    GAME_ENTRY_POINT_ELSEWHERE("%1\$s doesn't start on %2\$s. Leave the target out to play it where it does."),
     FIRST_SCENE_NOT_FOLLOWED("The game still starts with %1\$s, since gradle.properties couldn't be changed: %2\$s"),
     GAME_SETTINGS_UNAVAILABLE("This project's build doesn't read its first Scene, aspect ratio, and frame rate from gradle.properties yet. Upgrade its template files first."),
     PAGE_NOT_UTF8("The page %1\$s isn't UTF-8 text, so Kubriko Creator left it alone. Save it as UTF-8 in another editor to change it here."),

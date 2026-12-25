@@ -15,6 +15,7 @@ import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
 import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
 import com.pandulapeter.kubrikoCreator.session.JavaArgumentFile
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
@@ -42,6 +43,11 @@ class GameBuildsTest {
     private val playClasspathFile = SessionInitScript.playClasspathFileOf(rootDirectory)
     private val reloadClasspathFile = SessionInitScript.reloadClasspathFileOf(rootDirectory)
     private val channel = FakeSessionChannel()
+
+    /**
+     * What is played, which isn't what the project's builds are for otherwise.
+     */
+    private val demo = entryPoint(EntryPoint.Kind.DESKTOP, ":app:demo", rootDirectory)
     private lateinit var sessions: SessionController
     private lateinit var builds: FakeProjectBuilds
     private val console = ConsoleLog()
@@ -76,7 +82,7 @@ class GameBuildsTest {
         )
     }
 
-    private suspend fun GameBuilds.preparedLaunch() = builds.holding { prepareLaunch(it) }
+    private suspend fun GameBuilds.preparedLaunch() = builds.holding { prepareLaunch(it, demo) }
 
     @AfterTest
     fun deleteClasspathFiles() {
@@ -102,7 +108,7 @@ class GameBuildsTest {
         createGameBuilds().preparedLaunch()
         assertEquals(
             listOf(
-                SessionInitScript.CLASSPATH_TASK_NAME to mapOf(
+                ":app:demo:${SessionInitScript.CLASSPATH_TASK_NAME}" to mapOf(
                     "kubrikoCreatorMode" to "classpath",
                     "kubrikoCreatorClasspathFile" to playClasspathFile.absolutePath,
                     "kubrikoCreatorHotReload" to "true",
@@ -129,18 +135,18 @@ class GameBuildsTest {
     fun aChangeWhileTheGamePlaysBuildsIntoAClasspathFileTheSceneEditorDoesntDelete() = runTest {
         classpath = hotReloadClasspathOf(File(rootDirectory, "build/classes").apply { mkdirs() })
         val gameBuilds = createGameBuilds()
-        sessions.play(start = GameStart(), prepareLaunch = gameBuilds::prepareLaunch)
+        sessions.play(start = GameStart(), prepareLaunch = { gameBuilds.prepareLaunch(it, demo) })
         channel.receive(SessionMessage.Hello(protocolVersion = SessionProtocol.VERSION, mode = SessionMode.PLAY))
         tasks.clear()
         gameBuilds.onCodeChanged()
         assertEquals(
             listOf(
-                SessionInitScript.CLASSPATH_TASK_NAME to mapOf(
+                ":app:demo:${SessionInitScript.CLASSPATH_TASK_NAME}" to mapOf(
                     "kubrikoCreatorMode" to "classpath",
                     "kubrikoCreatorClasspathFile" to reloadClasspathFile.absolutePath,
                     "kubrikoCreatorHotReload" to "changes",
                 ),
-                "hotReloadDesktopMain" to mapOf("kubrikoCreatorMode" to "reload"),
+                ":app:demo:hotReloadDesktopMain" to mapOf("kubrikoCreatorMode" to "reload"),
             ),
             tasks,
         )
@@ -151,6 +157,8 @@ class GameBuildsTest {
         val gameBuilds = createGameBuilds()
         assertTrue(builds.holding { gameBuilds.compile(it) })
         assertEquals("changes", tasks.single().second["kubrikoCreatorHotReload"])
+        assertTrue(builds.holding { gameBuilds.compile(it, demo) })
+        assertEquals(listOf(SessionInitScript.CLASSPATH_TASK_NAME, ":app:demo:${SessionInitScript.CLASSPATH_TASK_NAME}"), tasks.map { it.first })
         classpath = null
         assertFalse(builds.holding { gameBuilds.compile(it) })
     }
@@ -160,7 +168,7 @@ class GameBuildsTest {
         classpath = hotReloadClasspathOf(File(rootDirectory, "build/classes").apply { mkdirs() })
         val gameBuilds = createGameBuilds()
         val hello = SessionMessage.Hello(protocolVersion = SessionProtocol.VERSION, mode = SessionMode.PLAY)
-        sessions.play(start = GameStart(), prepareLaunch = gameBuilds::prepareLaunch)
+        sessions.play(start = GameStart(), prepareLaunch = { gameBuilds.prepareLaunch(it, demo) })
         channel.receive(hello)
         isReloadSuccessful = false
         restartPermission = FakeRunPermission { false }

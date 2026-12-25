@@ -27,19 +27,18 @@ internal class FirstBuilds(
     private val ioDispatcher: CoroutineDispatcher,
 ) {
     /**
-     * Whether nothing shows that the game was built for [target]'s platform before. It waits until what
-     * the project can start is known, and one without an entry point there isn't built for it at all.
+     * Whether nothing shows that [entryPoint], or the one that is chosen for [target]'s platform, was built before. For the
+     * chosen one it waits until what the project can start is known, and a project without one there isn't built for it at all.
      */
-    suspend fun isFirstFor(target: PlayTarget): Boolean = withContext(ioDispatcher) {
+    suspend fun isFirstFor(target: PlayTarget, entryPoint: EntryPoint? = null): Boolean = withContext(ioDispatcher) {
+        val built = entryPoint ?: entryPoints().chosen[target.kind.entryPointKind] ?: return@withContext false
         when (target.kind) {
-            PlayTarget.Kind.DESKTOP -> isFirstIn(EntryPoint.Kind.DESKTOP) { hasDesktopClasses(it.directory) }
-            PlayTarget.Kind.WEB -> isFirstIn(EntryPoint.Kind.WEB) { File(it.directory, WebPlayer.DISTRIBUTION_PATH).exists() }
-            PlayTarget.Kind.ANDROID -> isFirstIn(EntryPoint.Kind.ANDROID) { AndroidApp.builtBy(it) != null }
-            PlayTarget.Kind.IOS -> isFirstIn(EntryPoint.Kind.IOS) { File(IosSimulatorPlayer.buildDirectoryOf(rootDirectory, it), IosSimulatorPlayer.PRODUCTS_PATH).exists() }
+            PlayTarget.Kind.DESKTOP -> !hasDesktopClasses(built.directory)
+            PlayTarget.Kind.WEB -> !File(built.directory, WebPlayer.DISTRIBUTION_PATH).exists()
+            PlayTarget.Kind.ANDROID -> AndroidApp.builtBy(built) == null
+            PlayTarget.Kind.IOS -> !File(IosSimulatorPlayer.buildDirectoryOf(rootDirectory, built), IosSimulatorPlayer.PRODUCTS_PATH).exists()
         }
     }
-
-    private suspend fun isFirstIn(kind: EntryPoint.Kind, isBuilt: (EntryPoint) -> Boolean) = entryPoints().chosen[kind]?.let { !isBuilt(it) } ?: false
 
     /**
      * Whether [module] was compiled for the desktop. Each Kotlin target compiles into a folder named after it, and only the

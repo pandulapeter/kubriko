@@ -62,7 +62,8 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
   (`BuildHold.reportBuildChanges`).
 - **What the project starts** (`EntryPointChoice`) is one entry point of each kind, which Gradle names (`EntryPointFinder`), so
   a project laid out by hand is read as it is: a player asks its build hold for the one of its kind and never assumes where
-  the template has it. This computer's choice comes before the project's default (`EntryPointSettings`), which also says which are
+  the template has it. A game started from another one (`start_game`'s `entryPoint`) keeps to it until it ends: its changes are
+  built, and it is started again, from there. This computer's choice comes before the project's default (`EntryPointSettings`), which also says which are
   tools where the build suggests it wrong. The desktop one's module is what every build, play session, and Scene class comes from. A changed
   build file asks Gradle for them again before the next build rather than at once, since that configures the whole build, so
   what turns the template's own platforms on in Play's menu is its files (`TargetPlayers`).
