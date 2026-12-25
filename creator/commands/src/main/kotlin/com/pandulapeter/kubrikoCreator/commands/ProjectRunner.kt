@@ -53,6 +53,31 @@ public interface ProjectRunner {
     public suspend fun stopGame(): RunResult
 
     /**
+     * The names of the project's own tools, which run beside the game ([runTool]), once Gradle named them, or null if it can't.
+     */
+    public suspend fun tools(): List<String>?
+
+    /**
+     * The names of the tools that run, which one the project no longer calls a tool may do too.
+     */
+    public fun runningTools(): List<String>
+
+    /**
+     * Builds the tool called [name], one of [tools], and starts it beside the game, unless it runs already, returning once it runs.
+     *
+     * @param permission What it starts with once it is built.
+     * @return Whether it runs, and what the console showed meanwhile.
+     */
+    public suspend fun runTool(name: String, permission: RunPermission = RunPermission.Given): RunResult
+
+    /**
+     * Stops the tool called [name], returning once it is gone.
+     *
+     * @return Whether it ran, and what the console showed while it stopped.
+     */
+    public suspend fun stopTool(name: String): RunResult
+
+    /**
      * Holds [keys] (named as in `java.awt.event.KeyEvent`, without `VK_`) down together in the running game for
      * [durationInMilliseconds], then releases them.
      */

@@ -258,6 +258,9 @@
     <string name="status_states_need_upgrade">This project's files or its version of Kubriko are older than showing the Actors' states needs, so the game may not show them. Upgrading the project fixes that.</string>
     <string name="status_play_from_beat_not_read">%2$s doesn't set KubrikoWiring.firstBeatOverride, so the story may start at its beginning instead of at %1$s.</string>
     <string name="status_play_from_beat_needs_upgrade">This project's files are older than playing from a beat needs, so the story may start at its beginning instead of at %1$s. Upgrading the project fixes that.</string>
+    <string name="status_play_from_scene_not_read">%2$s doesn't set KubrikoWiring.firstSceneOverride, so the game may start with its first Scene instead of %1$s.</string>
+    <string name="status_play_from_scene_not_opted_in">The game starts as its own code says, so it may start with its first Scene instead of %1$s.</string>
+    <string name="status_log_blocks_not_read">%1$s doesn't set KubrikoWiring.isLoggingEnabled, so what the Log Blocks write may not show here.</string>
     <string name="status_play_from_scene_needs_upgrade">This project's files are older than playing from a Scene needs, so the game may start with its first Scene instead of %1$s. Upgrading the project fixes that.</string>
     <string name="status_entry_point_missing">The project's build has nothing that starts there any more. Choose another place in Play's menu.</string>
     <string name="status_game_failed">The game stopped with an error (exit code %1$s). The last lines it printed:</string>
@@ -1228,7 +1231,7 @@
     <string name="error_command_plan_outside_panel">Only Kubriko Creator's own assistant panel shows a plan, so nobody would see this one. Write the plan in your answer instead.</string>
     <string name="error_command_summary_invalid">The summary can't be empty or longer than %1$s characters.</string>
     <string name="error_command_question_invalid">Ask a question with two to four different answers, each at most %1$s characters long.</string>
-    <string name="error_command_screenplay_settings_unreadable">Kubriko Creator can't read %1$s right now, so it left it alone. Try again once no other program holds it.</string>
+    <string name="error_command_settings_file_unreadable">Kubriko Creator can't read %1$s right now, so it left it alone. Try again once no other program holds it.</string>
     <string name="error_command_page_image_outside_project">%1$s is outside the project, and an AI copies images only from inside it: add this one yourself.</string>
     <string name="error_command_run_declined">You didn't allow running the code changed since you last ran the game.</string>
     <string name="error_command_run_waits_for_user">The assistant changed code you haven't allowed to run yet. Press Play to allow it.</string>
@@ -1628,6 +1631,9 @@
     <string name="page_image_sprite">A sprite</string>
     <string name="page_image_choose">Choose an image</string>
     <string name="error_command_play_duration_invalid">Play for between 1 and %1$s seconds.</string>
+    <string name="error_command_tool_missing">The project has no tool called %1$s. Its tools are: %2$s.</string>
+    <string name="error_command_no_tools">The project has no tools of its own. A tool is a desktop module beside the game's, and Project settings say which modules are tools.</string>
+    <string name="error_command_tools_unknown">Gradle can't tell what this project can start. Building the project says why.</string>
     <string name="error_command_play_target_missing">The game can't be played on %1$s here. It can be played on: %2$s.</string>
     <string name="error_mcp_internal">Kubriko Creator ran into an internal error, so nothing was done: %1$s. This is a problem in Kubriko Creator, not in the request.</string>
     <string name="action_copy">Copy</string>
@@ -1702,6 +1708,8 @@
     <string name="command_wait">Wait</string>
     <string name="command_take_screenshot">Take a screenshot</string>
     <string name="command_stop_game">Stop the game</string>
+    <string name="command_run_tool">Run a tool</string>
+    <string name="command_stop_tool">Stop a tool</string>
     <string name="ai_activity_step">Step %1$s</string>
     <string name="ai_activity_step_with_target">%1$s · %2$s</string>
     <string name="ai_activity_follow">Follow</string>
@@ -2085,6 +2093,8 @@
     <string name="action_open_creator_settings">Kubriko Creator settings</string>
     <string name="command_set_project_settings">Change the project settings</string>
     <string name="command_set_target">Turn a platform on or off</string>
+    <string name="command_set_default_entry_point">Choose what Play starts</string>
+    <string name="command_set_entry_point_role">Tell a tool from the game</string>
     <string name="error_command_project_settings_empty">Name at least one setting to change.</string>
     <string name="error_command_first_scene_not_followed">The game still starts with %1$s, since gradle.properties couldn't be changed: %2$s</string>
     <string name="error_command_game_settings_unavailable">This project's build doesn't read its first Scene, aspect ratio, and frame rate from gradle.properties yet. Upgrade its template files first.</string>
@@ -2178,6 +2188,15 @@
     <string name="library_sprites">Sprites</string>
     <string name="library_creator_api">Kubriko Creator's entry point</string>
     <string name="library_scene_editor_api">Scene editor API</string>
+    <string name="project_settings_section_entry_points">Entry points</string>
+    <string name="project_settings_entry_points_description">What the project can start on each platform. Everyone who opens the project plays the default ones, unless they chose another on their own computer.</string>
+    <string name="project_settings_entry_points_game">The game</string>
+    <string name="project_settings_entry_points_tools">Tools</string>
+    <string name="entry_point_default">Default</string>
+    <string name="entry_point_chosen_here">%1$s, played on this computer</string>
+    <string name="action_make_default_entry_point">Make default</string>
+    <string name="action_entry_point_is_tool">It's a tool</string>
+    <string name="action_entry_point_is_game">It's the game</string>
     <string name="project_settings_section_targets">Platforms</string>
     <string name="project_settings_targets_description">The platforms the game is built for. Turning one on or off changes the build files, which are yours, so you see every change first.</string>
     <string name="target_desktop">Desktop (Windows, macOS, and Linux)</string>

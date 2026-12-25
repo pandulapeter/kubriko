@@ -36,7 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Which of the project's desktop modules is the game, the one Play plays and the Scene editor loads the classes of: the
- * chosen module, and a menu of every module that could be, for a project with several (a game beside its own tools). A
+ * chosen module, and a menu of every module that could be, for a project with several (the game beside a demo). A
  * module is named by its Gradle path without the leading separator (`app:desktop`).
  */
 @Composable
@@ -53,14 +53,14 @@ internal fun GameModuleMenu(
             onClick = anchor::open,
         ) {
             Icon(modifier = Modifier.size(16.dp), painter = painterResource(Res.drawable.ic_module), contentDescription = null)
-            Text(modifier = Modifier.padding(start = 6.dp), text = gradleModuleName(entryPoints.chosenDesktop?.modulePath.orEmpty()))
+            Text(modifier = Modifier.padding(start = 6.dp), text = entryPoints.chosenDesktop?.let { entryPointName(it) }.orEmpty())
             Icon(modifier = Modifier.size(16.dp), painter = painterResource(Res.drawable.ic_chevron), contentDescription = null)
         }
     }
     RightClickMenu(
         state = menu,
-        actions = entryPoints.desktop.map { entryPoint ->
-            ContextAction(label = gradleModuleName(entryPoint.modulePath), isCurrent = entryPoint == entryPoints.chosenDesktop) { onChosen(entryPoint) }
+        actions = entryPoints.games.map { entryPoint ->
+            ContextAction(label = entryPointName(entryPoint), isCurrent = entryPoint == entryPoints.chosenDesktop) { onChosen(entryPoint) }
         },
     )
 }

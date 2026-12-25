@@ -230,6 +230,27 @@ class GameCommandsTest {
     }
 
     @Test
+    fun aToolOfTheProjectRunsAndStopsByItsName() = runTest {
+        val executor = executor()
+        fun tool(name: String) = buildJsonObject { put("tool", name) }
+        listOf("run_tool", "stop_tool").forEach { command ->
+            runner.toolNames = null
+            assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.TOOLS_UNKNOWN)), executor.call(command, tool("editor")))
+            runner.toolNames = emptyList()
+            assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.NO_TOOLS)), executor.call(command, tool("editor")))
+            runner.toolNames = listOf("tools:editor", "tools:converter")
+            assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.TOOL_MISSING, "editor", "tools:editor, tools:converter")), executor.call(command, tool("editor")))
+        }
+        assertEquals(emptyList(), runner.calls)
+        assertEquals("""{"hasStarted":true,"console":[]}""", assertIs<CommandOutcome.Success>(executor.call("run_tool", tool(":tools:editor"))).result.toString())
+        assertEquals("""{"wasRunning":true,"console":[]}""", assertIs<CommandOutcome.Success>(executor.call("stop_tool", tool("tools:editor"))).result.toString())
+        runner.toolNames = null
+        runner.runningToolNames = listOf("tools:editor")
+        assertIs<CommandOutcome.Success>(executor.call("stop_tool", tool("tools:editor")), "It still runs, though the build broke meanwhile.")
+        assertEquals(listOf("run tools:editor", "stop tools:editor", "stop tools:editor"), runner.calls)
+    }
+
+    @Test
     fun theToolsSayWhenTheGameRunsWhereTheyCantReach() = runTest {
         runner.step = GameStep.Elsewhere(PlayTarget.WEB)
         val executor = executor()

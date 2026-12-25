@@ -45,11 +45,12 @@ internal fun entryPointAction(entryPoints: EntryPoints?, playable: Set<PlayTarge
 }
 
 /**
- * How [entryPoint] is told from the others [ofKind]: by its module, with its flavor if it has any, or by the name of its scheme,
+ * How [entryPoint] is told from the others [ofKind]: by the name the user gave it in IntelliJ, or else by its module, with its flavor if it has any, or by the name of its scheme,
  * which is what an iOS app goes by in Xcode, with its module where another has a scheme of that name.
  */
 @Composable
-private fun entryPointName(entryPoint: EntryPoint, ofKind: List<EntryPoint>): String {
+internal fun entryPointName(entryPoint: EntryPoint, ofKind: List<EntryPoint> = emptyList()): String {
+    entryPoint.name?.let { return it }
     val module = gradleModuleName(entryPoint.modulePath)
     val variant = entryPoint.variant ?: return module
     return when {
@@ -59,7 +60,7 @@ private fun entryPointName(entryPoint: EntryPoint, ofKind: List<EntryPoint>): St
     }
 }
 
-private val EntryPoint.Kind.playedOn
+internal val EntryPoint.Kind.playedOn
     get() = when (this) {
         EntryPoint.Kind.DESKTOP -> PlayTarget.Kind.DESKTOP
         EntryPoint.Kind.WEB -> PlayTarget.Kind.WEB

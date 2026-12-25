@@ -9,10 +9,14 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.foundation.ConflatedRefresh
 import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.gradle.ProjectInspectionException
+import com.pandulapeter.kubrikoCreator.project.EntryPointSettings
 import com.pandulapeter.kubrikoCreator.project.LocalProjectStore
+import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectProblem
+import com.pandulapeter.kubrikoCreator.runConfigurations.RunConfigurationNames
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -25,8 +29,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.io.File
@@ -35,21 +41,23 @@ import java.util.concurrent.atomic.AtomicReference
 /**
  * Which of the project's entry points Kubriko Creator starts: the desktop one's module is what it builds, loads the Scene
  * editor's classes from, and plays, and the web's and Android's are played there. The choice of each kind is this
- * computer's, kept in `.kubriko/local/entry-points.json`; without one, or with one that is gone, it is the game's first in
- * Gradle's order.
+ * computer's, kept in `.kubriko/local/entry-points.json`; without one, or with one that is gone, it is the project's default
+ * ([EntryPointSettings]), or else the game's first in Gradle's order.
  *
  * They are asked from Gradle in the background as soon as the workspace opens, since only builds need them, and asked
  * again, once they are next needed, after a lookup that failed (a build file fixed since, or Gradle's download back online)
  * and after the build files changed ([onBuildFilesChanged]).
  *
  * @param findEntryPoints Asks Gradle for the project's entry points, in its order.
+ * @param ownWrites Tells of Kubriko Creator's own changes to the project's settings, which the watcher leaves out.
  * @param onDesktopChosen Called on the main thread once another desktop one is chosen, whose classes are then the project's.
  */
 public class EntryPointChoice internal constructor(
-    rootDirectory: File,
+    private val rootDirectory: File,
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
     private val findEntryPoints: suspend () -> List<EntryPoint>,
+    ownWrites: OwnWrites = OwnWrites(),
     private val onDesktopChosen: () -> Unit,
 ) {
     private val store = LocalProjectStore(rootDirectory, FILE_NAME, LocalEntryPointSettings.serializer())
@@ -57,10 +65,11 @@ public class EntryPointChoice internal constructor(
     /**
      * What was chosen since the workspace opened, which is written over what was chosen before of the same kinds.
      */
+    @Volatile
     private var chosenNow = emptyMap<EntryPoint.Kind, EntryPoint>()
     private val saves = LatestValueSaver<List<String>>(scope, ioDispatcher) { ids ->
-        val kinds = ids.map(::kindOf)
-        store.write(LocalEntryPointSettings(chosen = store.read()?.chosen.orEmpty().filterNot { kindOf(it) in kinds } + ids))
+        val kinds = ids.map(EntryPointSettings::kindOf)
+        store.write(LocalEntryPointSettings(chosen = store.read()?.chosen.orEmpty().filterNot { EntryPointSettings.kindOf(it) in kinds } + ids))
     }
     private val _entryPoints = MutableStateFlow<EntryPoints?>(null)
 
@@ -70,24 +79,63 @@ public class EntryPointChoice internal constructor(
     public val entryPoints: StateFlow<EntryPoints?> = _entryPoints.asStateFlow()
 
     /**
+     * What the project can start as its build files are now, or null while Gradle has yet to be asked.
+     */
+    internal val known: EntryPoints? get() = _entryPoints.value?.takeIf { lookup.get().run { isCompleted && !isCancelled } }
+
+    /**
      * Held while Gradle is asked, since a second question asked meanwhile would need a daemon of its own: a lookup that
      * replaces one still running waits for it.
      */
     private val asking = Mutex()
+
+    /**
+     * What is kept about the entry points, as last read, one reading at a time, so that an older one never replaces a newer one.
+     */
+    @Volatile
+    private var kept = Kept()
+    private val reading = Mutex()
+    private val settingsRefresh = ConflatedRefresh(scope) { followSettings() }
     private val lookup = AtomicReference(lookUp())
 
     init {
         lookup.get().start()
+        val settingsFile = File(rootDirectory, EntryPointSettings.FILE).absoluteFile
+        ownWrites.addListener { file -> if (file == settingsFile) onSettingsChanged() }
     }
+
+    /**
+     * Follows a change to what the project says about its entry points ([EntryPointSettings]) or calls them, whoever made it.
+     */
+    internal fun onSettingsChanged() = settingsRefresh.request()
+
+    private suspend fun followSettings() {
+        withContext(ioDispatcher) { readKept(_entryPoints.value?.suggested.orEmpty()) }
+        val previous = _entryPoints.getAndUpdate { shown -> shown?.let { entryPointsOf(it.suggested) } } ?: return
+        if (_entryPoints.value?.chosenDesktop?.id != previous.chosenDesktop?.id) onDesktopChosen()
+    }
+
+    private suspend fun readKept(found: List<EntryPoint>) = reading.withLock { kept = Kept(EntryPointSettings.read(rootDirectory), store.read()?.chosen.orEmpty(), RunConfigurationNames.read(rootDirectory, found)) }
+
+    /**
+     * The [found] ones as they are used, keeping to those [inUse] where nothing says otherwise.
+     */
+    private fun entryPointsOf(found: List<EntryPoint>, inUse: EntryPoints? = null) = EntryPoints.of(
+        found = found.map { it.copy(name = kept.names[it.id]) },
+        chosenIds = chosenNow.values.map { it.id } + kept.chosenBefore,
+        settings = kept.settings,
+        idsInUse = inUse?.chosen?.values.orEmpty().map { it.id },
+    )
 
     private fun lookUp(): Deferred<EntryPoints> = scope.async(ioDispatcher, start = CoroutineStart.LAZY) {
         val available = asking.withLock { findEntryPoints() }
-        val found = EntryPoints.of(available, store.read()?.chosen.orEmpty())
+        readKept(available)
         // A lookup replaced while it ran read the build files as they were before, so only the latest one is shown.
         if (lookup.get() === coroutineContext.job) {
-            _entryPoints.update { shown -> if (shown == null) found else EntryPoints.of(available, (shown.chosen.values + found.chosen.values).map { it.id }) }
+            val previous = _entryPoints.getAndUpdate { entryPointsOf(available, inUse = it) }
+            if (previous != null && _entryPoints.value?.chosenDesktop?.id != previous.chosenDesktop?.id) scope.launch { onDesktopChosen() }
         }
-        found
+        entryPointsOf(available, inUse = _entryPoints.value)
     }
 
     /**
@@ -127,9 +175,11 @@ public class EntryPointChoice internal constructor(
      * Makes [entryPoint], one of the available ones, the one used among those of its kind, and keeps it.
      */
     public fun choose(entryPoint: EntryPoint) {
-        val previous = _entryPoints.getAndUpdate { shown -> shown?.takeIf { entryPoint in it.available }?.choosing(entryPoint) ?: shown }
-        if (previous == null || entryPoint !in previous.available || previous.chosen[entryPoint.kind] == entryPoint) return
+        val shown = _entryPoints.value ?: return
+        if (shown.available.none { it.id == entryPoint.id } || shown.chosen[entryPoint.kind]?.id == entryPoint.id) return
+        // Before it shows, so that a lookup ending meanwhile keeps it.
         chosenNow = chosenNow + (entryPoint.kind to entryPoint)
+        _entryPoints.update { it?.choosing(entryPoint) }
         saves.save(chosenNow.values.map { it.id })
         if (entryPoint.kind == EntryPoint.Kind.DESKTOP) onDesktopChosen()
     }
@@ -156,9 +206,14 @@ public class EntryPointChoice internal constructor(
     }
 
     /**
-     * The part of an [EntryPoint.id] that tells its kind.
+     * What the project says about its entry points, what was chosen on this computer before the workspace opened, and what IntelliJ
+     * calls them, by their IDs.
      */
-    private fun kindOf(id: String) = id.substringBefore(':')
+    private class Kept(
+        val settings: EntryPointSettings = EntryPointSettings(),
+        val chosenBefore: List<String> = emptyList(),
+        val names: Map<String, String> = emptyMap(),
+    )
 
     internal companion object {
         const val FILE_NAME = "entry-points.json"

@@ -169,6 +169,11 @@ internal class CreatorTaskRunner(
     }
 
     /**
+     * What the project can start, asking Gradle where it hasn't been, or null once the console says why it can't tell.
+     */
+    suspend fun awaitEntryPoints(): EntryPoints? = entryPoints.known ?: buildLock.withLock { findOrReport { await() } }
+
+    /**
      * What the project can start, once Gradle has named it for whatever needs it, without asking for it.
      */
     suspend fun awaitKnownEntryPoints(): EntryPoints = entryPoints.entryPoints.filterNotNull().first()

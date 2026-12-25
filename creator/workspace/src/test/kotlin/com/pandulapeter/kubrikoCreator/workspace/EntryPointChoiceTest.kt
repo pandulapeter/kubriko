@@ -11,7 +11,9 @@ package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.gradle.ProjectInspectionException
+import com.pandulapeter.kubrikoCreator.project.EntryPointSettings
 import com.pandulapeter.kubrikoCreator.project.LocalProjectStore
+import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectProblem
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.CompletableDeferred
@@ -27,6 +29,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.IOException
 import kotlin.test.Test
@@ -50,7 +53,7 @@ class EntryPointChoiceTest {
 
     private suspend fun EntryPointChoice.awaitPath() = awaitDesktop().modulePath
 
-    private fun used(path: String) = found().let { available -> entryPointsOf(available, desktop = available.single { it.modulePath == path }) }
+    private fun used(path: String) = found().let { available -> entryPointsOf(available, desktop = available.single { it.modulePath == path }).copy(defaults = mapOf(EntryPoint.Kind.DESKTOP to available.first())) }
 
     private fun TestScope.choice(findDesktopModulePaths: suspend () -> List<String> = { paths }): EntryPointChoice {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
@@ -200,7 +203,7 @@ class EntryPointChoiceTest {
         val choice = EntryPointChoice(directory, CoroutineScope(backgroundScope.coroutineContext + job + dispatcher), dispatcher, { found() }) {}
         choice.awaitPath()
         repeat(3) { choice.onBuildFilesChanged() }
-        assertEquals(2, job.children.count(), "the loop saving the choice, and the one lookup that would run next")
+        assertEquals(3, job.children.count(), "the loops saving the choice and following the settings, and the one lookup that would run next")
         assertEquals(":app:desktop", choice.awaitPath())
     }
 
@@ -255,5 +258,124 @@ class EntryPointChoiceTest {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         val choice = EntryPointChoice(directory, CoroutineScope(backgroundScope.coroutineContext + SupervisorJob() + dispatcher), dispatcher, { available }) {}
         assertEquals(":game", choice.awaitPath())
+    }
+
+    private fun writeSettings(settings: EntryPointSettings, ownWrites: OwnWrites? = null) {
+        val settingsFile = File(directory, EntryPointSettings.FILE)
+        settingsFile.parentFile.mkdirs()
+        settingsFile.writeText(Json.encodeToString(EntryPointSettings.serializer(), settings))
+        ownWrites?.record(settingsFile)
+    }
+
+    @Test
+    fun theProjectsDefaultIsPlayedWhereNothingElseWasChosen() = runTest {
+        writeSettings(EntryPointSettings(defaults = listOf("desktop:editor:region")))
+        val choice = choice()
+        assertEquals(":editor:region", choice.awaitPath())
+        choice.choose(":app:desktop")
+        assertEquals(":app:desktop", choice.awaitPath())
+        assertEquals(":editor:region", choice.await().defaults[EntryPoint.Kind.DESKTOP]?.modulePath)
+    }
+
+    @Test
+    fun aDefaultTheBuildTakesForAToolIsTheGameUntilTheProjectSaysItIsATool() = runTest {
+        writeSettings(EntryPointSettings(defaults = listOf("desktop:editor:region")))
+        val entryPoints = choice().await()
+        assertFalse(entryPoints.isSuggestedAsTool(entryPoints.available[2]))
+        assertTrue(entryPoints.isSuggestedAsTool(entryPoints.available[1]))
+        writeSettings(EntryPointSettings(defaults = listOf("desktop:editor:region"), tools = mapOf("desktop:editor:region" to true)))
+        assertEquals(":app:desktop", choice().awaitPath())
+    }
+
+    @Test
+    fun aDefaultThatIsGoneMeansTheFirst() = runTest {
+        writeSettings(EntryPointSettings(defaults = listOf("desktop:old")))
+        assertEquals(":app:desktop", choice().awaitPath())
+    }
+
+    @Test
+    fun theProjectTellsTheToolsFromTheGame() = runTest {
+        writeSettings(EntryPointSettings(tools = mapOf("desktop:app:desktop" to true, "desktop:editor:model" to false, "desktop:gone" to true)))
+        val entryPoints = choice().await()
+        assertEquals(":editor:model", entryPoints.chosenDesktop?.modulePath)
+        assertEquals(listOf(":app:desktop", ":editor:region"), entryPoints.tools.map { it.modulePath })
+        assertEquals(listOf(":editor:model"), entryPoints.games.map { it.modulePath })
+        assertFalse(entryPoints.isSuggestedAsTool(entryPoints.available.first()))
+        assertTrue(entryPoints.isSuggestedAsTool(entryPoints.available[1]))
+    }
+
+    @Test
+    fun aChangeToTheProjectsSettingsIsFollowedWithoutAskingGradleAgain() = runTest {
+        var lookups = 0
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val ownWrites = OwnWrites()
+        val choice = EntryPointChoice(directory, CoroutineScope(backgroundScope.coroutineContext + SupervisorJob() + dispatcher), dispatcher, { lookups++; found() }, ownWrites) { chosenCount++ }
+        writeSettings(EntryPointSettings(defaults = listOf("desktop:editor:model")), ownWrites)
+        assertEquals(":editor:model", choice.entryPoints.value?.chosenDesktop?.modulePath)
+        assertEquals(1, chosenCount, "Its classes are the project's now.")
+        choice.choose(":editor:region")
+        writeSettings(EntryPointSettings(tools = mapOf("desktop:editor:model" to true)))
+        choice.onSettingsChanged()
+        assertEquals(":editor:region", choice.entryPoints.value?.chosenDesktop?.modulePath, "What was chosen here stays.")
+        assertEquals(listOf(":editor:model"), choice.entryPoints.value?.tools?.map { it.modulePath })
+        assertEquals(2, chosenCount)
+        assertEquals(1, lookups)
+    }
+
+    @Test
+    fun entryPointsTakeTheNamesIntelliJHasForThemAsTheyChange() = runTest {
+        val choice = choice()
+        choice.awaitPath()
+        assertEquals(listOf(null, null, null), choice.entryPoints.value?.available?.map { it.name })
+        val configuration = File(directory, ".run/Model Editor.run.xml").apply { parentFile.mkdirs() }
+        configuration.writeText(
+            """
+                |<component name="ProjectRunConfigurationManager">
+                |  <configuration default="false" name="Model Editor" type="GradleRunConfiguration" factoryName="Gradle">
+                |    <ExternalSystemSettings>
+                |      <option name="externalProjectPath" value="${'$'}PROJECT_DIR${'$'}" />
+                |      <option name="taskNames">
+                |        <list>
+                |          <option value=":editor:model:run" />
+                |        </list>
+                |      </option>
+                |    </ExternalSystemSettings>
+                |  </configuration>
+                |</component>
+            """.trimMargin(),
+        )
+        choice.onSettingsChanged()
+        assertEquals(listOf(null, "Model Editor", null), choice.entryPoints.value?.available?.map { it.name })
+        configuration.delete()
+        choice.onSettingsChanged()
+        assertEquals(listOf(null, null, null), choice.entryPoints.value?.available?.map { it.name })
+        assertEquals(0, chosenCount)
+    }
+
+    @Test
+    fun theModuleInUseStaysWhenTheBuildGainsAnEarlierOneAndADefaultThatCameAlongIsFollowed() = runTest {
+        paths = listOf(":app:desktop")
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val choice = EntryPointChoice(directory, CoroutineScope(backgroundScope.coroutineContext + SupervisorJob() + dispatcher), dispatcher, { found().map { it.copy(isTool = false) } }) { chosenCount++ }
+        assertEquals(":app:desktop", choice.awaitPath())
+        paths = listOf(":aaa", ":app:desktop")
+        choice.onBuildFilesChanged()
+        assertNull(choice.known)
+        assertEquals(":app:desktop", choice.awaitPath())
+        assertEquals(choice.entryPoints.value, choice.known)
+        assertEquals(0, chosenCount)
+        File(directory, EntryPointSettings.FILE).apply { parentFile.mkdirs() }.writeText("""{"defaults":["desktop:aaa"]}""")
+        choice.onBuildFilesChanged()
+        assertEquals(":aaa", choice.awaitPath())
+        assertEquals(1, chosenCount)
+    }
+
+    @Test
+    fun aDefaultThatIsMadeAToolIsNoLongerPlayed() {
+        val (app, editor) = found()
+        val points = EntryPoints.of(listOf(app, editor), chosenIds = emptyList(), EntryPointSettings(defaults = listOf(editor.id), tools = mapOf(editor.id to true)))
+        assertEquals(app, points.chosenDesktop)
+        assertEquals(app, points.defaults[EntryPoint.Kind.DESKTOP])
+        assertEquals(listOf(editor.id), points.tools.map { it.id })
     }
 }

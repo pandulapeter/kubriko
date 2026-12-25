@@ -11,18 +11,16 @@ package com.pandulapeter.kubrikoCreator.commands.screenplay
 
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
-import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.project.changeSettingsFile
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.screenplay.ScreenplaySettings
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.io.File
 
 @OptIn(EditorMutation::class)
 public object SetScreenplayReminders : WriteCommand<SetScreenplayReminders.Input> {
@@ -35,20 +33,13 @@ public object SetScreenplayReminders : WriteCommand<SetScreenplayReminders.Input
 
     override fun retainedBytes(input: Input): Long = 0
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
-        val root = context.project.rootDirectory
-        val file = File(root, ScreenplaySettings.FILE)
-        var previous = ScreenplaySettings()
-        val isWritten = ScreenplaySettings.store(root).update { current ->
-            current?.let { previous = it }
-            (current ?: ScreenplaySettings()).copy(areRemindersShown = input.isOn)
-        }
-        if (!isWritten) return@withContext Applied.failed(Rejection(CommandProblem.SCREENPLAY_SETTINGS_UNREADABLE, ScreenplaySettings.FILE))
-        // A project keeping the defaults has no file, so that undoing the first change leaves none behind.
-        if (ScreenplaySettings.read(root) == ScreenplaySettings()) file.delete()
-        context.scenes.ownWrites.record(file)
-        Applied(inverse = Invocation(SetScreenplayReminders, Input(previous.areRemindersShown)))
-    }
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.changeSettingsFile(
+        path = ScreenplaySettings.FILE,
+        serializer = ScreenplaySettings.serializer(),
+        defaults = ScreenplaySettings(),
+        change = { it.copy(areRemindersShown = input.isOn) },
+        inverse = { Invocation(SetScreenplayReminders, Input(it.areRemindersShown)) },
+    )
 
     @Serializable
     public data class Input(

@@ -65,6 +65,7 @@ class ProjectChangesTest {
             reloadTypes = { calls += "reload types" },
             refreshProjectUpgrade = { calls += "upgrade" },
             onModulesChanged = { onModulesChanged() },
+            onEntryPointSettingsChanged = { calls += "entry points" },
             refreshScreenplay = { calls += "screenplay" },
             onDocumentsChanged = { calls += "documents" },
             reportMissingReferences = { calls += "missing references" },
@@ -206,6 +207,13 @@ class ProjectChangesTest {
         assertEquals(listOf("screenplay", "format", "upgrade") + afterWatchedChange, calls)
         assertEquals(2, scanCount, "the Scenes' change and the modules' each scan the resources")
         assertEquals(listOf("Broken.", "No modules."), problems.map { it.message })
+    }
+
+    @Test
+    fun whatTheProjectSaysAboutItsEntryPointsReachesThemAndTheFilesListed() = runTest {
+        router().onProjectChanged(setOf(ProjectChange.ENTRY_POINTS))
+        assertEquals(listOf("entry points") + afterWatchedChange, calls)
+        assertEquals(1, scanCount)
     }
 
     @Test

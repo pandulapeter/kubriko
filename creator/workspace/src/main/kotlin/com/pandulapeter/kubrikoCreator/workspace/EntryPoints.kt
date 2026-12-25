@@ -10,16 +10,23 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
+import com.pandulapeter.kubrikoCreator.project.EntryPointSettings
 
 /**
  * What the project can start, and the entry point of each kind Kubriko Creator starts.
  *
  * @param available Every entry point the project's build has, in Gradle's order.
  * @param chosen The one of each kind that is used, for the kinds the project has.
+ * @param suggested The [available] ones as the build suggests them, whatever the project says about which of them are tools.
+ * @param defaults The one of each kind that is used on a computer nothing was chosen on.
+ * @param namedDefaults The IDs of those of the [defaults] the project itself names.
  */
 public data class EntryPoints(
     val available: List<EntryPoint>,
     val chosen: Map<EntryPoint.Kind, EntryPoint>,
+    internal val suggested: List<EntryPoint> = available,
+    val defaults: Map<EntryPoint.Kind, EntryPoint> = chosen,
+    internal val namedDefaults: List<String> = emptyList(),
 ) {
     /** The desktop entry points, the game's and the tools' beside it. */
     public val desktop: List<EntryPoint> get() = available.filter { it.kind == EntryPoint.Kind.DESKTOP }
@@ -30,19 +37,34 @@ public data class EntryPoints(
     /** The desktop entry points beside the game: the project's own tools, but for one chosen to be played as the game. */
     public val tools: List<EntryPoint> get() = desktop.filter { it.isTool && it != chosenDesktop }
 
-    /** These entry points with [entryPoint] used among those of its kind. */
-    internal fun choosing(entryPoint: EntryPoint) = copy(chosen = chosen + (entryPoint.kind to entryPoint))
+    /** The desktop entry points that can be the game: all but the [tools]. */
+    public val games: List<EntryPoint> get() = desktop - tools.toSet()
+
+    /** Whether [entryPoint] is a tool as long as the project doesn't say: the build suggests it, and it isn't what everyone plays. */
+    public fun isSuggestedAsTool(entryPoint: EntryPoint): Boolean = suggested.any { it.id == entryPoint.id && it.isTool } && entryPoint.id !in namedDefaults
+
+    /** These entry points with [entryPoint] used among those of its kind, if it is still there. */
+    internal fun choosing(entryPoint: EntryPoint) = available.firstOrNull { it.id == entryPoint.id }?.let { copy(chosen = chosen + (it.kind to it)) } ?: this
 
     internal companion object {
         /**
-         * [available] with the entry point of each kind whose ID comes first in [chosenIds] used, or without one, the game's
-         * first, before any tool.
+         * The [found] ones as [settings] tell the tools from the game, with the entry point of each kind whose ID comes first in
+         * [chosenIds] used, or without one, the project's default, one of [idsInUse], or else the game's first. A tool is used
+         * only where it was chosen, or where there is nothing else, and the project's default is none unless the project says so.
          */
-        fun of(available: List<EntryPoint>, chosenIds: List<String>) = EntryPoints(
-            available = available,
-            chosen = available.groupBy { it.kind }.mapValues { (_, ofKind) ->
-                chosenIds.firstNotNullOfOrNull { id -> ofKind.firstOrNull { it.id == id } } ?: ofKind.firstOrNull { !it.isTool } ?: ofKind.first()
-            },
-        )
+        fun of(found: List<EntryPoint>, chosenIds: List<String>, settings: EntryPointSettings = EntryPointSettings(), idsInUse: List<String> = emptyList()): EntryPoints {
+            val available = found.map { entryPoint -> entryPoint.copy(isTool = entryPoint.kind == EntryPoint.Kind.DESKTOP && (settings.tools[entryPoint.id] ?: (entryPoint.isTool && entryPoint.id !in settings.defaults))) }
+            fun firstOf(ids: List<String>, chosenIds: List<String> = emptyList()) = available.groupBy { it.kind }.mapValues { (_, ofKind) ->
+                val games = ofKind.filter { !it.isTool }
+                chosenIds.firstNotNullOfOrNull { id -> ofKind.firstOrNull { it.id == id } } ?: ids.firstNotNullOfOrNull { id -> games.firstOrNull { it.id == id } } ?: games.firstOrNull() ?: ofKind.first()
+            }
+            return EntryPoints(
+                available = available,
+                chosen = firstOf(settings.defaults + idsInUse, chosenIds),
+                suggested = found,
+                defaults = firstOf(settings.defaults),
+                namedDefaults = settings.defaults,
+            )
+        }
     }
 }

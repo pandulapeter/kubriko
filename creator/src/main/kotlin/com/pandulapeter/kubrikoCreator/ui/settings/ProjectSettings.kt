@@ -22,9 +22,12 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.project.SetDefaultEntryPoint
+import com.pandulapeter.kubrikoCreator.commands.project.SetEntryPointRole
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.project.SetTarget
 import com.pandulapeter.kubrikoCreator.commands.screenplay.SetScreenplayReminders
+import com.pandulapeter.kubrikoCreator.project.EntryPointSettings
 import com.pandulapeter.kubrikoCreator.project.LibraryInUse
 import com.pandulapeter.kubrikoCreator.project.ProjectSettingsSnapshot
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
@@ -32,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import com.pandulapeter.kubrikoCreator.template.TargetChange
 import com.pandulapeter.kubrikoCreator.template.TargetState
+import com.pandulapeter.kubrikoCreator.workspace.EntryPoints
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -49,6 +53,7 @@ import java.io.IOException
  * @param words The project's hand-written functions, some of which those types have Events for.
  * @param scenes The project's Scenes, which the game can start with.
  * @param targets The platforms the game is built for, or null if they can't be changed here.
+ * @param entryPoints What the project can start, or null until its build has named it.
  * @param initialPage The page it opens on, or null for the first one.
  */
 @Composable
@@ -65,6 +70,7 @@ internal fun ProjectSettings(
     onDismiss: () -> Unit,
     initialPage: ProjectSettingsPage? = null,
     onReviewOptIn: (() -> Unit)? = null,
+    entryPoints: EntryPoints? = null,
 ) {
     val currentHistory by history.collectAsState()
     val settings by produceState<Result<ProjectSettingsSnapshot>?>(null, rootDirectory, currentHistory) {
@@ -98,6 +104,11 @@ internal fun ProjectSettings(
         onDismiss = onDismiss,
         initialPage = initialPage,
         onScreenplayRemindersChange = { onCommand(Invocation(SetScreenplayReminders, SetScreenplayReminders.Input(it))) },
+        entryPoints = entryPoints,
+        onDefaultEntryPointChosen = { onCommand(Invocation(SetDefaultEntryPoint, SetDefaultEntryPoint.Input(EntryPointSettings.kindOf(it.id), it.id))) },
+        onEntryPointRoleChosen = { entryPoint, isTool ->
+            onCommand(Invocation(SetEntryPointRole, SetEntryPointRole.Input(entryPoint.id, isTool.takeUnless { entryPoints?.isSuggestedAsTool(entryPoint) == it })))
+        },
     )
     pendingTarget?.let { change ->
         TargetChangeDialog(

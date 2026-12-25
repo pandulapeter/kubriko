@@ -59,25 +59,19 @@ A project made without Creator is opted in from its notice or Project settings (
 An entry point is something the project can start: a desktop `main`, a web page, an Android app, or an iOS app. A template project has
 one per target it turns on and should never show more unless asked to; Tesselar has its game on four platforms beside two desktop
 tools; a game with a demo has every target twice. Creator finds them in the build and in Xcode's files and plays the one of each
-kind chosen on this computer (`EntryPointFinder`, `EntryPointChoice`), telling a tool from the game (`EntryPoint.isTool`). Three levels, each appearing once the project has it: a beginner sees one entry point per target and the Play menu as it is
+kind chosen on this computer (`EntryPointFinder`, `EntryPointChoice`), telling a tool from the game, which Project settings → Entry points puts right for
+everyone, with the one of each kind everyone plays (`EntryPointSettings`). Three levels, each appearing once the project has it: a beginner sees one entry point per target and the Play menu as it is
 now; someone who wants a demo adds an edition from Project settings without touching Gradle; and a project laid out by hand in
 IntelliJ is read as it is, its run configurations included, without Creator changing its build. Whatever below names an edition
 lands with `10-export.md` → Editions; until then a project has one.
 
-- **Starting where the user is.** An entry point that isn't the template's starts as it always does, so Play from this Scene and the Log
-  Blocks switch say in the console that they can't reach it.
-- **The game's or a tool.** Tools run from the Tools menu beside the game (`ToolRuns`). The `run_tool` command does the same, and
-  `EntryPointFinder`'s guess of which is which is put right in Project settings → Entry points, and that is committed. Until it can
-  be, a tool stays among the toolbar's choices of the game's module, and then leaves it.
 - **What the Scene editor loads** is the game's desktop entry point (of the edition chosen, once `10-export.md` adds editions), never a tool's, so running a tool or
   playing on another target never builds its classes again. Today's toolbar choice of the game's module becomes this, and is offered
   only when the game has several desktop entry points, which is rare once tools are told apart.
-- **Choosing which to play.** For each kind, the entry point Play starts is this computer's choice. The project names
-  a default for each kind in `.kubriko/project.json`, so a fresh clone plays the same one as everyone else; until it names one, the
-  first in Gradle's order is the default, as today.
 - **From IntelliJ.** Shared run configurations (`.run/*.run.xml` and `.idea/runConfigurations/*.xml`) and this computer's own (the
   `RunManager` of `.idea/workspace.xml`, read only, since IntelliJ writes that file whenever it likes) are entry points too, named as
-  IntelliJ names them (Tesselar's `[Desktop] Tesselar`, `[Web] Tesselar`, `Model Editor`, and `Region Editor`):
+  IntelliJ names them. One that starts what Creator found as it is already gives it its name (`RunConfigurationNames`). Left are
+  those that start something else, or with settings of their own:
   - Gradle ones (`GradleRunConfiguration`) by their task: a `run`, `wasmJsBrowser…Run`, or `install…` task is the entry point of the
     module it names, played with the configuration's script parameters (its `-P` and `-D` values join Creator's build arguments), VM
     options, and environment. The web's dev server task plays the way `WebPlayer` plays, from the distribution. Several tasks, or
@@ -100,7 +94,7 @@ lands with `10-export.md` → Editions; until then a project has one.
   IntelliJ would read it too, so a project opened in IntelliJ starts what Creator starts: an entry point's name, task or main class,
   arguments, JVM options, environment, and working directory are a shared run configuration in `.run/`, which Creator writes only
   once an entry point needs more than the build gives it, so a beginner's project gains no file; what only Creator needs (game or
-  tool, the edition, the default for each kind, hidden) is in `.kubriko/project.json` under the entry point's ID; and what is this
+  tool, the edition, the default for each kind, hidden) is in `.kubriko/entry-points.json` (`EntryPointSettings`) under the entry point's ID; and what is this
   computer's only (a path on this machine, a secret in an environment variable) goes to `.kubriko/local/entry-points.json`, merged
   over the shared one. No format version change (one format until the first release, `../core/.../project/CLAUDE.md`).
 - **Project settings → Entry points:** the entry points found in the build, IntelliJ's, and Creator's own, as a master-detail page
@@ -127,7 +121,7 @@ lands with `10-export.md` → Editions; until then a project has one.
 - **Commands and AI.** The digest lists the entry points by kind (only in a project of more than one per target), `play`
   and `start_game` take an optional `entryPoint` and `edition` beside `target`, keeping today's rule that a call with none plays the
   same place every time, `create_entry_point` and `set_entry_point` (its settings, as Project settings shows them) are commands whose files are
-  described for the AI, with the same diffs and confirmations as the panel, and `run_tool` joins the tools, since it runs the project.
+  described for the AI, with the same diffs and confirmations as the panel.
 - **Checked** against the Showcase's `app/` modules and Tesselar's (the same layout) with unit tests over recorded Gradle models,
   run configuration files written by IntelliJ (not by hand; Tesselar's four among them), `workspace.xml`, and `xcodebuild -list`
   output, the round trip of an edited `.run.xml` byte for byte apart from the change, and one end-to-end scenario playing a

@@ -17,6 +17,7 @@ internal enum class ProjectSettingsPage(val key: String) {
     IDENTITY("identity"),
     GAME("game"),
     TARGETS("targets"),
+    ENTRY_POINTS("entry_points"),
     LIBRARIES("libraries"),
     SCREENPLAY("screenplay"),
 }

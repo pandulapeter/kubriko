@@ -10,13 +10,11 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubrikoCreator.actors.GameStart
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.StoryReading
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
-import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
-import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.template.GameTargets
-import com.pandulapeter.kubrikoCreator.template.ProjectUpgrader
 import com.pandulapeter.kubrikoCreator.template.TargetHost
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import kotlinx.coroutines.CoroutineDispatcher
@@ -27,9 +25,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.IOException
 
 /**
  * Playing the game of the open project: the session, where it plays, and the change a playing game waits to be allowed.
@@ -39,6 +35,7 @@ import java.io.IOException
  * @param gameTargets The platforms the game is built for, or null if they aren't the template's.
  * @param entryPoints What the project can start, once Gradle has named it.
  * @param projectUpgrade What the project's template files need: older ones may not honor where it starts.
+ * @param model The project's types, or null if it has none built from Blocks.
  */
 public class WorkspacePlaying internal constructor(
     rootDirectory: File,
@@ -52,8 +49,9 @@ public class WorkspacePlaying internal constructor(
     private val gameTargets: () -> GameTargets?,
     private val entryPoints: StateFlow<EntryPoints?>,
     private val projectUpgrade: () -> TemplateUpgrade,
+    model: () -> ProjectModel?,
 ) {
-    private val upgrader = ProjectUpgrader(rootDirectory)
+    private val switchReport = PlaySwitchReport(PlaySwitches(rootDirectory, entryPoints::value), projectUpgrade, model, console, scope, ioDispatcher)
 
     private val heldChange = HeldGameChange(console, runGate::unapprovedChanges, runGate::mayLoadChangedCode)
 
@@ -179,35 +177,13 @@ public class WorkspacePlaying internal constructor(
      * once more through [permission] when the game is built.
      */
     internal fun start(start: GameStart, target: PlayTarget, permission: RunPermission) {
-        if (start != GameStart() && projectUpgrade() is TemplateUpgrade.Needed) {
-            start.scene?.let { console.append(ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE, arguments = listOf(it))) }
-            start.beat?.let { console.append(ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_BEAT_NEEDS_UPGRADE, arguments = listOf(it))) }
-        } else {
-            start.beat?.let { beat -> scope.launch { warnIfUnread(beat, target.kind) } }
-        }
+        switchReport.onPlayed(start, target.kind)
         when (target.kind) {
             PlayTarget.Kind.DESKTOP -> sessions.play(start, permission, gameBuilds::compile, gameBuilds::prepareLaunch)
             PlayTarget.Kind.WEB, PlayTarget.Kind.ANDROID, PlayTarget.Kind.IOS -> sessions.playElsewhere(target, permission) { progress ->
                 players.play(target, start, progress)
             }
         }
-    }
-
-    /**
-     * Says so if the file the game starts from was changed by hand such that it doesn't start the story at [beat].
-     */
-    private suspend fun warnIfUnread(beat: String, kind: PlayTarget.Kind) {
-        val entryPoint = withContext(ioDispatcher) {
-            try {
-                upgrader.entryPointWithoutBeat(kind.gameTarget)
-            } catch (_: IOException) {
-                null
-            } catch (_: IllegalArgumentException) {
-                // Settings holding something else than they should are told of as the project opens.
-                null
-            }
-        }
-        if (entryPoint != null) console.append(ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_BEAT_NOT_READ, arguments = listOf(beat, entryPoint)))
     }
 
     /**
@@ -235,11 +211,3 @@ public class WorkspacePlaying internal constructor(
 
     private fun iosSimulators() = IosSimulators(processes.tools).takeIf { gameTargets()?.canBuildIos ?: TargetHost.System.canBuildIos }
 }
-
-private val PlayTarget.Kind.gameTarget
-    get() = when (this) {
-        PlayTarget.Kind.DESKTOP -> GameTarget.DESKTOP
-        PlayTarget.Kind.WEB -> GameTarget.WEB
-        PlayTarget.Kind.ANDROID -> GameTarget.ANDROID
-        PlayTarget.Kind.IOS -> GameTarget.IOS
-    }

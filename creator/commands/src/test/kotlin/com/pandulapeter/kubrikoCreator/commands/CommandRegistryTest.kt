@@ -66,7 +66,7 @@ class CommandRegistryTest {
     @Test
     fun everyToolDoesWhatFilesCannot() {
         val reasons = mapOf(
-            "runs or reads the game" to setOf("build", "list_play_targets", "start_game", "press_keys", "wait", "take_screenshot", "stop_game", "read_console"),
+            "runs or reads the game" to setOf("build", "list_play_targets", "start_game", "press_keys", "wait", "take_screenshot", "stop_game", "run_tool", "stop_tool", "read_console"),
             "needs what Kubriko Creator knows" to setOf("check_project", "find_usages", "get_kubriko_api"),
             "talks to the user, or to the next conversation" to setOf("ask_user", "set_plan", "remember_for_next_time"),
             "works on files that aren't text" to setOf("read_sprite", "create_sprite", "draw_pixels", "set_sprite_sheet", "add_page_image"),

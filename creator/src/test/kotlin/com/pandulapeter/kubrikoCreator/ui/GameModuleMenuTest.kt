@@ -12,10 +12,11 @@ package com.pandulapeter.kubrikoCreator.ui
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
-import com.pandulapeter.kubrikoCreator.workspace.desktopEntryPoints
+import com.pandulapeter.kubrikoCreator.workspace.entryPoint
 import com.pandulapeter.kubrikoCreator.workspace.entryPointsOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +26,7 @@ class GameModuleMenuTest {
 
     @Test
     fun theMenuListsEveryModuleByItsPathWithoutTheLeadingSeparatorAndChoosesTheGame() = uiTest(width = 480, height = 320) {
-        val available = desktopEntryPoints(":", ":app:desktop", ":editor:model")
+        val available = listOf(":", ":app:desktop", ":editor:model").map { entryPoint(EntryPoint.Kind.DESKTOP, it) } + entryPoint(EntryPoint.Kind.DESKTOP, ":tool", isTool = true)
         val chosen = mutableListOf<String>()
         showing {
             GameModuleMenu(
@@ -36,6 +37,7 @@ class GameModuleMenuTest {
         onNodeWithText("app:desktop").performClick()
         waitForIdle()
         onNodeWithText("Root module").assertExists()
+        onNodeWithText("tool").assertDoesNotExist()
         saveSnapshot("game-module-menu")
         onNodeWithText("editor:model").performClick()
         waitForIdle()

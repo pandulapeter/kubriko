@@ -72,9 +72,9 @@ internal class TargetPlayers(
 
     companion object {
         /**
-         * The Gradle path of the module the template builds each target in, besides the desktop's.
+         * The Gradle path of the module the template builds [target] in.
          */
-        private val templateModules = mapOf(GameTarget.WEB to ":", GameTarget.ANDROID to ":androidApp", GameTarget.IOS to ":")
+        fun templateModuleOf(target: GameTarget): String = if (target == GameTarget.ANDROID) ":androidApp" else ":"
 
         /**
          * The targets [entryPoints] has entry points for, besides those in the template's own modules if the project
@@ -86,7 +86,7 @@ internal class TargetPlayers(
                 EntryPoint.Kind.WEB -> GameTarget.WEB
                 EntryPoint.Kind.ANDROID -> GameTarget.ANDROID
                 EntryPoint.Kind.IOS -> GameTarget.IOS
-            }?.takeUnless { isTemplates && templateModules[it] == entryPoint.modulePath }
+            }?.takeUnless { isTemplates && templateModuleOf(it) == entryPoint.modulePath }
         }
 
         /**

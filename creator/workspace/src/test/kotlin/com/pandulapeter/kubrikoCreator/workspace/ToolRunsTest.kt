@@ -15,15 +15,21 @@ import com.pandulapeter.kubrikoCreator.session.GameLaunch
 import com.pandulapeter.kubrikoCreator.session.GameProcess
 import com.pandulapeter.kubrikoCreator.testing.blockingTest
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class ToolRunsTest {
     private val root = testDirectory()
@@ -142,5 +148,55 @@ class ToolRunsTest {
         assertEquals(1, tasks.size)
         assertEquals(emptyList(), launches)
         assertEquals(listOf(WorkspaceStatus.TOOL_CODE_CHANGED to listOf("tools:editor")), statuses)
+    }
+
+    @Test
+    fun whoeverAwaitsAToolLearnsWhetherItRunsAndWhenItIsGone() = blockingTest {
+        var isRefused = false
+        val tools = toolRuns { _, onStarted, _ ->
+            onStarted()
+            awaitCancellation()
+        }
+        val permission = object : RunPermission {
+            override suspend fun isGiven() = !isRefused
+
+            override suspend fun ask() = false
+        }
+        assertFalse(tools.stopAndAwait(editor))
+        assertTrue(tools.runAndAwait(editor, permission))
+        assertTrue(tools.runAndAwait(editor, permission), "It runs already.")
+        assertEquals(1, launches.size)
+        assertTrue(tools.stopAndAwait(editor))
+        assertEquals(emptyList(), tools.running.first { it.isEmpty() })
+        isRefused = true
+        assertFalse(tools.runAndAwait(editor, permission))
+        assertEquals(1, launches.size)
+        isRefused = false
+        mainClassLine = null
+        assertFalse(tools.runAndAwait(converter, permission))
+        tools.closeAndJoin()
+        assertFalse(tools.runAndAwait(editor, permission))
+    }
+
+    @Test
+    fun aToolAskedForWhileItIsBeingStoppedRunsAgain() = blockingTest {
+        val mayEnd = CompletableDeferred<Unit>()
+        val tools = toolRuns { _, onStarted, _ ->
+            onStarted()
+            try {
+                awaitCancellation()
+            } finally {
+                withContext(NonCancellable) { mayEnd.await() }
+            }
+        }
+        assertTrue(tools.runAndAwait(editor, RunPermission.Given))
+        tools.stop(editor)
+        val again = async(start = CoroutineStart.UNDISPATCHED) { tools.runAndAwait(editor, RunPermission.Given) }
+        assertFalse(again.isCompleted)
+        mayEnd.complete(Unit)
+        assertTrue(again.await())
+        assertEquals(2, launches.size)
+        assertEquals(listOf(editor), tools.running.value)
+        tools.closeAndJoin()
     }
 }

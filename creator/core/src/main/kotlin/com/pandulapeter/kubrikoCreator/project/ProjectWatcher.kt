@@ -130,10 +130,17 @@ public class ProjectWatcher(
          */
         private val XCODE_FILES = listOf(".xcodeproj/project.pbxproj", ".xcscheme")
 
+        /**
+         * Where IntelliJ shares run configurations, whose names the entry points take. Those in `.idea/` aren't watched, as IntelliJ
+         * writes there all the time.
+         */
+        private const val RUN_CONFIGURATIONS_FOLDER = ".run/"
+
         internal fun areaOf(path: String) = when {
             path.endsWith(ATOMIC_WRITE_SUFFIX) -> null
             path == BlockTypeStore.SETTINGS_FILE -> ProjectChange.SETTINGS
             path == GradlePropertiesFile.NAME -> ProjectChange.GAME_SETTINGS
+            path == EntryPointSettings.FILE || (path.startsWith(RUN_CONFIGURATIONS_FOLDER) && path.endsWith(".xml")) -> ProjectChange.ENTRY_POINTS
             path == SceneDescriptions.FILE -> ProjectChange.SCENE_DESCRIPTIONS
             path.startsWith(".kubriko/actors/") || path.startsWith(".kubriko/managers/") || path.startsWith(DefinitionPaths.CONVERTED_DIRECTORY + "/") ||
                 path == SavedNamesFile.FILE || DefinitionKinds.all.any { it.holds(path) } ->

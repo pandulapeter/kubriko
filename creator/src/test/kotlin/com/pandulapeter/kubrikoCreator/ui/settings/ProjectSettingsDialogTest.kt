@@ -25,6 +25,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.PluginReason
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginUse
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.project.AspectRatio
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.GameSettings
@@ -39,6 +40,9 @@ import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.WaitingCommands
+import com.pandulapeter.kubrikoCreator.workspace.desktopEntryPoints
+import com.pandulapeter.kubrikoCreator.workspace.entryPoint
+import com.pandulapeter.kubrikoCreator.workspace.entryPointsOf
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -244,6 +248,30 @@ class ProjectSettingsDialogTest {
         saveSnapshot("project-settings-screenplay")
         onNodeWithText("Remind me to keep the pages up to date").performClick()
         assertEquals(listOf(false), changes)
+    }
+
+    @Test
+    fun theEntryPointsPageChoosesWhatEveryonePlaysAndTellsTheToolsFromTheGame() = uiTest(width = 960, height = 640) {
+        val available = desktopEntryPoints(":app:desktop", ":editor:model") + entryPoint(EntryPoint.Kind.WEB, ":app:web") + entryPoint(EntryPoint.Kind.WEB, ":demo:web") + entryPoint(EntryPoint.Kind.ANDROID, ":app:android")
+        val changes = mutableListOf<String>()
+        showing {
+            ProjectSettingsDialog(
+                settings = ProjectSettingsSnapshot(identity, GameSettingsReading(GameSettings()), emptyList(), scenes = listOf("main")),
+                onChange = {},
+                onReviewUpgrade = null,
+                onDismiss = {},
+                initialPage = ProjectSettingsPage.ENTRY_POINTS,
+                entryPoints = entryPointsOf(available),
+                onDefaultEntryPointChosen = { changes += "default ${it.modulePath}" },
+                onEntryPointRoleChosen = { entryPoint, isTool -> changes += "${entryPoint.modulePath} is a tool: $isTool" },
+            )
+        }
+        onNodeWithText("Tools").assertExists()
+        saveSnapshot("project-settings-entry-points")
+        onNodeWithText("Make default").performClick()
+        onNodeWithText("It's a tool").performClick()
+        onNodeWithText("It's the game").performClick()
+        assertEquals(listOf("default :demo:web", ":app:desktop is a tool: true", ":editor:model is a tool: false"), changes)
     }
 
     @Test

@@ -142,7 +142,9 @@ import com.pandulapeter.kubrikoCreator.commands.myBlocks.UpdateFromMyBlocks
 import com.pandulapeter.kubrikoCreator.commands.myBlocks.UseMyBlock
 import com.pandulapeter.kubrikoCreator.commands.project.OptInProject
 import com.pandulapeter.kubrikoCreator.commands.project.RestoreProjectSettings
+import com.pandulapeter.kubrikoCreator.commands.project.SetDefaultEntryPoint
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
+import com.pandulapeter.kubrikoCreator.commands.project.SetEntryPointRole
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.project.SetTarget
 import com.pandulapeter.kubrikoCreator.commands.project.UpgradeProject
@@ -354,6 +356,8 @@ class EveryWriteCommandTest {
         Invocation(AddDocumentToScreenplay, AddDocumentToScreenplay.Input("notes.md", "far/notes")),
         Invocation(MovePageToDocument, MovePageToDocument.Input("levels/cave", "docs/cave.md")),
         Invocation(SetScreenplayReminders, SetScreenplayReminders.Input(false)),
+        Invocation(SetDefaultEntryPoint, SetDefaultEntryPoint.Input("web", "web:demo")),
+        Invocation(SetEntryPointRole, SetEntryPointRole.Input("desktop:editor", isTool = true)),
         Invocation(SetProjectSettings, SetProjectSettings.Input(name = "Brick Breaker", firstScene = "other", frameRate = 30)),
         Invocation(CreateManagerType, ManagerTypeDefinition("Waves")),
         Invocation(RenameManagerType, RenameManagerType.Input("Game", "Rules")),

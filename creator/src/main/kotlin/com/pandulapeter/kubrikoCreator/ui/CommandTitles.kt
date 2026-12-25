@@ -82,8 +82,10 @@ import com.pandulapeter.kubrikoCreator.commands.folders.RelocateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.RenameFolder
 import com.pandulapeter.kubrikoCreator.commands.game.ListPlayTargets
 import com.pandulapeter.kubrikoCreator.commands.game.PressKeys
+import com.pandulapeter.kubrikoCreator.commands.game.RunTool
 import com.pandulapeter.kubrikoCreator.commands.game.StartGame
 import com.pandulapeter.kubrikoCreator.commands.game.StopGame
+import com.pandulapeter.kubrikoCreator.commands.game.StopTool
 import com.pandulapeter.kubrikoCreator.commands.game.TakeScreenshot
 import com.pandulapeter.kubrikoCreator.commands.game.Wait
 import com.pandulapeter.kubrikoCreator.commands.git.Commit
@@ -114,7 +116,9 @@ import com.pandulapeter.kubrikoCreator.commands.project.OptInProject
 import com.pandulapeter.kubrikoCreator.commands.project.Play
 import com.pandulapeter.kubrikoCreator.commands.project.ReadConsole
 import com.pandulapeter.kubrikoCreator.commands.project.RememberForNextTime
+import com.pandulapeter.kubrikoCreator.commands.project.SetDefaultEntryPoint
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
+import com.pandulapeter.kubrikoCreator.commands.project.SetEntryPointRole
 import com.pandulapeter.kubrikoCreator.commands.project.SetPlan
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.project.SetTarget
@@ -267,6 +271,7 @@ import kubriko.creator.generated.resources.command_rename_timer
 import kubriko.creator.generated.resources.command_replace_blocks
 import kubriko.creator.generated.resources.command_restore_actor
 import kubriko.creator.generated.resources.command_restore_actors
+import kubriko.creator.generated.resources.command_run_tool
 import kubriko.creator.generated.resources.command_save_sprite
 import kubriko.creator.generated.resources.command_set_actor_state
 import kubriko.creator.generated.resources.command_set_actor_values
@@ -278,7 +283,9 @@ import kubriko.creator.generated.resources.command_set_composable
 import kubriko.creator.generated.resources.command_set_custom_block_details
 import kubriko.creator.generated.resources.command_set_custom_block_kotlin_body
 import kubriko.creator.generated.resources.command_set_custom_event_details
+import kubriko.creator.generated.resources.command_set_default_entry_point
 import kubriko.creator.generated.resources.command_set_description
+import kubriko.creator.generated.resources.command_set_entry_point_role
 import kubriko.creator.generated.resources.command_set_event_custom_event
 import kubriko.creator.generated.resources.command_set_event_key
 import kubriko.creator.generated.resources.command_set_event_other_actor_type
@@ -302,6 +309,7 @@ import kubriko.creator.generated.resources.command_set_target
 import kubriko.creator.generated.resources.command_start_game
 import kubriko.creator.generated.resources.command_start_version_control
 import kubriko.creator.generated.resources.command_stop_game
+import kubriko.creator.generated.resources.command_stop_tool
 import kubriko.creator.generated.resources.command_take_screenshot
 import kubriko.creator.generated.resources.command_turn_into_block
 import kubriko.creator.generated.resources.command_update_from_my_blocks
@@ -421,6 +429,8 @@ private val commandTitles = mapOf(
     ListPlayTargets.name to Res.string.command_list_play_targets,
     StartGame.name to Res.string.command_start_game,
     StopGame.name to Res.string.command_stop_game,
+    RunTool.name to Res.string.command_run_tool,
+    StopTool.name to Res.string.command_stop_tool,
     TakeScreenshot.name to Res.string.command_take_screenshot,
     Wait.name to Res.string.command_wait,
     Commit.name to Res.string.command_commit,
@@ -461,6 +471,8 @@ private val commandTitles = mapOf(
     SetPlan.name to Res.string.command_set_plan,
     SetProjectSettings.name to Res.string.command_set_project_settings,
     SetTarget.name to Res.string.command_set_target,
+    SetDefaultEntryPoint.name to Res.string.command_set_default_entry_point,
+    SetEntryPointRole.name to Res.string.command_set_entry_point_role,
     OptInProject.name to Res.string.command_opt_in_project,
     UpgradeProject.name to Res.string.command_upgrade_project,
     CreateScene.name to Res.string.command_create_scene,

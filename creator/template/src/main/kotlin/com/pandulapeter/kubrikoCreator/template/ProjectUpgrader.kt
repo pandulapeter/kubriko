@@ -124,19 +124,16 @@ public class ProjectUpgrader(
     }
 
     /**
-     * The path of the file the game starts from on [target] if that is there and doesn't set the beat the story starts at, or null.
-     *
-     * @throws IOException If a file can't be read.
+     * The path of the template's file the game starts from on each target, for those that are there. Reads the disk.
      */
-    public fun entryPointWithoutBeat(target: GameTarget): String? {
-        val context = readSettings()?.let(::contextOf) ?: return null
-        val path = when (target) {
-            GameTarget.DESKTOP -> context.mainPath
-            GameTarget.WEB -> context.webMainPath
-            GameTarget.ANDROID -> context.androidActivityPath
-            GameTarget.IOS -> context.iosViewControllerPath
-        }
-        return path.takeIf { context.read(it)?.let(FirstBeatOverrideUpgrade::setsBeat) == false }
+    public fun entryPointFiles(): Map<GameTarget, String> {
+        val context = readSettings()?.let(::contextOf) ?: return emptyMap()
+        return mapOf(
+            GameTarget.DESKTOP to context.mainPath,
+            GameTarget.WEB to context.webMainPath,
+            GameTarget.ANDROID to context.androidActivityPath,
+            GameTarget.IOS to context.iosViewControllerPath,
+        ).filterValues { File(rootDirectory, it).isFile }
     }
 
     /**

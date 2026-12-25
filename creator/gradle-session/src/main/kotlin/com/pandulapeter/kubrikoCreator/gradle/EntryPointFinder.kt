@@ -20,7 +20,11 @@ public object EntryPointFinder {
      * The task that builds a web entry point's page and everything it loads, which exists only in a module built to be run.
      */
     public const val WEB_TASK_NAME: String = "wasmJsBrowserDevelopmentExecutableDistribution"
-    private const val DESKTOP_TASK_NAME = "run"
+
+    /**
+     * The task that runs a desktop entry point.
+     */
+    internal const val DESKTOP_TASK_NAME: String = "run"
 
     /**
      * The task an Xcode project runs to build the framework of an iOS app.

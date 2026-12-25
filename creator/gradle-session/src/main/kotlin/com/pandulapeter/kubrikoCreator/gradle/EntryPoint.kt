@@ -20,6 +20,7 @@ import java.io.File
  *   build output's folder is named, or the Xcode scheme of an iOS app; null for the rest.
  * @param xcodeProject The Xcode project building an iOS app around the module's framework, or null for the other kinds.
  * @param isTool Whether it is a tool beside the game (a level editor) rather than the game itself, as the build suggests.
+ * @param name What the user calls it in IntelliJ, or null if it has no name of its own there.
  */
 public data class EntryPoint(
     val kind: Kind,
@@ -28,12 +29,13 @@ public data class EntryPoint(
     val variant: String? = null,
     val xcodeProject: File? = null,
     val isTool: Boolean = false,
+    val name: String? = null,
 ) {
     /**
      * How the project's settings name it, which stays the same as long as it stays where it is (`desktop:app:desktop`, or
      * `android:app:android:demo` in a flavor).
      */
-    val id: String get() = listOfNotNull(kind.key + modulePath, variant).joinToString(":")
+    public val id: String get() = listOfNotNull(kind.key + modulePath, variant).joinToString(":")
 
     /**
      * The path of the task [taskName] of its module.

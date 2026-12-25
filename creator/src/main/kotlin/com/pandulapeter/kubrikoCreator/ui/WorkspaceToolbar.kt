@@ -139,7 +139,7 @@ internal fun WorkspaceToolbar(
                 ButtonContent(Res.drawable.ic_play, Res.string.action_play, isBusy = isBuilding)
             }
         }
-        if (entryPoints != null && entryPoints.desktop.size > 1) {
+        if (entryPoints != null && entryPoints.games.size > 1) {
             GameModuleMenu(
                 entryPoints = entryPoints,
                 onChosen = onEntryPointChosen,

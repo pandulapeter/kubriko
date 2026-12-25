@@ -9,6 +9,9 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
@@ -21,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.HistoryEntry
 import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.project.SetEntryPointRole
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.project.SetTarget
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
@@ -38,6 +42,9 @@ import com.pandulapeter.kubrikoCreator.testing.testAndroidVersions
 import com.pandulapeter.kubrikoCreator.testing.testConfiguration
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.workspace.EntryPoints
+import com.pandulapeter.kubrikoCreator.workspace.desktopEntryPoints
+import com.pandulapeter.kubrikoCreator.workspace.entryPointsOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
 import kotlin.test.AfterTest
@@ -160,4 +167,39 @@ class ProjectSettingsTest {
     }
 
     private fun identityNamed(name: String) = GameIdentity(name, "1.0.0", 1, "com.example.game", "", "").writtenTo("")
+
+    @Test
+    fun aToolIsForgottenWhereTheBuildSuggestsItAlready() = uiTest(width = 960, height = 640) {
+        val commands = mutableListOf<Invocation<*>>()
+        val found = desktopEntryPoints(":app", ":editor")
+        var entryPoints by mutableStateOf(entryPointsOf(found))
+        showing {
+            ProjectSettings(
+                rootDirectory = root,
+                blockTypes = null,
+                customEvents = null,
+                words = null,
+                scenes = SceneStore(root) { emptyList() },
+                targets = null,
+                history = MutableStateFlow(CommandHistory()),
+                onCommand = { commands += it },
+                onReviewUpgrade = null,
+                onDismiss = {},
+                initialPage = ProjectSettingsPage.ENTRY_POINTS,
+                entryPoints = entryPoints,
+            )
+        }
+        waitUntil(timeoutMillis = 5_000) { onAllNodes(hasText("It's the game")).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("It's the game").performClick()
+        entryPoints = EntryPoints(found.map { it.copy(isTool = false) }, entryPoints.chosen, suggested = found)
+        waitForIdle()
+        onAllNodes(hasText("It's a tool"))[1].performClick()
+        assertEquals(
+            listOf<Invocation<*>>(
+                Invocation(SetEntryPointRole, SetEntryPointRole.Input("desktop:editor", isTool = false)),
+                Invocation(SetEntryPointRole, SetEntryPointRole.Input("desktop:editor", isTool = null)),
+            ),
+            commands,
+        )
+    }
 }

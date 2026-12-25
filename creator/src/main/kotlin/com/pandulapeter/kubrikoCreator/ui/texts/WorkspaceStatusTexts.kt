@@ -75,10 +75,13 @@ import kubriko.creator.generated.resources.status_kubriko_libraries_removed
 import kubriko.creator.generated.resources.status_kubriko_version_changed
 import kubriko.creator.generated.resources.status_kubriko_version_newer
 import kubriko.creator.generated.resources.status_kubriko_version_unavailable
+import kubriko.creator.generated.resources.status_log_blocks_not_read
 import kubriko.creator.generated.resources.status_managers_not_created
 import kubriko.creator.generated.resources.status_play_from_beat_needs_upgrade
 import kubriko.creator.generated.resources.status_play_from_beat_not_read
 import kubriko.creator.generated.resources.status_play_from_scene_needs_upgrade
+import kubriko.creator.generated.resources.status_play_from_scene_not_opted_in
+import kubriko.creator.generated.resources.status_play_from_scene_not_read
 import kubriko.creator.generated.resources.status_reference_missing
 import kubriko.creator.generated.resources.status_reference_missing_in_block
 import kubriko.creator.generated.resources.status_reference_missing_in_event
@@ -188,6 +191,9 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.KUBRIKO_VERSION_UNAVAILABLE -> Res.string.status_kubriko_version_unavailable
     WorkspaceStatus.PLAY_FROM_BEAT_NOT_READ -> Res.string.status_play_from_beat_not_read
     WorkspaceStatus.PLAY_FROM_BEAT_NEEDS_UPGRADE -> Res.string.status_play_from_beat_needs_upgrade
+    WorkspaceStatus.PLAY_FROM_SCENE_NOT_READ -> Res.string.status_play_from_scene_not_read
+    WorkspaceStatus.PLAY_FROM_SCENE_NOT_OPTED_IN -> Res.string.status_play_from_scene_not_opted_in
+    WorkspaceStatus.LOG_BLOCKS_NOT_READ -> Res.string.status_log_blocks_not_read
     WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE -> Res.string.status_play_from_scene_needs_upgrade
     WorkspaceStatus.STATES_NEED_UPGRADE -> Res.string.status_states_need_upgrade
     WorkspaceStatus.TOOL_CODE_CHANGED -> Res.string.status_tool_code_changed

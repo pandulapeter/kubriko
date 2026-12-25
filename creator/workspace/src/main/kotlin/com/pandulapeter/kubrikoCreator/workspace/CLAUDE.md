@@ -62,7 +62,8 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
   (`BuildHold.reportBuildChanges`).
 - **What the project starts** (`EntryPointChoice`) is one entry point of each kind, which Gradle names (`EntryPointFinder`), so
   a project laid out by hand is read as it is: a player asks its build hold for the one of its kind and never assumes where
-  the template has it. The desktop one's module is what every build, play session, and Scene class comes from. A changed
+  the template has it. This computer's choice comes before the project's default (`EntryPointSettings`), which also says which are
+  tools where the build suggests it wrong. The desktop one's module is what every build, play session, and Scene class comes from. A changed
   build file asks Gradle for them again before the next build rather than at once, since that configures the whole build, so
   what turns the template's own platforms on in Play's menu is its files (`TargetPlayers`).
 
@@ -84,6 +85,8 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
   user allows it. What the user changes while no agent works never counts: nothing is compared unless an agent may have
   changed something (`RunApprovals.mustCompare`). When the gate opens, all load what waited. Where a change can't be
   told, the console says that rather than that something changed.
+- **What the game's code never asks for is said** (`PlaySwitchReport`, `PlaySwitches`): Play from a Scene or a beat and the Log
+  Blocks work through switches of the generated wiring that an entry point sets, which only the template's are sure to.
 - **A game the user started never fails because an agent wrote something** (`HeldGameStart`), nor does a restart that
   takes a change in: it waits in a bar under the toolbar until the user plays it anyway, now or once no agent works, or
   stops it, or nothing is left to allow. A game holding a change (`HeldGameChange`) says so only in the console, since

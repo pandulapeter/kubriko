@@ -365,6 +365,7 @@ private fun WorkspaceDialogsOf(
     pageNames = controller.commands.context.screenplay.current,
     scenes = controller.scenes,
     targets = controller.targets,
+    entryPoints = controller.entryPoints.entryPoints,
     history = controller.commands.history,
     gitState = controller.git.state,
     onCommand = controller.commands::dispatch,

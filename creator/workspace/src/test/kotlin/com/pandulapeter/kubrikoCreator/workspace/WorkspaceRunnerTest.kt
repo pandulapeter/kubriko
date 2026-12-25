@@ -23,12 +23,14 @@ import com.pandulapeter.kubrikoCreator.commands.ProjectRunner
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.commands.ScreenRegion
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.session.GameLaunch
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
 import com.pandulapeter.kubrikoCreator.session.GameProcess
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import com.pandulapeter.kubrikoCreator.testing.FakeProjectBuild
 import com.pandulapeter.kubrikoCreator.testing.FakeSessionChannel
+import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -94,7 +96,46 @@ class WorkspaceRunnerTest {
             },
         )
         val startSession: (GameStart, PlayTarget, RunPermission) -> Unit = { start, _, permission -> sessions.play(start, permission) { GameLaunchPreparation.Ready(launch) } }
-        return WorkspaceRunner(sessions = sessions, startSession = startSession, builds = FakeProjectBuilds(runTask = runTask), console = console, classpathFile = classpathFile)
+        return WorkspaceRunner(
+            sessions = sessions,
+            startSession = startSession,
+            builds = FakeProjectBuilds(runTask = runTask),
+            console = console,
+            classpathFile = classpathFile,
+            rootDirectory = File("/game"),
+            tools = toolRuns(),
+            toolsByName = { toolsByName },
+        )
+    }
+
+    private val editor = EntryPoint(EntryPoint.Kind.DESKTOP, ":tools:editor", File("/game/tools/editor"), isTool = true)
+    private var toolsByName: Map<String, EntryPoint>? = mapOf("tools:editor" to editor)
+
+    /**
+     * Its tools are built, but have no main class to run.
+     */
+    private fun TestScope.toolRuns() = ToolRuns(
+        rootDirectory = testDirectory(),
+        builds = FakeProjectBuilds(),
+        runTool = { _, _, _ -> awaitCancellation() },
+        permission = { RunPermission.Given },
+        console = console,
+        scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
+        ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+    )
+
+    @Test
+    fun aToolIsRunByItsNameWithWhatTheConsoleShowed() = runTest {
+        val runner = createRunner()
+        assertEquals(listOf("tools:editor"), runner.tools())
+        val result = runner.runTool("tools:editor")
+        assertFalse(result.isSuccessful)
+        assertEquals(listOf(ConsoleEntry.Status(WorkspaceStatus.TOOL_WITHOUT_MAIN_CLASS, isError = true, arguments = listOf("tools:editor"))), result.console)
+        assertEquals(emptyList(), runner.runningTools())
+        assertFalse(runner.stopTool("tools:editor").isSuccessful)
+        assertFalse(runner.runTool("tools:gone").isSuccessful)
+        toolsByName = null
+        assertEquals(null, runner.tools())
     }
 
     private fun hello(protocolVersion: Int = SessionProtocol.VERSION) = channel.receive(SessionMessage.Hello(protocolVersion = protocolVersion, mode = SessionMode.PLAY))

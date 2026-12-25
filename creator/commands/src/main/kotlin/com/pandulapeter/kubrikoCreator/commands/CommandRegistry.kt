@@ -88,8 +88,10 @@ import com.pandulapeter.kubrikoCreator.commands.folders.RelocateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.RenameFolder
 import com.pandulapeter.kubrikoCreator.commands.game.ListPlayTargets
 import com.pandulapeter.kubrikoCreator.commands.game.PressKeys
+import com.pandulapeter.kubrikoCreator.commands.game.RunTool
 import com.pandulapeter.kubrikoCreator.commands.game.StartGame
 import com.pandulapeter.kubrikoCreator.commands.game.StopGame
+import com.pandulapeter.kubrikoCreator.commands.game.StopTool
 import com.pandulapeter.kubrikoCreator.commands.game.TakeScreenshot
 import com.pandulapeter.kubrikoCreator.commands.game.Wait
 import com.pandulapeter.kubrikoCreator.commands.git.Commit
@@ -121,7 +123,9 @@ import com.pandulapeter.kubrikoCreator.commands.project.OptInProject
 import com.pandulapeter.kubrikoCreator.commands.project.Play
 import com.pandulapeter.kubrikoCreator.commands.project.ReadConsole
 import com.pandulapeter.kubrikoCreator.commands.project.RememberForNextTime
+import com.pandulapeter.kubrikoCreator.commands.project.SetDefaultEntryPoint
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
+import com.pandulapeter.kubrikoCreator.commands.project.SetEntryPointRole
 import com.pandulapeter.kubrikoCreator.commands.project.SetPlan
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.project.SetTarget
@@ -240,6 +244,8 @@ public class CommandRegistry(
                 Wait,
                 TakeScreenshot,
                 StopGame,
+                RunTool,
+                StopTool,
                 CreateActorType,
                 RenameActorType,
                 DeleteActorType,
@@ -262,6 +268,8 @@ public class CommandRegistry(
                 DeleteDocument,
                 AddDocumentToScreenplay,
                 SetScreenplayReminders,
+                SetDefaultEntryPoint,
+                SetEntryPointRole,
                 AskUser,
                 RememberForNextTime,
                 SetPlan,

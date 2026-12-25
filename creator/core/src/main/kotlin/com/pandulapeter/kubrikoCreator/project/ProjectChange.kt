@@ -72,6 +72,11 @@ public enum class ProjectChange {
     GAME_SETTINGS,
 
     /**
+     * What the project says about what its build can start (`.kubriko/entry-points.json`), and what IntelliJ calls it (`.run/`).
+     */
+    ENTRY_POINTS,
+
+    /**
      * What nothing else follows ([ResourceGroup.OTHER]), outside the source folders, added or removed.
      */
     OTHER_FILES,

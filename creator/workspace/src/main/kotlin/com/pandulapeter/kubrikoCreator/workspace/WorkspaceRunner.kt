@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.PlayTargets
 import com.pandulapeter.kubrikoCreator.commands.ProjectRunner
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.commands.ScreenRegion
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.session.SessionInitScript
 import kotlinx.coroutines.delay
 import java.io.File
@@ -35,6 +36,9 @@ internal class WorkspaceRunner(
     private val builds: ProjectBuilds,
     private val console: ConsoleLog,
     private val classpathFile: File,
+    private val rootDirectory: File,
+    private val tools: ToolRuns,
+    private val toolsByName: suspend () -> Map<String, EntryPoint>?,
 ) : ProjectRunner {
 
     override suspend fun build(permission: RunPermission) = recordConsole {
@@ -74,6 +78,16 @@ internal class WorkspaceRunner(
     }
 
     override suspend fun stopGame() = recordConsole { sessions.stopAndAwait() }
+
+    override suspend fun tools(): List<String>? = toolsByName()?.keys?.toList()
+
+    override fun runningTools() = tools.running.value.map { it.nameIn(rootDirectory) }
+
+    override suspend fun runTool(name: String, permission: RunPermission) = recordConsole { toolsByName()?.get(name)?.let { tools.runAndAwait(it, permission) } == true }
+
+    override suspend fun stopTool(name: String) = recordConsole {
+        tools.running.value.firstOrNull { it.nameIn(rootDirectory) == name }?.let { tools.stopAndAwait(it) } == true
+    }
 
     override suspend fun pressKeys(keys: List<String>, durationInMilliseconds: Long) = step {
         sessions.request(durationInMilliseconds + ANSWER_TIMEOUT) { id -> SessionCommand.PressKeys(id, keys, durationInMilliseconds) }

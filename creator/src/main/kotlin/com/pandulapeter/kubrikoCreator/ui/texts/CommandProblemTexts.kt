@@ -82,6 +82,7 @@ import kubriko.creator.generated.resources.error_command_name_differs_only_in_ca
 import kubriko.creator.generated.resources.error_command_name_unchanged
 import kubriko.creator.generated.resources.error_command_no_actor_types
 import kubriko.creator.generated.resources.error_command_no_repository
+import kubriko.creator.generated.resources.error_command_no_tools
 import kubriko.creator.generated.resources.error_command_nothing_to_commit
 import kubriko.creator.generated.resources.error_command_number_edge_across
 import kubriko.creator.generated.resources.error_command_number_edge_not_taken
@@ -133,8 +134,8 @@ import kubriko.creator.generated.resources.error_command_rule_unknown
 import kubriko.creator.generated.resources.error_command_run_declined
 import kubriko.creator.generated.resources.error_command_run_waits_for_user
 import kubriko.creator.generated.resources.error_command_scale_negative
-import kubriko.creator.generated.resources.error_command_screenplay_settings_unreadable
 import kubriko.creator.generated.resources.error_command_section_name_taken
+import kubriko.creator.generated.resources.error_command_settings_file_unreadable
 import kubriko.creator.generated.resources.error_command_shake_negative
 import kubriko.creator.generated.resources.error_command_signing_cancelled
 import kubriko.creator.generated.resources.error_command_size_invalid
@@ -146,6 +147,8 @@ import kubriko.creator.generated.resources.error_command_summary_invalid
 import kubriko.creator.generated.resources.error_command_text_condition_not_allowed
 import kubriko.creator.generated.resources.error_command_text_size_invalid
 import kubriko.creator.generated.resources.error_command_timer_taken
+import kubriko.creator.generated.resources.error_command_tool_missing
+import kubriko.creator.generated.resources.error_command_tools_unknown
 import kubriko.creator.generated.resources.error_command_upgrade_by_hand
 import kubriko.creator.generated.resources.error_command_upgrade_changed_since_shown
 import kubriko.creator.generated.resources.error_command_upgrade_not_needed
@@ -240,12 +243,15 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     -> textFileResource()
     CommandProblem.MENTIONS_NOT_FOLLOWED -> Res.string.error_command_mentions_not_followed
     CommandProblem.MARKDOWN_MISSING -> Res.string.error_command_markdown_missing
-    CommandProblem.SCREENPLAY_SETTINGS_UNREADABLE -> Res.string.error_command_screenplay_settings_unreadable
+    CommandProblem.SETTINGS_FILE_UNREADABLE -> Res.string.error_command_settings_file_unreadable
     CommandProblem.QUESTION_INVALID -> Res.string.error_command_question_invalid
     CommandProblem.PLAN_INVALID -> Res.string.error_command_plan_invalid
     CommandProblem.PLAN_OUTSIDE_PANEL -> Res.string.error_command_plan_outside_panel
     CommandProblem.SUMMARY_INVALID -> Res.string.error_command_summary_invalid
     CommandProblem.PLAY_DURATION_INVALID -> Res.string.error_command_play_duration_invalid
+    CommandProblem.TOOL_MISSING -> Res.string.error_command_tool_missing
+    CommandProblem.NO_TOOLS -> Res.string.error_command_no_tools
+    CommandProblem.TOOLS_UNKNOWN -> Res.string.error_command_tools_unknown
     CommandProblem.PLAY_TARGET_MISSING -> Res.string.error_command_play_target_missing
     CommandProblem.FIRST_SCENE_NOT_FOLLOWED -> Res.string.error_command_first_scene_not_followed
     CommandProblem.GAME_SETTINGS_UNAVAILABLE -> Res.string.error_command_game_settings_unavailable

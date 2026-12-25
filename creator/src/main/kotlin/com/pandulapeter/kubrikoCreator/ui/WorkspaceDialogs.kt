@@ -48,6 +48,7 @@ import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.ReferenceChoices
 import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettings
+import com.pandulapeter.kubrikoCreator.workspace.EntryPoints
 import com.pandulapeter.kubrikoCreator.workspace.IosDeviceType
 import com.pandulapeter.kubrikoCreator.workspace.IosRuntime
 import com.pandulapeter.kubrikoCreator.workspace.IosSimulatorCreation
@@ -80,6 +81,7 @@ import java.io.File
  * @param pageNames The screenplay's pages, which quick open offers.
  * @param scenes The project's Scenes, which Project settings offers as the first one.
  * @param targets The platforms the game is built for, which Project settings turns on and off, or null if they can't be.
+ * @param entryPoints What the project can start, which Project settings shows once its build has named it.
  * @param history The command history, after every change of which Project settings reads the settings again.
  * @param gitState The project's version control, collected only while the upgrade offers to commit first.
  * @param onCommand Dispatches a command.
@@ -109,6 +111,7 @@ internal fun WorkspaceDialogs(
     conversations: StateFlow<List<EventDefinition>>? = null,
     words: StateFlow<List<KotlinWord>>? = null,
     targets: GameTargets?,
+    entryPoints: StateFlow<EntryPoints?>,
     history: StateFlow<CommandHistory>,
     gitState: StateFlow<GitState>,
     onCommand: (Invocation<*>) -> Unit,
@@ -166,14 +169,10 @@ internal fun WorkspaceDialogs(
             onReviewOptIn = optInOffer?.let { uiState::reviewOptIn },
             onDismiss = uiState::hideProjectSettings,
             initialPage = uiState.projectSettingsPage,
+            entryPoints = entryPoints.collectAsState().value,
         )
     }
-    if (uiState.isMakingIosSimulator) {
-        NewIosSimulatorDialog(
-            state = rememberNewIosSimulatorState(iosSimulatorOptions, createIosSimulator, onCreated = uiState::finishMakingIosSimulator),
-            onDismiss = uiState::finishMakingIosSimulator,
-        )
-    }
+    if (uiState.isMakingIosSimulator) MakingIosSimulator(iosSimulatorOptions, createIosSimulator, onDone = uiState::finishMakingIosSimulator)
     uiState.startingBeat?.let { beat ->
         PlayingFromBeat(
             beat = beat,
@@ -347,3 +346,13 @@ private fun rememberQuickOpenItems(
     val held = conversations?.collectAsState()?.value.orEmpty()
     return remember(types, files, pages, events, members, held) { quickOpenItemsOf(types, files, pages, events, members, held) }
 }
+
+@Composable
+private fun MakingIosSimulator(
+    options: suspend () -> IosSimulatorOptions,
+    create: suspend (name: String, deviceType: IosDeviceType, runtime: IosRuntime) -> IosSimulatorCreation,
+    onDone: () -> Unit,
+) = NewIosSimulatorDialog(
+    state = rememberNewIosSimulatorState(options, create, onCreated = onDone),
+    onDismiss = onDone,
+)

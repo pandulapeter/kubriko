@@ -74,7 +74,7 @@ internal fun ToolsMenu(
         actions = (tools + running).distinctBy { it.id }.map { tool ->
             val isRunning = running.any { it.id == tool.id }
             ContextAction(
-                label = stringResource(if (isRunning) Res.string.action_stop_tool else Res.string.action_run_tool, gradleModuleName(tool.modulePath)),
+                label = stringResource(if (isRunning) Res.string.action_stop_tool else Res.string.action_run_tool, entryPointName(tool)),
                 icon = if (isRunning) Res.drawable.ic_stop else Res.drawable.ic_play,
                 identity = tool.id,
             ) { if (isRunning) onStop(tool) else onRun(tool) }

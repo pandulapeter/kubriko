@@ -190,6 +190,7 @@ internal class ProjectChanges(
      */
     fun onProjectChanged(changes: Set<ProjectChange>, snapshot: ProjectSnapshot? = null) {
         if (ProjectChange.MODULES in changes) following(outside.onModulesChanged)
+        if (ProjectChange.ENTRY_POINTS in changes) following(outside.onEntryPointSettingsChanged)
         if (ProjectChange.SCREENPLAY in changes) following(outside.refreshScreenplay)
         if (ProjectChange.DOCUMENTS in changes) following(outside.onDocumentsChanged)
         if (ProjectChange.SETTINGS in changes) following(outside.refreshFormatStatus)
@@ -209,7 +210,8 @@ internal class ProjectChanges(
             following(onCodeChanged)
         } else if (
             ProjectChange.MODULES in changes || ProjectChange.DOCUMENTS in changes || ProjectChange.SPRITE_FOLDERS in changes ||
-            ProjectChange.FONT_FOLDERS in changes || ProjectChange.SCENE_DESCRIPTIONS in changes || ProjectChange.OTHER_FILES in changes
+            ProjectChange.FONT_FOLDERS in changes || ProjectChange.SCENE_DESCRIPTIONS in changes || ProjectChange.OTHER_FILES in changes ||
+            ProjectChange.ENTRY_POINTS in changes
         ) {
             resourceRefreshes.trySend(ResourceRefresh(snapshot))
         }

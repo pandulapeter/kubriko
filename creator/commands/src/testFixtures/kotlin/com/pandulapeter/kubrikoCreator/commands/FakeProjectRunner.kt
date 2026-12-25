@@ -43,6 +43,24 @@ public class FakeProjectRunner(
 
     override suspend fun stopGame() = result.also { calls += "stop" }
 
+    /**
+     * What [tools] answers.
+     */
+    var toolNames: List<String>? = emptyList()
+
+    override suspend fun tools() = toolNames
+
+    /**
+     * What [runningTools] answers.
+     */
+    var runningToolNames = emptyList<String>()
+
+    override fun runningTools() = runningToolNames
+
+    override suspend fun runTool(name: String, permission: RunPermission) = run("run $name", permission)
+
+    override suspend fun stopTool(name: String) = result.also { calls += "stop $name" }
+
     override suspend fun pressKeys(keys: List<String>, durationInMilliseconds: Long) = step.also { calls += "press ${keys.joinToString("+")} $durationInMilliseconds" }
 
     override suspend fun wait(durationInMilliseconds: Long) = step.also { calls += "wait $durationInMilliseconds" }

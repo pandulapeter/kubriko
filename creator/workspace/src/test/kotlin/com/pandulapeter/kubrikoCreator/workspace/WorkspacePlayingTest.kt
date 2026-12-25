@@ -10,7 +10,12 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.GameStart
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.gradle.IncrementalCompilationPolicy
@@ -39,7 +44,7 @@ class WorkspacePlayingTest {
     private val opened = mutableListOf<URI>()
     private val statuses get() = console.lines.value.entries.filterIsInstance<ConsoleEntry.Status>()
 
-    private fun TestScope.playing(projectUpgrade: TemplateUpgrade = TemplateUpgrade.UpToDate): WorkspacePlaying {
+    private fun TestScope.playing(projectUpgrade: TemplateUpgrade = TemplateUpgrade.UpToDate, model: ProjectModel? = ProjectModel.EMPTY): WorkspacePlaying {
         val dispatcher = UnconfinedTestDispatcher(testScheduler)
         val scope = CoroutineScope(backgroundScope.coroutineContext + dispatcher)
         val processes = ProjectProcesses(
@@ -72,6 +77,7 @@ class WorkspacePlayingTest {
             gameTargets = { null },
             entryPoints = entryPoints.entryPoints,
             projectUpgrade = { projectUpgrade },
+            model = { model },
         )
     }
 
@@ -105,8 +111,45 @@ class WorkspacePlayingTest {
 
     @Test
     fun aFirstSceneIsPlayedWithoutAWordOnceTheTemplateFilesAreUpToDate() = runTest {
+        File(root, "Main.kt").writeText("fun main() {\n    KubrikoWiring.firstSceneOverride = System.getProperty(\"kubriko.creator.scene\")\n}\n")
         playing().play(start = GameStart(scene = "levels/1-1"))
         assertEquals(listOf(ConsoleEntry.Status(WorkspaceStatus.BUILDING)), statuses)
+    }
+
+    @Test
+    fun aGameWhoseCodeNeverReadsWhereItStartsIsSaidToMaybeStartElsewhere() = runTest {
+        File(root, "Main.kt").writeText("fun main() = Game()\n")
+        val playing = playing()
+        playing.play(start = GameStart(scene = "levels/1-1"))
+        assertEquals(1, statuses.count { it == ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_SCENE_NOT_READ, arguments = listOf("levels/1-1", root.name)) })
+        playing.stop()
+        playing(model = null).play(start = GameStart(scene = "levels/1-1"))
+        assertEquals(1, statuses.count { it == ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_SCENE_NOT_OPTED_IN, arguments = listOf("levels/1-1")) })
+    }
+
+    @Test
+    fun logBlocksNothingTurnsOnAreSaidOnceAndOnlyWhenThereAreAny() = runTest {
+        fun silent() = statuses.count { it == ConsoleEntry.Status(WorkspaceStatus.LOG_BLOCKS_NOT_READ, arguments = listOf(root.name)) }
+        playing().run {
+            play()
+            stop()
+        }
+        assertEquals(0, silent())
+        val model = ProjectModel.EMPTY.withType(ActorTypeDefinition("Ball", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.Log("Hello"))))))
+        val main = File(root, "Main.kt").apply { writeText("fun main() {\n    KubrikoWiring.isLoggingEnabled = true\n}\n") }
+        playing(model = model).run {
+            play()
+            stop()
+        }
+        assertEquals(0, silent())
+        main.writeText("fun main() = Game()\n")
+        playing(model = model).run {
+            repeat(2) {
+                play()
+                stop()
+            }
+        }
+        assertEquals(1, silent())
     }
 
     @Test

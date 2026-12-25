@@ -50,7 +50,7 @@ public class ToolRuns internal constructor(
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
 ) {
-    private val jobs = mutableMapOf<String, Job>()
+    private val runs = mutableMapOf<String, Run>()
     private var isClosed = false
     private val _running = MutableStateFlow(emptyList<EntryPoint>())
 
@@ -63,23 +63,53 @@ public class ToolRuns internal constructor(
      * Builds [tool] and runs it, unless it runs already.
      */
     public fun run(tool: EntryPoint) {
-        if (isClosed || tool.id in jobs) return
-        val job = scope.launch(start = CoroutineStart.LAZY) { buildAndRun(tool) }
-        jobs[tool.id] = job
+        launch(tool, permission { console.append(ConsoleEntry.Status(WorkspaceStatus.TOOL_CODE_CHANGED, isError = true, arguments = listOf(tool.nameIn(rootDirectory)))) })
+    }
+
+    /**
+     * Runs [tool] as [run] does, but with [permission], returning whether it runs once it does or won't. One that runs already is
+     * left as it is.
+     */
+    internal suspend fun runAndAwait(tool: EntryPoint, permission: RunPermission): Boolean {
+        // One being stopped is no longer what was asked for.
+        runs[tool.id]?.takeIf { !it.job.isActive }?.isGone?.await()
+        return launch(tool, permission)?.hasStarted?.await() == true
+    }
+
+    private fun launch(tool: EntryPoint, permission: RunPermission): Run? {
+        if (isClosed) return null
+        runs[tool.id]?.let { return it }
+        val hasStarted = CompletableDeferred<Boolean>()
+        val job = scope.launch(start = CoroutineStart.LAZY) { buildAndRun(tool, permission, hasStarted) }
+        val run = Run(job, hasStarted)
+        runs[tool.id] = run
         _running.update { it + tool }
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             job.join()
-            jobs -= tool.id
+            hasStarted.complete(false)
+            runs -= tool.id
             _running.update { running -> running.filterNot { it.id == tool.id } }
+            run.isGone.complete(Unit)
         }
         job.start()
+        return run
     }
 
     /**
      * Stops [tool], or what builds it, if it runs.
      */
     public fun stop(tool: EntryPoint) {
-        jobs[tool.id]?.cancel()
+        runs[tool.id]?.job?.cancel()
+    }
+
+    /**
+     * Stops [tool], returning whether it ran once it is gone.
+     */
+    internal suspend fun stopAndAwait(tool: EntryPoint): Boolean {
+        val run = runs[tool.id] ?: return false
+        run.job.cancel()
+        run.isGone.await()
+        return true
     }
 
     /**
@@ -87,19 +117,19 @@ public class ToolRuns internal constructor(
      */
     internal suspend fun closeAndJoin() {
         isClosed = true
-        val stopped = jobs.values.toList()
+        val stopped = runs.values.map { it.job }
         stopped.forEach { it.cancel() }
         stopped.joinAll()
     }
 
-    private suspend fun buildAndRun(tool: EntryPoint) {
-        val name = tool.modulePath.removePrefix(":").ifEmpty { rootDirectory.name }
+    private suspend fun buildAndRun(tool: EntryPoint, permission: RunPermission, hasStarted: CompletableDeferred<Boolean>) {
+        val name = tool.nameIn(rootDirectory)
         try {
             val exit = coroutineScope {
                 builds.buildAndRun(
-                    permission = permission { console.append(ConsoleEntry.Status(WorkspaceStatus.TOOL_CODE_CHANGED, isError = true, arguments = listOf(name))) },
+                    permission = permission,
                     build = { hold -> launchOf(tool, name, hold) },
-                    run = { _, launch -> start(launch, name) },
+                    run = { _, launch -> start(launch, name, hasStarted) },
                 )?.await()
             } ?: return
             console.append(
@@ -126,13 +156,14 @@ public class ToolRuns internal constructor(
     /**
      * Starts [launch], returning once it runs from its own copy of the classes, which the next build doesn't change.
      */
-    private suspend fun CoroutineScope.start(launch: GameLaunch, name: String): Deferred<GameProcess.Exit> {
+    private suspend fun CoroutineScope.start(launch: GameLaunch, name: String, hasStarted: CompletableDeferred<Boolean>): Deferred<GameProcess.Exit> {
         val isStarted = CompletableDeferred<Unit>()
         val exit = async {
             runTool(
                 launch,
                 {
                     console.append(ConsoleEntry.Status(WorkspaceStatus.TOOL_STARTED, arguments = listOf(name)))
+                    hasStarted.complete(true)
                     isStarted.complete(Unit)
                 },
                 { line -> console.append(PrintedLogs.entryOf(line).let { if (it.source == null) it.copy(source = name) else it }) },
@@ -141,5 +172,15 @@ public class ToolRuns internal constructor(
         exit.invokeOnCompletion { isStarted.complete(Unit) }
         isStarted.await()
         return exit
+    }
+
+    /**
+     * @param hasStarted Whether the tool started, once it did or won't.
+     */
+    private class Run(val job: Job, val hasStarted: Deferred<Boolean>) {
+        /**
+         * Completes once nothing of it is left and the tool may run again.
+         */
+        val isGone = CompletableDeferred<Unit>()
     }
 }

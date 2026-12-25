@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
 import com.pandulapeter.kubrikoCreator.foundation.FieldEdits
+import com.pandulapeter.kubrikoCreator.gradle.EntryPoint
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.ProjectSettingsSnapshot
 import com.pandulapeter.kubrikoCreator.template.GameTarget
@@ -31,15 +32,18 @@ import com.pandulapeter.kubrikoCreator.ui.components.MasterDetailDialog
 import com.pandulapeter.kubrikoCreator.ui.components.followingFocus
 import com.pandulapeter.kubrikoCreator.ui.components.rememberFieldDraft
 import com.pandulapeter.kubrikoCreator.ui.text
+import com.pandulapeter.kubrikoCreator.workspace.EntryPoints
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_review_upgrade
 import kubriko.creator.generated.resources.ic_block
 import kubriko.creator.generated.resources.ic_code
 import kubriko.creator.generated.resources.ic_desktop
 import kubriko.creator.generated.resources.ic_edit
+import kubriko.creator.generated.resources.ic_module
 import kubriko.creator.generated.resources.ic_page
 import kubriko.creator.generated.resources.ic_play
 import kubriko.creator.generated.resources.project_settings_creator_description
+import kubriko.creator.generated.resources.project_settings_entry_points_description
 import kubriko.creator.generated.resources.project_settings_game_description
 import kubriko.creator.generated.resources.project_settings_identity_description
 import kubriko.creator.generated.resources.project_settings_libraries_description
@@ -47,6 +51,7 @@ import kubriko.creator.generated.resources.project_settings_screenplay_descripti
 import kubriko.creator.generated.resources.project_settings_screenplay_reminders
 import kubriko.creator.generated.resources.project_settings_screenplay_reminders_description
 import kubriko.creator.generated.resources.project_settings_section_creator
+import kubriko.creator.generated.resources.project_settings_section_entry_points
 import kubriko.creator.generated.resources.project_settings_section_game
 import kubriko.creator.generated.resources.project_settings_section_identity
 import kubriko.creator.generated.resources.project_settings_section_libraries
@@ -63,6 +68,9 @@ import org.jetbrains.compose.resources.stringResource
  * @param settings The project's settings, or null while they are being read, or if they couldn't be ([failure]).
  * @param failure Why the settings couldn't be read, if they couldn't.
  * @param targets The platforms the game is built for, or null if they can't be changed here.
+ * @param entryPoints What the project can start, or null until its build has named it.
+ * @param onDefaultEntryPointChosen Makes an entry point the one of its kind everyone plays.
+ * @param onEntryPointRoleChosen Says whether an entry point is a tool.
  * @param onToggleTarget Asks to turn a target on or off, which is shown before it is made.
  * @param onReviewUpgrade Opens the template upgrade that makes the build read the settings, if there is one.
  * @param onReviewOptIn Shows what letting the project have types built from Blocks takes, or null if it can have them already.
@@ -81,6 +89,9 @@ internal fun ProjectSettingsDialog(
     initialPage: ProjectSettingsPage? = null,
     onScreenplayRemindersChange: (Boolean) -> Unit = {},
     onReviewOptIn: (() -> Unit)? = null,
+    entryPoints: EntryPoints? = null,
+    onDefaultEntryPointChosen: (EntryPoint) -> Unit = {},
+    onEntryPointRoleChosen: (EntryPoint, Boolean) -> Unit = { _, _ -> },
 ) = MasterDetailDialog(
     title = stringResource(Res.string.project_settings_title),
     onDismiss = onDismiss,
@@ -99,7 +110,8 @@ internal fun ProjectSettingsDialog(
                 )
             },
         )
-        settings != null -> listOfNotNull(onReviewOptIn?.let { creatorPage(it) }) + projectSettingsPages(settings, targets, onChange, onToggleTarget, onReviewUpgrade) + screenplayPage(settings, onScreenplayRemindersChange)
+        settings != null -> listOfNotNull(onReviewOptIn?.let { creatorPage(it) }) + projectSettingsPages(settings, targets, onChange, onToggleTarget, onReviewUpgrade) +
+            listOfNotNull(entryPoints?.takeIf { it.available.isNotEmpty() }?.let { entryPointsPage(it, onDefaultEntryPointChosen, onEntryPointRoleChosen) }) + screenplayPage(settings, onScreenplayRemindersChange)
         else -> emptyList()
     },
 )
@@ -115,6 +127,24 @@ private fun creatorPage(onReviewOptIn: () -> Unit) = DialogPage(
     description = stringResource(Res.string.project_settings_creator_description),
 ) {
     CreatorLevelsPage(onReviewOptIn = onReviewOptIn)
+}
+
+@Composable
+private fun entryPointsPage(
+    entryPoints: EntryPoints,
+    onDefaultChosen: (EntryPoint) -> Unit,
+    onRoleChosen: (EntryPoint, Boolean) -> Unit,
+) = DialogPage(
+    key = ProjectSettingsPage.ENTRY_POINTS.key,
+    icon = Res.drawable.ic_module,
+    title = stringResource(Res.string.project_settings_section_entry_points),
+    description = stringResource(Res.string.project_settings_entry_points_description),
+) {
+    EntryPointsPage(
+        entryPoints = entryPoints,
+        onDefaultChosen = onDefaultChosen,
+        onRoleChosen = onRoleChosen,
+    )
 }
 
 @Composable

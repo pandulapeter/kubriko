@@ -98,7 +98,7 @@ public class WorkspaceController(
     private val scope = CoroutineScope(workspaceScope.coroutineContext + unexpectedProblemHandler(::reportUnexpectedProblem))
 
     /** What the project can start, and which of it Creator builds, plays, and edits the Scenes of. */
-    public val entryPoints: EntryPointChoice = EntryPointChoice(project.rootDirectory, scope, ioDispatcher, processes.findEntryPoints) { sceneEditing.markOutdated() }
+    public val entryPoints: EntryPointChoice = EntryPointChoice(project.rootDirectory, scope, ioDispatcher, processes.findEntryPoints, files.ownWrites) { sceneEditing.markOutdated() }
     private val _resources = MutableStateFlow(emptyMap<ResourceGroup, List<ProjectResource>>())
 
     /** The project's resources, by group, as the last scan found them. */
@@ -234,6 +234,7 @@ public class WorkspaceController(
         gameTargets = { files.targets },
         entryPoints = entryPoints.entryPoints,
         projectUpgrade = _projectUpgrade::value,
+        model = { blockTypes?.model?.value },
     )
 
     /**
@@ -286,6 +287,7 @@ public class WorkspaceController(
             reloadTypes = { blockTypes?.reloadFromDisk() },
             refreshProjectUpgrade = ::refreshProjectUpgrade,
             onModulesChanged = entryPoints::onBuildFilesChanged,
+            onEntryPointSettingsChanged = entryPoints::onSettingsChanged,
             refreshScreenplay = ::refreshScreenplay,
             onDocumentsChanged = { commands.context.documents.onChangedOutside() },
             reportMissingReferences = { missingReferences.onChangedOutside() },
@@ -310,6 +312,9 @@ public class WorkspaceController(
                 builds = tasks,
                 console = consoleLog,
                 classpathFile = SessionInitScript.buildClasspathFileOf(project.rootDirectory),
+                rootDirectory = project.rootDirectory,
+                tools = playing.tools,
+                toolsByName = { tasks.awaitEntryPoints()?.tools?.associateBy { it.nameIn(project.rootDirectory) } },
             ),
             ioDispatcher = ioDispatcher,
             scannedFiles = ScannedFiles.of(_resources::value, rescan = changes::rescanResources),
