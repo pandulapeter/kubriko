@@ -45,6 +45,8 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
  * @param sounds The sound files the Blocks play, by their path from `composeResources`.
  * @param usesSoundVolume Whether a Block plays a sound at less than full volume ([AudioCodeGenerator.generate]).
  * @param music The music files the Blocks and the Scenes play, by their path from `composeResources`.
+ * @param usesSaving Whether the game saves its progress ([SavingCode]).
+ * @param savesBeats Whether it saves by itself as a beat is over ([SavingCode.savesBeats]).
  * @param createdByGame The names of those the game's own Kotlin creates, which another one would replace.
  * @param sprites The resource accessors of the sprites the Actor types are drawn as ([SpritesCodeGenerator]); the game uses
  *   the sprites plugin when there are any.
@@ -61,6 +63,8 @@ internal data class PluginManagers(
     val usesSoundVolume: Boolean = false,
     val music: Set<String> = emptySet(),
     val sprites: Set<String> = emptySet(),
+    val usesSaving: Boolean = false,
+    val savesBeats: Boolean = false,
     val createdByGame: Set<String> = emptySet(),
 ) {
     val usesCollisions get() = collidableActorTypeNames.isNotEmpty()
@@ -79,6 +83,7 @@ internal data class PluginManagers(
             InputTrait.GAMEPAD.qualifiedManagerName.takeIf { usesGamepad },
             "MusicManager".takeIf { usesAudio },
             "SoundManager".takeIf { usesAudio },
+            PERSISTENCE_MANAGER.takeIf { usesSaving },
         ).filterNot { it.substringAfterLast('.') in createdByGame }
 
     /**
@@ -87,6 +92,8 @@ internal data class PluginManagers(
     val sceneEditorManagerNames get() = listOfNotNull(InputTrait.GAMEPAD.qualifiedManagerName.takeIf { usesGamepad })
 
     companion object {
+        const val PERSISTENCE_MANAGER = "com.pandulapeter.kubriko.persistence.PersistenceManager"
+
         /**
          * @param sceneMusic The music of every Scene that has some, by its path from `composeResources`.
          * @param family The families of the Actor types among [definitions], passed in when the caller has them already.
@@ -131,6 +138,8 @@ internal data class PluginManagers(
                 usesSoundVolume = blocks.any { it is BlockDefinition.PlaySound && it.volume != NumberValue.Fixed(FULL_VOLUME) },
                 music = blocks.flatMapTo(sortedSetOf()) { block -> block.values.music.mapNotNull { it.fixedPath } } + sceneMusic +
                     properties.mapNotNull { (it as? PropertyDefinition.Music)?.initialValue?.ifEmpty { null } },
+                usesSaving = KubrikoArtifact.PERSISTENCE in pluginsInUse,
+                savesBeats = SavingCode.savesBeats(blocks.asSequence()),
                 sprites = actorTypes.mapNotNullTo(sortedSetOf()) { type -> type.sprite?.let(SpriteFiles::accessorOf) },
             )
         }

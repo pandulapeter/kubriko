@@ -331,6 +331,7 @@ internal class ActorTypeFeatures(
             BlockNeed.ACTOR_LISTS -> "${ActorListsCode.FIELD}: ${ActorListsCode.NAME}"
             BlockNeed.CAST -> "${CastCode.FIELD}: ${CastCode.NAME}"
             BlockNeed.CONVERSATIONS -> "${ConversationsCode.FIELD}: ${ConversationsCode.NAME}"
+            BlockNeed.PROGRESS -> "${SavingCode.FIELD}: ${SavingCode.NAME}"
             BlockNeed.AUDIO -> "$AUDIO_FIELD: ${AudioCodeGenerator.AUDIO_NAME}"
             BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
             BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
@@ -343,7 +344,7 @@ internal class ActorTypeFeatures(
             BlockNeed.VIEWPORT_MANAGER -> "com.pandulapeter.kubriko.manager.ViewportManager"
             BlockNeed.KEYBOARD_INPUT_MANAGER -> "com.pandulapeter.kubriko.keyboardInput.KeyboardInputManager"
             BlockNeed.STATE_MANAGER -> STATE_MANAGER_IMPORT
-            BlockNeed.SCENES, BlockNeed.ACTOR_LISTS, BlockNeed.CAST, BlockNeed.CONVERSATIONS, BlockNeed.AUDIO, BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
+            BlockNeed.SCENES, BlockNeed.ACTOR_LISTS, BlockNeed.CAST, BlockNeed.CONVERSATIONS, BlockNeed.PROGRESS, BlockNeed.AUDIO, BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
             BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
         BlockNeed.WALKING, BlockNeed.KEEPING_DISTANCE, BlockNeed.TURNING, BlockNeed.START_PLACE, BlockNeed.LOST_ACTOR, BlockNeed.SCENE_STAMP,
             -> null

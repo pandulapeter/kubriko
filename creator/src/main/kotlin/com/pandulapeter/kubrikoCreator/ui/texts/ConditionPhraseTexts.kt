@@ -28,6 +28,8 @@ import kubriko.creator.generated.resources.condition_phrase_chance
 import kubriko.creator.generated.resources.condition_phrase_conversation_held
 import kubriko.creator.generated.resources.condition_phrase_conversation_interrupted
 import kubriko.creator.generated.resources.condition_phrase_conversation_not_interrupted
+import kubriko.creator.generated.resources.condition_phrase_game_not_saved
+import kubriko.creator.generated.resources.condition_phrase_game_saved
 import kubriko.creator.generated.resources.condition_phrase_gone
 import kubriko.creator.generated.resources.condition_phrase_grouped
 import kubriko.creator.generated.resources.condition_phrase_held
@@ -107,6 +109,8 @@ internal fun ConditionPhrase.toResource(): StringResource = when (this) {
     ConditionPhrase.CHANCE -> Res.string.condition_phrase_chance
     ConditionPhrase.PAUSED -> Res.string.condition_phrase_paused
     ConditionPhrase.NOT_PAUSED -> Res.string.condition_phrase_not_paused
+    ConditionPhrase.GAME_SAVED -> Res.string.condition_phrase_game_saved
+    ConditionPhrase.GAME_NOT_SAVED -> Res.string.condition_phrase_game_not_saved
     ConditionPhrase.LOST -> Res.string.condition_phrase_lost
     ConditionPhrase.NOT_LOST -> Res.string.condition_phrase_not_lost
     ConditionPhrase.IN_STATE -> Res.string.condition_phrase_in_state

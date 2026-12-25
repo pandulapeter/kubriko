@@ -9,6 +9,7 @@ fun main() {
     useValidBrowserLanguage()
     KubrikoWiring.isLoggingEnabled = creatorParameter("kubriko.creator.logging").toBoolean()
     KubrikoWiring.firstSceneOverride = creatorParameter("kubriko.creator.scene")
+    KubrikoWiring.firstBeatOverride = creatorParameter("kubriko.creator.beat")
     ComposeViewport {
         Game()
     }

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.WebGameServer
@@ -53,7 +54,7 @@ internal class WebPlayer(
     private val rebuilds = CopyOnWriteArrayList<Channel<Unit>>()
 
     /**
-     * Builds and serves the game, starting in [firstScene] (its first Scene when null), calls [onUp] once the console
+     * Builds and serves the game, starting at [start], calls [onUp] once the console
      * says where and the browser is on it, and serves it, building it again after each change, until cancelled.
      *
      * @param permission What the game is served with once it is built.
@@ -61,7 +62,7 @@ internal class WebPlayer(
      * @return False if it couldn't be built or may not start; it never returns otherwise.
      * @throws java.io.IOException If it can't be served.
      */
-    suspend fun play(firstScene: String?, permission: RunPermission = RunPermission.Given, takeOver: suspend () -> Unit = {}, onUp: () -> Unit): Boolean {
+    suspend fun play(start: GameStart, permission: RunPermission = RunPermission.Given, takeOver: suspend () -> Unit = {}, onUp: () -> Unit): Boolean {
         val changes = Channel<Unit>(Channel.CONFLATED).also { rebuilds += it }
         var copies: WebGameCopies? = null
         try {
@@ -81,7 +82,7 @@ internal class WebPlayer(
                 startServer(copy).also { built.onServed(copy) }
             } ?: return false
             try {
-                val address = server.addressOf(firstScene)
+                val address = server.addressOf(start)
                 console.append(ConsoleEntry.Status(WorkspaceStatus.WEB_GAME_SERVED, arguments = listOf(address.toString())))
                 if (!withContext(ioDispatcher) { openBrowser(address) }) {
                     console.append(ConsoleEntry.Status(WorkspaceStatus.BROWSER_NOT_OPENED, arguments = listOf(address.toString())))

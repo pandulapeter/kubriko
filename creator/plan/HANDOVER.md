@@ -22,8 +22,8 @@ with it; a finished item leaves here only what the next session has to do becaus
   `nice -n 20`, since the Mac was overwhelmed on 2026-12-16: this work has the lowest priority there. Build as rarely as possible: read first, run single test classes, and leave the
   whole suite to the commit hook. There is no hurry, and nothing is skipped for it. Agents that only read may
   run beside the one that builds.
-- 0.10.0 is on Maven Central. `library.version` is 0.10.1, unreleased, and has what showing the Actors' states needs
-  (`CreatorEntryPoint.describeActor` and session protocol 5), so projects can show them only on Creator's own local build until it
+- 0.10.0 is on Maven Central. `library.version` is 0.10.1, unreleased, and has what showing the Actors' states and
+  the story needs (`CreatorEntryPoint.describeActor` and `describeGame`, and session protocol 5), so projects can show them only on Creator's own local build until it
   is released. Kubriko has to be on Maven Central before a Creator release relies on it; until then
   `-Pcreator.localKubriko=true` publishes it to Maven Local (below).
 - `README.md` → Roadmap is in dependency order: every file depends only on the ones before it, so work goes file by file
@@ -32,11 +32,17 @@ with it; a finished item leaves here only what the next session has to do becaus
 
 ## Next
 
-`01-story.md` in its Order.
+1. **Land the rest of the story**, which is in the working tree, uncommitted, and also kept as `refs/wip/creator-story`: saved games,
+   starting from a beat, the story panel, and the beats of a page. It compiles, its golden files and API dumps are written and read, and
+   it was reviewed, but the whole suite has not run on it yet. Run `./gradlew spotlessApply :creator:allTests
+   :tools:creator-session:desktopTest --continue`, fix what fails, and commit it with its plan file's deletion, which is in the tree too.
+2. **Land the reuse features**, in `refs/wip/creator` on top of that commit, never compiled but read through twice: Turn into a
+   Block and its reverse, Actors that stay when the Scene changes, custom Blocks given another Actor, and Kotlin bodies for the AI.
+   Apply them with `git diff refs/wip/creator-story refs/wip/creator | git apply -3`, compile, write the golden files again
+   (`KUBRIKO_CREATOR_UPDATE_GOLDEN=true`, `GeneratedCodeGoldenTest` and `FormatFixturesTest`, which fail that once), review their
+   diffs, and commit. Then delete both refs (`git update-ref -d`), and the worktree `git worktree list` still shows for them, if any.
+3. Then `01-reuse-and-traits.md` in its Order.
 
-- A cast member is a definition of its own file, as a custom Event is: a new kind in `DefinitionKinds`, which has to say each of
-  `DefinitionKind`'s facts, with the commands of `commands/customEvents` as the pattern. The name an Actor has in a Scene
-  (`ActorNames`) is a different thing: several Actors may share one.
 - A game that places its own Actors tells the registry which one is which member where it creates them
   (`GeneratedActorTypes.create`, `ActorCreationCode`).
 - `BlockDefinition`, `ActorTypeValidation`, `SessionController`, `BlockTypesController`, and `CommandExecutor` are just under the size limit:
@@ -44,7 +50,8 @@ with it; a finished item leaves here only what the next session has to do becaus
 - Each part that adds to games adds to the Village too (`VillageFixture`), played by `VillageTest`. Never play
   `EveryBlockTypes`: it spawns without end and runs the JVM out of memory.
 - The next live run of the assistant (`EvalSetLiveTest`) also tries the requests not run yet: `rename-brick`, `named-brick`,
-  `second-ball`, `bricks-take-hits`, `broken-list`, and `paddle-freezes`.
+  `second-ball`, `bricks-take-hits`, `broken-list`, `paddle-freezes`, `baker-asks-for-apples`, `lost-sheep-story`, `saved-score`,
+  `explode-the-same-way`, and `written-backwards`.
 
 ## Working with the live app
 

@@ -190,10 +190,18 @@ class PlayCommandHandlerTest {
     }
 
     @Test
+    fun whatTheGameRemembersIsReadWithoutAWindow() = newManualKubriko().use { game ->
+        val entryPoint = TestEntryPoint(listOf(game.kubriko)).apply { told = { mapOf("beat" to "Opening") } }
+        val handler = PlayCommandHandler(send = {}, findWindow = { null }, game = RunningGame { entryPoint })
+        assertEquals(SessionMessage.GameRead(1, mapOf("beat" to "Opening")), handler.carryOut(SessionCommand.ReadGame(1)))
+    }
+
+    @Test
     fun gamesThatDontReportTheirInstancesCantTellWhatTheirActorsAreDoing() {
         val handler = PlayCommandHandler(send = {}, findWindow = { null }, game = RunningGame { null })
         val message = "The game's CreatorEntryPoint doesn't report its Kubriko instances."
         assertEquals(SessionMessage.CommandFailed(1, message), handler.carryOut(SessionCommand.ReadActors(1)))
         assertEquals(SessionMessage.CommandFailed(2, message), handler.carryOut(SessionCommand.ShowStates(2, isShown = true)))
+        assertEquals(SessionMessage.CommandFailed(3, message), handler.carryOut(SessionCommand.ReadGame(3)))
     }
 }

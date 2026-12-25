@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.session
 
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import io.ktor.http.CacheControl
 import io.ktor.http.ContentType
@@ -64,14 +65,11 @@ public class WebGameServer private constructor(
         private set
 
     /**
-     * The address that starts the game in [firstScene] (its first one when null), with the Log Blocks on, as the web entry
+     * The address that starts the game at [start], with the Log Blocks on, as the web entry
      * point reads it.
      */
-    public fun addressOf(firstScene: String?): URI {
-        val parameters = listOfNotNull(
-            ManagerTypeCodeGenerator.LOGGING_PROPERTY to "true",
-            firstScene?.let { ManagerTypeCodeGenerator.FIRST_SCENE_PROPERTY to it },
-        )
+    public fun addressOf(start: GameStart): URI {
+        val parameters = listOf(ManagerTypeCodeGenerator.LOGGING_PROPERTY to "true") + start.properties.toList()
         return URI("$address?" + parameters.joinToString("&") { (key, value) -> "$key=${URLEncoder.encode(value, Charsets.UTF_8)}" })
     }
 

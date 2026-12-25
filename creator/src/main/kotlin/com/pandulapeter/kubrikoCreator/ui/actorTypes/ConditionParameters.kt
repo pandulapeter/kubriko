@@ -33,9 +33,11 @@ import kubriko.creator.generated.resources.condition_is_held
 import kubriko.creator.generated.resources.condition_is_not
 import kubriko.creator.generated.resources.condition_is_not_held
 import kubriko.creator.generated.resources.condition_is_not_paused
+import kubriko.creator.generated.resources.condition_is_not_there
 import kubriko.creator.generated.resources.condition_is_off
 import kubriko.creator.generated.resources.condition_is_on
 import kubriko.creator.generated.resources.condition_is_paused
+import kubriko.creator.generated.resources.condition_is_there
 import kubriko.creator.generated.resources.condition_percent
 import kubriko.creator.generated.resources.condition_was_gone
 import kubriko.creator.generated.resources.condition_was_not_gone
@@ -147,6 +149,7 @@ internal fun ConditionParameters(
         is ConditionDefinition.Beat -> BeatConditionParameters(condition, scope, onConditionChange)
         is ConditionDefinition.Conversation -> ConversationConditionParameters(condition, scope, onConditionChange)
         is ConditionDefinition.LostActor -> YesNoChoice(condition.isLost, Res.string.condition_was_gone, Res.string.condition_was_not_gone) { onConditionChange(condition.copy(isLost = it)) }
+        is ConditionDefinition.SavedGame -> YesNoChoice(condition.isThere, Res.string.condition_is_there, Res.string.condition_is_not_there) { onConditionChange(condition.copy(isThere = it)) }
         is ConditionDefinition.Paused -> YesNoChoice(condition.isPaused, Res.string.condition_is_paused, Res.string.condition_is_not_paused) { onConditionChange(condition.copy(isPaused = it)) }
     }
 }

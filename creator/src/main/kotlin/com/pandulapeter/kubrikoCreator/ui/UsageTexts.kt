@@ -37,7 +37,6 @@ import kubriko.creator.generated.resources.usage_effect_actors_removed
 import kubriko.creator.generated.resources.usage_effect_block_removed
 import kubriko.creator.generated.resources.usage_effect_carried_actor_dropped
 import kubriko.creator.generated.resources.usage_effect_cast_member_without_type
-import kubriko.creator.generated.resources.usage_effect_cast_value_dropped
 import kubriko.creator.generated.resources.usage_effect_condition_dropped
 import kubriko.creator.generated.resources.usage_effect_conversation_with_nobody
 import kubriko.creator.generated.resources.usage_effect_deleted_with_folder
@@ -49,6 +48,8 @@ import kubriko.creator.generated.resources.usage_effect_kotlin_to_change
 import kubriko.creator.generated.resources.usage_effect_mention_to_text
 import kubriko.creator.generated.resources.usage_effect_music_cleared
 import kubriko.creator.generated.resources.usage_effect_new_actor_value_dropped
+import kubriko.creator.generated.resources.usage_effect_own_value_dropped
+import kubriko.creator.generated.resources.usage_effect_page_cleared
 import kubriko.creator.generated.resources.usage_effect_place_type_unchosen
 import kubriko.creator.generated.resources.usage_effect_placeholder_to_text
 import kubriko.creator.generated.resources.usage_effect_portrait_cleared
@@ -163,9 +164,10 @@ internal fun UsageEffect.text() = stringResource(
         UsageEffect.CONDITION_DROPPED -> Res.string.usage_effect_condition_dropped
         UsageEffect.EVENT_REMOVED -> Res.string.usage_effect_event_removed
         UsageEffect.CAST_MEMBER_WITHOUT_TYPE -> Res.string.usage_effect_cast_member_without_type
-        UsageEffect.CAST_VALUE_DROPPED -> Res.string.usage_effect_cast_value_dropped
+        UsageEffect.OWN_VALUE_DROPPED -> Res.string.usage_effect_own_value_dropped
         UsageEffect.CONVERSATION_WITH_NOBODY -> Res.string.usage_effect_conversation_with_nobody
         UsageEffect.SPEAKER_UNCHOSEN -> Res.string.usage_effect_speaker_unchosen
+        UsageEffect.PAGE_CLEARED -> Res.string.usage_effect_page_cleared
         UsageEffect.PORTRAIT_CLEARED -> Res.string.usage_effect_portrait_cleared
         UsageEffect.TEXT_REMOVED -> Res.string.usage_effect_text_removed
         UsageEffect.SCENE_VALUES_REMOVED -> Res.string.usage_effect_scene_values_removed

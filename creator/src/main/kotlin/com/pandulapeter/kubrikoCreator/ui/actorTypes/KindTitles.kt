@@ -40,6 +40,7 @@ import kubriko.creator.generated.resources.block_if
 import kubriko.creator.generated.resources.block_jump_to
 import kubriko.creator.generated.resources.block_keep_away
 import kubriko.creator.generated.resources.block_kotlin
+import kubriko.creator.generated.resources.block_load_game
 import kubriko.creator.generated.resources.block_log
 import kubriko.creator.generated.resources.block_move_camera
 import kubriko.creator.generated.resources.block_move_in_direction
@@ -61,6 +62,7 @@ import kubriko.creator.generated.resources.block_result_number
 import kubriko.creator.generated.resources.block_result_text
 import kubriko.creator.generated.resources.block_result_toggle
 import kubriko.creator.generated.resources.block_run_parent_event
+import kubriko.creator.generated.resources.block_save_game
 import kubriko.creator.generated.resources.block_say
 import kubriko.creator.generated.resources.block_say_aloud
 import kubriko.creator.generated.resources.block_section
@@ -79,6 +81,7 @@ import kubriko.creator.generated.resources.block_set_velocity
 import kubriko.creator.generated.resources.block_shake_camera
 import kubriko.creator.generated.resources.block_slow_to_stop
 import kubriko.creator.generated.resources.block_start_conversation
+import kubriko.creator.generated.resources.block_start_new_game
 import kubriko.creator.generated.resources.block_start_routine
 import kubriko.creator.generated.resources.block_start_timer
 import kubriko.creator.generated.resources.block_stop
@@ -111,6 +114,7 @@ import kubriko.creator.generated.resources.condition_number
 import kubriko.creator.generated.resources.condition_number_list
 import kubriko.creator.generated.resources.condition_paused
 import kubriko.creator.generated.resources.condition_result
+import kubriko.creator.generated.resources.condition_saved_game
 import kubriko.creator.generated.resources.condition_text
 import kubriko.creator.generated.resources.condition_text_list
 import kubriko.creator.generated.resources.condition_toggle
@@ -169,6 +173,9 @@ internal val BlockKind.title: StringResource
         BlockKind.GO_TO_SCENE -> Res.string.block_go_to_scene
         BlockKind.RESTART_SCENE -> Res.string.block_restart_scene
         BlockKind.PAUSE_GAME -> Res.string.block_pause_game
+        BlockKind.SAVE_GAME -> Res.string.block_save_game
+        BlockKind.LOAD_GAME -> Res.string.block_load_game
+        BlockKind.START_NEW_GAME -> Res.string.block_start_new_game
         BlockKind.PLAY_SOUND -> Res.string.block_play_sound
         BlockKind.PLAY_MUSIC -> Res.string.block_play_music
         BlockKind.STOP_MUSIC -> Res.string.block_stop_music
@@ -237,6 +244,7 @@ internal val ConditionKind.title: StringResource
         ConditionKind.CAST_MEMBER -> Res.string.condition_cast_member
         ConditionKind.CONVERSATION -> Res.string.condition_conversation
         ConditionKind.BEAT -> Res.string.condition_beat
+        ConditionKind.SAVED_GAME -> Res.string.condition_saved_game
         ConditionKind.COMBINED -> Res.string.condition_combined
     }
 

@@ -10,6 +10,8 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 import com.pandulapeter.kubrikoCreator.schema.Description
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
@@ -18,6 +20,7 @@ import kotlinx.serialization.Transient
  * A block-built Manager type, as stored in `.kubriko/managers/<name>.json`: game-wide state and rules, like the score
  * or the number of lives, which Kubriko Creator generates a `Manager` subclass from. The game has one of each.
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 @Description("A block-built Manager type: game-wide values (like the score or the lives left) that every Actor type's Blocks can read and change, the Events it reacts to, and the texts it shows on the screen.")
 public data class ManagerTypeDefinition(
@@ -31,6 +34,9 @@ public data class ManagerTypeDefinition(
     @SerialName("properties") override val properties: List<PropertyDefinition> = emptyList(),
     @Description("The Events it reacts to, in order. Each runs its Blocks in order.")
     @SerialName("events") override val events: List<EventDefinition> = emptyList(),
+    @Description("Whether a saved game keeps its Properties (saveGame), as it always does a storyline's.")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("isSaved") val isSaved: Boolean = false,
     @Description("The texts it shows on top of the game, like the score, in order.")
     @SerialName("texts") val texts: List<ScreenTextDefinition> = emptyList(),
     @Description("Compose code drawn on top of the game after the texts, for UI the texts can't express.")

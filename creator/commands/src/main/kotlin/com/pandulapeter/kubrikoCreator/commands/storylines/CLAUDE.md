@@ -13,3 +13,10 @@
 A storyline is a Manager type with beats (`Storylines`), so its beats are added, moved, and changed by the commands of any
 Event, and only what a beat has of its own is here. Beats are named once in the whole project: a rename follows the name through every
 type and conversation, and `takenEventNames` keeps a new one's name free.
+
+A beat keeps the facts the game starts with when it is played from it (`SetBeatFacts`) only where the user said so, and only
+those that differ from the storyline's Properties: the others follow from the beats before it (`StoryFacts`), so they stay right
+as the story changes.
+
+The page a beat is described on (`SetBeatPage`) is named like any other name of the model (`NamedKind.PAGE`), so a page's or its
+folder's move is followed (`withBeatPagesFollowed`) and its deletion leaves the beat without one.

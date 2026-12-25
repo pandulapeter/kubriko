@@ -71,6 +71,11 @@ public enum class RelationKind(
     CHECKS_BEAT("depends on"),
 
     /**
+     * A beat naming the page that describes it, which only [ProjectReferences] and the health checks report.
+     */
+    DESCRIBED_ON("is described on"),
+
+    /**
      * A Block waiting for a custom Event.
      */
     WAITS_FOR("waits for"),

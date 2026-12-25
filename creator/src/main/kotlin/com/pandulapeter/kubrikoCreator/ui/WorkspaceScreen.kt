@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.WritersRoomRequest
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
+import com.pandulapeter.kubrikoCreator.actors.GameStart
+import com.pandulapeter.kubrikoCreator.actors.Storylines
 import com.pandulapeter.kubrikoCreator.ai.assistant.AssistantController
 import com.pandulapeter.kubrikoCreator.commands.AiStep
 import com.pandulapeter.kubrikoCreator.commands.screenplay.unusedImagesOf
@@ -260,6 +262,7 @@ private fun WorkspaceConsoleOf(
     isGameWaiting = controller.playing.isGameWaitingForApproval.collectAsState().value or (controller.playing.gameStartWait.collectAsState().value != null),
     onRunWaitingGame = controller.playing::runWaitingCode,
     problemActions = rememberConsoleProblemActions(uiState, controller.selection, controller.blockTypes?.codeLocation, controller.project.rootDirectory, assistant.currentChat, controller::reportUnexpectedProblem),
+    besideLines = { height -> StoryPanel(controller.playing.story, typeNamed = { controller.blockTypes?.get(it) }, height = height) },
 )
 
 @Composable
@@ -299,6 +302,7 @@ private fun WorkspaceToolbarOf(
         onOpenProjectSettings = { uiState.showProjectSettings() },
         onOpenTargets = { uiState.showProjectSettings(ProjectSettingsPage.TARGETS) },
         statesSetting = statesSetting,
+        beats = Storylines.beatNamesOf(controller.blockTypes?.types?.collectAsState()?.value.orEmpty()),
         onSetUpMoreDevices = { kind -> uiState.setUpMoreDevices(kind, controller.playing::openAndroidEmulatorGuide) },
         onOpenSettings = onOpenSettings,
     )
@@ -363,6 +367,7 @@ private fun WorkspaceDialogsOf(
     iosSimulatorOptions = controller.playing.iosSimulatorSetup::options,
     createIosSimulator = controller.playing.iosSimulatorSetup::create,
     selection = controller.selection,
+    onPlayFromBeat = { controller.playing.play(GameStart(beat = it)) },
 )
 
 /**
@@ -459,7 +464,7 @@ private fun WorkspaceCenterOf(
     onCommandIfValid = controller.commands::dispatchIfValid,
     broughtBack = controller.commands.broughtBack,
     onTypeSelected = { controller.selection.selectType(it) },
-    onPlayScene = { controller.playing.play(firstScene = it) },
+    onPlayScene = { controller.playing.play(GameStart(scene = it)) },
     onReloadScene = controller::reloadScene,
     onCloseScene = controller.selection::clear,
     onSceneViewFailed = controller.sceneEditing::onViewFailed,

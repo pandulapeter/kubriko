@@ -135,6 +135,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.PlaySound -> copy(sound = transform.sound(sound, NameRole.PLAYS), volume = transform.numberOf(volume, NumberRole.VOLUME))
     is BlockDefinition.PlayMusic -> copy(music = transform.music(music, NameRole.PLAYS), volume = transform.numberOf(volume, NumberRole.VOLUME))
     is BlockDefinition.GoToScene -> copy(scene = transform.scene(scene, NameRole.GOES_TO))
+    is SavingBlock.StartNewGame -> copy(scene = transform.scene(scene, NameRole.GOES_TO))
     is CameraBlock.MoveCamera -> copy(x = transform.numberOf(x, NumberRole.X), y = transform.numberOf(y, NumberRole.Y))
     is CameraBlock.ShakeCamera -> copy(strength = transform.numberOf(strength, NumberRole.SHAKE), durationInMilliseconds = transform.numberOf(durationInMilliseconds, NumberRole.SHAKE))
     is CameraBlock.ZoomCamera -> copy(zoom = transform.numberOf(zoom, NumberRole.ZOOM))
@@ -150,7 +151,7 @@ public fun BlockDefinition.withValues(transform: ValueTransform): BlockDefinitio
     is BlockDefinition.ResultText -> copy(value = transform.textOf(value))
     is BlockDefinition.ResultToggle -> copy(value = transform.toggle(value))
     is BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf,
-    BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.StopTimer, is RoutineBlock, BlockDefinition.RestartScene, is BlockDefinition.PauseGame,
+    BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.StopTimer, is RoutineBlock, BlockDefinition.RestartScene, is BlockDefinition.PauseGame, SavingBlock.SaveGame, SavingBlock.LoadGame,
     BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, BlockDefinition.Else,
     BlockDefinition.End, is NoteBlock, is BlockDefinition.Log, is BlockDefinition.Kotlin, TimeBlock.RepeatForever, is TimeBlock.WaitForEvent, is StoryBlock, is ConversationBlock.Choice, is ConversationBlock.Section, is ConversationBlock.GoToSection,
     is ConversationBlock.StartConversation, ConversationBlock.EndConversation, ConversationBlock.AdvanceConversation,
@@ -178,7 +179,7 @@ public fun ConditionDefinition.withValues(transform: ValueTransform): ConditionD
     is ConditionDefinition.Combined -> copy(conditions = conditions.map { it.withValues(transform) })
     is ConditionDefinition.Result -> withCall(transform.call(call.withArgumentValues(transform), CustomBlockResult.TOGGLE))
     is ConditionDefinition.KeyHeld -> copy(key = transform.key(key))
-    is ConditionDefinition.Paused, is ConditionDefinition.LostActor, is ConditionDefinition.InState, is ConditionDefinition.CastMember, is ConditionDefinition.Beat, is ConditionDefinition.Conversation -> this
+    is ConditionDefinition.Paused, is ConditionDefinition.LostActor, is ConditionDefinition.InState, is ConditionDefinition.CastMember, is ConditionDefinition.Beat, is ConditionDefinition.Conversation, is ConditionDefinition.SavedGame -> this
     },
 )
 

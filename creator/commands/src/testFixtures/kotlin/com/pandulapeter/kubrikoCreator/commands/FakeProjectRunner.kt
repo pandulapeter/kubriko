@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 
 public class FakeProjectRunner(
@@ -30,8 +31,8 @@ public class FakeProjectRunner(
 
     override suspend fun play(durationInMilliseconds: Long, target: PlayTarget, permission: RunPermission) = run("play $durationInMilliseconds" + target.suffix, permission)
 
-    override suspend fun startGame(firstScene: String?, target: PlayTarget, permission: RunPermission) =
-        run((if (firstScene == null) "start" else "start $firstScene") + target.suffix, permission)
+    override suspend fun startGame(start: GameStart, target: PlayTarget, permission: RunPermission) =
+        run(listOfNotNull("start", start.scene, start.beat?.let { "at $it" }).joinToString(" ") + target.suffix, permission)
 
     private suspend fun run(call: String, permission: RunPermission): ProjectRunner.RunResult {
         onAboutToAsk()

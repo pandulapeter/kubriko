@@ -25,6 +25,7 @@ import kubriko.creator.generated.resources.game_map_checks_state_of
 import kubriko.creator.generated.resources.game_map_collides_with
 import kubriko.creator.generated.resources.game_map_counts
 import kubriko.creator.generated.resources.game_map_declares
+import kubriko.creator.generated.resources.game_map_described_on
 import kubriko.creator.generated.resources.game_map_drawn_as
 import kubriko.creator.generated.resources.game_map_gives_new_actor
 import kubriko.creator.generated.resources.game_map_gives_values_to
@@ -97,6 +98,7 @@ internal val RelationKind.label
         RelationKind.STARTS_CONVERSATION -> Res.string.game_map_starts_conversation
         RelationKind.CHECKS_CONVERSATION -> Res.string.game_map_checks_conversation
         RelationKind.HAS_VALUE_FOR -> Res.string.game_map_has_value_for
+        RelationKind.DESCRIBED_ON -> Res.string.game_map_described_on
         RelationKind.SHOWN_AS -> Res.string.game_map_shown_as
         RelationKind.READS_TIME_IN_STATE_OF -> Res.string.game_map_reads_time_in_state_of
         RelationKind.SENSES -> Res.string.game_map_senses

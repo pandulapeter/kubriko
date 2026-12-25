@@ -70,6 +70,8 @@ import kubriko.creator.generated.resources.ic_edge
 import kubriko.creator.generated.resources.ic_edit
 import kubriko.creator.generated.resources.ic_end
 import kubriko.creator.generated.resources.ic_enter
+import kubriko.creator.generated.resources.ic_file
+import kubriko.creator.generated.resources.ic_history
 import kubriko.creator.generated.resources.ic_keyboard
 import kubriko.creator.generated.resources.ic_leave
 import kubriko.creator.generated.resources.ic_list
@@ -218,6 +220,9 @@ internal val BlockKind.icon: DrawableResource
         BlockKind.GO_TO_SCENE -> Res.drawable.ic_scene
         BlockKind.RESTART_SCENE -> Res.drawable.ic_refresh
         BlockKind.PAUSE_GAME -> Res.drawable.ic_pause
+        BlockKind.SAVE_GAME -> Res.drawable.ic_file
+        BlockKind.LOAD_GAME -> Res.drawable.ic_history
+        BlockKind.START_NEW_GAME -> Res.drawable.ic_play
         BlockKind.PLAY_SOUND -> Res.drawable.ic_sound
         BlockKind.PLAY_MUSIC -> Res.drawable.ic_music
         BlockKind.STOP_MUSIC -> Res.drawable.ic_music_off

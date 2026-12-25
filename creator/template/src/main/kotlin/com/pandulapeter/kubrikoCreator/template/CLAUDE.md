@@ -50,7 +50,7 @@ New projects, template upgrades, and the game's targets.
   read before any phase runs, so Creator keeps the `.xcconfig` line.
 - `:publishCreatorLibraries` publishes the Android libraries everywhere and the iOS ones only on a Mac, the one host
   that builds them.
-- **Entry points:** the web, Android, and iOS ones read Play from this Scene and the Log Blocks switch only in debug
+- **Entry points:** the web, Android, and iOS ones read Play from this Scene or beat and the Log Blocks switch only in debug
   builds (`PlaySwitchesUpgrade`); the web has none, so it reads them only on a page served from a loopback host.
 - Compose for Web draws no text when the browser's language isn't a language tag (`en-US@posix`), so the web `Main.kt`
   hands it the languages without such a modifier first (`WebLocaleUpgrade`).

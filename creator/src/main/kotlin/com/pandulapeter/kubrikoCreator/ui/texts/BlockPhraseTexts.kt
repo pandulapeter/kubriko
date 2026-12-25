@@ -47,6 +47,7 @@ import kubriko.creator.generated.resources.block_phrase_list_clear
 import kubriko.creator.generated.resources.block_phrase_list_remove
 import kubriko.creator.generated.resources.block_phrase_list_remove_first
 import kubriko.creator.generated.resources.block_phrase_list_remove_last
+import kubriko.creator.generated.resources.block_phrase_load_game
 import kubriko.creator.generated.resources.block_phrase_log
 import kubriko.creator.generated.resources.block_phrase_move_camera
 import kubriko.creator.generated.resources.block_phrase_move_in_direction
@@ -74,6 +75,7 @@ import kubriko.creator.generated.resources.block_phrase_repeat_forever
 import kubriko.creator.generated.resources.block_phrase_restart_scene
 import kubriko.creator.generated.resources.block_phrase_resume_game
 import kubriko.creator.generated.resources.block_phrase_run_parent_event
+import kubriko.creator.generated.resources.block_phrase_save_game
 import kubriko.creator.generated.resources.block_phrase_say
 import kubriko.creator.generated.resources.block_phrase_say_aloud
 import kubriko.creator.generated.resources.block_phrase_say_for
@@ -97,6 +99,7 @@ import kubriko.creator.generated.resources.block_phrase_slow_to_stop
 import kubriko.creator.generated.resources.block_phrase_start_conversation
 import kubriko.creator.generated.resources.block_phrase_start_conversation_with_other
 import kubriko.creator.generated.resources.block_phrase_start_conversation_with_this
+import kubriko.creator.generated.resources.block_phrase_start_new_game
 import kubriko.creator.generated.resources.block_phrase_start_routine
 import kubriko.creator.generated.resources.block_phrase_start_routine_again
 import kubriko.creator.generated.resources.block_phrase_start_timer
@@ -182,6 +185,9 @@ internal fun BlockPhrase.toResource(): StringResource = when (this) {
     BlockPhrase.OFFER_INTERACTION -> Res.string.block_phrase_offer_interaction
     BlockPhrase.GO_TO_SCENE -> Res.string.block_phrase_go_to_scene
     BlockPhrase.RESTART_SCENE -> Res.string.block_phrase_restart_scene
+    BlockPhrase.SAVE_GAME -> Res.string.block_phrase_save_game
+    BlockPhrase.LOAD_GAME -> Res.string.block_phrase_load_game
+    BlockPhrase.START_NEW_GAME -> Res.string.block_phrase_start_new_game
     BlockPhrase.PAUSE_GAME -> Res.string.block_phrase_pause_game
     BlockPhrase.RESUME_GAME -> Res.string.block_phrase_resume_game
     BlockPhrase.PAUSE_OR_RESUME_GAME -> Res.string.block_phrase_pause_or_resume_game

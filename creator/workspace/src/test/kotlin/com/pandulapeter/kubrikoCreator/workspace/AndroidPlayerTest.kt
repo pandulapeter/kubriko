@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.testing.blockingTest
@@ -74,20 +75,20 @@ class AndroidPlayerTest {
     fun theGameIsBuiltInstalledStartedAndLoggedOnADeviceUntilItEnds() = blockingTest {
         built()
         connected("R58M12345 device usb:1-1 model:Pixel_7")
-        startsOn("R58M12345", scene = " --es kubriko.creator.scene 'levels/it'\\''s 1'")
+        startsOn("R58M12345", scene = " --es kubriko.creator.scene 'levels/it'\\''s 1' --es kubriko.creator.beat 'FeedTheDucks'")
         tools.stream("-s R58M12345 logcat -v tag --pid=4321", listOf("I/System.out: [Ball] Hit a brick", "W/HWUI: noise"))
         var isUp = false
         val phases = mutableListOf<StartPhase?>()
         var hadBuiltOnly = false
         val takeOver: suspend () -> Unit = { hadBuiltOnly = builds.isNotEmpty() && tools.commands.none { "install" in it } }
-        assertTrue(player().play(phone, firstScene = "levels/it's 1", takeOver = takeOver, onPhase = { phases += it }) { isUp = true })
+        assertTrue(player().play(phone, start = GameStart(scene = "levels/it's 1", beat = "FeedTheDucks"), takeOver = takeOver, onPhase = { phases += it }) { isUp = true })
         assertTrue(hadBuiltOnly, "the game that plays goes on until the new one is built, and ends before that is installed")
         assertEquals(listOf<StartPhase?>(StartPhase(WorkspaceStatus.ANDROID_INSTALLING, listOf("Pixel 7"))), phases)
         assertTrue(isUp)
         assertEquals(listOf(AndroidPlayer.BUILD_TASK_PATH), builds)
         assertTrue(tools.ran("-s R58M12345 shell am force-stop com.example.mygame"))
         assertTrue(
-            tools.ran("-s R58M12345 shell am start -W -n com.example.mygame/.MainActivity --ez kubriko.creator.logging true --es kubriko.creator.scene 'levels/it'\\''s 1'"),
+            tools.ran("-s R58M12345 shell am start -W -n com.example.mygame/.MainActivity --ez kubriko.creator.logging true --es kubriko.creator.scene 'levels/it'\\''s 1' --es kubriko.creator.beat 'FeedTheDucks'"),
             tools.commands.joinToString("\n"),
         )
         assertContains(console.lines.value.entries, ConsoleEntry.Log(message = "Hit a brick", source = "Ball", isImportant = true))
@@ -99,7 +100,7 @@ class AndroidPlayerTest {
         built()
         connected("R58M12345 device usb:1-1 model:Pixel_7")
         startsOn("R58M12345")
-        assertFalse(player().play(phone, firstScene = null, permission = FakeRunPermission { builds.isEmpty() }) {})
+        assertFalse(player().play(phone, start = GameStart(), permission = FakeRunPermission { builds.isEmpty() }) {})
         assertEquals(listOf(AndroidPlayer.BUILD_TASK_PATH), builds)
         assertFalse(tools.commands.any { "install" in it })
     }
@@ -111,7 +112,7 @@ class AndroidPlayerTest {
         startsOn("R58M12345")
         tools.answer("-s R58M12345 shell pidof com.example.mygame", ok("4321\n"))
         val isUp = CompletableDeferred<Unit>()
-        val playing = launch { player().play(phone, firstScene = null) { isUp.complete(Unit) } }
+        val playing = launch { player().play(phone, start = GameStart()) { isUp.complete(Unit) } }
         withTimeout(5_000) { isUp.await() }
         val stopsBefore = tools.commands.count { it.drop(1).joinToString(" ") == "-s R58M12345 shell am force-stop com.example.mygame" }
         playing.cancelAndJoin()
@@ -133,7 +134,7 @@ class AndroidPlayerTest {
             ok("4321\n"),
             failed(""),
         )
-        assertTrue(player().play(phone, firstScene = null) {})
+        assertTrue(player().play(phone, start = GameStart()) {})
         assertEquals(6, tools.commands.count { it.drop(1).joinToString(" ") == "-s R58M12345 shell pidof com.example.mygame" })
         assertEquals(listOf(WorkspaceStatus.ANDROID_INSTALLING, WorkspaceStatus.ANDROID_GAME_STARTED), statuses)
     }
@@ -150,7 +151,7 @@ class AndroidPlayerTest {
                 awaitCancellation()
             }
         }
-        val playing = launch { player().play(phone, firstScene = null) {} }
+        val playing = launch { player().play(phone, start = GameStart()) {} }
         withTimeout(5_000) { isStarting.await() }
         playing.cancelAndJoin()
         assertEquals("force-stop", tools.commands.last()[tools.commands.last().size - 2])
@@ -162,7 +163,7 @@ class AndroidPlayerTest {
         connected("R58M12345 device usb:1-1 model:Pixel_7")
         startsOn("R58M12345")
         tools.answer("-s R58M12345 shell pidof com.example.mygame", failed(""))
-        assertFalse(player().play(phone, firstScene = null) {})
+        assertFalse(player().play(phone, start = GameStart()) {})
         assertEquals(WorkspaceStatus.ANDROID_GAME_ENDED_AT_ONCE, statuses.last())
     }
 
@@ -179,7 +180,7 @@ class AndroidPlayerTest {
                         buildCancelled.complete(Unit)
                     }
                 },
-            ).play(phone, firstScene = null) {}
+            ).play(phone, start = GameStart()) {}
         }
         assertFalse(result)
         assertTrue(buildCancelled.isCompleted)
@@ -192,7 +193,7 @@ class AndroidPlayerTest {
         connected("R58M12345 device usb:1-1 model:Pixel_7")
         startsOn("R58M12345")
         tools.answer("-s R58M12345 get-state", failed("error: device 'R58M12345' not found"))
-        assertFalse(player().play(phone, firstScene = null) {})
+        assertFalse(player().play(phone, start = GameStart()) {})
         assertEquals(WorkspaceStatus.ANDROID_DEVICE_LEFT, statuses.last())
     }
 
@@ -202,7 +203,7 @@ class AndroidPlayerTest {
         connected("R58M12345 device usb:1-1 model:Pixel_7")
         startsOn("R58M12345")
         tools.stream("-s R58M12345 logcat -v tag --pid=4321", listOf("E/AndroidRuntime: FATAL EXCEPTION: main", "E/AndroidRuntime: java.lang.IllegalStateException: Boom"))
-        assertFalse(player().play(phone, firstScene = null) {})
+        assertFalse(player().play(phone, start = GameStart()) {})
         assertContains(console.lines.value.entries, ConsoleEntry.BuildOutput("java.lang.IllegalStateException: Boom"))
         assertEquals(WorkspaceStatus.ANDROID_GAME_CRASHED, statuses.last())
     }
@@ -211,9 +212,9 @@ class AndroidPlayerTest {
     fun aDeviceThatIsntReadySaysWhatToDoAndNothingIsInstalled() = blockingTest {
         built()
         connected("R58M12345 unauthorized usb:1-1 transport_id:2", "0A071FDD4003TV offline transport_id:3")
-        assertFalse(player().play(phone, firstScene = null) {})
-        assertFalse(player().play(phone.copy(id = "android:0A071FDD4003TV"), firstScene = null) {})
-        assertFalse(player().play(phone.copy(id = "android:gone"), firstScene = null) {})
+        assertFalse(player().play(phone, start = GameStart()) {})
+        assertFalse(player().play(phone.copy(id = "android:0A071FDD4003TV"), start = GameStart()) {})
+        assertFalse(player().play(phone.copy(id = "android:gone"), start = GameStart()) {})
         assertEquals(
             listOf(WorkspaceStatus.ANDROID_DEVICE_UNAUTHORIZED, WorkspaceStatus.ANDROID_DEVICE_OFFLINE, WorkspaceStatus.ANDROID_DEVICE_NOT_CONNECTED),
             statuses,
@@ -239,7 +240,7 @@ class AndroidPlayerTest {
         val finishBuild = CompletableDeferred<Boolean>()
         val phases = mutableListOf<StartPhase?>()
         val playing = async {
-            player(runTask = { buildStarted.complete(Unit); finishBuild.await() }).play(emulator, firstScene = null, onPhase = { phases += it }) {}
+            player(runTask = { buildStarted.complete(Unit); finishBuild.await() }).play(emulator, start = GameStart(), onPhase = { phases += it }) {}
         }
         withTimeout(5_000) { buildStarted.await() }
         withTimeout(5_000) { while (!tools.ran("-avd Medium_Phone")) delay(1) }
@@ -257,7 +258,7 @@ class AndroidPlayerTest {
         tools.answer("-s emulator-5556 emu avd name", ok("Medium_Phone\nOK\n"))
         tools.answer("-s emulator-5556 shell getprop sys.boot_completed", ok("1\n"))
         startsOn("emulator-5556")
-        assertTrue(player().play(emulator, firstScene = null) {})
+        assertTrue(player().play(emulator, start = GameStart()) {})
         assertFalse(tools.commands.any { "-avd" in it })
     }
 
@@ -266,10 +267,10 @@ class AndroidPlayerTest {
         built()
         connected()
         tools.detached = FakeToolProcesses.FakeDetachedTool(exitCode = 1, output = listOf("FATAL | No AVD named Medium_Phone"))
-        assertFalse(player().play(emulator, firstScene = null) {})
+        assertFalse(player().play(emulator, start = GameStart()) {})
         assertContains(console.lines.value.entries, ConsoleEntry.BuildOutput("FATAL | No AVD named Medium_Phone"))
         tools.detached = FakeToolProcesses.FakeDetachedTool()
-        assertFalse(player().play(emulator, firstScene = null) {})
+        assertFalse(player().play(emulator, start = GameStart()) {})
         assertEquals(
             listOf(WorkspaceStatus.ANDROID_EMULATOR_STARTING, WorkspaceStatus.ANDROID_EMULATOR_FAILED, WorkspaceStatus.ANDROID_EMULATOR_STARTING, WorkspaceStatus.ANDROID_EMULATOR_TIMED_OUT),
             statuses,
@@ -282,9 +283,9 @@ class AndroidPlayerTest {
         connected("R58M12345 device usb:1-1 model:Pixel_7")
         startsOn("R58M12345")
         tools.answer("-s R58M12345 install -r ${apk.path}", failed("Performing Streamed Install\nadb: failed to install: Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]\n"))
-        assertFalse(player().play(phone, firstScene = null) {})
+        assertFalse(player().play(phone, start = GameStart()) {})
         tools.answer("-s R58M12345 install -r ${apk.path}", failed("Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package signatures do not match]"))
-        assertFalse(player().play(phone, firstScene = null) {})
+        assertFalse(player().play(phone, start = GameStart()) {})
         val failures = console.lines.value.entries.filterIsInstance<ConsoleEntry.Status>().filter { it.isError }
         assertEquals(listOf(WorkspaceStatus.ANDROID_INSTALL_FAILED, WorkspaceStatus.ANDROID_INSTALL_INCOMPATIBLE), failures.map { it.text })
         assertEquals("adb: failed to install: Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]", failures.first().arguments.last())
@@ -299,22 +300,22 @@ class AndroidPlayerTest {
             "-s R58M12345 shell am start -W -n com.example.mygame/.MainActivity --ez kubriko.creator.logging true",
             ok("Starting: Intent { cmp=com.example.mygame/.MainActivity }\nError type 3\nError: Activity class does not exist.\n"),
         )
-        assertFalse(player().play(phone, firstScene = null) {})
+        assertFalse(player().play(phone, start = GameStart()) {})
         tools.answer("-s R58M12345 shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER com.example.mygame", ok("No activity found\n"))
-        assertFalse(player().play(phone, firstScene = null) {})
+        assertFalse(player().play(phone, start = GameStart()) {})
         assertEquals(listOf(WorkspaceStatus.ANDROID_NOT_STARTED), statuses.filter { it != WorkspaceStatus.ANDROID_INSTALLING }.distinct())
     }
 
     @Test
     fun nothingIsPlayedWithoutTheSdkABuildOrAnApp() = blockingTest {
         hasSdk = false
-        assertFalse(player().play(phone, firstScene = null) {})
+        assertFalse(player().play(phone, start = GameStart()) {})
         hasSdk = true
         connected("R58M12345 device usb:1-1 model:Pixel_7")
         isBuildSuccessful = false
-        assertFalse(player().play(phone, firstScene = null) {})
+        assertFalse(player().play(phone, start = GameStart()) {})
         isBuildSuccessful = true
-        assertFalse(player().play(phone, firstScene = null) {})
+        assertFalse(player().play(phone, start = GameStart()) {})
         assertEquals(listOf(WorkspaceStatus.ANDROID_SDK_MISSING, WorkspaceStatus.ANDROID_APP_MISSING), statuses)
         assertFalse(tools.commands.any { "install" in it })
     }
@@ -324,7 +325,7 @@ class AndroidPlayerTest {
         built()
         connected()
         isBuildSuccessful = false
-        val result = withTimeout(1_000) { player().play(emulator, firstScene = null) {} }
+        val result = withTimeout(1_000) { player().play(emulator, start = GameStart()) {} }
         assertFalse(result)
     }
 }

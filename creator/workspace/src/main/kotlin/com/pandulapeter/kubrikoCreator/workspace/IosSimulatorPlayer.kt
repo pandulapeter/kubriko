@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
@@ -39,7 +40,7 @@ internal class IosSimulatorPlayer(
     private val buildDirectory = File(rootDirectory, BUILD_PATH)
 
     /**
-     * Plays the game on [target], starting in [firstScene] (its first Scene when null), calling [onUp] once it runs.
+     * Plays the game on [target], starting at [start], calling [onUp] once it runs.
      *
      * @param permission What the game is installed with once it is built. Creator builds the app only here, for one game at a
      *   time, so it stays as it was compared until it is installed, which waits for the simulator.
@@ -49,7 +50,7 @@ internal class IosSimulatorPlayer(
      */
     suspend fun play(
         target: PlayTarget,
-        firstScene: String?,
+        start: GameStart,
         permission: RunPermission = RunPermission.Given,
         takeOver: suspend () -> Unit = {},
         onPhase: (StartPhase?) -> Unit = {},
@@ -75,7 +76,7 @@ internal class IosSimulatorPlayer(
             return false
         }
         return try {
-            launch(simulators, udid, bundleId, firstScene, name, onUp)
+            launch(simulators, udid, bundleId, start, name, onUp)
         } catch (exception: CancellationException) {
             withContext(NonCancellable) { tools.run(listOf("xcrun", "simctl", "terminate", udid, bundleId), COMMAND_TIMEOUT_IN_MILLISECONDS) }
             throw exception
@@ -168,9 +169,9 @@ internal class IosSimulatorPlayer(
      *
      * @return Whether it ended well.
      */
-    private suspend fun launch(simulators: IosSimulators, udid: String, bundleId: String, firstScene: String?, name: String, onUp: () -> Unit): Boolean {
+    private suspend fun launch(simulators: IosSimulators, udid: String, bundleId: String, start: GameStart, name: String, onUp: () -> Unit): Boolean {
         val switches = listOf("-" + ManagerTypeCodeGenerator.LOGGING_PROPERTY, "YES") +
-            firstScene?.let { listOf("-" + ManagerTypeCodeGenerator.FIRST_SCENE_PROPERTY, propertyListString(it)) }.orEmpty()
+            start.properties.flatMap { (name, value) -> listOf("-$name", propertyListString(value)) }
         var hasStarted = false
         var hasCrashed = false
         val beforeStart = ArrayDeque<String>()

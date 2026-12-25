@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.folders.removingAudioFoldersMade
+import com.pandulapeter.kubrikoCreator.commands.followInSavedGames
 import com.pandulapeter.kubrikoCreator.commands.followInTypes
 import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
@@ -97,7 +98,7 @@ public object RenameResource : WriteCommand<RenameResource.Input> {
         if (!isFollowed) return Applied(inverse = movingBack)
         context.reportNamedInCode(input.path, input.newPath)
         val renames = mapOf(input.path to input.newPath)
-        val restoring = context.followInTypes(renamingResources(renames)) + listOfNotNull(context.followInScenes(renames))
+        val restoring = context.followInTypes(renamingResources(renames)) + listOfNotNull(context.followInScenes(renames)) + context.followInSavedGames(renames)
         return context.withMentionsFollowed(moves, Applied(inverse = movingBack.thenRestoring(restoring)))
     }
 

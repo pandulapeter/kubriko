@@ -12,6 +12,7 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
@@ -94,7 +95,7 @@ class WorkspaceDevicePlayTest {
         connectPhone()
         val controller = controller()
         assertEquals(listOf(PlayTarget.DESKTOP, PlayTarget.WEB, phone), controller.playing.playTargets.refresh().available)
-        controller.playing.play(firstScene = null, target = phone)
+        controller.playing.play(start = GameStart(), target = phone)
         while (build.runs.isEmpty()) delay(10)
         assertEquals(AndroidPlayer.BUILD_TASK_PATH, build.currentRun.taskPath)
         build.currentRun.finish(isSuccessful = true)
@@ -121,7 +122,7 @@ class WorkspaceDevicePlayTest {
         turnOn(GameTarget.ANDROID)
         connectPhone()
         val controller = controller()
-        controller.playing.play(firstScene = null, target = phone)
+        controller.playing.play(start = GameStart(), target = phone)
         while (build.runs.isEmpty()) delay(10)
         controller.agentWritesCode()
         build.currentRun.finish(isSuccessful = true)
@@ -152,7 +153,7 @@ class WorkspaceDevicePlayTest {
         val controller = controller()
         var builds = 0
         tools.onStream = { command -> if ("xcodebuild" in command && ++builds == 1) controller.agentWritesCode() }
-        controller.playing.play(firstScene = null, target = PlayTarget(id = "ios-simulator:U1", kind = PlayTarget.Kind.IOS, name = "iPhone 16 (iOS 18.2)"))
+        controller.playing.play(start = GameStart(), target = PlayTarget(id = "ios-simulator:U1", kind = PlayTarget.Kind.IOS, name = "iPhone 16 (iOS 18.2)"))
         controller.allowOnceItWaits()
         controller.playing.sessionState.first { it is SessionState.Running }
         assertEquals(2, builds)

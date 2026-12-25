@@ -42,6 +42,11 @@ class GeneratedDialogueTest {
      */
     private class Conversations(isInSceneEditor: Boolean = false) : GeneratedDialogue(isInSceneEditor) {
         public override var sceneNumber = 0
+        val log = mutableListOf<String>()
+
+        override fun _log(message: String) {
+            log += message
+        }
 
         override fun play(conversation: String, deltaTimeInMilliseconds: Int) {
             when (conversation) {
@@ -99,6 +104,7 @@ class GeneratedDialogueTest {
         assertEquals("The old smith" to "smith", conversations.line?.speaker?.let { it.name to it.portrait })
         tick(count = 200)
         assertTrue(conversations.isOver(number))
+        assertEquals(listOf("The conversation Short started.", "The conversation Short ended."), conversations.log)
         assertEquals(1 to 1, smith.started to smith.ended, "Smith is both the partner and one of the cast.")
         conversations.start("Short", passerby)
         tick()
@@ -241,6 +247,7 @@ class GeneratedDialogueTest {
         tick(count = 60)
         assertEquals(emptyList(), conversations.remarks)
         assertTrue(conversations.isOver(number))
+        assertEquals(listOf("The conversation Endless started.", "The conversation Endless was cut short."), conversations.log)
         assertTrue(conversations.wasInterrupted)
     }
 }

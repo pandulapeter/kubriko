@@ -90,10 +90,12 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.RemoveText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetManagerSaved
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
 import com.pandulapeter.kubrikoCreator.commands.resources.SetSpriteSheet
 import com.pandulapeter.kubrikoCreator.commands.storylines.DeleteBeat
 import com.pandulapeter.kubrikoCreator.commands.storylines.RenameBeat
+import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatPage
 import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatTexts
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.ui.components.TypedEdits
@@ -216,6 +218,8 @@ internal class BlockTypeEditorActions(
 
     fun createComposable() = dispatch(Invocation(CreateComposable, CreateComposable.Input(name)).askedIn(EditorArea.DETAILS))
 
+    fun setSaved(isSaved: Boolean) = dispatch(Invocation(SetManagerSaved, SetManagerSaved.Input(name, isSaved)).askedIn(EditorArea.DETAILS))
+
     fun removeComposable() = dispatch(Invocation(SetComposable, SetComposable.Input(name, "")).askedIn(EditorArea.DETAILS))
 
     /**
@@ -292,6 +296,9 @@ internal class BlockTypeEditorActions(
 
     fun setBeatTexts(beat: String, description: String, journal: String) =
         dispatch(Invocation(SetBeatTexts, SetBeatTexts.Input(beat, description, journal)).askedIn(EditorArea.BLOCKS, EditedThing.Named(beat), typed = "$description\n$journal".trim()))
+
+    fun setBeatPage(beat: String, page: String?) =
+        dispatch(Invocation(SetBeatPage, SetBeatPage.Input(beat, page)).askedIn(EditorArea.BLOCKS, EditedThing.Named(beat)))
 
     fun setConversationDescription(conversation: String, description: String) =
         dispatch(Invocation(SetConversationDescription, SetConversationDescription.Input(conversation, description)).askedIn(EditorArea.BLOCKS, EditedThing.Named(conversation), typed = description))

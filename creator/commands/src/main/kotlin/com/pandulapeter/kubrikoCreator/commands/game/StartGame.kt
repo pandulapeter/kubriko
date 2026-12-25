@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.game
 
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.ActionCommand
 import com.pandulapeter.kubrikoCreator.commands.AiStepOrigin
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -16,17 +17,17 @@ import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandRunPermission
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.scenes.missingScene
+import com.pandulapeter.kubrikoCreator.commands.storylines.validateBeat
 import com.pandulapeter.kubrikoCreator.schema.Description
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 
 public object StartGame : ActionCommand<StartGame.Input> {
     override val name: String = "start_game"
-    override val description: String = "Builds the project and starts the game in a window of its own, and leaves it running, so that press_keys, wait, and " +
-        "take_screenshot can play it like a player would, to check that a change works. Returns whether it started, with what the console showed " +
-        "(compiler problems, the game's logs). Stop it with stop_game. A game that was already running goes on until " +
-        "the new one is built, and plays on if that can't start. Give a scene to start " +
-        "there instead of in the game's first Scene."
+    override val description: String = "Builds the project and starts the game in a window of its own, and leaves it running, for press_keys, wait, and " +
+        "take_screenshot to play it like a player would. Returns whether it started, with what the console showed " +
+        "(compiler problems, the game's logs). Stop it with stop_game. A running game goes on until " +
+        "the new one is built, and plays on if that can't start."
     override val inputSerializer: KSerializer<Input> = Input.serializer()
     override val runsProjectCode: Boolean = true
 
@@ -34,6 +35,8 @@ public object StartGame : ActionCommand<StartGame.Input> {
     public data class Input(
         @Description("The Scene to start the game in, by its name (levels/1-1), or none for the game's first Scene.")
         val scene: String? = null,
+        @Description("The beat to start the story at, or none for its beginning.")
+        val beat: String? = null,
         @Description("Where to start it, from list_play_targets, or none for the desktop.")
         val target: String? = null,
     )
@@ -46,10 +49,11 @@ public object StartGame : ActionCommand<StartGame.Input> {
         if (input.scene != null && !context.scenes.exists(input.scene)) {
             return CommandOutcome.Rejected(context.missingScene(input.scene))
         }
+        input.beat?.let { beat -> context.validateBeat(beat)?.let { return CommandOutcome.Rejected(it) } }
         val target = when (val lookup = PlayTargetLookup.of(context, input.target)) {
             is PlayTargetLookup.Found -> lookup.target
             is PlayTargetLookup.Missing -> return lookup.outcome
         }
-        return startUnlessRejected(permission) { context.runner.startGame(firstScene = input.scene, target = target, permission = permission) }
+        return startUnlessRejected(permission) { context.runner.startGame(GameStart(input.scene, input.beat), target = target, permission = permission) }
     }
 }

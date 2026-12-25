@@ -112,6 +112,7 @@ internal fun WorkspaceToolbar(
     onOpenTargets: () -> Unit,
     onSetUpMoreDevices: (PlayTarget.Kind) -> Unit,
     statesSetting: StatesSetting,
+    beats: List<String> = emptyList(),
     onOpenSettings: () -> Unit,
 ) = Row(
     modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp),
@@ -147,6 +148,8 @@ internal fun WorkspaceToolbar(
             onConfigurePlatforms = onOpenTargets,
             onSetUpMore = onSetUpMoreDevices,
             statesSetting = statesSetting,
+            beats = beats,
+            onPlayFromBeat = LocalBeatPlaying.current ?: {},
         )
     } else {
         WithTooltip(

@@ -58,6 +58,11 @@ public enum class NamedKind {
     SCENE,
 
     /**
+     * A page of the screenplay.
+     */
+    PAGE,
+
+    /**
      * A file, by its path from `composeResources`, as are the following ones.
      */
     SPRITE,
@@ -152,6 +157,11 @@ public enum class NameRole {
      */
     GOES_ON_WITH,
     CHECKS_BEAT,
+
+    /**
+     * A beat being described on a page.
+     */
+    DESCRIBED_ON,
 
     /**
      * A Block waiting for a custom Event.

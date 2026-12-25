@@ -203,6 +203,10 @@ private fun ManagerTypeSections(
     fonts: List<String>,
     actions: BlockTypeEditorActions,
 ) = Column {
+    SavedChoice(
+        definition = definition,
+        onChange = actions::setSaved,
+    )
     HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
     ScreenTextList(
         texts = definition.texts,

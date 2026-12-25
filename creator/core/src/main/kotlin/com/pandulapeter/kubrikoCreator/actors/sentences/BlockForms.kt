@@ -32,6 +32,7 @@ import com.pandulapeter.kubrikoCreator.actors.PauseAction
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
+import com.pandulapeter.kubrikoCreator.actors.SavingBlock
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.SteeringKeys
@@ -210,6 +211,9 @@ internal class BlockForms(
             form(BlockPhrase.STOP_MUSIC) { BlockDefinition.StopMusic },
             form(BlockPhrase.GO_TO_SCENE, values.scene or SceneValue.Fixed("")) { BlockDefinition.GoToScene(it) },
             form(BlockPhrase.RESTART_SCENE) { BlockDefinition.RestartScene },
+            form(BlockPhrase.SAVE_GAME) { SavingBlock.SaveGame },
+            form(BlockPhrase.LOAD_GAME) { SavingBlock.LoadGame },
+            form(BlockPhrase.START_NEW_GAME, values.scene or SceneValue.Fixed("")) { SavingBlock.StartNewGame(it) },
             form(BlockPhrase.PAUSE_GAME) { BlockDefinition.PauseGame(PauseAction.PAUSE) },
             form(BlockPhrase.RESUME_GAME) { BlockDefinition.PauseGame(PauseAction.RESUME) },
             form(BlockPhrase.PAUSE_OR_RESUME_GAME) { BlockDefinition.PauseGame(PauseAction.TOGGLE) },

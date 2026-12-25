@@ -51,6 +51,7 @@ import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.EditedType
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.LocalPageViewSetting
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.PageViewSetting
+import com.pandulapeter.kubrikoCreator.ui.assistant.LocalWritersRoom
 import com.pandulapeter.kubrikoCreator.ui.assistant.RunApprovalCard
 import com.pandulapeter.kubrikoCreator.ui.assistant.ScreenplayOfferCard
 import com.pandulapeter.kubrikoCreator.ui.assistant.StarterPrompts
@@ -60,6 +61,7 @@ import com.pandulapeter.kubrikoCreator.ui.gameMap.GameMapView
 import com.pandulapeter.kubrikoCreator.ui.git.ScreenplayReminder
 import com.pandulapeter.kubrikoCreator.ui.mcp.AiActivityBar
 import com.pandulapeter.kubrikoCreator.ui.scenes.SceneOutdatedNote
+import com.pandulapeter.kubrikoCreator.ui.screenplay.PageEditor
 import com.pandulapeter.kubrikoCreator.ui.settings.CreatorSettingsDialog
 import com.pandulapeter.kubrikoCreator.ui.settings.CreatorSettingsPage
 import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
@@ -250,6 +252,18 @@ class AiFeaturesOffTest {
             }
             onNodeWithText("No Scene places it, and no Block adds it.").performMouseInput { rightClick() }
             onNodeWithText("Copy").assertExists()
+            assertEquals(isAiEnabled, shownTexts().any { AI_WORDS.containsMatchIn(it) })
+        }
+    }
+
+    @Test
+    fun aPageIsTurnedIntoAStoryOnlyWithAiFeaturesOn() = listOf(true, false).forEach { isAiEnabled ->
+        uiTest(width = 900, height = 320) {
+            showing {
+                CompositionLocalProvider(LocalIsAiEnabled provides isAiEnabled, LocalWritersRoom provides {}) {
+                    PageEditor(name = "hero", text = "# The hero\n", onSave = { _, onResult -> onResult(true) })
+                }
+            }
             assertEquals(isAiEnabled, shownTexts().any { AI_WORDS.containsMatchIn(it) })
         }
     }

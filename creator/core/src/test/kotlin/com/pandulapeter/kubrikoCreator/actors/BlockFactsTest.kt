@@ -82,7 +82,7 @@ class BlockFactsTest {
      * The kinds none of the facts are true of, those that only change a velocity another Block gave among them.
      */
     private val without = setOf(
-        BlockKind.STOP, BlockKind.RUN_PARENT_EVENT, BlockKind.BOUNCE_OFF_EDGE, BlockKind.REMOVE_SELF, BlockKind.BOUNCE_OFF_OTHER, BlockKind.REMOVE_OTHER,
+        BlockKind.STOP, BlockKind.RUN_PARENT_EVENT, BlockKind.BOUNCE_OFF_EDGE, BlockKind.REMOVE_SELF, BlockKind.BOUNCE_OFF_OTHER, BlockKind.REMOVE_OTHER, BlockKind.SAVE_GAME, BlockKind.LOAD_GAME, BlockKind.START_NEW_GAME,
         BlockKind.SET_NUMBER, BlockKind.CHANGE_NUMBER, BlockKind.SET_TEXT, BlockKind.SET_TOGGLE, BlockKind.SET_COLOR_PROPERTY, BlockKind.CHANGE_NUMBER_LIST,
         BlockKind.CHANGE_TEXT_LIST, BlockKind.ADD_ACTOR, BlockKind.START_TIMER, BlockKind.STOP_TIMER, BlockKind.SWITCH_STATE, BlockKind.START_ROUTINE,
         BlockKind.OFFER_INTERACTION, BlockKind.STOP_ROUTINE, BlockKind.GO_TO_SCENE, BlockKind.RESTART_SCENE, BlockKind.PAUSE_GAME, BlockKind.FOLLOW_WITH_CAMERA,

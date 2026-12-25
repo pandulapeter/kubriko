@@ -28,6 +28,9 @@ import kotlinx.serialization.Transient
  *   A [EventType.BEAT] has one too ([BeatNaming]).
  * @param journal What the player's journal says from when a [EventType.BEAT] starts, showing Properties as a text does; null for
  *   nothing, and for every other type.
+ * @param page The page of the screenplay that describes a [EventType.BEAT], by its name; null for none, and for every other type.
+ * @param startingFacts The Properties of its Manager type a [EventType.BEAT] starts with other values of when the game is played
+ *   from it, or null for what follows from the beats before it ([StoryFacts]).
  * @param parameters The values a [EventType.CUSTOM_BLOCK] takes, each with the value it has when a call leaves it out;
  *   its Blocks read them as they read the type's Properties. Empty for every other type, and left out of the file while
  *   empty, so the files of Events written before custom Blocks don't change.
@@ -75,6 +78,12 @@ public data class EventDefinition(
     @Description("What the player's journal says once a beat starts, showing Properties as {name} or {Type.name}. Only beats have one.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("journal") val journal: String? = null,
+    @Description("The screenplay page that describes a beat, by its path in screenplay/ without .md, like story/the-smith. Only beats have one.")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("page") val page: String? = null,
+    @Description("Only for trying the story out from this beat: its Manager type's Properties that have other values than their initialValue by then, each with its kind, its name, and that value as its initialValue. Left out, they follow from what the beats before it wait for. Only beats have any.")
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    @SerialName("startingFacts") val startingFacts: List<PropertyDefinition>? = null,
     @Description("A customBlock's parameters (number, text, toggle, color, actorType, sound, music, scene, or key, not named like the type's Properties), which its Blocks read like Properties; a call leaving one out gives its initialValue.")
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @SerialName("parameters") val parameters: List<PropertyDefinition> = emptyList(),

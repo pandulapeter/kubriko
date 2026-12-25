@@ -138,6 +138,7 @@ internal object ConditionCode {
             is ConditionDefinition.InState -> BlockCode(listOf(stateCheckOf(condition, scope)), needs = setOfNotNull(BlockNeed.CAST.takeIf { CastCode.isMember(condition.actorType, scope) }))
             is ConditionDefinition.Conversation -> ConversationBlockCode.condition(condition, scope)
             is ConditionDefinition.Beat -> StorylineCode.condition(condition, scope)
+            is ConditionDefinition.SavedGame -> SavingCode.condition(condition)
             is ConditionDefinition.CastMember -> CastCode.condition(condition, scope)
             is ConditionDefinition.LostActor -> MovingCode.lostActorConditionOf(condition)
             is ConditionDefinition.Combined -> combinedOf(condition, scope)

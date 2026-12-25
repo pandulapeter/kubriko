@@ -21,7 +21,9 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateCustomBlockDe
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateEachBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateOneRoutinePerState
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateProperty
 import com.pandulapeter.kubrikoCreator.commands.conversations.validateFitting
+import com.pandulapeter.kubrikoCreator.commands.storylines.validateStartingFacts
 
 /**
  * What the Events of a type react to, and what each of their Blocks does: an Event's own findings, then those of its Blocks.
@@ -45,6 +47,8 @@ internal object EventRules : ProjectRule {
             !event.type.isCustomBlock -> validateFitting(type.name, listOf(event.type))
             isStandIn && event.kotlinBody -> Rejection(CommandProblem.PROJECT_BLOCK_KOTLIN_BODY)
             else -> validateCustomBlockDetails(event)
+        } ?: validateStartingFacts(event, type) { fact ->
+            validateProperty(fact, emptyList(), type.kind, project.model.actorNames, project.model.managerTypes.map { it.name }, audioFiles = project.surroundings.audioFiles)
         }
         return listOfNotNull(project.broken(type, place, rejection), project.broken(type, place, details)) + validateEachBlock(event, scope).mapIndexedNotNull { blockIndex, blockRejection ->
             project.broken(type, "$place${if (isStandIn) " " else "."}blocks[$blockIndex]", blockRejection)

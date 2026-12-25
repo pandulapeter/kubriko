@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
@@ -92,7 +93,7 @@ class WorkspaceRunGateTest {
     fun aGameStartedWithoutTheUserApprovesNothing() = runTest {
         val controller = controller()
         controller.agentChangesCode()
-        controller.playing.start(firstScene = null, target = PlayTarget.DESKTOP, permission = RunPermission.Given)
+        controller.playing.start(start = GameStart(), target = PlayTarget.DESKTOP, permission = RunPermission.Given)
         runCurrent()
         assertTrue(controller.commands.runApprovals.needsApproval.value)
     }

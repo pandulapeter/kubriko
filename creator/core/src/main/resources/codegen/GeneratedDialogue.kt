@@ -147,6 +147,11 @@ abstract class GeneratedDialogue(isInSceneEditor: Boolean) : GeneratedSpeech(isI
     protected abstract fun speakerOf(member: String): GeneratedLineSpeaker?
 
     /**
+     * Told what happens to the conversations, for Kubriko Creator's console.
+     */
+    protected open fun _log(message: String) = Unit
+
+    /**
      * What tells one Scene from the one after it.
      */
     protected abstract val sceneNumber: Int
@@ -237,6 +242,7 @@ abstract class GeneratedDialogue(isInSceneEditor: Boolean) : GeneratedSpeech(isI
         actorsLookedThrough = null
         _routineStep = 0
         _routineRun++
+        _log("The conversation $name started.")
         for (index in participants.indices) (participants[index] as? GeneratedSpeaker)?._onConversationStarted()
     }
 
@@ -256,6 +262,7 @@ abstract class GeneratedDialogue(isInSceneEditor: Boolean) : GeneratedSpeech(isI
     }
 
     private fun finish(isCutShort: Boolean) {
+        _log("The conversation $conversation ${if (isCutShort) "was cut short" else "ended"}.")
         val heard = participants
         val next = following.takeUnless { isCutShort }
         val partner = followingPartner.takeUnless { isCutShort }

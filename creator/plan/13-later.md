@@ -13,7 +13,7 @@ Work with no place in the roadmap yet: each waits for demand, a measurement, or 
 
 - **Resources changed while playing:** decide what a Scene, sprite, or sound changed during a play session does (Hot Reload's copy
   holds the resources too, so a reload may not bring them), then make it do that.
-- **A shared collection of custom Blocks** beyond the user's own My Blocks (`02-reuse-and-traits.md`): bundled with Creator, or
+- **A shared collection of custom Blocks** beyond the user's own My Blocks (`01-reuse-and-traits.md`): bundled with Creator, or
   published by others, once enough users ask; decide first how a shared one's Kotlin body is trusted.
 - **More of the sprite editor:** layers per frame (flattened into the sheet when saved), color replacement, and outline and
   shading helpers, once people draw enough in it to ask.
@@ -42,7 +42,7 @@ Each waits for the benchmarks (`benchmark/CreatorBenchmarkTest`, and `CreatorBui
   text stays expensive off the main thread.
 - Splitting shared generated files (`GeneratedActorTypes`, `KubrikoWiring`) per type or per family, if the build benchmark shows a
   warm compile after one type change growing with the number of types.
-- Rehearsing on every change, as a Creator setting, off by default (`05-rehearsals.md`), once runs are fast enough not to compete
+- Rehearsing on every change, as a Creator setting, off by default (`04-rehearsals.md`), once runs are fast enough not to compete
   with the Scene editor's builds.
 - Fingerprinting per folder in `ProjectWatcher` (a folder's modification time and entry count), if a watcher pass over thousands of
   files costs too much.

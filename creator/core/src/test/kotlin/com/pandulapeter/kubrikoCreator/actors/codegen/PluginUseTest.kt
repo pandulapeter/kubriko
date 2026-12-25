@@ -133,7 +133,7 @@ class PluginUseTest {
     @Test
     fun theIntegrationProjectUsesEveryPluginTheGeneratedCodeCanNeed() {
         assertEquals(
-            setOf(KubrikoArtifact.AUDIO_PLAYBACK, KubrikoArtifact.COLLISION, KubrikoArtifact.GAMEPAD_INPUT, KubrikoArtifact.KEYBOARD_INPUT, KubrikoArtifact.NAVIGATION, KubrikoArtifact.SPRITES),
+            setOf(KubrikoArtifact.AUDIO_PLAYBACK, KubrikoArtifact.COLLISION, KubrikoArtifact.GAMEPAD_INPUT, KubrikoArtifact.KEYBOARD_INPUT, KubrikoArtifact.NAVIGATION, KubrikoArtifact.PERSISTENCE, KubrikoArtifact.SPRITES),
             PluginUse.of(EveryBlockTypes.all).mapTo(HashSet()) { it.artifact },
         )
     }

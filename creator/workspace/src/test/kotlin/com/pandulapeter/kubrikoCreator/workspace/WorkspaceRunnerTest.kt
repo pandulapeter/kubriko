@@ -15,6 +15,7 @@ import com.pandulapeter.kubriko.creatorSession.protocol.SessionCommand
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.GameStep
 import com.pandulapeter.kubrikoCreator.commands.HeldKeys
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
@@ -92,7 +93,7 @@ class WorkspaceRunnerTest {
                 }
             },
         )
-        val startSession: (String?, PlayTarget, RunPermission) -> Unit = { firstScene, _, permission -> sessions.play(firstScene, permission) { GameLaunchPreparation.Ready(launch) } }
+        val startSession: (GameStart, PlayTarget, RunPermission) -> Unit = { start, _, permission -> sessions.play(start, permission) { GameLaunchPreparation.Ready(launch) } }
         return WorkspaceRunner(sessions = sessions, startSession = startSession, builds = FakeProjectBuilds(runTask), console = console, classpathFile = classpathFile)
     }
 
@@ -101,7 +102,7 @@ class WorkspaceRunnerTest {
     private fun log(message: String) = SessionMessage.Log(id = message, message = message, details = null, source = null, timestamp = 0L, importance = "LOW")
 
     private suspend fun TestScope.startGame(runner: WorkspaceRunner, protocolVersion: Int = SessionProtocol.VERSION): ProjectRunner.RunResult {
-        val started = async { runner.startGame(firstScene = null) }
+        val started = async { runner.startGame(start = GameStart()) }
         runCurrent()
         hello(protocolVersion)
         return started.await()
@@ -182,7 +183,7 @@ class WorkspaceRunnerTest {
         assertTrue(startGame(runner).isSuccessful)
         isGone = CompletableDeferred()
         sessions.stop()
-        val started = async { runner.startGame(firstScene = null) }
+        val started = async { runner.startGame(start = GameStart()) }
         runCurrent()
         assertFalse(started.isCompleted, "the game stopped, which is still ending, isn't the new one")
         isGone.complete(Unit)
@@ -209,7 +210,7 @@ class WorkspaceRunnerTest {
         val result = async { runner.play(durationInMilliseconds = 2_000) }
         runCurrent()
         hello()
-        sessions.play(firstScene = null) { GameLaunchPreparation.Ready(launch) }
+        sessions.play(start = GameStart()) { GameLaunchPreparation.Ready(launch) }
         hello()
         assertTrue(result.await().isSuccessful)
         assertEquals(SessionState.Running(SessionMode.PLAY), sessions.state.value)

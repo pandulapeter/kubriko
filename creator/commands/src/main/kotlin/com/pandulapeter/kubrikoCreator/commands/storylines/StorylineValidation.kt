@@ -12,10 +12,12 @@ package com.pandulapeter.kubrikoCreator.commands.storylines
 import com.pandulapeter.kubrikoCreator.actors.BeatNaming
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionBlock
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.StoryBlock
 import com.pandulapeter.kubrikoCreator.actors.Storylines
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
@@ -25,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
+import com.pandulapeter.kubrikoCreator.commands.scenes.validatePropertyName
 
 /**
  * Why there is no beat called [name] to change.
@@ -62,5 +65,20 @@ private fun validateFollowing(beat: String, scope: BlockScope): Rejection? {
         storyline == null -> unknownBeat(beat, scope.managerTypes.firstOrNull { it.name == scope.typeName }?.let(Storylines::beatNamesOf).orEmpty())
         storyline != scope.typeName -> Rejection(PlacementProblem.BEAT_OF_ANOTHER_STORYLINE, beat, storyline)
         else -> null
+    }
+}
+
+/**
+ * Why the beat [event] can't start with its facts in the storyline [storyline]: one isn't a Property of it, is of another kind, or is
+ * there twice, or has a value [validateValue] refuses.
+ */
+internal fun validateStartingFacts(event: EventDefinition, storyline: BlockTypeDefinition, validateValue: (PropertyDefinition) -> Rejection?): Rejection? {
+    val facts = event.startingFacts.orEmpty()
+    return facts.withIndex().firstNotNullOfOrNull { (index, fact) ->
+        validatePropertyName(fact.name, storyline.properties, storyline.name)
+            ?: Rejection(CommandProblem.PROPERTY_VALUE_INVALID, fact.name).takeIf {
+                storyline.properties.first { it.name == fact.name }::class != fact::class || facts.take(index).any { it.name == fact.name }
+            }
+            ?: validateValue(fact)
     }
 }

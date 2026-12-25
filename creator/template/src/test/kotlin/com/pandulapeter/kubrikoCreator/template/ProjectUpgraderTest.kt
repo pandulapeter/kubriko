@@ -406,7 +406,10 @@ class ProjectUpgraderTest {
         val versionBefore = ActorDescriptionUpgrade.version - 1
         val entryPoint = File(packageDirectory, "GameEntryPoint.kt")
         catalog.writeText(currentCatalog.replace(Regex("kubriko = \"[^\"]*\""), "kubriko = \"0.10.0\""))
-        entryPoint.writeText(newEntryPoint.replace("\n\n    override fun describeActor(actor: Actor) = KubrikoWiring.describe(actor)", "").replace("import com.pandulapeter.kubriko.actor.Actor\n", ""))
+        entryPoint.writeText(
+            newEntryPoint.replace("\n\n    override fun describeActor(actor: Actor) = KubrikoWiring.describe(actor)", "").replace("import com.pandulapeter.kubriko.actor.Actor\n", "")
+                .replace("\n\n    override fun describeGame(instance: Kubriko) = KubrikoWiring.describeGame(instance)", "").replace("import com.pandulapeter.kubriko.Kubriko\n", ""),
+        )
         settingsFile.writeText("""{ "packageName": "com.example.mygame", "templateVersion": ${versionBefore - 1} }""")
         ProjectUpgrader(directory).recordVersionIfUpToDate()
         assertContains(settingsFile.readText(), "\"templateVersion\": $versionBefore")

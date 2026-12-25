@@ -169,10 +169,10 @@ class ConsoleLogTest {
     }
 
     @Test
-    fun theFirstLineTheGameLogsInEachPlaySessionIsNumbered() {
+    fun theFirstImportantLineTheGameLogsInEachPlaySessionIsNumbered() {
         val log = ConsoleLog(capacity = 10)
-        val tick = ConsoleEntry.Log("Tick", source = null, isImportant = false)
-        log.append(line(0))
+        val tick = ConsoleEntry.Log("Tick", source = null, isImportant = true)
+        log.append(ConsoleEntry.Log("The story is at the beat Opening.", source = "Story", isImportant = false))
         log.append(tick)
         log.append(tick)
         assertEquals(1L, log.lines.value.firstLogNumber)
@@ -195,7 +195,7 @@ class ConsoleLogTest {
     @Test
     fun clearingMakesTheNextLoggedLineTheFirstAgain() {
         val log = ConsoleLog(capacity = 10)
-        val tick = ConsoleEntry.Log("Tick", source = null, isImportant = false)
+        val tick = ConsoleEntry.Log("Tick", source = null, isImportant = true)
         log.append(tick)
         log.append(tick)
         log.clear()

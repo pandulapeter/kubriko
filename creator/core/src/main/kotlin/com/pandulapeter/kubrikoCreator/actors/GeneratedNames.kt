@@ -46,6 +46,26 @@ public object GeneratedNames {
      * Where a storyline has got to ([EventType.BEAT]).
      */
     public const val STORYLINE: String = "GeneratedStoryline"
+
+    /**
+     * Logs what happens in the storylines and conversations.
+     */
+    public const val STORY_LOG: String = "GeneratedStoryLog"
+
+    /**
+     * The Manager saving and loading the game, only in one that does.
+     */
+    public const val PROGRESS: String = "GeneratedProgress"
+
+    /**
+     * What [PROGRESS] extends.
+     */
+    public const val SAVED_GAME: String = "GeneratedSavedGame"
+
+    /**
+     * What a saved game holds.
+     */
+    public const val SAVED_VALUES: String = "GeneratedSavedValues"
     public const val CONVERSATION_BOX: String = "GeneratedConversationBox"
 
     /**
@@ -84,5 +104,5 @@ public object GeneratedNames {
      */
     internal const val SOLID_GRID: String = "GeneratedSolidGrid"
 
-    public val ALL: Set<String> = setOf(ACTOR_TYPES, WIRING, SCENES, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR, ACTOR_LISTS, SIGHT, MOVEMENT, MARKER, INTERACTION, SOLIDS, NAVIGATION, CAST, CONVERSATIONS, DIALOGUE, CONVERSATION_BOX, SPEECH, LINE, STORYLINE, TEXTS)
+    public val ALL: Set<String> = setOf(ACTOR_TYPES, WIRING, SCENES, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR, ACTOR_LISTS, SIGHT, MOVEMENT, MARKER, INTERACTION, SOLIDS, NAVIGATION, CAST, CONVERSATIONS, DIALOGUE, CONVERSATION_BOX, SPEECH, LINE, STORYLINE, STORY_LOG, PROGRESS, SAVED_GAME, SAVED_VALUES, TEXTS)
 }

@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -85,6 +86,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param onRunChangedCode Updates the game playing with the changed code it waits for the user to allow, or null while it
  *   waits for none.
  * @param onCopy Puts a text on the clipboard.
+ * @param besideLines What is shown beside the lines of a console with room for it.
  */
 @Composable
 internal fun Console(
@@ -97,6 +99,7 @@ internal fun Console(
     problemActions: ConsoleProblemActions? = null,
     onRunChangedCode: (() -> Unit)? = null,
     onCopy: (String) -> Unit = ::copyToClipboard,
+    besideLines: @Composable () -> Unit = {},
 ) = Column(
     modifier = Modifier.fillMaxWidth(),
 ) {
@@ -127,23 +130,31 @@ internal fun Console(
         enter = expandVertically(CreatorMotion.medium()) + fadeIn(CreatorMotion.medium()),
         exit = shrinkVertically(CreatorMotion.medium()) + fadeOut(CreatorMotion.short()),
     ) {
-        Column {
-            ConsoleProblemSummary(
-                lines = lines,
-                onShowFirst = showFirstProblem,
-                onAskToFix = askingToFixAll(lines, problemActions?.takeIf { LocalIsAiEnabled.current }),
-            )
-            ConsoleList(
-                lines = lines,
-                shownProblem = shownProblem,
-                height = listHeight,
-                actionOf = actionOf,
-                problemActions = problemActions,
-                onCopy = copy,
-            )
+        BoxWithConstraints {
+            val hasRoomBeside = maxWidth >= WIDTH_WITH_ROOM_BESIDE
+            Row {
+                Column(Modifier.weight(1f)) {
+                    ConsoleProblemSummary(
+                        lines = lines,
+                        onShowFirst = showFirstProblem,
+                        onAskToFix = askingToFixAll(lines, problemActions?.takeIf { LocalIsAiEnabled.current }),
+                    )
+                    ConsoleList(
+                        lines = lines,
+                        shownProblem = shownProblem,
+                        height = listHeight,
+                        actionOf = actionOf,
+                        problemActions = problemActions,
+                        onCopy = copy,
+                    )
+                }
+                if (hasRoomBeside) besideLines()
+            }
         }
     }
 }
+
+private val WIDTH_WITH_ROOM_BESIDE = 640.dp
 
 /**
  * The line of a problem the user asked to see, by its [number]: another one each time, even for the same line.

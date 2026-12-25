@@ -51,6 +51,7 @@ import kubriko.creator.generated.resources.project_settings_use_plays_music
 import kubriko.creator.generated.resources.project_settings_use_plays_music_property
 import kubriko.creator.generated.resources.project_settings_use_plays_sound
 import kubriko.creator.generated.resources.project_settings_use_plays_sound_property
+import kubriko.creator.generated.resources.project_settings_use_saves_game
 import kubriko.creator.generated.resources.project_settings_use_scene_music
 import kubriko.creator.generated.resources.project_settings_use_solid
 import kubriko.creator.generated.resources.project_settings_use_sprite
@@ -115,6 +116,7 @@ internal val PluginUse.text: StringResource
         PluginReason.PLAYS_SOUND_PROPERTY -> Res.string.project_settings_use_plays_sound_property
         PluginReason.PLAYS_MUSIC_PROPERTY -> Res.string.project_settings_use_plays_music_property
         PluginReason.STOPS_MUSIC -> Res.string.project_settings_use_stops_music
+        PluginReason.SAVES_GAME -> Res.string.project_settings_use_saves_game
         PluginReason.SCENE_MUSIC -> Res.string.project_settings_use_scene_music
         PluginReason.SPRITE -> Res.string.project_settings_use_sprite
     }

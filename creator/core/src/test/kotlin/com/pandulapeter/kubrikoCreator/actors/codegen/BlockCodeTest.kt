@@ -25,7 +25,9 @@ import com.pandulapeter.kubrikoCreator.actors.MusicValue
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.SavingBlock
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
+import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockNeed.ACTOR_LISTS
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockNeed.ACTOR_MANAGER
@@ -111,6 +113,9 @@ class BlockCodeTest {
             BlockKind.GO_TO_SCENE to Expected(),
             BlockKind.RESTART_SCENE to Expected(setOf(SCENES)),
             BlockKind.PAUSE_GAME to Expected(setOf(STATE_MANAGER)),
+            BlockKind.SAVE_GAME to Expected(setOf(BlockNeed.PROGRESS)),
+            BlockKind.LOAD_GAME to Expected(setOf(BlockNeed.PROGRESS)),
+            BlockKind.START_NEW_GAME to Expected(),
             BlockKind.PLAY_SOUND to Expected(),
             BlockKind.PLAY_MUSIC to Expected(),
             BlockKind.STOP_MUSIC to Expected(setOf(AUDIO)),
@@ -167,6 +172,8 @@ class BlockCodeTest {
             BlockDefinition.PlaySound(SoundValue.Fixed("hit.wav")) to Expected(setOf(AUDIO)),
             BlockDefinition.PlayMusic(MusicValue.Fixed("level.mp3")) to Expected(setOf(AUDIO)),
             BlockDefinition.GoToScene("Level") to Expected(setOf(SCENES)),
+            SavingBlock.StartNewGame(SceneValue.Fixed("Level")) to Expected(setOf(BlockNeed.PROGRESS)),
+            BlockDefinition.If(ConditionDefinition.SavedGame()) to Expected(setOf(BlockNeed.PROGRESS)),
             BlockDefinition.AddActor(ActorTypeValue.Fixed("Ball")) to Expected(setOf(ACTOR_MANAGER), setOf(sceneOffset)),
             BlockDefinition.AddActor(ActorTypeValue.Fixed("Missing")) to Expected(),
             BlockDefinition.MoveTowardsNearest(ActorTypeValue.Fixed("Ball")) to Expected(setOf(MOVEMENT, ACTOR_LISTS), setOf("com.pandulapeter.kubriko.helpers.extensions.normalized", sceneOffset)),

@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import com.example.playable.generated.GeneratedConversations
 import com.example.playable.generated.GeneratedScenes
+import com.example.playable.generated.KubrikoWiring
 import com.example.playable.generated.Stenographer
 import com.example.playable.generated.Talker
 import com.pandulapeter.kubriko.gameTesting.GameTest
@@ -134,6 +135,23 @@ class ConversationTest {
         advanceFrames(2)
         assertEquals("", dialogue.conversation)
         assertEquals(1f, stenographer.rounds)
+    }
+
+    @Test
+    fun whatIsBeingSaidIsToldToCreator() = playableGameTest {
+        goToScene(HAMLET)
+        val talker = place(Talker.metadata)
+        fun told() = KubrikoWiring.describeGame(kubriko).orEmpty().filterKeys { it.startsWith("conversation") }
+        assertEquals(emptyMap(), told())
+        talker.order = 1f
+        advanceFrames(2)
+        assertEquals(mapOf("conversation" to "Greeting", "conversation/line" to "The forge is hot."), told())
+        goOn()
+        sayAll()
+        assertEquals(
+            mapOf("conversation" to "Greeting", "conversation/speaker" to "The old farrier", "conversation/line" to "What do you want?", "conversation/choice/0" to "Work"),
+            told(),
+        )
     }
 
     @Test

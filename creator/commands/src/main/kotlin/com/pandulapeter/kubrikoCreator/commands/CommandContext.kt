@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
+import com.pandulapeter.kubrikoCreator.actors.store.SavedNamesFile
 import com.pandulapeter.kubrikoCreator.actors.store.UnsavedWrites
 import com.pandulapeter.kubrikoCreator.actors.store.awaitWrites
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
@@ -210,6 +211,11 @@ public class CommandContext(
     public val spriteImagesRevision: StateFlow<Int> = _spriteImagesRevision.asStateFlow()
 
     internal fun onSpriteImagesChanged() = _spriteImagesRevision.update { it + 1 }
+
+    /**
+     * What saved games call what was renamed, whose writes are recorded as Kubriko Creator's own with the Scenes'.
+     */
+    internal val savedNames = SavedNamesFile(project.rootDirectory, scenes.ownWrites)
 
     /**
      * The project's Markdown files that aren't pages, whose writes are recorded as Kubriko Creator's own with the Scenes'.

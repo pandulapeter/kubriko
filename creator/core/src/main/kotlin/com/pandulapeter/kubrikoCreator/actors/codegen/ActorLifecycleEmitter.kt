@@ -155,6 +155,6 @@ internal class ActorLifecycleEmitter(
         /**
          * How the generated Managers are looked up that stand in for themselves in a game wired by hand without them.
          */
-        val OWN_LOOKUPS = mapOf(ActorListsCode.NAME to ActorListsCode.lookup("kubriko"), CastCode.NAME to CastCode.lookup("kubriko"), ConversationsCode.NAME to ConversationsCode.lookup("kubriko"))
+        val OWN_LOOKUPS = mapOf(ActorListsCode.NAME to ActorListsCode.lookup("kubriko"), CastCode.NAME to CastCode.lookup("kubriko"), ConversationsCode.NAME to ConversationsCode.lookup("kubriko"), SavingCode.NAME to SavingCode.lookup("kubriko"))
     }
 }

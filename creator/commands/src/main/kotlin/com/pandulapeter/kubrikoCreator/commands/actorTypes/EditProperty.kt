@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyNaming
+import com.pandulapeter.kubrikoCreator.actors.SavedNames
 import com.pandulapeter.kubrikoCreator.actors.renaming
 import com.pandulapeter.kubrikoCreator.actors.withManagerPropertyRenamed
 import com.pandulapeter.kubrikoCreator.actors.withOtherPropertyRenamed
@@ -32,8 +33,10 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.FollowedEdit
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.RenameInSavedGames
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.definitionsChangedBy
+import com.pandulapeter.kubrikoCreator.commands.followedBySavedGames
 import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.keepingScenes
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
@@ -132,7 +135,9 @@ public object EditProperty : WriteCommand<EditProperty.Input> {
             Applied(inverse = Invocation(EditProperty, Input(input.actorType, input.property, previous)))
         } else {
             context.undoneByFollowing(following(input.property, input.newProperty.name) { from, to -> placesNamingProperty(input.actorType, from, to) }) {
-                keepingScenes { replaced -> context.keepingTypes { replaced += rename(context, definition, input) } }
+                context.followedBySavedGames(RenameInSavedGames.Input(SavedNames.Kind.PROPERTY, input.property, input.newProperty.name, owner = input.actorType)) {
+                    keepingScenes { replaced -> context.keepingTypes { replaced += rename(context, definition, input) } }
+                }
             }
         }
         return applied.copy(mergePart = mergePartOf(previous, input.newProperty))

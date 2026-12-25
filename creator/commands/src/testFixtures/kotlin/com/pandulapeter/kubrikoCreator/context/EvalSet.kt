@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.actors.ListChange
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.SavingBlock
 import com.pandulapeter.kubrikoCreator.actors.ScreenPosition
 import com.pandulapeter.kubrikoCreator.actors.Speaker
 import com.pandulapeter.kubrikoCreator.actors.TextFont
@@ -252,6 +253,15 @@ public object EvalSet {
             val beats = context.blockTypes!!.types.value.flatMap { type -> type.events.filter { it.type == EventType.BEAT } }
             assertTrue(beats.size >= 2, "The story isn't told in beats: ${beats.map { it.name }}")
             assertTrue(beats.any { beat -> beat.blocks.any { it is TimeBlock.WaitUntil || it is TimeBlock.WaitForEvent } }, "No beat waits for anything: $beats")
+        },
+        Request(
+            id = "saved-score",
+            text = "Save the game with its score when I press S, and load the saved one when I press L.",
+        ) { context ->
+            val game = context.blockTypes!!.managerTypes.value.single { type -> type.properties.any { it.name == "score" } }
+            assertTrue(game.isSaved, "The score isn't kept: $game")
+            fun onKey(key: String) = context.blockTypes.types.value.flatMap { it.events }.filter { it.type == EventType.KEY_PRESSED && it.key == KeyChoice(key) }.flatMap { it.blocks }
+            assertTrue(SavingBlock.SaveGame in onKey("S") && SavingBlock.LoadGame in onKey("L"), "The keys don't save and load: ${onKey("S")}, ${onKey("L")}")
         },
         Request(
             id = "shooter",

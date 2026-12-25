@@ -61,7 +61,7 @@ public class EndlessStates(private val family: ActorTypeFamily) {
     }
 
     private fun mayEndIt(block: BlockDefinition) = when (block) {
-        BlockDefinition.RemoveSelf, BlockDefinition.RestartScene, is BlockDefinition.GoToScene, is BlockDefinition.SendEvent, is BlockDefinition.Kotlin -> true
+        BlockDefinition.RemoveSelf, BlockDefinition.RestartScene, is BlockDefinition.GoToScene, SavingBlock.LoadGame, is SavingBlock.StartNewGame, is BlockDefinition.SendEvent, is BlockDefinition.Kotlin -> true
         else -> block.customBlockCalls.isNotEmpty()
     }
 }

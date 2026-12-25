@@ -21,7 +21,7 @@ object PlayableTypes {
      * subjects name a type alike.
      */
     val all: List<BlockTypeDefinition> = StatesAndRulesTypes.all + FrameTimeTypes.all + ScenesTypes.all + TakingTimeTypes.all + WatchingTypes.all +
-        MovingSensingAndInteractingTypes.all + EventsAndValuesTypes.all + SolidTypes.all + GoingAroundTypes.all + SleepingTypes.all + CreatedTypes.all + CastTypes.all + ConversationTypes.all + StorylineTypes.all
+        MovingSensingAndInteractingTypes.all + EventsAndValuesTypes.all + SolidTypes.all + GoingAroundTypes.all + SleepingTypes.all + CreatedTypes.all + CastTypes.all + ConversationTypes.all + StorylineTypes.all + SavingTypes.all
 
     /**
      * Every custom Event of every subject.

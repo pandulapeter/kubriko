@@ -255,6 +255,7 @@ internal class ProjectRelations(
             NamedKind.BEAT -> RelationSubject.Beat(use.name)
             NamedKind.CONVERSATION -> RelationSubject.Conversation(use.name)
             NamedKind.SCENE -> RelationSubject.Scene(use.name)
+            NamedKind.PAGE -> RelationSubject.Page(use.name)
             NamedKind.SPRITE, NamedKind.FONT, NamedKind.SOUND, NamedKind.MUSIC -> RelationSubject.Resource(use.name)
         }
     }

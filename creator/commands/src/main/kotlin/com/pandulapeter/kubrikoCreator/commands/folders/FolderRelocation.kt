@@ -26,6 +26,8 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownFollowing
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.commands.screenplay.validatePageName
 import com.pandulapeter.kubrikoCreator.commands.screenplay.withMentionsFollowed
+import com.pandulapeter.kubrikoCreator.commands.storylines.storylinesFollowing
+import com.pandulapeter.kubrikoCreator.commands.storylines.withBeatPagesFollowed
 import com.pandulapeter.kubrikoCreator.commands.thenRestoring
 import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -64,7 +66,13 @@ internal suspend fun CommandContext.relocateFolder(
     isFollowed: Boolean,
     movingBack: Invocation<*>,
 ): Applied = if (isFollowed) {
-    undoneByFollowing(following(path, newPath) { from, to -> placesNamingFolder(group, from, to) }) { relocate(group, path, newPath, isFollowed = true, movingBack) }
+    undoneByFollowing(following(path, newPath) { from, to -> placesNamingFolder(group, from, to) }) {
+        if (group == FolderGroup.PAGES) {
+            withBeatPagesFollowed(folderMove(group, path, newPath)) { relocate(group, path, newPath, isFollowed = true, movingBack) }
+        } else {
+            relocate(group, path, newPath, isFollowed = true, movingBack)
+        }
+    }
 } else {
     relocate(group, path, newPath, isFollowed = false, movingBack)
 }
@@ -73,7 +81,7 @@ internal suspend fun CommandContext.relocateFolder(
  * What names something in the folder [from] of [group], as it is once it names it in [to], where the folder is now.
  */
 private suspend fun CommandContext.placesNamingFolder(group: FolderGroup, from: String, to: String): FollowedPlaces = when (group) {
-    FolderGroup.PAGES -> withContext(ioDispatcher) { FollowedPlaces(markdown = markdownFollowing(listOf(folderMove(group, from, to)))) }
+    FolderGroup.PAGES -> folderMove(group, from, to).let { move -> FollowedPlaces(types = storylinesFollowing(move), markdown = withContext(ioDispatcher) { markdownFollowing(listOf(move)) }) }
     FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES -> FollowedPlaces(onDisk = { FollowedPlaces(markdown = markdownFollowing(listOf(folderMove(group, from, to)))) })
     FolderGroup.SCENES -> placesNamingScenes(
         withContext(ioDispatcher) { scenes.scanNames() }.filter { FolderPaths.isWithin(FolderPaths.parentOf(it), to) }.associateBy { from + it.removePrefix(to) },

@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.commands.cast
 import com.pandulapeter.kubrikoCreator.actors.CastMemberNaming
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
+import com.pandulapeter.kubrikoCreator.actors.SavedNames
 import com.pandulapeter.kubrikoCreator.actors.renaming
 import com.pandulapeter.kubrikoCreator.actors.withOtherActorTypeRenamed
 import com.pandulapeter.kubrikoCreator.commands.Applied
@@ -20,11 +21,13 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.RenameInSavedGames
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.actorTypeReferenceProperties
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.takenTypeNames
 import com.pandulapeter.kubrikoCreator.commands.definitionsChangedBy
+import com.pandulapeter.kubrikoCreator.commands.followedBySavedGames
 import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.scenes.scenesChangedBy
 import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownFollowing
@@ -64,7 +67,9 @@ public object RenameCastMember : WriteCommand<RenameCastMember.Input> {
                 // The pages follow last, as they do any rename, and one that can't be written doesn't undo it.
                 .copy(markdown = emptyMap())
             // The member itself names no other, so it is never among the definitions that follow it.
-            val renamed = CompositeCommand.apply(context, CompositeCommand.Input(listOf(replacingCastMember(member.copy(name = input.newName), replacedName = input.oldName)) + places.asParts()))
+            val renamed = context.followedBySavedGames(RenameInSavedGames.Input(SavedNames.Kind.TYPE, input.oldName, input.newName)) {
+                CompositeCommand.apply(context, CompositeCommand.Input(listOf(replacingCastMember(member.copy(name = input.newName), replacedName = input.oldName)) + places.asParts()))
+            }
             context.withMentionsFollowed(movesOf(input.oldName, input.newName), renamed)
         }
 

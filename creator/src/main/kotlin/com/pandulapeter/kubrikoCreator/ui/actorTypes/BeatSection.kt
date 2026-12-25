@@ -11,26 +11,32 @@ package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.ui.LocalBeatPlaying
 import com.pandulapeter.kubrikoCreator.ui.components.BufferedTextField
+import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 import com.pandulapeter.kubrikoCreator.ui.toFieldError
 import kubriko.creator.generated.resources.Res
+import kubriko.creator.generated.resources.action_play_from_this_beat
 import kubriko.creator.generated.resources.beat_description
 import kubriko.creator.generated.resources.beat_journal
 import kubriko.creator.generated.resources.beat_name_placeholder
 import kubriko.creator.generated.resources.command_rename_beat
 import kubriko.creator.generated.resources.command_rename_conversation
+import kubriko.creator.generated.resources.ic_play
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * What a beat is, above its Blocks: its name (renamed in place, with every Block and condition naming it), what happens in it, and
- * what the player's journal says once it starts.
+ * What a beat is, above its Blocks: its name (renamed in place, with every Block and condition naming it), what happens in it,
+ * what the player's journal says once it starts, and the page that describes it.
  */
 @Composable
 internal fun BeatSection(
@@ -42,13 +48,17 @@ internal fun BeatSection(
     verticalArrangement = Arrangement.spacedBy(6.dp),
 ) {
     val name = event.name ?: return@Column
-    RenamableName(
-        name = name,
-        placeholder = Res.string.beat_name_placeholder,
-        renameLabel = Res.string.command_rename_beat,
-        onRename = { actions.renameBeat(name, it)?.toFieldError() },
-        style = MaterialTheme.typography.titleMedium,
-    )
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        RenamableName(
+            modifier = Modifier.weight(1f),
+            name = name,
+            placeholder = Res.string.beat_name_placeholder,
+            renameLabel = Res.string.command_rename_beat,
+            onRename = { actions.renameBeat(name, it)?.toFieldError() },
+            style = MaterialTheme.typography.titleMedium,
+        )
+        LocalBeatPlaying.current?.let { play -> IconActionButton(icon = Res.drawable.ic_play, label = Res.string.action_play_from_this_beat, onClick = { play(name) }) }
+    }
     BufferedTextField(
         modifier = Modifier.fillMaxWidth(),
         value = event.description.orEmpty(),
@@ -61,4 +71,5 @@ internal fun BeatSection(
         onValueChange = { actions.setBeatTexts(name, description = event.description.orEmpty(), journal = it) },
         label = stringResource(Res.string.beat_journal),
     )
+    BeatPageRow(page = event.page, onSelected = { actions.setBeatPage(name, it) })
 }

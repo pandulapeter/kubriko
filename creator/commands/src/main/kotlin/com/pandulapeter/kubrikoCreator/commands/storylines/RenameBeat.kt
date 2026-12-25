@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.storylines
 
 import com.pandulapeter.kubrikoCreator.actors.BeatNaming
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
+import com.pandulapeter.kubrikoCreator.actors.SavedNames
 import com.pandulapeter.kubrikoCreator.actors.Storylines
 import com.pandulapeter.kubrikoCreator.actors.renaming
 import com.pandulapeter.kubrikoCreator.actors.withNames
@@ -19,8 +20,10 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.RenameInSavedGames
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
+import com.pandulapeter.kubrikoCreator.commands.followedBySavedGames
 import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
@@ -49,7 +52,9 @@ public object RenameBeat : WriteCommand<RenameBeat.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied =
         context.undoneByFollowing(following(input.oldName, input.newName) { from, to -> FollowedPlaces(types = typesNaming(from, to)) }) {
-            context.keepingTypes { context.requireBlockTypes.putAll(context.typesNaming(input.oldName, input.newName)) }
+            context.followedBySavedGames(RenameInSavedGames.Input(SavedNames.Kind.BEAT, input.oldName, input.newName)) {
+                context.keepingTypes { context.requireBlockTypes.putAll(context.typesNaming(input.oldName, input.newName)) }
+            }
         }
 
     /**

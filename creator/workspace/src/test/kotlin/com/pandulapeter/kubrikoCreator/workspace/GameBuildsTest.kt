@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
@@ -128,7 +129,7 @@ class GameBuildsTest {
     fun aChangeWhileTheGamePlaysBuildsIntoAClasspathFileTheSceneEditorDoesntDelete() = runTest {
         classpath = hotReloadClasspathOf(File(rootDirectory, "build/classes").apply { mkdirs() })
         val gameBuilds = createGameBuilds()
-        sessions.play(firstScene = null, prepareLaunch = gameBuilds::prepareLaunch)
+        sessions.play(start = GameStart(), prepareLaunch = gameBuilds::prepareLaunch)
         channel.receive(SessionMessage.Hello(protocolVersion = SessionProtocol.VERSION, mode = SessionMode.PLAY))
         tasks.clear()
         gameBuilds.onCodeChanged()
@@ -159,7 +160,7 @@ class GameBuildsTest {
         classpath = hotReloadClasspathOf(File(rootDirectory, "build/classes").apply { mkdirs() })
         val gameBuilds = createGameBuilds()
         val hello = SessionMessage.Hello(protocolVersion = SessionProtocol.VERSION, mode = SessionMode.PLAY)
-        sessions.play(firstScene = null, prepareLaunch = gameBuilds::prepareLaunch)
+        sessions.play(start = GameStart(), prepareLaunch = gameBuilds::prepareLaunch)
         channel.receive(hello)
         isReloadSuccessful = false
         restartPermission = FakeRunPermission { false }

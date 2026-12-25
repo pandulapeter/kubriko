@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 
 /**
@@ -40,11 +41,11 @@ public interface ProjectRunner {
      * Builds and starts the game on [target], waits until it is up, and leaves it running for [pressKeys], [wait], and
      * [captureScreen], until [stopGame].
      *
-     * @param firstScene The Scene the game starts in instead of its first one.
+     * @param start Where in the game it starts.
      * @param permission What the game starts with once the project is built.
      * @return Whether the game started, and what the console showed meanwhile.
      */
-    public suspend fun startGame(firstScene: String? = null, target: PlayTarget = PlayTarget.DESKTOP, permission: RunPermission = RunPermission.Given): RunResult
+    public suspend fun startGame(start: GameStart = GameStart(), target: PlayTarget = PlayTarget.DESKTOP, permission: RunPermission = RunPermission.Given): RunResult
 
     /**
      * @return Whether a game was running, and what the console showed while it stopped.

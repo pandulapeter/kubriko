@@ -17,7 +17,7 @@ which needs the signing. Every value lives where the build reads it, so the proj
 
 Two variants, named the same on every platform:
 
-- **Debug** is what Play already runs: the play session, logging, Play from this Scene, hot reload, and the debugger (`08-debugger.md`).
+- **Debug** is what Play already runs: the play session, logging, Play from this Scene, hot reload, and the debugger (`07-debugger.md`).
   Exporting it is offered only where someone else runs it: an Android debug APK for testers, and an unminified web build with source maps.
   Desktop has no debug export, since Play is that.
 - **Release** is what Export makes, and the only variant a player gets: shrunk, optimized, obfuscated where the platform can be, and with
@@ -89,7 +89,7 @@ A demo and a full version, a free and a paid one, a build for an event: the same
 | Target | How | Signing |
 |---|---|---|
 | Web | The Wasm distribution task, zipped as static files | None |
-| Android | APK and AAB, with the SDK the first-run setup downloads (`10-installing-creator.md`). | Keystore created with `keytool` into a signing profile (Signing, below), stored outside the project with a prominent backup reminder, passwords in the OS keychain |
+| Android | APK and AAB, with the SDK the first-run setup downloads (`09-installing-creator.md`). | Keystore created with `keytool` into a signing profile (Signing, below), stored outside the project with a prominent backup reminder, passwords in the OS keychain |
 | Windows | `packageExe` / `packageMsi`, on Windows only | Authenticode through `signtool`, the user's certificate |
 | macOS | `packageDmg`, on macOS only | Signing and notarization with the user's Apple Developer account |
 | Linux | `packageDeb` / `packageRpm`, on Linux only | None standard |
@@ -128,14 +128,14 @@ created with `keytool`, with a prominent reminder to back it up.
 Built for the device with the signing profile's team, installed and started with `xcrun devicectl`, and its output streamed to the
 console. iOS devices are `PlayTarget.Kind.IOS` too (by an `ios-device:` ID), with a source of places and a start in `TargetPlayers`,
 which `WorkspacePlaying.play` runs through `SessionController.playElsewhere`, as `IosSimulatorPlayer` does. The session reaches a device over the network, through the WebSocket variant of
-`08-debugger.md` → Other targets. A device without a
+`07-debugger.md` → Other targets. A device without a
 profile that allows it says what is missing rather than failing in Xcode's words. `devicectl` runs through `ToolProcesses`, as `adb`,
 `emulator`, `simctl`, and `xcodebuild` do, with `FakeToolProcesses` replaying recorded outputs, so the device list, the state of each
 launch, and every failure (no profile, install refused, and a crash) are unit tested.
 
 ## All of Tesselar's development
 
-The last check of `09-tesselar.md`, here since it needs everything up to the exports.
+The last check of `08-tesselar.md`, here since it needs everything up to the exports.
 
 Repeated until it passes: an agent does each of these on Tesselar (`~/Projects/Tesselar`) through Creator alone (its UI and its
 assistant's tools, headlessly), and anything that sends it to another tool becomes an item of the plan file it belongs to,

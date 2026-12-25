@@ -20,20 +20,29 @@ import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.StoryBlock
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.sentences.SentenceWriter
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.InsertEvent
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.WrittenPageReader
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.scopeOf
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.RenameFolder
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.english
 import kotlinx.coroutines.test.TestScope
@@ -93,6 +102,40 @@ class StorylineCommandsTest {
         fun texts() = context.beats()[0].let { it.description to it.journal }
         assertEquals<Pair<String?, String?>>("It begins" to "Get ready.", context.assertRoundTrip(Invocation(SetBeatTexts, SetBeatTexts.Input("Opening", "It begins", "Get ready."))) { texts() })
         assertEquals<Pair<String?, String?>>(null to null, context.assertRoundTrip(Invocation(SetBeatTexts, SetBeatTexts.Input("Opening", " ", ""))) { texts() })
+    }
+
+    @Test
+    fun aBeatNamesThePageThatDescribesItWhichItFollows() = runTest {
+        val context = context()
+        fun page() = context.beats()[0].page
+        assertEquals(LookupProblem.PAGE_MISSING, SetBeatPage.validate(context, SetBeatPage.Input("Opening", "acts/first"))?.reason)
+        CreatePage.apply(context, CreatePage.Input("acts/first", "# The first act\n\nIt begins.\n"))
+        assertEquals<String?>("acts/first", context.assertRoundTrip(Invocation(SetBeatPage, SetBeatPage.Input("Opening", "acts/first"))) { page() })
+        assertEquals<String?>("start", context.assertRoundTrip(Invocation(MovePage, MovePage.Input("acts/first", "start"))) { page() })
+        MovePage.apply(context, MovePage.Input("start", "acts/first"))
+        assertEquals<String?>("parts/first", context.assertRoundTrip(Invocation(RenameFolder, RenameFolder.Input(FolderGroup.PAGES, "acts", "parts"))) { page() })
+        assertNull(context.assertRoundTrip(Invocation(DeletePage, DeletePage.Input("parts/first"))) { page() }, "Its page is gone.")
+        SetBeatPage.apply(context, SetBeatPage.Input("Opening"))
+        assertNull(page())
+        assertEquals(Rejection(PlacementProblem.PAGE_NOT_ALLOWED), InsertEvent.validate(context, InsertEvent.Input("Story", 0, EventDefinition(EventType.EVERY_FRAME, page = "start"))))
+    }
+
+    @Test
+    fun theFactsABeatStartsWithAreItsStorylinesAndFollowThem() = runTest {
+        val context = commandContext(story.copy(properties = listOf(PropertyDefinition.Number("ore"), PropertyDefinition.Toggle("isMet"))), side)
+        fun facts() = context.beats()[1].startingFacts
+        val met = PropertyDefinition.Toggle("isMet", true)
+        assertEquals<List<PropertyDefinition>?>(listOf(met), context.assertRoundTrip(Invocation(SetBeatFacts, SetBeatFacts.Input("Closing", listOf(PropertyDefinition.Number("ore"), met)))) { facts() }, "Only what differs is kept.")
+        fun problemOf(vararg facts: PropertyDefinition) = SetBeatFacts.validate(context, SetBeatFacts.Input("Closing", facts.toList()))?.reason
+        assertEquals(LookupProblem.ACTOR_PROPERTY_MISSING, problemOf(PropertyDefinition.Number("gold")))
+        assertEquals(CommandProblem.PROPERTY_VALUE_INVALID, problemOf(PropertyDefinition.Number("isMet")))
+        assertEquals(CommandProblem.PROPERTY_VALUE_INVALID, problemOf(met, met))
+        assertEquals(CommandProblem.NUMBER_INVALID, problemOf(PropertyDefinition.Number("ore", Float.NaN)))
+        assertEquals(Rejection(PlacementProblem.STARTING_FACTS_NOT_ALLOWED), InsertEvent.validate(context, InsertEvent.Input("Story", 0, EventDefinition(EventType.EVERY_FRAME, startingFacts = emptyList()))))
+        assertEquals<List<PropertyDefinition>?>(listOf(PropertyDefinition.Toggle("knowsHim", true)), context.assertRoundTrip(Invocation(EditProperty, EditProperty.Input("Story", "isMet", PropertyDefinition.Toggle("knowsHim")))) { facts() })
+        assertEquals<List<PropertyDefinition>?>(emptyList(), context.assertRoundTrip(Invocation(InsertEvent, InsertEvent.Input("SideStory", 0, context.beats()[1]))) { context.beats("SideStory")[0].startingFacts })
+        assertEquals<List<PropertyDefinition>?>(emptyList(), context.assertRoundTrip(Invocation(RemoveProperty, RemoveProperty.Input("Story", "knowsHim"))) { facts() })
+        assertNull(context.assertRoundTrip(Invocation(SetBeatFacts, SetBeatFacts.Input("Closing"))) { facts() })
     }
 
     @Test

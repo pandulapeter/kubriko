@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.gradle.IncrementalCompilationPolicy
@@ -85,12 +86,13 @@ class WorkspacePlayingTest {
     }
 
     @Test
-    fun aFirstSceneOlderTemplateFilesMayNotHonorIsSaidAndPlayedAllTheSame() = runTest {
+    fun aFirstSceneAndBeatOlderTemplateFilesMayNotHonorIsSaidAndPlayedAllTheSame() = runTest {
         val playing = playing(projectUpgrade = TemplateUpgrade.Needed(changes = emptyList(), byHand = emptyList()))
         playing.play()
         assertEquals(listOf(ConsoleEntry.Status(WorkspaceStatus.BUILDING)), statuses)
         playing.stop()
-        playing.play(firstScene = "levels/1-1")
+        playing.play(start = GameStart(scene = "levels/1-1", beat = "FeedTheDucks"))
+        assertEquals(1, statuses.count { it == ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_BEAT_NEEDS_UPGRADE, arguments = listOf("FeedTheDucks")) })
         assertEquals(1, statuses.count { it == ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE, arguments = listOf("levels/1-1")) })
         assertEquals(2, channel.expectedSessions)
         assertEquals(SessionState.Starting(SessionMode.PLAY, isFirstBuild = true, number = 2), playing.sessionState.value)
@@ -98,7 +100,7 @@ class WorkspacePlayingTest {
 
     @Test
     fun aFirstSceneIsPlayedWithoutAWordOnceTheTemplateFilesAreUpToDate() = runTest {
-        playing().play(firstScene = "levels/1-1")
+        playing().play(start = GameStart(scene = "levels/1-1"))
         assertEquals(listOf(ConsoleEntry.Status(WorkspaceStatus.BUILDING)), statuses)
     }
 

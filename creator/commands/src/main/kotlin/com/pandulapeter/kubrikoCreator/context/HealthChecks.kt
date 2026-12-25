@@ -52,6 +52,7 @@ internal object HealthChecks {
         actorNames: Map<String, Set<String>> = emptyMap(),
         handWrittenKotlin: Collection<String> = emptyList(),
         spriteAndFontPaths: Collection<String>? = null,
+        pageNames: Collection<String>? = null,
     ): List<HealthFinding> {
         // The stand-in of the project custom Blocks is no type of the game, though what its Blocks name is checked.
         val actorTypes = types.filterIsInstance<ActorTypeDefinition>().filter { !it.isStandIn }
@@ -123,6 +124,7 @@ internal object HealthChecks {
             }
             addAll(ConversationChecks.of(types, relations, kotlin + handWrittenKotlin) { it in instantiated })
             addAll(StorylineChecks.of(types))
+            addAll(SavingChecks.of(types, kotlin + handWrittenKotlin))
             addAll(KotlinBlockScopeChecks.of(types, family))
             // Kotlin may name any Actor while the game runs.
             if (kotlin.none { ActorNames.PROPERTY in it }) {
@@ -131,7 +133,7 @@ internal object HealthChecks {
             }
             addAll(CustomEventChecks.of(types, relations.customEvents, handWrittenKotlin))
             addAll(InteractionChecks.of(types, family))
-            addAll(MissingReferenceChecks.of(types, relations, sceneNames, audioFiles, sceneMusic, sceneSavedAudio, spriteAndFontPaths))
+            addAll(MissingReferenceChecks.of(types, relations, sceneNames, audioFiles, sceneMusic, sceneSavedAudio, spriteAndFontPaths, pageNames))
         }
     }
 

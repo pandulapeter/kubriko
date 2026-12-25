@@ -110,6 +110,16 @@ sealed interface SessionCommand {
     ) : SessionCommand
 
     /**
+     * Tells what the game as a whole remembers, answered with a [SessionMessage.GameRead]. Fails for a game whose entry point
+     * doesn't report its instances. Added in protocol version 5.
+     */
+    @Serializable
+    @SerialName("readGame")
+    data class ReadGame(
+        override val id: Int,
+    ) : SessionCommand
+
+    /**
      * Draws the name of each Actor's state above it in the game from now on, or no longer if not [isShown]. Fails for a game
      * whose entry point doesn't report its instances. Added in protocol version 5.
      */

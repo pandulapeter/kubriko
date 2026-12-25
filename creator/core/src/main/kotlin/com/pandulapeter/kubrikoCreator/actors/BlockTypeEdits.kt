@@ -185,7 +185,9 @@ public fun BlockTypeDefinition.withPropertyInserted(index: Int, property: Proper
 /**
  * The Property called [name] removed, or the type as it is when it has none.
  */
-public fun BlockTypeDefinition.withPropertyRemoved(name: String): BlockTypeDefinition = withProperties(properties.filter { it.name != name })
+public fun BlockTypeDefinition.withPropertyRemoved(name: String): BlockTypeDefinition = withProperties(properties.filter { it.name != name }).run {
+    if (events.none { event -> event.startingFacts.orEmpty().any { it.name == name } }) this else withEvents(events.map { event -> event.copy(startingFacts = event.startingFacts?.filter { it.name != name }) })
+}
 
 /**
  * The Property called [name] replaced by [property]. If that renames it, the Blocks that change it (and Log Blocks,

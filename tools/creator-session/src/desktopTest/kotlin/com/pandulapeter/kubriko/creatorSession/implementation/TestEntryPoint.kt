@@ -29,6 +29,13 @@ internal class TestEntryPoint(var instances: List<Kubriko>? = emptyList()) : Cre
 
     override fun getRunningInstances() = instances
 
+    /**
+     * What the game tells about an instance.
+     */
+    var told: (Kubriko) -> Map<String, String>? = { null }
+
+    override fun describeGame(instance: Kubriko) = told(instance)
+
     override fun describeActor(actor: Actor): Map<String, String>? {
         descriptionCount++
         return (actor as? Guard)?.describe()

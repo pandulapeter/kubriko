@@ -11,8 +11,10 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import com.example.playable.generated.Bard
 import com.example.playable.generated.Chronicle
+import com.example.playable.generated.KubrikoWiring
 import com.example.playable.generated.Skald
 import com.pandulapeter.kubriko.gameTesting.GameTest
+import com.pandulapeter.kubriko.logger.Logger
 import com.pandulapeter.kubriko.manager.StateManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,6 +55,34 @@ class StorylineTest {
         assertEquals(listOf("Get ready.", "Heard so far: 0", "It is told."), journal())
         advanceBy(milliseconds = 700)
         assertEquals(1f to 1f, chronicle.opened to chronicle.closed, "A story that is over stays so.")
+    }
+
+    @Test
+    fun whereTheStoryIsIsToldAndLoggedWhileCreatorPlaysTheGame() {
+        KubrikoWiring.isLoggingEnabled = true
+        Logger.clearLogs()
+        try {
+            playableGameTest {
+                assertEquals("", KubrikoWiring.describeGame(kubriko)?.get("beat/Chronicle"), "It starts on the first frame.")
+                advanceFrames(3)
+                chronicle.path = 3f
+                assertEquals(
+                    mapOf("beat/Chronicle" to "Opening", "fact/Chronicle/opened" to "1", "fact/Chronicle/path" to "3"),
+                    KubrikoWiring.describeGame(kubriko)?.filterKeys { it in setOf("beat/Chronicle", "fact/Chronicle/opened", "fact/Chronicle/path") },
+                )
+                chronicle.ready = 1f
+                advanceFrames(3)
+                send(place(Bard.metadata))
+                advanceFrames(3)
+                assertEquals("-", KubrikoWiring.describeGame(kubriko)?.get("beat/Chronicle"))
+                assertEquals(
+                    listOf("The story is at the beat Opening.", "The story is at the beat Listening.", "The story is at the beat Passing.", "The story is at the beat Crossroads.", "The story is over."),
+                    Logger.logs.value.filter { it.source == "Chronicle" }.map { it.message }.asReversed(),
+                )
+            }
+        } finally {
+            KubrikoWiring.isLoggingEnabled = false
+        }
     }
 
     @Test
@@ -100,6 +130,49 @@ class StorylineTest {
         skald.order = 1f
         advanceFrames(4)
         assertEquals(1f to 1f, skald.heard to skald.waited)
+    }
+
+    @Test
+    fun aStoryStartsAtTheBeatTheGameIsPlayedFrom() {
+        KubrikoWiring.firstBeatOverride = "Crossroads"
+        try {
+            playableGameTest {
+                advanceFrames(3)
+                assertTrue(chronicle.storyline.isAt(Chronicle.Beats.Crossroads))
+                assertTrue(chronicle.storyline.hasFinished(Chronicle.Beats.Listening))
+                assertEquals(1f, chronicle.ready, "It is as the first beat waits for it to be.")
+                assertEquals(0f, chronicle.opened, "Its Blocks didn't run.")
+                assertEquals(listOf("Get ready.", "Heard so far: 0"), journal())
+                chronicle.path = 3f
+                advanceFrames(3)
+                assertTrue(chronicle.storyline.isOver)
+            }
+        } finally {
+            KubrikoWiring.firstBeatOverride = null
+        }
+    }
+
+    @Test
+    fun theFirstScenesValuesDontReplaceTheFactsOfTheBeatTheGameIsPlayedFrom() {
+        playableGameTest(firstScene = "Tavern") {
+            awaitScene("Tavern")
+            advanceFrames(2)
+            assertEquals(7f, chronicle.heard)
+        }
+        KubrikoWiring.firstBeatOverride = "Crossroads"
+        try {
+            playableGameTest(firstScene = "Tavern") {
+                awaitScene("Tavern")
+                advanceFrames(2)
+                assertEquals(0f, chronicle.heard)
+                goToScene("Arena")
+                goToScene("Tavern")
+                advanceFrames(2)
+                assertEquals(7f, chronicle.heard, "A Scene gone to later gives its values.")
+            }
+        } finally {
+            KubrikoWiring.firstBeatOverride = null
+        }
     }
 
     @Test

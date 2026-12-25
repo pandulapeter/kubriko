@@ -63,7 +63,7 @@ internal class PlayCommandHandler(
     private fun newWorker(name: String) = Executors.newSingleThreadExecutor { runnable -> Thread(runnable, name).apply { isDaemon = true } }
 
     fun handle(command: SessionCommand) {
-        val executor = if (command is SessionCommand.ReadActors || command is SessionCommand.ShowStates) observer else worker
+        val executor = if (command is SessionCommand.ReadActors || command is SessionCommand.ReadGame || command is SessionCommand.ShowStates) observer else worker
         executor.execute { send(carryOut(command)) }
     }
 
@@ -123,6 +123,7 @@ internal class PlayCommandHandler(
                 SessionMessage.ActorsCaptured(command.id, Base64.getEncoder().encodeToString(png), region)
             }
             is SessionCommand.ReadActors -> SessionMessage.ActorsRead(command.id, onEventThread(actorReader::read) ?: throw noInstances())
+            is SessionCommand.ReadGame -> SessionMessage.GameRead(command.id, onEventThread(game::describe) ?: throw noInstances())
             is SessionCommand.ShowStates -> {
                 if (!onEventThread { stateDisplay.show(command.isShown) }) throw noInstances()
                 SessionMessage.CommandDone(command.id)

@@ -64,6 +64,12 @@
         <item quantity="other">%1$d problems in the last build</item>
     </plurals>
     <string name="action_copy_console">Copy all</string>
+    <string name="story_panel_not_started">Not started yet</string>
+    <string name="story_panel_over">The story is over</string>
+    <string name="story_panel_conversation">%1$s is being held</string>
+    <string name="story_panel_line">%1$s: %2$s</string>
+    <string name="action_open_beat">Open the beat</string>
+    <string name="action_open_conversation">Open the conversation</string>
     <string name="action_copy_console_line">Copy line</string>
     <string name="action_new_project">New project…</string>
     <string name="action_create_project">Create</string>
@@ -153,7 +159,7 @@
     <string name="project_upgrade_notice">This project was made by an older Kubriko Creator, and its template files need a few small changes for what this version generates.</string>
     <string name="project_upgrade_title">Upgrade the template files</string>
     <string name="project_upgrade_message">These files belong to you, so nothing changes until you apply this. Commit first to be able to go back with version control.</string>
-    <string name="project_upgrade_by_hand">Kubriko Creator can't change %1$s, which changed too much. Make the changes by hand: in Game.kt, pass *KubrikoWiring.createManagers(firstScene = "main").toTypedArray() to Kubriko.newInstance instead of a SceneLoader, in GameEntryPoint.kt, add override fun createCustomManagers() = KubrikoWiring.createManagers(isInSceneEditor = true) and, with Kubriko 0.10.1 or newer, override fun describeActor(actor: Actor) = KubrikoWiring.describe(actor), and in the desktop Main.kt, set KubrikoWiring.isLoggingEnabled = System.getProperty("kubriko.creator.logging").toBoolean() and KubrikoWiring.firstSceneOverride = System.getProperty("kubriko.creator.scene") before the application starts, and in the web Main.kt, call useValidBrowserLanguage() first, as a new project's does, so a browser started under the POSIX locale still draws texts. A new project's files show each change in full.</string>
+    <string name="project_upgrade_by_hand">Kubriko Creator can't change %1$s, which changed too much. Make the changes by hand: in Game.kt, pass *KubrikoWiring.createManagers(firstScene = "main").toTypedArray() to Kubriko.newInstance instead of a SceneLoader, in GameEntryPoint.kt, add override fun createCustomManagers() = KubrikoWiring.createManagers(isInSceneEditor = true) and, with Kubriko 0.10.1 or newer, override fun describeActor(actor: Actor) = KubrikoWiring.describe(actor) and override fun describeGame(instance: Kubriko) = KubrikoWiring.describeGame(instance), and in the desktop Main.kt, set KubrikoWiring.isLoggingEnabled = System.getProperty("kubriko.creator.logging").toBoolean() and KubrikoWiring.firstSceneOverride = System.getProperty("kubriko.creator.scene") before the application starts, and in the web Main.kt, call useValidBrowserLanguage() first, as a new project's does, so a browser started under the POSIX locale still draws texts. A new project's files show each change in full.</string>
     <string name="project_upgrade_file_deleted">%1$s (no longer needed, so it is deleted)</string>
     <string name="project_upgrade_commit_message">Save the project before Kubriko Creator upgrades its template files.</string>
     <string name="action_review_upgrade">Review changes</string>
@@ -237,6 +243,7 @@
     <string name="status_web_game_served">The game plays in the browser, with its logs in the browser's console (in its developer tools), at %1$s</string>
     <string name="status_session_stopped">Session stopped.</string>
     <string name="status_states_need_upgrade">This project's files or its version of Kubriko are older than showing the Actors' states needs, so the game may not show them. Upgrading the project fixes that.</string>
+    <string name="status_play_from_beat_needs_upgrade">This project's files are older than playing from a beat needs, so the story may start at its beginning instead of at %1$s. Upgrading the project fixes that.</string>
     <string name="status_play_from_scene_needs_upgrade">This project's files are older than playing from a Scene needs, so the game may start with its first Scene instead of %1$s. Upgrading the project fixes that.</string>
     <string name="status_game_failed">The game stopped with an error (exit code %1$s). The last lines it printed:</string>
     <string name="status_game_without_main_class">The project was built, but its build doesn't say how to start the game. Set mainClass under compose.desktop in the game module's build.gradle.kts, then play again.</string>
@@ -461,6 +468,9 @@
     <string name="block_go_to_scene">Go to a Scene</string>
     <string name="block_restart_scene">Restart the Scene</string>
     <string name="block_pause_game">Pause the game</string>
+    <string name="block_save_game">Save the game</string>
+    <string name="block_load_game">Load the saved game</string>
+    <string name="block_start_new_game">Start a new game</string>
     <string name="block_scene_choose">Choose a Scene</string>
     <string name="block_pause_action_pause">Pause</string>
     <string name="block_pause_action_resume">Resume</string>
@@ -587,6 +597,9 @@
     <string name="condition_is_held">is held</string>
     <string name="condition_is_not_held">isn't held</string>
     <string name="condition_is_paused">is paused</string>
+    <string name="condition_saved_game">A saved game</string>
+    <string name="condition_is_there">is there</string>
+    <string name="condition_is_not_there">isn't there</string>
     <string name="condition_is_not_paused">isn't paused</string>
     <string name="condition_axis_horizontal">horizontal</string>
     <string name="condition_axis_vertical">vertical</string>
@@ -625,6 +638,8 @@
     <string name="manager_type_kotlin_ui">Kotlin UI</string>
     <string name="manager_type_kotlin_ui_empty">Compose code drawn on top of the game, for menus, bars, and layouts the texts can't show.</string>
     <string name="manager_type_composable">Composable</string>
+    <string name="manager_type_is_saved">Saved games keep its Properties</string>
+    <string name="manager_type_is_saved_as_storyline">Saved games keep a storyline and its Properties</string>
     <string name="manager_type_composable_empty">Your own Compose code in a file of the game, for a UI the texts can't show, like a pause menu or a settings panel.</string>
     <string name="manager_type_composable_not_opened">No file of the game declares it, or the system couldn't open it.</string>
     <string name="action_create_composable">Make a Composable</string>
@@ -1234,6 +1249,7 @@
     <string name="command_remove_text">Remove text</string>
     <string name="command_set_kotlin_ui">Edit Kotlin UI</string>
     <string name="command_set_composable">Set the Composable</string>
+    <string name="command_set_manager_saved">Choose what saved games keep</string>
     <string name="command_create_composable">Make a Composable</string>
     <string name="command_set_appearance">Change appearance</string>
     <string name="command_set_movement">Change movement</string>
@@ -2079,6 +2095,7 @@
     <string name="project_settings_use_plays_sound_property">%1$s plays the sound in %2$s</string>
     <string name="project_settings_use_plays_music_property">%1$s plays the music in %2$s</string>
     <string name="project_settings_use_stops_music">%1$s stops the music</string>
+    <string name="project_settings_use_saves_game">%1$s saves or loads the game</string>
     <string name="project_settings_use_scene_music">The Scene %1$s plays %2$s</string>
     <string name="project_settings_use_sprite">%1$s is drawn as %2$s</string>
     <string name="library_engine">Engine</string>
@@ -2497,6 +2514,9 @@
     <string name="block_phrase_go_to_scene">Go to the Scene %1$s</string>
     <string name="block_phrase_restart_scene">Restart the Scene</string>
     <string name="block_phrase_pause_game">Pause the game</string>
+    <string name="block_phrase_save_game">Save the game</string>
+    <string name="block_phrase_load_game">Load the saved game</string>
+    <string name="block_phrase_start_new_game">Start a new game in the Scene %1$s</string>
     <string name="block_phrase_resume_game">Resume the game</string>
     <string name="block_phrase_pause_or_resume_game">Pause or resume the game</string>
     <string name="block_phrase_play_sound">Play the sound %1$s</string>
@@ -2561,6 +2581,8 @@
     <string name="condition_phrase_sight_blocked">%1$s, with no Actor of %2$s in between</string>
     <string name="condition_phrase_chance">a chance of %1$s percent comes up</string>
     <string name="condition_phrase_paused">the game is paused</string>
+    <string name="condition_phrase_game_saved">there is a saved game</string>
+    <string name="condition_phrase_game_not_saved">there is no saved game</string>
     <string name="condition_phrase_not_paused">the game isn't paused</string>
     <string name="condition_phrase_lost">the last moving Block lost its Actor</string>
     <string name="condition_phrase_not_lost">the last moving Block didn't lose its Actor</string>
@@ -2707,9 +2729,11 @@
     <string name="game_map_checks_member">Checks on %1$s</string>
     <string name="game_map_is_cast_as">Is of the type %1$s</string>
     <string name="game_map_has_value_for">Has its own value for %1$s</string>
+    <string name="game_map_described_on">Is described on %1$s</string>
     <string name="game_map_shown_as">Has the portrait %1$s</string>
     <string name="usage_effect_cast_member_without_type">The member of the cast is left without a type, so it isn't in the game until it gets one</string>
-    <string name="usage_effect_cast_value_dropped">The member of the cast has no value for it</string>
+    <string name="usage_effect_own_value_dropped">It has no value of its own for it</string>
+    <string name="usage_effect_page_cleared">The beat names no page</string>
     <string name="usage_effect_portrait_cleared">The member of the cast has no portrait</string>
     <string name="delete_confirmation_title_cast_member">Delete %1$s from the cast?</string>
     <string name="usage_place_cast_member">%1$s of the cast</string>
@@ -2857,6 +2881,12 @@
     <string name="beat_check_not_finished">the story isn't past</string>
     <string name="beat_name_placeholder">Name, like FindTheKey</string>
     <string name="beat_description">What happens in it</string>
+    <string name="beat_page">Described on</string>
+    <string name="beat_page_none">No page</string>
+    <string name="beat_page_open">Open the page</string>
+    <string name="page_beats">Beats of this page</string>
+    <string name="page_make_story">Turn into a story with the assistant</string>
+    <string name="assistant_prompt_make_story">Let's turn the story on the page %1$s into the game's story in the writers' room: its characters into members of the cast, its steps into beats that name this page, and what is said in it into conversations, all in one go. Ask me only about what the page leaves open.</string>
     <string name="beat_journal">What the player's journal says once it starts</string>
     <string name="block_phrase_wait_for_event">Wait for the custom event %1$s</string>
     <string name="block_phrase_go_to_beat">Go on with the beat %1$s</string>
@@ -2874,8 +2904,18 @@
     <string name="error_placement_event_beat_in_actor_type">Beats are a Manager type's, since a story goes on whatever Actors there are. An Actor type can check where the story is, or receive a custom Event a beat sends.</string>
     <string name="error_placement_block_outside_beat">Go on with a beat and End the story say what follows the beat they are in, so they work only in one, outside With Actors sections. Elsewhere, send a custom Event the beat waits for.</string>
     <string name="error_placement_beat_of_another_storyline">%1$s is a beat of another storyline, %2$s. A storyline goes on only with its own beats.</string>
+    <string name="error_placement_starting_facts_not_allowed">Only beats have facts the game starts with when it is played from them.</string>
     <string name="error_placement_journal_not_allowed">Only beats have a text for the player's journal.</string>
+    <string name="error_placement_page_not_allowed">Only beats name the page that describes them.</string>
     <string name="command_rename_beat">Rename beat</string>
+    <string name="command_set_beat_facts">Change facts of a beat</string>
+    <string name="action_play_from_beat">Play from a beat</string>
+    <string name="action_play_from_this_beat">Play from this beat</string>
+    <string name="beat_start_title">Play from %1$s</string>
+    <string name="beat_start_message">The story starts at this beat, as if the ones before it were over. These are its facts by then, worked out from what those beats wait for. Change what isn't right, and it is remembered.</string>
+    <string name="beat_start_unknown">What these wait for can't be worked out here, so check what they change: %1$s</string>
+    <string name="action_work_out_facts">Work out again</string>
+    <string name="command_set_beat_page">Change page of a beat</string>
     <string name="command_set_beat_texts">Change texts of a beat</string>
     <string name="command_delete_beat">Delete beat</string>
     <string name="delete_confirmation_title_beat">Delete the beat %1$s?</string>
@@ -2883,4 +2923,5 @@
     <string name="game_map_checks_beat">Depends on %1$s</string>
     <string name="game_map_waits_for">Waits for %1$s</string>
     <string name="health_beat_never_reached">The story never gets to %1$s: the beat before it always goes elsewhere, and no Go on with a beat Block leads to it.</string>
+    <string name="health_saved_game_never_loaded">Saves the game, but no Load the saved game Block ever loads it.</string>
 </resources>

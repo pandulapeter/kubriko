@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyReference
+import com.pandulapeter.kubrikoCreator.actors.SavingBlock
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.audioFile
 import com.pandulapeter.kubrikoCreator.actors.checkedCondition
@@ -88,7 +89,13 @@ public data class PluginUse(
             return uses.toList()
         }
 
-        private fun useOf(condition: ConditionDefinition, owner: String) = (condition as? ConditionDefinition.KeyHeld)?.let { held ->
+        private fun useOf(condition: ConditionDefinition, owner: String) = if (condition is ConditionDefinition.SavedGame) {
+            PluginUse(KubrikoArtifact.PERSISTENCE, PluginReason.SAVES_GAME, owner)
+        } else {
+            keyUseOf(condition, owner)
+        }
+
+        private fun keyUseOf(condition: ConditionDefinition, owner: String) = (condition as? ConditionDefinition.KeyHeld)?.let { held ->
             when (val key = held.key) {
                 is KeyValue.Fixed -> key.key.takeIf { it.isKnown }?.composeKeyName
                 is KeyValue.Property -> key.property.ifEmpty { null }
@@ -101,6 +108,7 @@ public data class PluginUse(
         private fun useOf(block: BlockDefinition, owner: String, scope: () -> BlockScope) = when (block) {
             is BlockDefinition.PlaySound -> audioUseOf(block.audioFile, block.sound.propertyReference, owner, PluginReason.PLAYS_SOUND, PluginReason.PLAYS_SOUND_PROPERTY, scope)
             is BlockDefinition.PlayMusic -> audioUseOf(block.audioFile, block.music.propertyReference, owner, PluginReason.PLAYS_MUSIC, PluginReason.PLAYS_MUSIC_PROPERTY, scope)
+            is SavingBlock -> PluginUse(KubrikoArtifact.PERSISTENCE, PluginReason.SAVES_GAME, owner)
             else -> useOf(block, owner)
         }
 

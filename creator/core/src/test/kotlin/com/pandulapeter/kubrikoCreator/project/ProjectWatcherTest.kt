@@ -47,6 +47,7 @@ class ProjectWatcherTest {
         assertEquals(ProjectChange.FONT_FOLDERS, ProjectWatcher.areaOf(".kubriko/fonts/titles/pixel.json"))
         assertEquals(ProjectChange.SCREENPLAY, ProjectWatcher.areaOf(".kubriko/screenplay.json"))
         assertEquals(ProjectChange.SCENE_DESCRIPTIONS, ProjectWatcher.areaOf(".kubriko/scenes.json"))
+        assertEquals(ProjectChange.BLOCK_TYPE_DEFINITIONS, ProjectWatcher.areaOf(".kubriko/saves.json"))
         assertEquals(ProjectChange.DOCUMENTS, ProjectWatcher.areaOf("README.md"))
         assertEquals(ProjectChange.DOCUMENTS, ProjectWatcher.areaOf("docs/guide.md"))
         assertEquals(ProjectChange.SCREENPLAY, ProjectWatcher.areaOf("screenplay/README.md"))

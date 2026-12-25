@@ -38,6 +38,8 @@ public enum class ConditionPhrase(override val english: String) : DomainText {
     SIGHT_BLOCKED("%1\$s, with no Actor of %2\$s in between"),
     CHANCE("a chance of %1\$s percent comes up"),
     PAUSED("the game is paused"),
+    GAME_SAVED("there is a saved game"),
+    GAME_NOT_SAVED("there is no saved game"),
     NOT_PAUSED("the game isn't paused"),
     LOST("the last moving Block lost its Actor"),
     NOT_LOST("the last moving Block didn't lose its Actor"),

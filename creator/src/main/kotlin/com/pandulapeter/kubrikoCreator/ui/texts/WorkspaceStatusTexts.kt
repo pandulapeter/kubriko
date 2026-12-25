@@ -74,6 +74,7 @@ import kubriko.creator.generated.resources.status_kubriko_version_changed
 import kubriko.creator.generated.resources.status_kubriko_version_newer
 import kubriko.creator.generated.resources.status_kubriko_version_unavailable
 import kubriko.creator.generated.resources.status_managers_not_created
+import kubriko.creator.generated.resources.status_play_from_beat_needs_upgrade
 import kubriko.creator.generated.resources.status_play_from_scene_needs_upgrade
 import kubriko.creator.generated.resources.status_reference_missing
 import kubriko.creator.generated.resources.status_reference_missing_in_block
@@ -174,6 +175,7 @@ internal fun WorkspaceStatus.toResource(): StringResource = when (this) {
     WorkspaceStatus.KUBRIKO_VERSION_CHANGED -> Res.string.status_kubriko_version_changed
     WorkspaceStatus.KUBRIKO_VERSION_NEWER -> Res.string.status_kubriko_version_newer
     WorkspaceStatus.KUBRIKO_VERSION_UNAVAILABLE -> Res.string.status_kubriko_version_unavailable
+    WorkspaceStatus.PLAY_FROM_BEAT_NEEDS_UPGRADE -> Res.string.status_play_from_beat_needs_upgrade
     WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE -> Res.string.status_play_from_scene_needs_upgrade
     WorkspaceStatus.STATES_NEED_UPGRADE -> Res.string.status_states_need_upgrade
     WorkspaceStatus.SESSION_ENDED -> Res.string.status_session_ended

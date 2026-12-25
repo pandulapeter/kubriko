@@ -13,6 +13,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,9 +57,11 @@ import kotlinx.coroutines.launch
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_build_with_assistant
 import kubriko.creator.generated.resources.assistant_prompt_build_planned_item
+import kubriko.creator.generated.resources.assistant_prompt_make_story
 import kubriko.creator.generated.resources.ic_page
 import kubriko.creator.generated.resources.page_add_paragraph
 import kubriko.creator.generated.resources.page_empty
+import kubriko.creator.generated.resources.page_make_story
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -78,6 +81,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param onAddImage Puts an image on the page, at the end of the section given (or of the page), or null if this page can't
  *   take images. Images dropped onto it, pasted, or chosen in the toolbar go at the end of the section of the chunk being
  *   typed into, which is saved first.
+ * @param isPage Whether it is a page of the screenplay, which a story can be made of, rather than another document.
  * @param showsWritingHints Whether it is a page of the screenplay, whose health findings and writing rules are hinted at
  *   under it.
  * @param identity What tells the page apart from the one shown before ([MarkdownIdentity]), so that a page moved meanwhile
@@ -98,6 +102,7 @@ internal fun PageEditor(
     identity: Any = name,
     sprites: List<String> = emptyList(),
     onAddImage: ((PageImageSource, section: String?) -> Unit)? = null,
+    isPage: Boolean = true,
     showsWritingHints: Boolean = false,
     review: PageReview? = null,
 ) {
@@ -124,6 +129,7 @@ internal fun PageEditor(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             PageTitle(name)
+            PageBeatsRow(name, Modifier.padding(horizontal = 8.dp))
             if (isGone || state.isSaveFailed) {
                 PageUnsavedNotice(
                     isGone = isGone,
@@ -156,7 +162,10 @@ internal fun PageEditor(
                     )
                     remember(session.frame) { PageChunks.of(session.frame.after) }.forEachIndexed { index, chunk -> RenderedChunk(chunk.text, links) { state.edit(state.indexOf(index, isAfter = true)) } }
                 }
-                TextButton(onClick = state::append) { Text(stringResource(Res.string.page_add_paragraph)) }
+                FlowRow {
+                    TextButton(onClick = state::append) { Text(stringResource(Res.string.page_add_paragraph)) }
+                    if (isPage && !isGone && state.text.isNotBlank()) MakeStoryButton(name, onStart = state::save)
+                }
             }
             if (showsWritingHints) {
                 HealthHintsList(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp), place = HealthFindingPlace.Page(name))
@@ -269,6 +278,24 @@ private fun rememberBuildActions(name: String, text: String, chunks: List<PageCh
                 else -> listOf(ContextAction(label = label, children = chunkItems.map { item -> ContextAction(item.text) { start(item) } }))
             }
         }
+    }
+}
+
+/**
+ * Has the assistant make the game's story of the page [name], in the writers' room, once what is typed is saved ([onStart]). None
+ * while AI features are off, or outside a workspace.
+ */
+@Composable
+private fun MakeStoryButton(name: String, onStart: () -> Unit) {
+    val writersRoom = LocalWritersRoom.current?.takeIf { LocalIsAiEnabled.current } ?: return
+    val prompt = stringResource(Res.string.assistant_prompt_make_story, name)
+    TextButton(
+        onClick = {
+            onStart()
+            writersRoom(prompt)
+        },
+    ) {
+        Text(stringResource(Res.string.page_make_story))
     }
 }
 

@@ -70,7 +70,11 @@ internal object FileGuideTexts {
         - A storyline is a Manager type (often called Story) with an Event of the type `beat` per step of the story, in order, whose
           Properties are the facts the story remembers. A beat's Blocks run as a routine's do, and the story goes on once they have all
           run, so what a beat waits for is its `waitUntil` or `waitForEvent` Block. `goToBeat` branches, `endStory` ends it, a `beat`
-          condition reads where it is from any type, and `journal` is what the player's journal says of the beat.
+          condition reads where it is from any type, `journal` is what the player's journal says of the beat, and `page` names
+          the screenplay page that describes it.
+        - `saveGame`, `loadGame`, and `startNewGame` Blocks are how a game is saved, and a `savedGame` condition tells whether there is one,
+          say for a Continue text. It keeps the Scene, storylines, Manager types whose `isSaved` is true, and the cast, so an Actor whose
+          place or Properties have to be saved, the player for one, is a member of the cast. `.kubriko/saves.json` is Kubriko Creator's own.
         - `composeResources/values/generated_texts.xml`: what conversations and journals say, made from them like the `generated` package. To translate
           a game, write the same keys into a file of `composeResources/values-<language>/`, keeping each `%1${'$'}s`.
         - `composeResources/files/scenes/**/<name>.json`: the Scenes (scenes.md). `.kubriko/scenes.json` has their descriptions.

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
@@ -42,7 +43,7 @@ internal class AndroidPlayer(
     private val bootTimeoutInMilliseconds: Long = BOOT_TIMEOUT_IN_MILLISECONDS,
 ) {
     /**
-     * Plays the game on [target], starting in [firstScene] (its first Scene when null), calling [onUp] once it runs.
+     * Plays the game on [target], starting at [start], calling [onUp] once it runs.
      *
      * @param permission What the game is installed with once it is built. Creator builds the app only here, for one game at a
      *   time, so it stays as it was compared until it is installed, which waits for the device.
@@ -52,7 +53,7 @@ internal class AndroidPlayer(
      */
     suspend fun play(
         target: PlayTarget,
-        firstScene: String?,
+        start: GameStart,
         permission: RunPermission = RunPermission.Given,
         takeOver: suspend () -> Unit = {},
         onPhase: (StartPhase?) -> Unit = {},
@@ -72,7 +73,7 @@ internal class AndroidPlayer(
         takeOver()
         try {
             if (!install(shell, app, name, phases)) return false
-            val pid = launch(shell, app.applicationId, firstScene, name) ?: return false
+            val pid = launch(shell, app.applicationId, start, name) ?: return false
             onUp()
             console.append(ConsoleEntry.Status(WorkspaceStatus.ANDROID_GAME_STARTED, arguments = listOf(name)))
             return watch(devices, shell, serial, app.applicationId, pid, name)
@@ -108,7 +109,7 @@ internal class AndroidPlayer(
      * Starts the app afresh with Kubriko Creator's switches, returning its process ID, or null, as the console says, if it
      * couldn't be started.
      */
-    private suspend fun launch(shell: List<String>, applicationId: String, firstScene: String?, name: String): String? {
+    private suspend fun launch(shell: List<String>, applicationId: String, start: GameStart, name: String): String? {
         fun failed(result: ToolResult): String? {
             console.append(ConsoleEntry.Status(WorkspaceStatus.ANDROID_NOT_STARTED, isError = true, arguments = listOf(name, failureReasonOf(result.output, result.exitCode))))
             return null
@@ -118,7 +119,7 @@ internal class AndroidPlayer(
         val activity = resolved.output.lines().map(String::trim).lastOrNull { it.startsWith("$applicationId/") }
         if (!resolved.isSuccessful || activity == null) return failed(resolved)
         val switches = listOf("--ez", ManagerTypeCodeGenerator.LOGGING_PROPERTY, "true") +
-            firstScene?.let { listOf("--es", ManagerTypeCodeGenerator.FIRST_SCENE_PROPERTY, shellQuoted(it)) }.orEmpty()
+            start.properties.flatMap { (name, value) -> listOf("--es", name, shellQuoted(value)) }
         val started = tools.run(shell + listOf("shell", "am", "start", "-W", "-n", activity) + switches, START_TIMEOUT_IN_MILLISECONDS)
         if (!started.isSuccessful || started.output.lines().any { it.startsWith("Error") }) return failed(started)
         repeat(PID_ATTEMPTS) {

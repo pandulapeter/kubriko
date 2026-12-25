@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.Storylines
 
 /**
  * What a Scene gives the Properties of a Manager type when it starts: an Actor per Manager type with Properties, placed in
@@ -62,6 +63,10 @@ internal object ManagerSceneValuesCode {
         appendLine()
         appendLine("        override fun onAdded(kubriko: Kubriko) {")
         appendLine("            if (kubriko.get<${GeneratedNames.SCENES}>().isInSceneEditor) return")
+        if (Storylines.beatNamesOf(definition).isNotEmpty()) {
+            appendLine("            // Played from a beat, the story starts with that beat's facts.")
+            appendLine("            if (${ManagerTypeCodeGenerator.WIRING_NAME}.${ManagerTypeCodeGenerator.FIRST_BEAT_FLAG} != null && kubriko.get<${GeneratedNames.SCENES}>().${ScenesCodeGenerator.SCENE_CHANGES_FIELD} == 0) return")
+        }
         appendLine("            val manager = kubriko.get<$packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}.$name>()")
         definition.properties.forEachIndexed { index, property -> appendLine("            state.${fieldOf(index)}?.let { manager.${property.name} = it }") }
         appendLine("        }")

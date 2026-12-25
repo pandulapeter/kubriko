@@ -67,6 +67,16 @@ interface CreatorEntryPoint {
      */
     fun describeActor(actor: Actor): Map<String, String>? = null
 
+    /**
+     * What the game as a whole remembers in [instance], one of the [getRunningInstances] (where its story is, for example), for
+     * Kubriko Creator to show while it plays the game. The keys are an agreement between Kubriko Creator and the code it
+     * generates, and it ignores those it doesn't know. Returns null by default, meaning that there is nothing to tell.
+     *
+     * It is called on the thread the game's window runs on, between two ticks, up to ten times a second while Kubriko Creator
+     * shows it, and never otherwise, so an implementation may allocate the map it returns.
+     */
+    fun describeGame(instance: Kubriko): Map<String, String>? = null
+
     companion object {
 
         /**

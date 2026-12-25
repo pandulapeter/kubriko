@@ -13,6 +13,7 @@ import com.pandulapeter.kubriko.creatorSession.protocol.SessionCommand
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.GameLaunch
 import com.pandulapeter.kubrikoCreator.session.GameLaunchPreparation
@@ -47,7 +48,7 @@ class ShownStatesTest {
     }
 
     private fun play(protocolVersion: Int = SessionProtocol.VERSION) {
-        sessions.play(firstScene = null) { GameLaunchPreparation.Ready(launch) }
+        sessions.play(start = GameStart()) { GameLaunchPreparation.Ready(launch) }
         channel.receive(SessionMessage.Hello(protocolVersion, SessionMode.PLAY))
     }
 
@@ -86,7 +87,7 @@ class ShownStatesTest {
         play()
         repeat(2) { attempt ->
             val build = CompletableDeferred<Boolean>()
-            sessions.play(firstScene = null, compile = { build.await() }) { GameLaunchPreparation.Ready(launch) }
+            sessions.play(start = GameStart(), compile = { build.await() }) { GameLaunchPreparation.Ready(launch) }
             if (attempt == 0) states.show(false)
             assertEquals(attempt + 1, told.size)
             build.complete(false)

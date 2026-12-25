@@ -263,6 +263,7 @@ private fun MarkdownContent(
         identity = identity,
         sprites = sprites,
         onAddImage = onAddImage,
+        isPage = selection is WorkspaceSelection.Page,
         showsWritingHints = selection is WorkspaceSelection.Page,
         review = (selection as? WorkspaceSelection.Page)?.let { LocalPageReviews.current.rememberReviewOf(it.name, markdown.text) },
     )

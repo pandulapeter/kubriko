@@ -15,7 +15,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class ScenesCodeGeneratorTest {
+
     private val code = ScenesCodeGenerator.generate("com.example.game")
+
+    @Test
+    fun aSavedGamesSceneIsLoadedWhateverTheLastOnesBlocksAskFor() {
+        val code = ScenesCodeGenerator.generate("com.example.game", isSaving = true)
+        assertContains(code, "            if (_isGoingAnew || scene == currentScene) return\n")
+        assertContains(code, "    internal val firstScene: String? = null,\n")
+        assertEquals(3, code.split("_isGoingAnew = false").size - 1, "It starts so, and ends once the Scene arrives or can't.")
+    }
 
     @Test
     fun theManagerReadsScenesFromTheProjectsOwnResources() {

@@ -20,6 +20,8 @@ import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.removingFoldersMade
 import com.pandulapeter.kubrikoCreator.commands.following
+import com.pandulapeter.kubrikoCreator.commands.storylines.storylinesFollowing
+import com.pandulapeter.kubrikoCreator.commands.storylines.withBeatPagesFollowed
 import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.commands.validateRenamed
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -55,18 +57,26 @@ public object MovePage : WriteCommand<MovePage.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied =
         context.undoneByFollowing(following(input.page, input.newPage) { from, to -> placesMentioningPage(from, to) }) {
-            context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.newPage)) { change(context, input, isFollowed = true) }
+            context.withBeatPagesFollowed(moveOf(input.page, input.newPage)) {
+                context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.newPage)) { change(context, input, isFollowed = true) }
+            }
         }
 
     /**
-     * The pages linking to the page [from], or showing an image of its own, as they are once they name it [to], as it is
-     * called now.
+     * The beats the page [from] describes, and the pages linking to it, or showing an image of its own, as they are once they
+     * name it [to], as it is called now.
      */
-    private suspend fun CommandContext.placesMentioningPage(from: String, to: String) = withContext(ioDispatcher) {
-        // An image named after the old page that is there is another one.
-        val images = pageImageMoves(to, from).filterNot { File(project.rootDirectory, it.to).exists() }.map { it.reversed() }
-        FollowedPlaces(markdown = markdownFollowing(listOf(PathMove(PageNaming.pathOf(from), PageNaming.pathOf(to))) + images))
+    private suspend fun CommandContext.placesMentioningPage(from: String, to: String): FollowedPlaces {
+        val move = moveOf(from, to)
+        val markdown = withContext(ioDispatcher) {
+            // An image named after the old page that is there is another one.
+            val images = pageImageMoves(to, from).filterNot { File(project.rootDirectory, it.to).exists() }.map { it.reversed() }
+            markdownFollowing(listOf(move) + images)
+        }
+        return FollowedPlaces(types = storylinesFollowing(move), markdown = markdown)
     }
+
+    private fun moveOf(from: String, to: String) = PathMove(PageNaming.pathOf(from), PageNaming.pathOf(to))
 
     override suspend fun restore(context: CommandContext, input: Input): Applied =
         context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.newPage)) { change(context, input, isFollowed = false) }
@@ -82,7 +92,7 @@ public object MovePage : WriteCommand<MovePage.Input> {
         if (!context.screenplay.move(input.page, input.newPage)) return@withContext Applied.failed(Rejection(CommandProblem.PAGE_NOT_MOVED, input.page))
         val imageMoves = context.movePageImages(if (isFollowed) context.pageImageMoves(input.page, input.newPage) else input.imageMoves)
         val applied = Applied(inverse = Invocation(MovePage, Input(input.newPage, input.page, imageMoves.map { it.reversed() })))
-        if (isFollowed) context.withMentionsFollowed(listOf(PathMove(PageNaming.pathOf(input.page), PageNaming.pathOf(input.newPage))) + imageMoves, applied) else applied
+        if (isFollowed) context.withMentionsFollowed(listOf(moveOf(input.page, input.newPage)) + imageMoves, applied) else applied
     }
 
     /**

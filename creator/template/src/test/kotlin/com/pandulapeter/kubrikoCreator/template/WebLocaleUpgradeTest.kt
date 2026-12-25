@@ -22,8 +22,8 @@ class WebLocaleUpgradeTest {
         assertFalse(WebLocaleUpgrade.isDone(WEB_MAIN_11))
         val upgraded = checkNotNull(WebLocaleUpgrade.web(WEB_MAIN_11))
         assertTrue(WebLocaleUpgrade.isDone(upgraded))
-        assertEquals(templateOf("targets/web/src/wasmJsMain/kotlin/__PACKAGE__/Main.kt"), GameSizeUpgrade.change(upgraded))
-        assertEquals(templateOf("templates/starter/src/wasmJsMain/kotlin/__PACKAGE__/Main.kt"), GameSizeUpgrade.change(upgraded))
+        assertEquals(templateOf("targets/web/src/wasmJsMain/kotlin/__PACKAGE__/Main.kt"), FirstBeatOverrideUpgrade.change(GameSizeUpgrade.change(upgraded)))
+        assertEquals(templateOf("templates/starter/src/wasmJsMain/kotlin/__PACKAGE__/Main.kt"), FirstBeatOverrideUpgrade.change(GameSizeUpgrade.change(upgraded)))
     }
 
     @Test

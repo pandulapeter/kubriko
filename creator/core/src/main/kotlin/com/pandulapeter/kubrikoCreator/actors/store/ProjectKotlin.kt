@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
  *   converted to code does.
  * @param usesCast Whether it names [com.pandulapeter.kubrikoCreator.actors.codegen.CastCode]'s file.
  * @param usesConversations Whether it names [com.pandulapeter.kubrikoCreator.actors.codegen.ConversationsCode]'s files.
+ * @param usesSaving Whether it names [com.pandulapeter.kubrikoCreator.actors.codegen.SavingCode]'s file.
  */
 internal data class ProjectKotlin(
     val words: List<KotlinWord>,
@@ -37,4 +38,5 @@ internal data class ProjectKotlin(
     val usesNavigation: Boolean = false,
     val usesCast: Boolean = false,
     val usesConversations: Boolean = false,
+    val usesSaving: Boolean = false,
 )

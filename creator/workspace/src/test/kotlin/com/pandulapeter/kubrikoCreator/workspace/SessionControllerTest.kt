@@ -13,6 +13,7 @@ import com.pandulapeter.kubriko.creatorSession.protocol.SessionCommand
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
@@ -81,7 +82,7 @@ class SessionControllerTest {
         onEnding = onEnding,
     )
 
-    private fun SessionController.play(firstScene: String? = null) = play(firstScene) { GameLaunchPreparation.Ready(launch) }
+    private fun SessionController.play(start: GameStart = GameStart()) = play(start) { GameLaunchPreparation.Ready(launch) }
 
     /**
      * Restarts the game as [GameReloader] does, with the hold that compiled the project, which is free again once this is over.
@@ -137,19 +138,20 @@ class SessionControllerTest {
     }
 
     @Test
-    fun onlyTheFirstLineTheGameLogsOnceItIsUpCountsAsItsFirst() = runTest {
+    fun onlyTheFirstImportantLineTheGameLogsOnceItIsUpCountsAsItsFirst() = runTest {
         val controller = createController()
-        fun log(message: String) = channel.receive(SessionMessage.Log(id = message, message = message, details = null, source = null, timestamp = 0L, importance = "LOW"))
+        fun log(message: String, importance: String = "HIGH") = channel.receive(SessionMessage.Log(id = message, message = message, details = null, source = null, timestamp = 0L, importance = importance))
         controller.play()
         hello()
         log("First run")
         controller.play()
         log("Left over from the first run")
         hello()
+        log("Where its story is", importance = "LOW")
         log("Second run")
         val lines = console.lines.value
         val firstLog = lines.entries[(checkNotNull(lines.firstLogNumber) - lines.firstNumber).toInt()]
-        assertEquals(ConsoleEntry.Log(message = "Second run", source = null, isImportant = false), firstLog)
+        assertEquals(ConsoleEntry.Log(message = "Second run", source = null, isImportant = true), firstLog)
     }
 
     @Test
@@ -205,8 +207,8 @@ class SessionControllerTest {
             GameLaunchPreparation.Ready(launch)
         }
         val controller = createController()
-        controller.play(firstScene = null, prepareLaunch = prepareLaunch)
-        controller.play(firstScene = null, prepareLaunch = prepareLaunch)
+        controller.play(start = GameStart(), prepareLaunch = prepareLaunch)
+        controller.play(start = GameStart(), prepareLaunch = prepareLaunch)
         hello()
         controller.assertStarting(PlayTarget.DESKTOP)
         assertFalse(WorkspaceStatus.SESSION_STARTED in statuses)
@@ -355,22 +357,22 @@ class SessionControllerTest {
     }
 
     @Test
-    fun restartPlaysFromTheSceneOfTheLastPlay() = runTest {
+    fun restartPlaysFromTheSceneAndTheBeatOfTheLastPlay() = runTest {
         val controller = createController()
-        controller.play(firstScene = "levels/1-1")
+        controller.play(start = GameStart(scene = "levels/1-1", beat = "FeedTheDucks"))
         hello()
         restarting(controller)
         hello()
-        val properties = mapOf("kubriko.creator.port" to "4242", "kubriko.creator.logging" to "true", "kubriko.creator.scene" to "levels/1-1")
+        val properties = mapOf("kubriko.creator.port" to "4242", "kubriko.creator.logging" to "true", "kubriko.creator.scene" to "levels/1-1", "kubriko.creator.beat" to "FeedTheDucks")
         assertEquals(List(2) { launch to properties }, games.map { it.launch to it.properties })
     }
 
     @Test
     fun aGameThatPlaysOnAfterAPlayThatFailedIsStartedAgainAsItWas() = runTest {
         val controller = createController()
-        controller.play(firstScene = "levels/1-1")
+        controller.play(start = GameStart(scene = "levels/1-1"))
         hello()
-        controller.play(firstScene = "levels/1-2", compile = { false }) { error("It doesn't compile.") }
+        controller.play(start = GameStart(scene = "levels/1-2"), compile = { false }) { error("It doesn't compile.") }
         restarting(controller)
         assertEquals(List(2) { "levels/1-1" }, games.map { it.properties["kubriko.creator.scene"] })
     }
@@ -380,7 +382,7 @@ class SessionControllerTest {
         var preparationCount = 0
         val controller = createController()
         controller.play(
-            firstScene = null,
+            start = GameStart(),
             compile = { error("The hold given compiled it.") },
             prepareLaunch = {
                 preparationCount++
@@ -439,7 +441,7 @@ class SessionControllerTest {
         var isAllowed = false
         val isPlayingAt = mutableListOf<Pair<String, Boolean>>()
         controller.play(
-            firstScene = null,
+            start = GameStart(),
             permission = FakeRunPermission(whenAsked = { answer.await().also { isAllowed = it } }) { isAllowed },
             compile = { true.also { isPlayingAt += "compiled" to !games.first().isCancelled } },
         ) {
@@ -464,7 +466,7 @@ class SessionControllerTest {
         var isAllowed = false
         val steps = mutableListOf<String>()
         controller.play(
-            firstScene = null,
+            start = GameStart(),
             permission = FakeRunPermission(whenAsked = { answer.await().also { isAllowed = it } }) { isAllowed || "built" !in steps },
             compile = { true.also { steps += "compiled" } },
         ) {
@@ -489,8 +491,8 @@ class SessionControllerTest {
         hello()
         endings = 0
         val starts = listOf<() -> Unit>(
-            { controller.play(firstScene = null, compile = { false }) { error("It doesn't compile.") } },
-            { controller.play(firstScene = null, permission = FakeRunPermission { false }) { error("It may not be built.") } },
+            { controller.play(start = GameStart(), compile = { false }) { error("It doesn't compile.") } },
+            { controller.play(start = GameStart(), permission = FakeRunPermission { false }) { error("It may not be built.") } },
             { controller.playElsewhere(PlayTarget.WEB) { false } },
             { controller.playElsewhere(PlayTarget.WEB) { throw IOException("No port") } },
         )
@@ -530,7 +532,7 @@ class SessionControllerTest {
         val controller = createController()
         controller.play()
         hello()
-        repeat(2) { controller.play(firstScene = null, compile = { awaitCancellation() }) { GameLaunchPreparation.Failed } }
+        repeat(2) { controller.play(start = GameStart(), compile = { awaitCancellation() }) { GameLaunchPreparation.Failed } }
         assertFalse(games.single().isCancelled, "the second start replaced the first alone")
         assertTrue(controller.stopAndAwait())
         assertTrue(games.single().isCancelled)
@@ -545,7 +547,7 @@ class SessionControllerTest {
         controller.play()
         hello()
         val isCompiled = CompletableDeferred<Boolean>()
-        controller.play(firstScene = null, compile = { isCompiled.await() }) { GameLaunchPreparation.Ready(launch) }
+        controller.play(start = GameStart(), compile = { isCompiled.await() }) { GameLaunchPreparation.Ready(launch) }
         games.single().exit.complete(GameProcess.Exit(0, emptyList()))
         assertEquals(SessionState.Starting(SessionMode.PLAY, number = 2), controller.state.value, "it replaces nothing any more")
         isCompiled.complete(true)
@@ -715,7 +717,7 @@ class SessionControllerTest {
         val isFirst = CompletableDeferred<Boolean>()
         var isBuilding = false
         val controller = createController(isFirstBuild = { isFirst.await() })
-        controller.play(firstScene = null) {
+        controller.play(start = GameStart()) {
             isBuilding = true
             awaitCancellation()
         }
@@ -728,7 +730,7 @@ class SessionControllerTest {
     @Test
     fun aSessionIsOverThoughWhetherItsBuildWasTheFirstWasNeverKnown() = runTest {
         val controller = createController(isFirstBuild = { awaitCancellation() })
-        controller.play(firstScene = null) { GameLaunchPreparation.Failed }
+        controller.play(start = GameStart()) { GameLaunchPreparation.Failed }
         assertEquals(SessionState.Idle, controller.state.value)
         assertFalse(checkNotNull(controller.job).isActive)
     }
@@ -738,7 +740,7 @@ class SessionControllerTest {
         val isBuilt = CompletableDeferred<Unit>()
         val answer = CompletableDeferred<Boolean>()
         val controller = createController()
-        controller.play(firstScene = null, permission = FakeRunPermission { answer.await() }) {
+        controller.play(start = GameStart(), permission = FakeRunPermission { answer.await() }) {
             isBuilt.await()
             GameLaunchPreparation.Ready(launch)
         }
@@ -754,7 +756,7 @@ class SessionControllerTest {
     @Test
     fun aStartIsToldFromTheOneItReplaces() = runTest {
         val controller = createController()
-        repeat(2) { controller.play(firstScene = null) { awaitCancellation() } }
+        repeat(2) { controller.play(start = GameStart()) { awaitCancellation() } }
         assertEquals(SessionState.Starting(SessionMode.PLAY, number = 2), controller.state.value)
     }
 
@@ -783,7 +785,7 @@ class SessionControllerTest {
     fun aGameStoppedWhileTheUserIsAskedAboutItNeverStarts() = runTest {
         val controller = createController()
         val answer = CompletableDeferred<Boolean>()
-        controller.play(firstScene = null, permission = FakeRunPermission(whenAsked = answer::await) { false }) { GameLaunchPreparation.Ready(launch) }
+        controller.play(start = GameStart(), permission = FakeRunPermission(whenAsked = answer::await) { false }) { GameLaunchPreparation.Ready(launch) }
         assertEquals(SessionState.Starting(SessionMode.PLAY, isWaitingForUser = true), controller.state.value)
         assertFalse(builds.isHeld, "others build while the user is asked")
         controller.stop()

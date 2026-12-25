@@ -57,6 +57,9 @@ internal enum class BlockNeed {
     /** The generated Manager that holds the conversations ([ConversationsCode]). */
     CONVERSATIONS,
 
+    /** The generated Manager that saves and loads the game ([SavingCode]). */
+    PROGRESS,
+
     /** The function narrowing the Scene's Actors to those of a type called by a name ([ActorTypeValueCode]). */
     ACTORS_OF_TYPE,
 

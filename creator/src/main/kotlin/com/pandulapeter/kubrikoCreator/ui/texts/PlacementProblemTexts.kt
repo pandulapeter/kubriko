@@ -224,8 +224,8 @@ internal fun PlacementProblem.toResource(): StringResource = when (this) {
     PlacementProblem.SEND_ACTOR_TYPE_NOT_ALLOWED -> Res.string.error_placement_send_actor_type_not_allowed
     PlacementProblem.CUSTOM_EVENT_NOT_ALLOWED -> Res.string.error_placement_custom_event_not_allowed
     PlacementProblem.EVENT_CONVERSATION_STARTED_IN_MANAGER_TYPE, PlacementProblem.EVENT_CONVERSATION_ENDED_IN_MANAGER_TYPE, PlacementProblem.EVENT_BEAT_IN_ACTOR_TYPE, PlacementProblem.BLOCK_OUTSIDE_BEAT,
-    PlacementProblem.BEAT_OF_ANOTHER_STORYLINE, PlacementProblem.JOURNAL_NOT_ALLOWED, PlacementProblem.EVENT_CONVERSATION_IN_TYPE, PlacementProblem.BLOCK_SAY_ALOUD_IN_MANAGER_TYPE,
-    PlacementProblem.BLOCK_OUTSIDE_CONVERSATION, PlacementProblem.BLOCK_WAIT_FOR_EVENT_IN_CONVERSATION, PlacementProblem.SECTION_INSIDE_BLOCK, PlacementProblem.CONVERSATION_OTHER_WITHOUT_OTHER, PlacementProblem.CONVERSATION_WITH_THIS_IN_MANAGER_TYPE,
+    PlacementProblem.BEAT_OF_ANOTHER_STORYLINE, PlacementProblem.JOURNAL_NOT_ALLOWED, PlacementProblem.PAGE_NOT_ALLOWED, PlacementProblem.EVENT_CONVERSATION_IN_TYPE, PlacementProblem.BLOCK_SAY_ALOUD_IN_MANAGER_TYPE,
+    PlacementProblem.STARTING_FACTS_NOT_ALLOWED, PlacementProblem.BLOCK_OUTSIDE_CONVERSATION, PlacementProblem.BLOCK_WAIT_FOR_EVENT_IN_CONVERSATION, PlacementProblem.SECTION_INSIDE_BLOCK, PlacementProblem.CONVERSATION_OTHER_WITHOUT_OTHER, PlacementProblem.CONVERSATION_WITH_THIS_IN_MANAGER_TYPE,
     PlacementProblem.CONVERSATION_WITH_OTHER_WITHOUT_OTHER, PlacementProblem.CAST_MEMBER_NOT_COUNTED, PlacementProblem.CAST_THIS_IN_MANAGER_TYPE, PlacementProblem.CAST_OTHER_WITHOUT_OTHER,
     -> storyResource()
 }

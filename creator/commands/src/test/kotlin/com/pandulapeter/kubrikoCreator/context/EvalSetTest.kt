@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.actors.ListBlock
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.SavingBlock
 import com.pandulapeter.kubrikoCreator.actors.Speaker
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
@@ -147,6 +148,14 @@ class EvalSetTest {
         context.blockTypes.put(sheep)
         context.blockTypes.put(ManagerTypeDefinition("Story", events = beats))
         check("lost-sheep-story", context)
+    }
+
+    @Test
+    fun aGameThatKeepsItsScorePasses() = runTest {
+        val context = project()
+        context.addToGame("S", SavingBlock.SaveGame)
+        context.blockTypes!!.managerTypes.value.single { it.name == BreakoutFixture.game.name }.let { context.blockTypes.put(it.copy(isSaved = true, events = it.events + EventDefinition(EventType.KEY_PRESSED, key = KeyChoice("L"), blocks = listOf(SavingBlock.LoadGame)))) }
+        check("saved-score", context)
     }
 
     private suspend fun check(id: String, context: CommandContext) {

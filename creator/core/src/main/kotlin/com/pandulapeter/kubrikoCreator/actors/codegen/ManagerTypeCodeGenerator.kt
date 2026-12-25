@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
@@ -63,6 +64,7 @@ public object ManagerTypeCodeGenerator {
     public const val LOGGING_FLAG: String = "isLoggingEnabled"
     public const val LOGGING_PROPERTY: String = "kubriko.creator.logging"
     public const val FIRST_SCENE_FLAG: String = "firstSceneOverride"
+    public const val FIRST_BEAT_FLAG: String = "firstBeatOverride"
 
     /**
      * The field of [WIRING_NAME] that every random number of the Blocks is drawn from.
@@ -74,7 +76,8 @@ public object ManagerTypeCodeGenerator {
      * Creator.
      */
     public const val RUNNING_INSTANCES: String = "runningInstances"
-    public const val FIRST_SCENE_PROPERTY: String = "kubriko.creator.scene"
+    public const val FIRST_SCENE_PROPERTY: String = GameStart.FIRST_SCENE_PROPERTY
+    public const val FIRST_BEAT_PROPERTY: String = GameStart.FIRST_BEAT_PROPERTY
     internal const val SCENE_EDITOR_GUARD = "if (isInSceneEditor) return"
     internal const val ACTOR_MANAGER_FIELD = "actorManager"
     internal const val VIEWPORT_MANAGER_FIELD = "viewportManager"
@@ -134,7 +137,7 @@ public object ManagerTypeCodeGenerator {
             if (keys.holdsKeys) add(BlockNeed.KEYBOARD_INPUT_MANAGER)
         }
         val ownLookups = ownLookupsOf(needs)
-        val overridesOnInitialize = keys.isKeyboardInputAware || gameOnlyManagers.isNotEmpty() || ownLookups.isNotEmpty() || startEvents.any { it.blocks.isNotEmpty() }
+        val overridesOnInitialize = keys.isKeyboardInputAware || gameOnlyManagers.isNotEmpty() || ownLookups.isNotEmpty() || beatEvents.isNotEmpty() || startEvents.any { it.blocks.isNotEmpty() }
         val functions = generatedEvents.filter { it.blocks.isNotEmpty() || it.type.isCustomBlock || it.type.isCustomEvent }.mapNotNull { EventFunctions.of(it, scope) }.distinct()
         fun callOf(events: List<EventDefinition>) = events.firstNotNullOfOrNull { event -> EventFunctions.of(event, scope)?.takeIf { it in functions }?.call }
         val functionsCode = StringBuilder()
@@ -176,7 +179,8 @@ public object ManagerTypeCodeGenerator {
             with(CustomBlockRoutineCode) { appendMembers(customBlocksTakingTime, "private") }
             if (BlockNeed.CHECK_CLOCK in needs) appendClockMembers("private", scope.kind)
             if (watches.isNotEmpty()) appendCounterFields(watches)
-            if (overridesOnInitialize) appendOnInitialize(parent, gameOnlyManagers, ownLookups, scope, keys.isKeyboardInputAware, callOf(startEvents))
+            if (overridesOnInitialize) appendOnInitialize(parent, gameOnlyManagers, ownLookups, scope, keys.isKeyboardInputAware, listOfNotNull(callOf(startEvents), StorylineCode.START_LINE.takeIf { beatEvents.isNotEmpty() }))
+            with(StorylineCode) { appendStart(definition) }
             if (runsEveryFrame) {
                 appendLine()
                 appendLine("    override fun onUpdate(deltaTimeInMilliseconds: Int) {")
@@ -189,7 +193,7 @@ public object ManagerTypeCodeGenerator {
                 callOf(frameEvents)?.let { appendLine("        $it") }
                 if (customBlocksTakingTime.isNotEmpty()) appendLine("        ${CustomBlockRoutineCode.FRAME_FIELD}++")
                 with(NamedRoutineCode) { appendNotesAndCalls(routines.mapNotNull { routine -> callOf(routineEvents.filter { it.trigger.routine == routine })?.let { routine to it } }) }
-                if (beatEvents.isNotEmpty()) with(StorylineCode) { appendUpdate(beatEvents.mapNotNull { beat -> callOf(listOf(beat))?.let { checkNotNull(beat.name) to it } }.distinct()) }
+                if (beatEvents.isNotEmpty()) with(StorylineCode) { appendUpdate(definition.name, beatEvents.mapNotNull { beat -> callOf(listOf(beat))?.let { checkNotNull(beat.name) to it } }.distinct()) }
                 appendHeldKeyCalls(keys.held, ::callOf, indent = "        ")
                 appendLine("    }")
             }
@@ -232,6 +236,7 @@ public object ManagerTypeCodeGenerator {
      * @param kotlinManagers The full names of the hand-written Managers the game doesn't create itself.
      * @param hasCast Whether the project has a cast ([CastCode]).
      * @param hasConversations Whether the project has conversations ([ConversationsCode]).
+     * @param storylines The Manager types whose story [GameDescriptionCode] describes, if they have one.
      * @param describedClasses The classes whose Actors have states ([ActorDescriptionCode]).
      */
     internal fun generateWiring(
@@ -243,6 +248,7 @@ public object ManagerTypeCodeGenerator {
         describedClasses: List<ActorDescriptionCode.DescribedClass> = emptyList(),
         hasCast: Boolean = false,
         hasConversations: Boolean = false,
+        storylines: List<ManagerTypeDefinition> = emptyList(),
     ) = GeneratedFile.withHeader("", buildString {
         val pluginManagerNames = pluginManagers.managerNames
         appendLine("package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
@@ -253,6 +259,7 @@ public object ManagerTypeCodeGenerator {
         if ("SoundManager" in pluginManagerNames) appendLine("import com.pandulapeter.kubriko.audioPlayback.SoundManager")
         if ("CollisionManager" in pluginManagerNames) appendLine("import com.pandulapeter.kubriko.collision.CollisionManager")
         if (InputTrait.KEYBOARD.managerName in pluginManagerNames) appendLine("import ${InputTrait.KEYBOARD.packageName}.${InputTrait.KEYBOARD.managerName}")
+        if (GameDescriptionCode.usesGet(storylines)) appendLine("import com.pandulapeter.kubriko.helpers.extensions.get")
         appendLine("import com.pandulapeter.kubriko.manager.Manager")
         if (pluginManagers.usesSprites) appendLine("import com.pandulapeter.kubriko.sprites.SpriteManager")
         appendLine("import kotlin.concurrent.Volatile")
@@ -274,6 +281,12 @@ public object ManagerTypeCodeGenerator {
         appendLine("     * entry points read it as `$FIRST_SCENE_PROPERTY`); null in a released game.")
         appendLine("     */")
         appendLine("    var $FIRST_SCENE_FLAG: String? = null")
+        appendLine()
+        appendLine("    /**")
+        appendLine("     * The beat the story starts at instead of its first one, when Kubriko Creator plays the game from a beat (the entry points")
+        appendLine("     * read it as `$FIRST_BEAT_PROPERTY`); null in a released game.")
+        appendLine("     */")
+        appendLine("    var $FIRST_BEAT_FLAG: String? = null")
         appendLine()
         appendLine("    /**")
         appendLine("     * Where every random number of the Blocks comes from (random values and the chance condition), which a test can")
@@ -304,6 +317,7 @@ public object ManagerTypeCodeGenerator {
         val scenes = "listOf(${ScenesCodeGenerator.SCENES_NAME}($FIRST_SCENE_FLAG ?: firstScene, isInSceneEditor, managers.filterIsInstance<Actor>()), ${ActorListsCode.NAME}()" +
             (if (hasCast) ", ${CastCode.NAME}()" else "") +
             (if (hasConversations) ", ${ConversationsCode.NAME}(isInSceneEditor)" else "") +
+            (if (pluginManagers.usesSaving) ", ${SavingCode.NAME}(isInSceneEditor)" else "") +
             (if (pluginManagers.usesAudio) ", ${AudioCodeGenerator.AUDIO_NAME}(isInSceneEditor)" else "") +
             (if (pluginManagers.usesSprites) ", SpriteManager.newInstance(), ${SpritesCodeGenerator.SPRITES_NAME}()" else "") + ")"
         if (kotlinManagers.isNotEmpty()) {
@@ -325,22 +339,24 @@ public object ManagerTypeCodeGenerator {
             appendLine("            ${if (sceneEditorManagerNames.isEmpty()) "emptyList()" else sceneEditorManagerNames.joinToString(prefix = "listOf<Manager>(", postfix = ")") { "$it.newInstance()" }}")
             appendLine("        } else {")
             appendLine("            listOf<Manager>(")
-            pluginManagerNames.forEach { appendLine("                $it.newInstance(),") }
+            // Its values are shared with every other game of the player's that calls its storage alike.
+            pluginManagerNames.forEach { appendLine("                $it.newInstance(${if (it == PluginManagers.PERSISTENCE_MANAGER) BlockCodeGenerator.stringLiteral(packageName) else ""}),") }
             appendLine("            )")
             appendLine("        }")
             appendLine("        return pluginManagers + $kotlinManagersFirst$scenes + managers")
         }
         appendLine("    }")
         with(ActorDescriptionCode) { appendFunctions(describedClasses) }
+        with(GameDescriptionCode) { appendFunctions(storylines, hasConversations) }
         appendLine("}")
     })
 
     /**
      * The Manager's `onInitialize`, which looks up [gameOnlyManagers] (and [ownLookups], the fields of the
      * generated Managers every game has, with their classes),
-     * adds the Manager to the Scene where it [isKeyboardInputAware], and runs the game started Events through [startCall].
+     * adds the Manager to the Scene where it [isKeyboardInputAware], and runs [startLines]: the game started Events, then what plays the game from a beat.
      */
-    private fun StringBuilder.appendOnInitialize(parent: KotlinParent?, gameOnlyManagers: List<String>, ownLookups: List<Pair<String, String>>, scope: BlockScope, isKeyboardInputAware: Boolean, startCall: String?) {
+    private fun StringBuilder.appendOnInitialize(parent: KotlinParent?, gameOnlyManagers: List<String>, ownLookups: List<Pair<String, String>>, scope: BlockScope, isKeyboardInputAware: Boolean, startLines: List<String>) {
         appendLine()
         appendLine("    override fun onInitialize(kubriko: Kubriko) {")
         // Before the guard, since what the Scene editor draws or Actors call there may look through them too.
@@ -350,7 +366,7 @@ public object ManagerTypeCodeGenerator {
         appendCall(parent, "onInitialize", "kubriko")
         // Kubriko tells Actors about key presses, so the Manager is one too (GeneratedScenes keeps it in every Scene).
         if (isKeyboardInputAware) appendLine("        actorManager.add(this)")
-        startCall?.let { appendLine("        $it") }
+        startLines.forEach { appendLine("        $it") }
         appendLine("    }")
     }
 
@@ -386,6 +402,7 @@ public object ManagerTypeCodeGenerator {
         (ActorListsCode.FIELD to ActorListsCode.NAME).takeIf { BlockNeed.ACTOR_LISTS in needs },
         (CastCode.FIELD to CastCode.NAME).takeIf { BlockNeed.CAST in needs },
         (ConversationsCode.FIELD to ConversationsCode.NAME).takeIf { BlockNeed.CONVERSATIONS in needs },
+        (SavingCode.FIELD to SavingCode.NAME).takeIf { BlockNeed.PROGRESS in needs },
     )
 
     internal fun fieldOf(need: BlockNeed) = when (need) {
@@ -396,7 +413,7 @@ public object ManagerTypeCodeGenerator {
         BlockNeed.SCENES -> "$SCENES_FIELD by manager<${ScenesCodeGenerator.SCENES_NAME}>()"
         BlockNeed.AUDIO -> "$AUDIO_FIELD by manager<${AudioCodeGenerator.AUDIO_NAME}>()"
         BlockNeed.MOVEMENT, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
-        BlockNeed.ACTOR_LISTS, BlockNeed.CAST, BlockNeed.CONVERSATIONS, BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
+        BlockNeed.ACTOR_LISTS, BlockNeed.CAST, BlockNeed.CONVERSATIONS, BlockNeed.PROGRESS, BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
         BlockNeed.WALKING, BlockNeed.KEEPING_DISTANCE, BlockNeed.TURNING, BlockNeed.START_PLACE, BlockNeed.LOST_ACTOR, BlockNeed.SCENE_STAMP,
         -> null
     }
@@ -406,7 +423,7 @@ public object ManagerTypeCodeGenerator {
         BlockNeed.VIEWPORT_MANAGER -> listOf("com.pandulapeter.kubriko.manager.ViewportManager")
         BlockNeed.KEYBOARD_INPUT_MANAGER -> listOf("androidx.compose.ui.input.key.Key", "com.pandulapeter.kubriko.keyboardInput.KeyboardInputManager")
         BlockNeed.STATE_MANAGER -> listOf(STATE_MANAGER_IMPORT)
-        BlockNeed.MOVEMENT, BlockNeed.SCENES, BlockNeed.ACTOR_LISTS, BlockNeed.CAST, BlockNeed.CONVERSATIONS, BlockNeed.AUDIO, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
+        BlockNeed.MOVEMENT, BlockNeed.SCENES, BlockNeed.ACTOR_LISTS, BlockNeed.CAST, BlockNeed.CONVERSATIONS, BlockNeed.PROGRESS, BlockNeed.AUDIO, BlockNeed.NUMBER_TEXT, BlockNeed.BOUNCE_OFF, BlockNeed.DIRECTION, BlockNeed.STEERING, BlockNeed.ANIMATION, BlockNeed.FRAME,
         BlockNeed.ACTORS_OF_TYPE, BlockNeed.CAMERA, BlockNeed.SCALE_TWEEN, BlockNeed.OPACITY_TWEEN, BlockNeed.COLOR_TWEEN, BlockNeed.POSITION_TWEEN, BlockNeed.SIZE, BlockNeed.SCALE, BlockNeed.CHECK_CLOCK, BlockNeed.SENSING,
         BlockNeed.WALKING, BlockNeed.KEEPING_DISTANCE, BlockNeed.TURNING, BlockNeed.START_PLACE, BlockNeed.LOST_ACTOR, BlockNeed.SCENE_STAMP,
         -> emptyList()

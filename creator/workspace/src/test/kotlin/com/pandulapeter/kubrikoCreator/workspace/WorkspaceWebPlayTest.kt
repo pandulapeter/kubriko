@@ -12,6 +12,7 @@
 package com.pandulapeter.kubrikoCreator.workspace
 
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
@@ -71,7 +72,7 @@ class WorkspaceWebPlayTest {
         val controller = controller()
         val available = controller.playing.playTargets.targets.first { PlayTarget.WEB in it.available }
         assertEquals(listOf(PlayTarget.DESKTOP, PlayTarget.WEB), available.available)
-        controller.playing.play(firstScene = null, target = PlayTarget.WEB)
+        controller.playing.play(start = GameStart(), target = PlayTarget.WEB)
         while (build.runs.isEmpty()) delay(10)
         assertEquals(":${WebPlayer.DISTRIBUTION_TASK_NAME}", build.currentRun.taskPath)
         build.currentRun.finish(isSuccessful = true)
@@ -85,7 +86,7 @@ class WorkspaceWebPlayTest {
     fun aGameForTheBrowserWaitsUntilWhatAnAgentWroteDuringItsBuildIsAllowed() = blockingTest {
         File(directory, "${WebPlayer.DISTRIBUTION_PATH}/index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         val controller = controller()
-        controller.playing.play(firstScene = null, target = PlayTarget.WEB)
+        controller.playing.play(start = GameStart(), target = PlayTarget.WEB)
         while (build.runs.isEmpty()) delay(10)
         controller.agentWrites(File(directory, "src/Extra.kt"), "fun extra() = Unit\n")
         build.currentRun.finish(isSuccessful = true)

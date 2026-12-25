@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.workspace
 import com.pandulapeter.kubriko.creatorSession.protocol.KeyHold
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionCommand
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.GameStep
 import com.pandulapeter.kubrikoCreator.commands.HeldKeys
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
@@ -29,7 +30,7 @@ import java.util.Base64
  */
 internal class WorkspaceRunner(
     private val sessions: SessionController,
-    private val startSession: (firstScene: String?, target: PlayTarget, permission: RunPermission) -> Unit,
+    private val startSession: (start: GameStart, target: PlayTarget, permission: RunPermission) -> Unit,
     private val playTargets: suspend () -> PlayTargets = { PlayTargets(listOf(PlayTarget.DESKTOP), PlayTarget.DESKTOP) },
     private val builds: ProjectBuilds,
     private val console: ConsoleLog,
@@ -48,7 +49,7 @@ internal class WorkspaceRunner(
     override suspend fun playTargets() = playTargets.invoke()
 
     override suspend fun play(durationInMilliseconds: Long, target: PlayTarget, permission: RunPermission) = recordConsole {
-        startSession(null, target, permission)
+        startSession(GameStart(), target, permission)
         val play = sessions.lastSession?.play
         val hasStarted = sessions.awaitStarted()
         if (hasStarted) {
@@ -59,8 +60,8 @@ internal class WorkspaceRunner(
         hasStarted
     }
 
-    override suspend fun startGame(firstScene: String?, target: PlayTarget, permission: RunPermission) = recordConsole {
-        startSession(firstScene, target, permission)
+    override suspend fun startGame(start: GameStart, target: PlayTarget, permission: RunPermission) = recordConsole {
+        startSession(start, target, permission)
         sessions.awaitStarted().also { hasStarted ->
             if (hasStarted && target == PlayTarget.DESKTOP) {
                 sessions.request(ANSWER_TIMEOUT, create = SessionCommand::BringToFront)

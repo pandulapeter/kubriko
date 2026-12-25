@@ -26,8 +26,10 @@ import com.pandulapeter.kubrikoCreator.ui.assistant.LocalTranscriptLinks
 import com.pandulapeter.kubrikoCreator.ui.assistant.LocalWritersRoom
 import com.pandulapeter.kubrikoCreator.ui.assistant.rememberTranscriptLinks
 import com.pandulapeter.kubrikoCreator.ui.assistant.rememberWritersRoom
+import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalBeatsOfPages
 import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalMentionedIn
 import com.pandulapeter.kubrikoCreator.ui.screenplay.LocalPageReviews
+import com.pandulapeter.kubrikoCreator.ui.screenplay.beatsOfPages
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberMentionedIn
 import com.pandulapeter.kubrikoCreator.ui.screenplay.rememberPageReviews
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettingsPage
@@ -71,6 +73,8 @@ internal fun WorkspaceLocals(
         LocalPageReviews provides rememberPageReviews(assistant.chats, commands.turns),
         LocalRunApprovals provides commands.runApprovals,
         LocalHistoryKeys provides rememberHistoryKeys(uiState.spriteEditor, commands),
+        LocalBeatsOfPages provides remember(types) { beatsOfPages(types) },
+        LocalBeatPlaying provides uiState::startFromBeat,
         LocalUsageFinder provides uiState::findUsages,
         LocalGameSettings provides gameSettings,
         LocalWorkspaceStart provides rememberWorkspaceStart(types, currentResources, layout.collectAsState().value, gameSettings, selection, uiState.newItemRequest),

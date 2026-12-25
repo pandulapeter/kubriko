@@ -45,6 +45,8 @@ class ConditionSentenceTest {
             "the left edge - 50 isn't a random whole number from 1 to 6"),
         ConditionKind.CHANCE to (ConditionDefinition.Chance(fifty) to "a chance of 50 percent comes up"),
         ConditionKind.PAUSED to (ConditionDefinition.Paused(isPaused = false) to "the game isn't paused"),
+        ConditionKind.SAVED_GAME to (ConditionDefinition.SavedGame(isThere = false) to "there is no saved game"),
+        ConditionKind.BEAT to (ConditionDefinition.Beat("Opening") to "the story is at Opening"),
         ConditionKind.LOST_ACTOR to (ConditionDefinition.LostActor() to "the last moving Block lost its Actor"),
         ConditionKind.RESULT to (ConditionDefinition.Result("com.game.isNear") to "the result of isNear is on"),
         ConditionKind.IN_STATE to (ConditionDefinition.InState("angry", actorType = "Goblin") to "the other Actor is of Goblin, in the state angry"),

@@ -29,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
 import com.pandulapeter.kubrikoCreator.actors.PropertyBlock
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
+import com.pandulapeter.kubrikoCreator.actors.SavingBlock
 import com.pandulapeter.kubrikoCreator.actors.Speaker
 import com.pandulapeter.kubrikoCreator.actors.SteeringKeys
 import com.pandulapeter.kubrikoCreator.actors.StoryBlock
@@ -76,6 +77,9 @@ internal class BlockWording(
         is OfferInteraction -> Phrase.Of(BlockPhrase.OFFER_INTERACTION, values.of(block.prompt), values.units(block.reach))
         is BlockDefinition.GoToScene -> Phrase.Of(BlockPhrase.GO_TO_SCENE, values.of(block.scene))
         BlockDefinition.RestartScene -> Phrase.Of(BlockPhrase.RESTART_SCENE)
+        SavingBlock.SaveGame -> Phrase.Of(BlockPhrase.SAVE_GAME)
+        SavingBlock.LoadGame -> Phrase.Of(BlockPhrase.LOAD_GAME)
+        is SavingBlock.StartNewGame -> Phrase.Of(BlockPhrase.START_NEW_GAME, values.of(block.scene))
         is BlockDefinition.PauseGame -> Phrase.Of(
             when (block.action) {
                 PauseAction.PAUSE -> BlockPhrase.PAUSE_GAME

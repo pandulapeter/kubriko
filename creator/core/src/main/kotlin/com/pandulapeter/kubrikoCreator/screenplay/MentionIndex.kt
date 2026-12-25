@@ -13,9 +13,11 @@ package com.pandulapeter.kubrikoCreator.screenplay
  * Which pages mention each file of the project, read from their links and images ([PageLinks]).
  *
  * @param pagesByPath The names of the pages mentioning each file, by its path from the project's root, in order.
+ * @param pages The names of all the pages, the first page first, then by name, or null until they were read.
  */
 public class MentionIndex(
     private val pagesByPath: Map<String, List<String>> = emptyMap(),
+    public val pages: List<String>? = null,
 ) {
     /**
      * The names of the pages that mention the file at [path], a path from the project's root, the first page first, then
@@ -30,13 +32,14 @@ public class MentionIndex(
          */
         public fun of(pages: Map<String, String>): MentionIndex {
             val index = HashMap<String, MutableList<String>>()
-            pages.keys.sortedWith(compareBy<String> { it != PageNaming.FIRST_PAGE }.thenBy { it.lowercase() }).forEach { name ->
+            val names = pages.keys.sortedWith(compareBy<String> { it != PageNaming.FIRST_PAGE }.thenBy { it.lowercase() })
+            names.forEach { name ->
                 val pagePath = PageNaming.pathOf(name)
                 PageLinks.linksOf(checkNotNull(pages[name])).mapNotNullTo(LinkedHashSet()) { PageLinks.resolve(pagePath, it.destination) }
                     .filter { it != pagePath }
                     .forEach { path -> index.getOrPut(path) { ArrayList() } += name }
             }
-            return MentionIndex(index)
+            return MentionIndex(index, names)
         }
     }
 }

@@ -13,6 +13,7 @@ fun MainViewController(): UIViewController {
         val launchArguments = NSUserDefaults.standardUserDefaults
         KubrikoWiring.isLoggingEnabled = launchArguments.boolForKey("kubriko.creator.logging")
         KubrikoWiring.firstSceneOverride = launchArguments.stringForKey("kubriko.creator.scene")
+        KubrikoWiring.firstBeatOverride = launchArguments.stringForKey("kubriko.creator.beat")
     }
     return ComposeUIViewController {
         Game()

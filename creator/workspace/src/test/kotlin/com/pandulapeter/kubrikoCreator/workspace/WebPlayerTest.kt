@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.UnapprovedChanges
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.session.WebGameServer
@@ -77,7 +78,7 @@ class WebPlayerTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         val left = File(moduleDirectory, "${WebPlayer.COPIES_PATH}/b/left.js").apply { parentFile.mkdirs() }.apply { writeText("left by an earlier play") }
         val isUp = CompletableDeferred<Unit>()
-        val playing = launch { player().play(firstScene = "levels/1-1") { isUp.complete(Unit) } }
+        val playing = launch { player().play(start = GameStart(scene = "levels/1-1")) { isUp.complete(Unit) } }
         withTimeout(10_000) { isUp.await() }
         assertFalse(left.exists())
         val address = opened.single()
@@ -94,7 +95,7 @@ class WebPlayerTest {
         val player = player()
         player.onCodeChanged()
         val isUp = CompletableDeferred<Unit>()
-        val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
+        val playing = launch { player.play(start = GameStart()) { isUp.complete(Unit) } }
         withTimeout(10_000) { isUp.await() }
         builds.receive()
         assertTrue(builds.tryReceive().isFailure, "A change before playing built the game again.")
@@ -108,7 +109,7 @@ class WebPlayerTest {
     fun aChangeDuringTheFirstBuildIsBuiltOnceTheGameIsUp() = blockingTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         val player = player()
-        val playing = launch { player.play(firstScene = null) {} }
+        val playing = launch { player.play(start = GameStart()) {} }
         builds.receive()
         player.onCodeChanged()
         withTimeout(10_000) { builds.receive() }
@@ -142,7 +143,7 @@ class WebPlayerTest {
             settlingTimeInMilliseconds = 0,
         )
         val isUp = CompletableDeferred<Unit>()
-        val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
+        val playing = launch { player.play(start = GameStart()) { isUp.complete(Unit) } }
         withTimeout(10_000) { isUp.await() }
         player.onCodeChanged()
         withTimeout(10_000) { rebuildStarted.await() }
@@ -164,7 +165,7 @@ class WebPlayerTest {
             heldChange = heldChange,
         )
         val isUp = CompletableDeferred<Unit>()
-        val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
+        val playing = launch { player.play(start = GameStart()) { isUp.complete(Unit) } }
         isUp.await()
         repeat(2) {
             player.onCodeChanged()
@@ -191,7 +192,7 @@ class WebPlayerTest {
             heldChange = heldChange,
         )
         val isUp = CompletableDeferred<Unit>()
-        val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
+        val playing = launch { player.play(start = GameStart()) { isUp.complete(Unit) } }
         isUp.await()
         player.onCodeChanged()
         advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS + 1)
@@ -220,7 +221,7 @@ class WebPlayerTest {
             heldChange = heldChange,
         )
         val isUp = CompletableDeferred<Unit>()
-        val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
+        val playing = launch { player.play(start = GameStart()) { isUp.complete(Unit) } }
         withTimeout(10_000) { isUp.await() }
         player.onCodeChanged()
         withTimeout(10_000) { heldChange.isWaiting.first { it } }
@@ -248,7 +249,7 @@ class WebPlayerTest {
             heldChange = heldChange,
         )
         val isUp = CompletableDeferred<Unit>()
-        val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
+        val playing = launch { player.play(start = GameStart()) { isUp.complete(Unit) } }
         isUp.await()
         heldChange.applyApproved()
         advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS + 1)
@@ -289,7 +290,7 @@ class WebPlayerTest {
             ioDispatcher = StandardTestDispatcher(testScheduler),
         )
         val isUp = CompletableDeferred<Unit>()
-        val playing = launch { player.play(firstScene = null) { isUp.complete(Unit) } }
+        val playing = launch { player.play(start = GameStart()) { isUp.complete(Unit) } }
         isUp.await()
         player.onCodeChanged()
         advanceTimeBy(WebPlayer.SETTLING_TIME_IN_MILLISECONDS - 1)
@@ -308,7 +309,7 @@ class WebPlayerTest {
     @Test
     fun aGameThatMayNoLongerStartOnceItIsBuiltIsNotServed() = blockingTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
-        assertFalse(player().play(firstScene = null, permission = FakeRunPermission { builds.isEmpty }) { error("Up without being allowed to") })
+        assertFalse(player().play(start = GameStart(), permission = FakeRunPermission { builds.isEmpty }) { error("Up without being allowed to") })
         builds.receive()
         assertTrue(opened.isEmpty())
     }
@@ -318,7 +319,7 @@ class WebPlayerTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         val player = player()
         val isFirstUp = CompletableDeferred<Unit>()
-        val first = launch { player.play(firstScene = null) { isFirstUp.complete(Unit) } }
+        val first = launch { player.play(start = GameStart()) { isFirstUp.complete(Unit) } }
         withTimeout(10_000) { isFirstUp.await() }
         builds.receive()
         val isSecondUp = CompletableDeferred<Unit>()
@@ -327,7 +328,7 @@ class WebPlayerTest {
                 assertEquals(200, page(opened.single()).statusCode(), "the first one plays until then")
                 first.cancelAndJoin()
             }
-            player.play(firstScene = null, takeOver = takeOver) { isSecondUp.complete(Unit) }
+            player.play(start = GameStart(), takeOver = takeOver) { isSecondUp.complete(Unit) }
         }
         withTimeout(10_000) { isSecondUp.await() }
         builds.receive()
@@ -347,7 +348,7 @@ class WebPlayerTest {
             player.onCodeChanged()
             true.also { isAllowed = true }
         }) { isAllowed }
-        val playing = launch { player.play(firstScene = null, permission = permission) { isUp.complete(Unit) } }
+        val playing = launch { player.play(start = GameStart(), permission = permission) { isUp.complete(Unit) } }
         withTimeout(10_000) { isUp.await() }
         builds.receive()
         delay(200)
@@ -358,9 +359,9 @@ class WebPlayerTest {
     @Test
     fun aFailedBuildOrAMissingPageServesNothing() = blockingTest {
         isBuildSuccessful = false
-        assertFalse(player().play(firstScene = null) { error("Up without a build") })
+        assertFalse(player().play(start = GameStart()) { error("Up without a build") })
         isBuildSuccessful = true
-        assertFalse(player().play(firstScene = null) { error("Up without a page") })
+        assertFalse(player().play(start = GameStart()) { error("Up without a page") })
         assertEquals(listOf(WorkspaceStatus.WEB_GAME_MISSING), statuses)
         assertTrue(opened.isEmpty())
     }
@@ -370,7 +371,7 @@ class WebPlayerTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         canOpenBrowser = false
         val isUp = CompletableDeferred<Unit>()
-        val playing = launch { player().play(firstScene = null) { isUp.complete(Unit) } }
+        val playing = launch { player().play(start = GameStart()) { isUp.complete(Unit) } }
         withTimeout(10_000) { isUp.await() }
         withTimeout(10_000) { while (WorkspaceStatus.BROWSER_NOT_OPENED !in statuses) delay(10) }
         playing.cancelAndJoin()
@@ -380,7 +381,7 @@ class WebPlayerTest {
     fun theServedPageListensForReloads() = blockingTest {
         File(distribution, "index.html").apply { parentFile.mkdirs() }.writeText("<body></body>")
         val isUp = CompletableDeferred<Unit>()
-        val playing = launch { player().play(firstScene = null) { isUp.complete(Unit) } }
+        val playing = launch { player().play(start = GameStart()) { isUp.complete(Unit) } }
         withTimeout(10_000) { isUp.await() }
         assertContains(page(opened.single()).body(), WebGameServer.EVENTS_PATH)
         playing.cancelAndJoin()

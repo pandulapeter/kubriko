@@ -101,6 +101,10 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   state, and the rule that decided it, one `Int` write as a rule is reached (`_decidingRule`), told only while the rule still
   holds and only of the state it left the Actor in. A class changed by hand is left out, since it may lack either,
   and the rules of the children of one lacking `_decidedBy` don't write it.
+- Where the story is is told by `KubrikoWiring.describeGame` (`GameDescriptionCode`), under keys only `StoryReading` knows, so
+  the published `CreatorEntryPoint` says nothing of beats. What happens in it is logged while Creator plays the game
+  (`GeneratedStoryLog`), never as an important line, so that it doesn't open the console, and printed without a `[source]`
+  for the same reason.
 - **A routine** is a step counter (`RoutineCode`): only the sections holding a Block that takes time become steps, the
   rest is generated as an Event's. It runs after the every-frame Events, so a state switched to there starts its routine
   on that frame, and one switched to inside a routine on the next. Every jump checks the run (`_routineRun`), so the
@@ -210,3 +214,9 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   run, keeps where the story is. Other classes read it only through its functions and the numbers in the type's `Beats`.
 - **Waiting for a custom Event** counts how often it came in the function that receives it (`WaitingForEventCode`), so what came before
   the Block began isn't waited for, and what comes while the game loads or a frame runs isn't missed.
+- **Saving** (`GeneratedProgress`, of `GeneratedSavedGame` and `GeneratedSavedValues`, which scene-runtime's tests run): the classes of
+  the types know nothing of it, and it is there only in a game that saves. What is saved is read and written from one place, by
+  the names of `SavedNames`, so a rename has to go through it, and a missing value starts as the type says. It is kept as a text in
+  parts, as some platforms limit a value's length, and written only once the storage was read, or an earlier run's would be lost.
+  A loaded game's values are given as its Scene arrives, after the last one's Actors and before its own, and win over what the Scene
+  gives the Manager types; until then no Block goes anywhere else.

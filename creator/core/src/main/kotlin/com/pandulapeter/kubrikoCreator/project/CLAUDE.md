@@ -21,7 +21,7 @@ details are.
 | `.kubriko/actors`, `managers`, `blocks`, `events`, `cast`, `conversations`, `converted` | Creator | `actors/store`; code regenerated |
 | `.kubriko/sprites`, `fonts`, `palette.json` | Creator | `sprites` |
 | `.kubriko/project.json` | Creator | read through `ProjectSettingsReader` alone, which names what is wrong in plain words: it stops the opening, or is reported while open |
-| `.kubriko/scenes.json`, `screenplay.json` | Creator | `scenes`, `screenplay` |
+| `.kubriko/scenes.json`, `saves.json`, `screenplay.json` | Creator | `scenes`, `actors/store`, `screenplay` |
 | `.kubriko/local/` | Creator | this computer's (checkpoints, and definitions written over or dropped, `actors/store`); ignored by a `.gitignore` of its own, since a project Creator didn't make doesn't ignore it |
 | `<package>/generated/*.kt`, `composeResources/values/generated_texts.xml` | Creator | a checksum mismatch stops the updates and offers to discard the edits; committed, so projects build without Creator |
 | `composeResources/files/scenes` | Shared | `scenes` |

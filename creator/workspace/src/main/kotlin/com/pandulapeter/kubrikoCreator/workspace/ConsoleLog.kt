@@ -66,7 +66,7 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
                     countProblem(entry)
                 }
                 entry is ConsoleEntry.Status && !entry.isError -> latestProblem = null
-                entry is ConsoleEntry.Log && isLogAwaited -> {
+                entry is ConsoleEntry.Log && entry.isImportant && isLogAwaited -> {
                     firstLogNumber = addedCount
                     isLogAwaited = false
                 }
@@ -93,7 +93,7 @@ internal class ConsoleLog(private val capacity: Int = CONSOLE_SIZE) {
     }
 
     /**
-     * Starts a new session, once its game is up (whether played or not), so that the first line it logs
+     * Starts a new session, once its game is up (whether played or not), so that the first important line it logs
      * ([ConsoleLines.firstLogNumber]) is its own rather than one a game before it left behind; clearing the console does
      * the same.
      */

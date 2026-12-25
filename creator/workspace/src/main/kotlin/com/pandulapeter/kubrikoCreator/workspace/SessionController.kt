@@ -13,6 +13,7 @@ import com.pandulapeter.kubriko.creatorSession.protocol.SessionCommand
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMessage
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubriko.creatorSession.protocol.SessionProtocol
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
@@ -127,19 +128,18 @@ internal class SessionController(
     /**
      * Plays the game, replacing the session that runs, if any.
      *
-     * @param firstScene The Scene the game starts with instead of its first one, which only projects on template version 7
-     *   or later honor.
+     * @param start Where the game starts, which only projects whose entry point reads it honor.
      * @param permission What the game starts with once the project is built.
      * @param compile Compiles the project without changing what a desktop game that plays runs from, which [prepareLaunch]
      *   does, returning whether it worked: such a game plays on until the new one compiles and may start.
      * @param prepareLaunch Builds the project for the session, saying how to start the game.
      */
     fun play(
-        firstScene: String?,
+        start: GameStart,
         permission: RunPermission = RunPermission.Given,
         compile: suspend (BuildHold) -> Boolean = { true },
         prepareLaunch: suspend (BuildHold) -> GameLaunchPreparation,
-    ) = playOnDesktop(DesktopStart(firstScene, compile, prepareLaunch), permission, builds)
+    ) = playOnDesktop(DesktopStart(start, compile, prepareLaunch), permission, builds)
 
     /**
      * Plays the game as [start] says, built by [builds].
@@ -162,7 +162,7 @@ internal class SessionController(
                     hold.onBuilt()
                     takeTurn(session)
                     updateStarting(session) { it.copy(phase = StartPhase(WorkspaceStatus.GAME_STARTING)) }
-                    async(start = CoroutineStart.UNDISPATCHED) { runGame(launch, systemPropertiesOf(start.firstScene)) }.also { awaitUp(it) }
+                    async(start = CoroutineStart.UNDISPATCHED) { runGame(launch, systemPropertiesOf(start.start)) }.also { awaitUp(it) }
                 }
                 game?.await()?.also(::reportFailure)?.isSuccessful == true
             }
@@ -352,10 +352,10 @@ internal class SessionController(
      */
     suspend fun awaitStarted(): Boolean = lastSession?.isUp?.await() == true
 
-    private fun systemPropertiesOf(firstScene: String?) = mapOf(
+    private fun systemPropertiesOf(start: GameStart) = mapOf(
         SessionProtocol.PORT_PROPERTY to channel.port.toString(),
         ManagerTypeCodeGenerator.LOGGING_PROPERTY to "true",
-    ) + firstScene?.let { mapOf(ManagerTypeCodeGenerator.FIRST_SCENE_PROPERTY to it) }.orEmpty()
+    ) + start.properties
 
     private fun reportFailure(exit: GameProcess.Exit) {
         if (exit.isSuccessful) return
@@ -409,7 +409,7 @@ internal class SessionController(
             ),
         )
         is SessionMessage.Failure -> console.append(ConsoleEntry.SessionFailure(message.message))
-        is SessionMessage.CommandDone, is SessionMessage.Screenshot, is SessionMessage.ActorsCaptured, is SessionMessage.ActorsRead, is SessionMessage.CommandFailed -> Unit
+        is SessionMessage.CommandDone, is SessionMessage.Screenshot, is SessionMessage.ActorsCaptured, is SessionMessage.ActorsRead, is SessionMessage.GameRead, is SessionMessage.CommandFailed -> Unit
     }
 
     companion object {
@@ -448,7 +448,7 @@ internal class SessionController(
      * How the desktop's game is started ([play]).
      */
     private class DesktopStart(
-        val firstScene: String?,
+        val start: GameStart,
         val compile: suspend (BuildHold) -> Boolean,
         val prepareLaunch: suspend (BuildHold) -> GameLaunchPreparation,
     )

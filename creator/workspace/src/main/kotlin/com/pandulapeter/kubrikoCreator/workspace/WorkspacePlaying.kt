@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.actors.GameStart
+import com.pandulapeter.kubrikoCreator.actors.StoryReading
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.RunPermission
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
@@ -27,7 +29,7 @@ import java.io.File
  *
  * @param runGate Asks for the user's approval before code an agent changed runs, which the Scene editor shares.
  * @param gameTargets The platforms the game is built for, or null if they aren't the template's.
- * @param projectUpgrade What the project's template files need: older ones may not honor a first Scene.
+ * @param projectUpgrade What the project's template files need: older ones may not honor where it starts.
  */
 public class WorkspacePlaying internal constructor(
     rootDirectory: File,
@@ -62,6 +64,11 @@ public class WorkspacePlaying internal constructor(
     )
 
     private val shownStates = ShownStates(sessions, console, projectUpgrade, scope)
+
+    private val followedStory = FollowedStory(sessions, scope)
+
+    /** Where the story of the game played on the desktop is, or null while there is none, asked of the game while this is collected. */
+    public val story: StateFlow<StoryReading?> = followedStory.reading
 
     /** Whether the session process is idle, starting, or running. */
     public val sessionState: StateFlow<SessionState> = sessions.state
@@ -104,13 +111,13 @@ public class WorkspacePlaying internal constructor(
     )
 
     /**
-     * Plays the game on [target], from its first Scene or [firstScene], which a project whose template files are older than
+     * Plays the game on [target], from its beginning or [start], which a project whose template files are older than
      * that may not honor, as the console says then. It allows the project's code to run as it is once its turn to build
      * comes: if an agent changes it while it is built, the game waits to be allowed to start ([gameStartWait]). A game that
      * plays goes on until the new one may start.
      */
-    public fun play(firstScene: String? = null, target: PlayTarget = playTargets.targets.value.chosen): Unit =
-        start(firstScene, target, heldStart.permission(isAllowed = true))
+    public fun play(start: GameStart = GameStart(), target: PlayTarget = playTargets.targets.value.chosen): Unit =
+        start(start, target, heldStart.permission(isAllowed = true))
 
     /** Lets the game that waits start, or updates the game playing with the change it holds, approving the project's code. */
     public fun runWaitingCode() {
@@ -140,14 +147,15 @@ public class WorkspacePlaying internal constructor(
      * Plays the game as [play] does, but without approving what an agent changed: the AI's tool asks the user itself,
      * once more through [permission] when the game is built.
      */
-    internal fun start(firstScene: String?, target: PlayTarget, permission: RunPermission) {
-        if (firstScene != null && projectUpgrade() is TemplateUpgrade.Needed) {
-            console.append(ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE, arguments = listOf(firstScene)))
+    internal fun start(start: GameStart, target: PlayTarget, permission: RunPermission) {
+        if (start != GameStart() && projectUpgrade() is TemplateUpgrade.Needed) {
+            start.scene?.let { console.append(ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE, arguments = listOf(it))) }
+            start.beat?.let { console.append(ConsoleEntry.Status(WorkspaceStatus.PLAY_FROM_BEAT_NEEDS_UPGRADE, arguments = listOf(it))) }
         }
         when (target.kind) {
-            PlayTarget.Kind.DESKTOP -> sessions.play(firstScene, permission, gameBuilds::compile, gameBuilds::prepareLaunch)
+            PlayTarget.Kind.DESKTOP -> sessions.play(start, permission, gameBuilds::compile, gameBuilds::prepareLaunch)
             PlayTarget.Kind.WEB, PlayTarget.Kind.ANDROID, PlayTarget.Kind.IOS -> sessions.playElsewhere(target, permission) { progress ->
-                players.play(target, firstScene, progress)
+                players.play(target, start, progress)
             }
         }
     }

@@ -98,7 +98,7 @@ internal enum class BlockCategory(
             BlockKind.END_STORY,
         ),
     ),
-    SCENES(PaletteCategory.SCENES, Res.string.block_category_scenes, Res.drawable.ic_scene, Accent.SCENE, listOf(BlockKind.GO_TO_SCENE, BlockKind.RESTART_SCENE, BlockKind.PAUSE_GAME)),
+    SCENES(PaletteCategory.SCENES, Res.string.block_category_scenes, Res.drawable.ic_scene, Accent.SCENE, listOf(BlockKind.GO_TO_SCENE, BlockKind.RESTART_SCENE, BlockKind.PAUSE_GAME, BlockKind.SAVE_GAME, BlockKind.LOAD_GAME, BlockKind.START_NEW_GAME)),
     AUDIO(PaletteCategory.AUDIO, Res.string.block_category_audio, Res.drawable.ic_sound, Accent.AUDIO, listOf(BlockKind.PLAY_SOUND, BlockKind.PLAY_MUSIC, BlockKind.STOP_MUSIC)),
     CAMERA(PaletteCategory.CAMERA, Res.string.block_category_camera, Res.drawable.ic_camera, Accent.SCENE, listOf(BlockKind.FOLLOW_WITH_CAMERA, BlockKind.MOVE_CAMERA, BlockKind.SHAKE_CAMERA, BlockKind.ZOOM_CAMERA)),
     CUSTOM(PaletteCategory.CUSTOM, Res.string.block_category_custom, Res.drawable.ic_custom_block, Accent.CUSTOM_BLOCKS, listOf(BlockKind.CALL_BLOCK, BlockKind.SEND_EVENT)),

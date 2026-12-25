@@ -145,12 +145,14 @@ public object ScenesCodeGenerator {
      * @param countedTypes The Actor types the actorCount conditions count ([ActorCountCode]), whose counts it keeps.
      * @param delivery How it delivers the project's custom Events.
      * @param hasCast Whether the project has a cast, whose members gone for good no Scene has ([CastCode]).
+     * @param isSaving Whether the game saves its progress ([SavingCode]).
      */
     internal fun generate(
         packageName: String,
         countedTypes: List<String> = emptyList(),
         delivery: CustomEventDelivery = CustomEventDelivery.NONE,
         hasCast: Boolean = false,
+        isSaving: Boolean = false,
     ) = GeneratedFile.withHeader("", buildString {
         appendLine("package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
         appendLine()
@@ -167,7 +169,7 @@ public object ScenesCodeGenerator {
             | */
             |${AtomicsCode.OPT_IN}
             |class $SCENES_NAME(
-            |    private val firstScene: String? = null,
+            |    ${if (isSaving) "internal" else "private"} val firstScene: String? = null,
             |    val isInSceneEditor: Boolean = false,
             |    private val managerActors: List<Actor> = emptyList(),
             |) : Manager() {
@@ -236,7 +238,7 @@ public object ScenesCodeGenerator {
         if (countedTypes.isNotEmpty()) appendScenesMembers(countedTypes)
         if (hasCast) appendLine("\n    private lateinit var ${CastCode.FIELD}: ${CastCode.NAME}")
         with(delivery) { appendMembers() }
-        appendLine(SceneLoadingCode.members(delivery, countedTypes, hasCast))
+        appendLine(SceneLoadingCode.members(delivery, countedTypes, hasCast, isSaving))
         appendLine(
             """
             |

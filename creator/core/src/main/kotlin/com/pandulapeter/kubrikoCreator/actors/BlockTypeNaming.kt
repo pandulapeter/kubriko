@@ -27,7 +27,7 @@ public object BlockTypeNaming {
         "BoxCollisionMask", "CircleCollisionMask", "CollisionMask", "KeyboardInputAware", "KeyboardInputManager", "GamepadInputAware", "Editable", "EditableMetadata", "Exposed",
         "Serializable", "SerializationManager", "SerializableBoxBody", "SerializablePointBody", "SerializableColor", "SerializableSceneOffset", "SerialName", "Json",
         "KClass", "Volatile", "Job", "CancellationException",
-        "AnnotatedString", "Arrangement", "Column", "FontWeight", "Image", "Offset", "Positionable", "Role", "RoundedCornerShape", "Row", "SpanStyle", "StateFlow",
+        "AnnotatedString", "Arrangement", "Column", "FontWeight", "Image", "Offset", "Positionable", "Role", "RoundedCornerShape", "Row", "SpanStyle", "StateFlow", "MutableStateFlow", "PersistenceManager",
         "Any", "Nothing", "Unit", "Boolean", "Byte", "Short", "Int", "Long", "Float", "Double", "Char", "String", "Array", "List", "Map",
         "Set", "Pair", "Exception",
     )

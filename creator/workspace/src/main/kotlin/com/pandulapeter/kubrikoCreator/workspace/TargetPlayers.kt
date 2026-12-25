@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.workspace
 
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.template.GameTarget
 import com.pandulapeter.kubrikoCreator.template.GameTargets
@@ -44,11 +45,11 @@ internal class TargetPlayers(
     /**
      * Plays the game on [target], as [SessionController.playElsewhere] runs it, telling [progress] how it goes.
      */
-    suspend fun play(target: PlayTarget, firstScene: String?, progress: SessionProgress): Boolean = when (target.kind) {
+    suspend fun play(target: PlayTarget, start: GameStart, progress: SessionProgress): Boolean = when (target.kind) {
         PlayTarget.Kind.DESKTOP -> error("The desktop is played through a session.")
-        PlayTarget.Kind.WEB -> web.play(firstScene, progress.permission, progress::takeOver, progress::onUp)
-        PlayTarget.Kind.ANDROID -> android.play(target, firstScene, progress.permission, progress::takeOver, progress::onPhase, progress::onUp)
-        PlayTarget.Kind.IOS -> ios.play(target, firstScene, progress.permission, progress::takeOver, progress::onPhase, progress::onUp)
+        PlayTarget.Kind.WEB -> web.play(start, progress.permission, progress::takeOver, progress::onUp)
+        PlayTarget.Kind.ANDROID -> android.play(target, start, progress.permission, progress::takeOver, progress::onPhase, progress::onUp)
+        PlayTarget.Kind.IOS -> ios.play(target, start, progress.permission, progress::takeOver, progress::onPhase, progress::onUp)
     }
 
     /**

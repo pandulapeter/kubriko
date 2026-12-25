@@ -39,6 +39,19 @@ internal class RunningGame(findEntryPoint: () -> CreatorEntryPoint?) {
     }
 
     /**
+     * What the game tells about itself as a whole, or null if it doesn't report its instances. An instance that fails to tell
+     * is left out.
+     */
+    fun describe(): Map<String, String>? = instances?.fold(emptyMap()) { values, instance ->
+        val told = try {
+            entryPoint?.describeGame(instance).orEmpty()
+        } catch (_: Exception) {
+            emptyMap()
+        }
+        values + (told - values.keys)
+    }
+
+    /**
      * The state [actor] is in, or null if the game tells none.
      */
     fun stateOf(actor: Actor): String? = describe(actor)?.get(CreatorEntryPoint.ACTOR_STATE)

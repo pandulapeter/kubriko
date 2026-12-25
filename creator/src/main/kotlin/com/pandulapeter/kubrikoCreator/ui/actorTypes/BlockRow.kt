@@ -50,6 +50,7 @@ import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.PauseAction
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
+import com.pandulapeter.kubrikoCreator.actors.SavingBlock
 import com.pandulapeter.kubrikoCreator.actors.StoryBlock
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.ui.components.BufferedTextField
@@ -261,6 +262,7 @@ private fun InlineParameters(
     is BlockDefinition.SwitchState -> SwitchStateParameters(block, scope, onBlockChange)
     is RoutineBlock -> RoutineBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.GoToScene -> SceneValueField(block.scene, scope) { onBlockChange(block.copy(scene = it)) }
+    is SavingBlock.StartNewGame -> SceneValueField(block.scene, scope) { onBlockChange(block.copy(scene = it)) }
     is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic -> AudioBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.PauseGame -> MenuButton(
         label = stringResource(block.action.title),
@@ -312,7 +314,7 @@ private fun InlineParameters(
     is ConversationBlock -> ConversationBlockParameters(block, scope, onBlockChange)
     is BlockDefinition.Log -> WordsField(block.message, Res.string.block_parameter_message, isSingleLine = true) { onBlockChange(block.copy(message = it)) }
     is BlockDefinition.Stop, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge, BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther,
-    BlockDefinition.Else, BlockDefinition.End, is BlockDefinition.Kotlin, BlockDefinition.RestartScene, BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, TimeBlock.RepeatForever, StoryBlock.EndStory,
+    BlockDefinition.Else, BlockDefinition.End, is BlockDefinition.Kotlin, BlockDefinition.RestartScene, BlockDefinition.StopMusic, CameraBlock.FollowWithCamera, TimeBlock.RepeatForever, StoryBlock.EndStory, SavingBlock.SaveGame, SavingBlock.LoadGame,
     -> Unit
 }
 
@@ -343,12 +345,13 @@ private val BlockKind.hasInlineParameters
     get() = when (this) {
         BlockKind.STOP, BlockKind.RUN_PARENT_EVENT, BlockKind.BOUNCE_OFF_EDGE, BlockKind.REMOVE_SELF, BlockKind.BOUNCE_OFF_OTHER,
         BlockKind.REMOVE_OTHER, BlockKind.ELSE, BlockKind.END, BlockKind.KOTLIN, BlockKind.RESTART_SCENE, BlockKind.STOP_MUSIC, BlockKind.FOLLOW_WITH_CAMERA, BlockKind.REPEAT_FOREVER, BlockKind.END_CONVERSATION, BlockKind.ADVANCE_CONVERSATION, BlockKind.END_STORY,
+        BlockKind.SAVE_GAME, BlockKind.LOAD_GAME,
         -> false
         BlockKind.SET_VELOCITY, BlockKind.ADD_TO_VELOCITY, BlockKind.MOVE_IN_DIRECTION, BlockKind.MOVE_WITH_KEYS, BlockKind.JUMP_TO, BlockKind.SET_NUMBER, BlockKind.CHANGE_NUMBER,
         BlockKind.SET_TEXT, BlockKind.SET_TOGGLE, BlockKind.SET_COLOR_PROPERTY, BlockKind.CHANGE_NUMBER_LIST, BlockKind.CHANGE_TEXT_LIST, BlockKind.ADD_ACTOR, BlockKind.MOVE_TOWARDS_NEAREST, BlockKind.MOVE_TOWARDS_OTHER, BlockKind.START_TIMER,
         BlockKind.STOP_TIMER, BlockKind.START_ROUTINE, BlockKind.OFFER_INTERACTION, BlockKind.STOP_ROUTINE, BlockKind.SWITCH_STATE, BlockKind.GO_TO_SCENE, BlockKind.PAUSE_GAME, BlockKind.PLAY_SOUND, BlockKind.PLAY_MUSIC,
         BlockKind.NOTE, BlockKind.IF, BlockKind.REPEAT, BlockKind.WITH_ACTORS, BlockKind.WAIT, BlockKind.WAIT_UNTIL, BlockKind.WALK_TO, BlockKind.FOLLOW, BlockKind.KEEP_AWAY, BlockKind.WANDER, BlockKind.PATROL, BlockKind.TURN_TOWARDS, BlockKind.SLOW_TO_STOP, BlockKind.CALL_BLOCK, BlockKind.SEND_EVENT, BlockKind.RESULT_NUMBER, BlockKind.RESULT_TEXT, BlockKind.RESULT_TOGGLE, BlockKind.LOG, BlockKind.SET_FRAME, BlockKind.SET_ANIMATION, BlockKind.SET_COLOR,
         BlockKind.SET_OPACITY, BlockKind.CHANGE_OPACITY, BlockKind.SET_SIZE, BlockKind.SET_SCALE, BlockKind.CHANGE_SCALE, BlockKind.ANIMATE, BlockKind.MOVE_CAMERA, BlockKind.SHAKE_CAMERA, BlockKind.ZOOM_CAMERA,
-        BlockKind.SAY, BlockKind.CHOICE, BlockKind.SECTION, BlockKind.GO_TO_SECTION, BlockKind.SAY_ALOUD, BlockKind.START_CONVERSATION, BlockKind.HIGHLIGHT_CHOICE, BlockKind.WAIT_FOR_EVENT, BlockKind.GO_TO_BEAT,
+        BlockKind.SAY, BlockKind.CHOICE, BlockKind.SECTION, BlockKind.GO_TO_SECTION, BlockKind.SAY_ALOUD, BlockKind.START_CONVERSATION, BlockKind.HIGHLIGHT_CHOICE, BlockKind.WAIT_FOR_EVENT, BlockKind.GO_TO_BEAT, BlockKind.START_NEW_GAME,
         -> true
     }

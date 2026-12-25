@@ -281,4 +281,12 @@ public sealed interface ConditionDefinition {
         @Description("True to check that it is so, false that it isn't.")
         @SerialName("isSo") val isSo: Boolean = true,
     ) : ConditionDefinition
+
+    @Serializable
+    @SerialName("savedGame")
+    @Description("Checks whether there is a saved game to load.")
+    public data class SavedGame(
+        @Description("True to check that there is one, false that there is none.")
+        @SerialName("isThere") val isThere: Boolean = true,
+    ) : ConditionDefinition
 }

@@ -52,6 +52,7 @@ dependencies {
 
 tasks.test {
     systemProperty("kubrikoCreator.appearingResources", appearingResources.absolutePath)
+    systemProperty("java.util.prefs.PreferencesFactory", "com.pandulapeter.kubrikoCreator.sceneRuntime.played.InMemoryPreferencesFactory")
     doFirst {
         appearingResources.deleteRecursively()
         appearingResources.mkdirs()

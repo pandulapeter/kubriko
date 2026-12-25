@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,11 +18,15 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.Storylines
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.NoInput
@@ -30,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.CodeConversion
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.ConvertToCode
 import com.pandulapeter.kubrikoCreator.commands.git.Commit
 import com.pandulapeter.kubrikoCreator.commands.project.UpgradeProject
+import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatFacts
 import com.pandulapeter.kubrikoCreator.context.Usage
 import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
@@ -37,6 +43,7 @@ import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.scenes.SceneStore
 import com.pandulapeter.kubrikoCreator.template.GameTargets
 import com.pandulapeter.kubrikoCreator.template.TemplateUpgrade
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.ReferenceChoices
 import com.pandulapeter.kubrikoCreator.ui.components.LocalSystemOpening
 import com.pandulapeter.kubrikoCreator.ui.settings.ProjectSettings
 import com.pandulapeter.kubrikoCreator.workspace.IosDeviceType
@@ -80,6 +87,7 @@ import java.io.File
  * @param selection What the center shows, which goes to the place of a usage the delete's confirmation lists.
  * @param iosSimulatorOptions Lists what a new iOS simulator can be made of.
  * @param createIosSimulator Makes a new iOS simulator, which Play then uses.
+ * @param onPlayFromBeat Plays the game from the beat of its name.
  */
 @Composable
 internal fun WorkspaceDialogs(
@@ -106,6 +114,7 @@ internal fun WorkspaceDialogs(
     selection: SelectionController,
     iosSimulatorOptions: suspend () -> IosSimulatorOptions,
     createIosSimulator: suspend (name: String, deviceType: IosDeviceType, runtime: IosRuntime) -> IosSimulatorCreation,
+    onPlayFromBeat: (String) -> Unit = {},
 ) {
     uiState.pendingDocumentChange?.let { pending ->
         DocumentChangeConfirmation(
@@ -158,6 +167,17 @@ internal fun WorkspaceDialogs(
             onDismiss = uiState::finishMakingIosSimulator,
         )
     }
+    uiState.startingBeat?.let { beat ->
+        PlayingFromBeat(
+            beat = beat,
+            types = blockTypes?.collectAsState()?.value.orEmpty(),
+            cast = cast?.collectAsState()?.value.orEmpty(),
+            resources = resources.collectAsState().value,
+            onConfirmed = onConfirmed,
+            onPlay = { onPlayFromBeat(beat) },
+            onDone = uiState::finishStartingFromBeat,
+        )
+    }
     if (uiState.isQuickOpenShown) {
         QuickOpenDialog(
             items = rememberQuickOpenItems(blockTypes, resources, pageNames, customEvents, cast, conversations),
@@ -183,20 +203,65 @@ internal fun WorkspaceDialogs(
             onDismiss = uiState::finishConverting,
         )
     }
-    val upgradeCommitMessage = stringResource(Res.string.project_upgrade_commit_message)
     if (projectUpgrade != null && uiState.isReviewingUpgrade) {
-        ProjectUpgradeDialog(
-            upgrade = projectUpgrade,
-            onApply = {
-                onCommand(Invocation(UpgradeProject, NoInput))
-                uiState.finishReviewingUpgrade()
-            },
-            onCommitFirst = (gitState.collectAsState().value as? GitState.Ready)?.takeIf { it.changes.isNotEmpty() }?.let {
-                { onCommand(Invocation(Commit, Commit.Input(upgradeCommitMessage))) }
-            },
-            onDismiss = uiState::finishReviewingUpgrade,
-        )
+        ReviewingUpgrade(projectUpgrade, gitState, onCommand, onDone = uiState::finishReviewingUpgrade)
     }
+}
+
+@Composable
+private fun ReviewingUpgrade(
+    upgrade: TemplateUpgrade.Needed,
+    gitState: StateFlow<GitState>,
+    onCommand: (Invocation<*>) -> Unit,
+    onDone: () -> Unit,
+) {
+    val commitMessage = stringResource(Res.string.project_upgrade_commit_message)
+    ProjectUpgradeDialog(
+        upgrade = upgrade,
+        onApply = {
+            onCommand(Invocation(UpgradeProject, NoInput))
+            onDone()
+        },
+        onCommitFirst = (gitState.collectAsState().value as? GitState.Ready)?.takeIf { it.changes.isNotEmpty() }?.let {
+            { onCommand(Invocation(Commit, Commit.Input(commitMessage))) }
+        },
+        onDismiss = onDone,
+    )
+}
+
+/**
+ * Asks about the facts of [beat] before [onPlay], or plays right away where its storyline has none, and gives up where the beat is gone.
+ */
+@Composable
+private fun PlayingFromBeat(
+    beat: String,
+    types: List<BlockTypeDefinition>,
+    cast: List<CastMemberDefinition>,
+    resources: Map<ResourceGroup, List<ProjectResource>>,
+    onConfirmed: (Invocation<*>, () -> Unit) -> Unit,
+    onPlay: () -> Unit,
+    onDone: () -> Unit,
+) {
+    val storyline = remember(beat, types) { types.filterIsInstance<ManagerTypeDefinition>().firstOrNull { beat in Storylines.beatNamesOf(it) } }
+    if (storyline == null || storyline.properties.isEmpty()) {
+        LaunchedEffect(beat) {
+            onDone()
+            if (storyline != null) onPlay()
+        }
+        return
+    }
+    BeatStartDialog(
+        beat = beat,
+        storyline = storyline,
+        choices = remember(types, cast, resources) { ReferenceChoices(types.filterIsInstance<ActorTypeDefinition>().map { it.name } + cast.map { it.name }, AudioFiles.ofScanned(resources)) },
+        onPlay = { facts ->
+            onDone()
+            val kept = storyline.events.first { it.trigger.beat == beat }.startingFacts
+            val changed = facts?.filter { it !in storyline.properties }
+            if (changed == kept) onPlay() else onConfirmed(Invocation(SetBeatFacts, SetBeatFacts.Input(beat, changed)), onPlay)
+        },
+        onDismiss = onDone,
+    )
 }
 
 /**

@@ -34,6 +34,7 @@ import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.SavingBlock
 import com.pandulapeter.kubrikoCreator.actors.ScreenPosition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.Speaker
@@ -53,6 +54,7 @@ import com.pandulapeter.kubrikoCreator.commands.cast.CreateCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.SetCastMemberValue
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.AddText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetManagerSaved
 import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
 import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActors
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsValues
@@ -82,6 +84,7 @@ public object VillageFixture {
                 blocks = listOf(BlockDefinition.MoveWithKeys(speed = NumberValue.Fixed(300f)), BlockDefinition.SetText("prompt", TextValue.Offered, manager = "Village")),
             ),
             EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE, blocks = listOf(ConversationBlock.AdvanceConversation)),
+            EventDefinition(EventType.KEY_PRESSED, key = KeyChoice("L"), blocks = listOf(BlockDefinition.If(ConditionDefinition.SavedGame()), SavingBlock.LoadGame, BlockDefinition.End)),
         ),
     )
 
@@ -266,6 +269,7 @@ public object VillageFixture {
 
     val village = ManagerTypeDefinition(
         name = "Village",
+        isSaved = true,
         description = "the time of day, and what the player can do",
         properties = listOf(PropertyDefinition.Number("hour", initialValue = 8f), PropertyDefinition.Toggle("isNight"), PropertyDefinition.Number("nights"), PropertyDefinition.Number("loaves"), PropertyDefinition.Text("prompt")),
         events = listOf(
@@ -373,7 +377,8 @@ public object VillageFixture {
         else -> error("The Village has no ${type.name}.")
     }
 
-    private fun describing(type: BlockTypeDefinition): List<Invocation<*>> = type.properties.map { Invocation(AddProperty, AddProperty.Input(type.name, it)) } + if (type is ActorTypeDefinition) {
+    private fun describing(type: BlockTypeDefinition): List<Invocation<*>> = type.properties.map { Invocation(AddProperty, AddProperty.Input(type.name, it)) } +
+        listOfNotNull(Invocation(SetManagerSaved, SetManagerSaved.Input(type.name, isSaved = true)).takeIf { (type as? ManagerTypeDefinition)?.isSaved == true }) + if (type is ActorTypeDefinition) {
         type.states.map { Invocation(AddState, AddState.Input(type.name, it)) } +
             type.carriedActors.map { Invocation(SetCarriedActor, SetCarriedActor.Input(type.name, it.state, it.name, it.actorType)) } +
             listOfNotNull(

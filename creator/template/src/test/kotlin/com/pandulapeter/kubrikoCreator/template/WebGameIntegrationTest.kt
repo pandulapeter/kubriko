@@ -11,6 +11,7 @@
 
 package com.pandulapeter.kubrikoCreator.template
 
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
@@ -72,12 +73,12 @@ class WebGameIntegrationTest {
                 HeadlessChrome.start(checkNotNull(chromePath), parentDirectory, width = 800, height = 600).use { chrome ->
                     // Compose draws no text under a language that isn't a tag, which the web Main.kt guards against.
                     chrome.reportLanguages("en-US@posix")
-                    chrome.navigate(server.addressOf("colored"))
+                    chrome.navigate(server.addressOf(GameStart(scene = "colored")))
                     chrome.awaitColor(GREEN, "colored")
                     chrome.awaitText()
-                    chrome.navigate(server.addressOf(null))
+                    chrome.navigate(server.addressOf(GameStart()))
                     chrome.awaitColor(RED, "first")
-                    chrome.navigate(server.addressOf("colored"))
+                    chrome.navigate(server.addressOf(GameStart(scene = "colored")))
                     chrome.awaitColor(GREEN, "colored-again")
                     colored.writeText(sceneColored(BLUE))
                     build(connection)

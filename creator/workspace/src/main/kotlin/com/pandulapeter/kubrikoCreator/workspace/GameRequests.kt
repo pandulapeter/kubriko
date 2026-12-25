@@ -66,6 +66,7 @@ internal class GameRequests(
         is SessionMessage.Screenshot -> this.id == id
         is SessionMessage.ActorsCaptured -> this.id == id
         is SessionMessage.ActorsRead -> this.id == id
+        is SessionMessage.GameRead -> this.id == id
         is SessionMessage.CommandFailed -> this.id == id
         is SessionMessage.Hello, is SessionMessage.Log, is SessionMessage.Failure -> false
     }
@@ -95,5 +96,10 @@ internal class GameRequests(
          * The first protocol version whose sessions take [SessionCommand.ShowStates].
          */
         const val SHOW_STATES_PROTOCOL_VERSION = 5
+
+        /**
+         * The first protocol version whose sessions take [SessionCommand.ReadGame].
+         */
+        const val READ_GAME_PROTOCOL_VERSION = 5
     }
 }

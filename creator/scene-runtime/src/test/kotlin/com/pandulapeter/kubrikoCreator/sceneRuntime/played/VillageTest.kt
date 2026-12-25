@@ -14,6 +14,7 @@ import com.example.village.generated.Cat
 import com.example.village.generated.Door
 import com.example.village.generated.GeneratedActorTypes
 import com.example.village.generated.GeneratedConversations
+import com.example.village.generated.GeneratedScenes
 import com.example.village.generated.Guard
 import com.example.village.generated.House
 import com.example.village.generated.Player
@@ -209,6 +210,22 @@ class VillageTest {
         advanceFrames(2)
         assertTrue(storyline.isOver)
         assertEquals(2, storyline.journal.size)
+    }
+
+    @Test
+    fun theGameGoesBackToWhereTheLastBeatWasOver() = villageGameTest {
+        val village = manager<Village>()
+        hold(Key.L, milliseconds = 32)
+        village.loaves = 1f
+        advanceFrames(3)
+        village.loaves = 5f
+        val changes = manager<GeneratedScenes>().sceneChanges
+        hold(Key.L, milliseconds = 32)
+        advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { manager<GeneratedScenes>().run { sceneChanges > changes && isSceneSettled } }
+        advanceFrames(3)
+        assertEquals(1f, village.loaves)
+        assertTrue(manager<Story>().storyline.isAt(Story.Beats.BeHomeByNight))
+        assertNoFrameAllocates()
     }
 
     @Test

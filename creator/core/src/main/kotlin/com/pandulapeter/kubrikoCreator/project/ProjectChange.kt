@@ -15,7 +15,7 @@ package com.pandulapeter.kubrikoCreator.project
 public enum class ProjectChange {
 
     /**
-     * Files in `.kubriko/actors` and `.kubriko/managers`.
+     * Files in `.kubriko/actors` and `.kubriko/managers`, those of the project-wide definitions, and `.kubriko/saves.json`.
      */
     BLOCK_TYPE_DEFINITIONS,
 

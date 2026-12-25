@@ -14,10 +14,9 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleLines
 
 /**
  * When the console opens by itself: for every line that [opensConsole] added since [initial] or the last [opensFor],
- * except that of what the game logs, only its first line since it started ([ConsoleLines.firstLogNumber]) does, so a
- * game logging every frame doesn't open it again each time it is closed. That holds for its important lines too, as
- * importance only says how a line is shown (Kubriko's engine logs routine messages as important, and a device's
- * printed Log Blocks all are); what goes wrong opens it every time as a problem or a failure.
+ * except that of what the game logs, only its first important line since it started ([ConsoleLines.firstLogNumber]) does, so a
+ * game logging every frame doesn't open it again each time it is closed. Only the first of the important ones does (Kubriko's engine logs
+ * routine messages as important, and a device's printed Log Blocks all are), and none of the others, such as the story's; what goes wrong opens it every time as a problem or a failure.
  */
 internal class ConsoleOpening(initial: ConsoleLines) {
     private var seenLineCount = initial.lineCount

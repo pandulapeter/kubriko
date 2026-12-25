@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.followInSavedGames
 import com.pandulapeter.kubrikoCreator.commands.followInTypes
 import com.pandulapeter.kubrikoCreator.commands.resources.followInScenes
 import com.pandulapeter.kubrikoCreator.commands.resources.knownResourcePaths
@@ -149,5 +150,5 @@ internal fun isAudioWithin(resourcePath: String, folder: String): Boolean {
 internal suspend fun CommandContext.followAudioFiles(renames: Map<String, String>): List<Invocation<*>> {
     if (renames.isEmpty()) return emptyList()
     withKotlinFilesHeld { renames.forEach { (path, newPath) -> reportNamedInCode(path, newPath) } }
-    return followInTypes(renamingResources(renames)) + listOfNotNull(followInScenes(renames))
+    return followInTypes(renamingResources(renames)) + listOfNotNull(followInScenes(renames)) + followInSavedGames(renames)
 }

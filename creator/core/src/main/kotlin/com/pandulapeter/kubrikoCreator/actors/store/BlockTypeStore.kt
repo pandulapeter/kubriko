@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameList
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
+import com.pandulapeter.kubrikoCreator.actors.SavedNames
 import com.pandulapeter.kubrikoCreator.actors.StandIn
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorListsCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
@@ -41,6 +42,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.NavigationCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
 import com.pandulapeter.kubrikoCreator.actors.codegen.RuleCode
+import com.pandulapeter.kubrikoCreator.actors.codegen.SavingCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
@@ -79,6 +81,7 @@ public class BlockTypeStore private constructor(
     private val overwritten = OverwrittenDefinitions(rootDirectory)
     private val definitionFiles: Map<DefinitionKind<*>, NamedDefinitionFiles<*>> = DefinitionKinds.all.associateWith { NamedDefinitionFiles(it, rootDirectory, ownWrites, overwritten) }
     private val wordFiles = KotlinWordFiles(rootDirectory, File(rootDirectory, settings.sourceDirectory), "${settings.packageName}.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
+    private val savedNamesFile = SavedNamesFile(rootDirectory, ownWrites)
     private val typeFiles = TypeDefinitionFiles(rootDirectory, ownWrites, overwritten)
 
     /**
@@ -274,6 +277,7 @@ public class BlockTypeStore private constructor(
         val kubrikoVersion: String?,
         val projectDefinitions: DefinitionSets,
         val kotlin: ProjectKotlin,
+        val savedNames: SavedNames,
     )
 
     /**
@@ -284,7 +288,7 @@ public class BlockTypeStore private constructor(
         requireRoot()
         val definitions = project.typesAsGenerated
         val typeNames = definitions.mapTo(HashSet()) { it.name }
-        val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), VersionCatalog.kubrikoVersionIn(rootDirectory), project.definitions, wordFiles.read())
+        val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), VersionCatalog.kubrikoVersionIn(rootDirectory), project.definitions, wordFiles.read(), savedNamesFile.read())
         if (overwriting.isEmpty() && lastGeneration == generation && generatedCode.areAsLeft()) return found(typeNames, generatedCode.removeLeftovers(typeNames))
         lastGeneration = null
         val customEvents = project.customEvents
@@ -297,7 +301,7 @@ public class BlockTypeStore private constructor(
         // counts them, since their classes, now the user's, still use it.
         val supportTypes = KotlinParent.withSpritesDrawn(definitions, generation.kotlin.parents) + generation.converted + Conversations.standIn(project.conversations)
         val pluginManagers = PluginManagers.of(supportTypes, generation.sceneMusic, ActorTypeFamily(actorTypes + generation.converted, project.cast), KotlinWord.withEventsOf(generation.kotlin.words, customEvents), generation.kotlin.parents)
-            .copy(createdByGame = generation.kotlin.createdPluginManagers)
+            .let { it.copy(createdByGame = generation.kotlin.createdPluginManagers, usesSaving = it.usesSaving || generation.kotlin.usesSaving, savesBeats = it.savesBeats || generation.kotlin.usesSaving) }
             .let { if (NavigationCode.isIn(generation.kubrikoVersion)) it else it.copy(navigatingActorTypeNames = emptySet()) }
         val families = GeneratedFamilies(
             actorTypes = actorTypes + generation.converted,
@@ -350,9 +354,10 @@ public class BlockTypeStore private constructor(
             pluginManagers = pluginManagers,
             kubrikoVersion = generation.kubrikoVersion,
             kotlin = generation.kotlin,
+            savedNames = generation.savedNames,
         )
         val hasConversations = GeneratedSupportFiles.needsConversations(project.conversations, receivable, generation.kotlin)
-        neededManagers = managerTypes.map { it.name } + pluginManagers.managerNames + generation.kotlin.managers + ActorListsCode.NAME + listOfNotNull(CastCode.NAME.takeIf { GeneratedSupportFiles.needsCast(family, hasConversations, generation.kotlin) }, ConversationsCode.NAME.takeIf { hasConversations })
+        neededManagers = managerTypes.map { it.name } + pluginManagers.managerNames + generation.kotlin.managers + ActorListsCode.NAME + listOfNotNull(CastCode.NAME.takeIf { GeneratedSupportFiles.needsCast(family, hasConversations, pluginManagers, generation.kotlin) }, SavingCode.NAME.takeIf { pluginManagers.usesSaving }, ConversationsCode.NAME.takeIf { hasConversations })
         val removedLeftovers = generatedCode.removeLeftovers(typeNames)
         lastGeneration = generation
         return found(typeNames, removedLeftovers)

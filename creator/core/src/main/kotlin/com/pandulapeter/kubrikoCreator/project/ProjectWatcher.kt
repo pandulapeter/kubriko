@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.project
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.DefinitionPaths
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.actors.store.SavedNamesFile
 import com.pandulapeter.kubrikoCreator.foundation.ATOMIC_WRITE_SUFFIX
 import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
@@ -127,7 +128,7 @@ public class ProjectWatcher(
             path == GradlePropertiesFile.NAME -> ProjectChange.GAME_SETTINGS
             path == SceneDescriptions.FILE -> ProjectChange.SCENE_DESCRIPTIONS
             path.startsWith(".kubriko/actors/") || path.startsWith(".kubriko/managers/") || path.startsWith(DefinitionPaths.CONVERTED_DIRECTORY + "/") ||
-                DefinitionKinds.all.any { it.holds(path) } ->
+                path == SavedNamesFile.FILE || DefinitionKinds.all.any { it.holds(path) } ->
                 ProjectChange.BLOCK_TYPE_DEFINITIONS
             path.startsWith(SpriteFolderStore.DIRECTORY + "/") || path == SpritePalette.FILE -> ProjectChange.SPRITE_FOLDERS
             path.startsWith(FontFolderStore.DIRECTORY + "/") -> ProjectChange.FONT_FOLDERS

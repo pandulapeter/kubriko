@@ -79,6 +79,11 @@ public class ScreenplayStore(
     public fun names(): List<String> = knownNames.orEmpty()
 
     /**
+     * [names], or null before the first [refresh], for what would take a page not known yet for a missing one.
+     */
+    public fun namesOnceKnown(): List<String>? = knownNames
+
+    /**
      * Reads the page names from the folder again.
      */
     public fun refresh(): Unit = synchronized(refreshLock) {

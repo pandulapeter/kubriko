@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.actors
 
+import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+
 /**
  * The types the behavior tests of storylines play: a story the test moves on with its facts and a custom Event ([chronicle]), and one who
  * watches it from outside and sends that Event ([bard]).
@@ -74,6 +76,12 @@ object StorylineTypes {
     val all: List<BlockTypeDefinition> = listOf(chronicle, bard, skald)
 
     val customEvents: List<CustomEventDefinition> = listOf(CustomEventDefinition(NEWS))
+
+    /**
+     * [TAVERN] gives the [chronicle] what it has heard.
+     */
+    val scenes: Map<String, List<SceneActorEntry>> = mapOf(TAVERN to listOf(SceneActorEntry(typeId = chronicle.name, state = """{"heard":7.0}""", id = "chronicle")))
+    const val TAVERN = "Tavern"
 
     private fun noted(property: String, check: BeatCheck) = listOf(
         BlockDefinition.SetNumber(property),

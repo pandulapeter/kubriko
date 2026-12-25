@@ -113,6 +113,18 @@ sealed interface SessionMessage {
     ) : SessionMessage
 
     /**
+     * The answer to a [SessionCommand.ReadGame]. Added in protocol version 5.
+     *
+     * @param values What the game's `CreatorEntryPoint.describeGame` tells of its instances, those of the first one coming first.
+     */
+    @Serializable
+    @SerialName("gameRead")
+    data class GameRead(
+        val id: Int,
+        val values: Map<String, String>,
+    ) : SessionMessage
+
+    /**
      * The [SessionCommand] with [id] couldn't be carried out. Added in protocol version 2.
      *
      * @param message A human-readable description of the problem, in English.

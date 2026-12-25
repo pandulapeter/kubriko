@@ -111,7 +111,7 @@ internal class MissingReferencesReport(
         const val REPORT_WINDOW_IN_MILLISECONDS = 5_000L
 
         /**
-         * The report of a workspace, whose references may change with its types, what they share, and resources.
+         * The report of a workspace, whose references may change with its types, what they share, its resources, and the pages of its screenplay.
          */
         fun of(
             blockTypes: BlockTypesController?,
@@ -123,7 +123,7 @@ internal class MissingReferencesReport(
             computeDispatcher: CoroutineDispatcher = Dispatchers.Default,
             now: () -> Long = System::currentTimeMillis,
         ) = MissingReferencesReport(
-            changes = merge(blockTypes?.model?.drop(1) ?: emptyFlow(), resources.drop(1)),
+            changes = merge(blockTypes?.model?.drop(1) ?: emptyFlow(), resources.drop(1), commands.context.screenplay.revision.drop(1)),
             compute = { commands.context.missingReferences() },
             scope = scope,
             report = report,

@@ -129,6 +129,7 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.RemoveText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetManagerSaved
 import com.pandulapeter.kubrikoCreator.commands.project.RestoreProjectSettings
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
@@ -185,6 +186,8 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.SetScreenplayReminder
 import com.pandulapeter.kubrikoCreator.commands.screenplay.UnlinkMentions
 import com.pandulapeter.kubrikoCreator.commands.storylines.DeleteBeat
 import com.pandulapeter.kubrikoCreator.commands.storylines.RenameBeat
+import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatFacts
+import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatPage
 import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatTexts
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
@@ -338,6 +341,7 @@ class EveryWriteCommandTest {
         Invocation(RemoveText, RemoveText.Input("Game", 0)),
         Invocation(SetKotlinUi, SetKotlinUi.Input("Game", "Text(score.toString())")),
         Invocation(SetComposable, SetComposable.Input("Game", "com.example.HudUi")),
+        Invocation(SetManagerSaved, SetManagerSaved.Input("Game", isSaved = true)),
         Invocation(CreateComposable, CreateComposable.Input("Game", "HudScreen")),
         Invocation(AddEvent, AddEvent.Input("Enemy", EventType.ADDED_TO_SCENE, index = 1)),
         Invocation(InsertEvent, InsertEvent.Input("Enemy", 1, EventDefinition(EventType.ROUTINE, routine = "patrol", blocks = listOf(BlockDefinition.Stop())))),
@@ -382,7 +386,9 @@ class EveryWriteCommandTest {
         Invocation(SetCastMemberValue, SetCastMemberValue.Input("Smith", "speed", PropertyDefinition.Number("speed", 1f))),
         Invocation(DeleteCastMember, DeleteCastMember.Input("Smith")),
         Invocation(RenameBeat, RenameBeat.Input("Closing", "Epilogue")),
+        Invocation(SetBeatPage, SetBeatPage.Input("Opening", "levels/cave")),
         Invocation(SetBeatTexts, SetBeatTexts.Input("Opening", "It begins", "Get ready.")),
+        Invocation(SetBeatFacts, SetBeatFacts.Input("Opening", emptyList())),
         Invocation(DeleteBeat, DeleteBeat.Input("Closing")),
         Invocation(RenameConversation, RenameConversation.Input("Greeting", "Welcome")),
         Invocation(SetConversationDescription, SetConversationDescription.Input("Greeting", "The first one.")),
@@ -679,6 +685,6 @@ class EveryWriteCommandTest {
          * The building blocks naming one thing at most, which the steps of the commands here are made of, or which do what one of
          * them does.
          */
-        val INSIDE_OTHERS = listOf<WriteCommand<*>>(CompositeCommand, RemoveCreatedFile, RestoreCreatedFile, RemovePage, RestorePage, KeepPageImages, RestoreDocument, RemoveEmptyFolders, SaveSprite, SetActorStateValue, RescanFiles, UndoRename, FollowNames, RestoreProjectSettings, RestoreType)
+        val INSIDE_OTHERS = listOf<WriteCommand<*>>(CompositeCommand, RenameInSavedGames, RemoveCreatedFile, RestoreCreatedFile, RemovePage, RestorePage, KeepPageImages, RestoreDocument, RemoveEmptyFolders, SaveSprite, SetActorStateValue, RescanFiles, UndoRename, FollowNames, RestoreProjectSettings, RestoreType)
     }
 }

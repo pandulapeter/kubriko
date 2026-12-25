@@ -7,6 +7,7 @@
       "name": "Opening",
       "description": "It begins",
       "journal": "Bring {ore} \"ore\" to {EveryManager.title}, 100%",
+      "page": "story",
       "locals": [{"type": "number", "name": "rounds", "initialValue": 0.0}],
       "blocks": [
         {"type": "goToBeat", "beat": "Epilogue"},

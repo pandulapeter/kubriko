@@ -18,8 +18,13 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.StoryBlock
+import com.pandulapeter.kubrikoCreator.actors.StoryFacts
+import com.pandulapeter.kubrikoCreator.actors.StoryReading
 import com.pandulapeter.kubrikoCreator.actors.Storylines
+import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.initialValueLiteral
+import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.stringLiteral
 
 /**
  * The beats of a Manager type ([EventType.BEAT]): each is a function advancing its steps as a routine's does ([RoutineCode]), only
@@ -28,6 +33,17 @@ import com.pandulapeter.kubrikoCreator.actors.Storylines
  */
 internal object StorylineCode {
     const val FIELD = "storyline"
+
+    /**
+     * What a class with beats calls the one its story is at, for Kubriko Creator to show ([GameDescriptionCode]).
+     */
+    const val BEAT_NAME = "_beatName"
+    private const val START_FUNCTION = "_startAt"
+
+    /**
+     * The line of `onInitialize` starting at the beat Kubriko Creator plays the game from, if it does.
+     */
+    const val START_LINE = "${ManagerTypeCodeGenerator.WIRING_NAME}.${ManagerTypeCodeGenerator.FIRST_BEAT_FLAG}?.let(::$START_FUNCTION)"
 
     /**
      * The function of the beat called [name].
@@ -49,8 +65,8 @@ internal object StorylineCode {
         if (journals.isEmpty()) {
             appendLine("    val $FIELD = ${GeneratedNames.STORYLINE}(${names.size}) { null }")
         } else {
-            appendLine("    val $FIELD = ${GeneratedNames.STORYLINE}(${names.size}) { beat ->")
-            appendLine("        when (beat) {")
+            appendLine("    val $FIELD = ${GeneratedNames.STORYLINE}(${names.size}) { _beat ->")
+            appendLine("        when (_beat) {")
             journals.forEach { (name, line) -> appendLine("            ${numberOf(name)} -> $line") }
             appendLine("            else -> null")
             appendLine("        }")
@@ -60,10 +76,48 @@ internal object StorylineCode {
         appendLine("    private var ${RoutineCode.RUN_FIELD} = 0")
         appendLine()
         appendLine("    /**")
+        appendLine("     * The name of the beat the story is at, empty before the first one, and \"${StoryReading.OVER}\" once it is over.")
+        appendLine("     */")
+        appendLine("    internal val $BEAT_NAME: String")
+        appendLine("        get() = when ($FIELD.beat) {")
+        names.forEach { appendLine("            ${numberOf(it)} -> ${stringLiteral(it)}") }
+        appendLine("            ${GeneratedNames.STORYLINE}.OVER -> \"${StoryReading.OVER}\"")
+        appendLine("            else -> \"\"")
+        appendLine("        }")
+        appendLine()
+        appendLine("    /**")
         appendLine("     * The numbers of the story's beats.")
         appendLine("     */")
         appendLine("    object ${GeneratedNames.BEATS} {")
         names.forEachIndexed { index, name -> appendLine("        const val $name = $index") }
+        appendLine("    }")
+    }
+
+    /**
+     * The function putting the story at a beat, with the facts it starts with, when Kubriko Creator plays the game from there.
+     */
+    fun StringBuilder.appendStart(definition: ManagerTypeDefinition) {
+        val names = Storylines.beatNamesOf(definition)
+        if (names.isEmpty()) return
+        appendLine()
+        appendLine("    /**")
+        appendLine("     * Has the story start at [_beat] rather than at its first one, as if those before it were over, for trying it out in Kubriko")
+        appendLine("     * Creator.")
+        appendLine("     */")
+        appendLine("    private fun $START_FUNCTION(_beat: String) {")
+        appendLine("        when (_beat) {")
+        // What the game's start does to a fact comes before this.
+        val startsChanged = definition.events.any { it.type == EventType.GAME_STARTED }
+        val starting = definition.properties.associateBy { it.name }
+        names.forEach { name ->
+            appendLine("            ${stringLiteral(name)} -> {")
+            StoryFacts.at(name, definition).facts.filter { startsChanged || it != starting[it.name] }.forEach { fact ->
+                appendLine("                ${fact.name} = ${if (PropertyKind.of(fact).isList) "kotlin.collections." else ""}${initialValueLiteral(fact)}")
+            }
+            appendLine("                $FIELD._startAt(${numberOf(name)})")
+            appendLine("            }")
+        }
+        appendLine("        }")
         appendLine("    }")
     }
 
@@ -78,15 +132,17 @@ internal object StorylineCode {
 
     /**
      * The lines of the update going on with the story: with the next beat once the Blocks of the last have all run, then with those
-     * of the one it is at. Each of [calls] is a beat's name with the call of its function; one without Blocks is over at once.
+     * of the one it is at, telling Kubriko Creator's console as the storyline [name]. Each of [calls] is a beat's name with the call of its function; one without Blocks is over at once.
      */
-    fun StringBuilder.appendUpdate(calls: List<Pair<String, String>>) {
-        appendLine("        if (${RoutineCode.STEP_FIELD} == ${RoutineCode.ENDED} && !$FIELD.isOver) {")
-        appendLine("            $FIELD._goOn()")
+    fun StringBuilder.appendUpdate(name: String, calls: List<Pair<String, String>>) {
+        appendLine("        if ($FIELD._startsBeat(isBeatOver = ${RoutineCode.STEP_FIELD} == ${RoutineCode.ENDED})) {")
         RoutineCode.RESTART_LINES.forEach { appendLine("            $it") }
+        appendLine("            if (${ManagerTypeCodeGenerator.WIRING_NAME}.${ManagerTypeCodeGenerator.LOGGING_FLAG}) {")
+        appendLine("                ${GeneratedNames.STORY_LOG}.log(${stringLiteral(name)}, if ($FIELD.isOver) \"The story is over.\" else \"The story is at the beat ${'$'}$BEAT_NAME.\")")
+        appendLine("            }")
         appendLine("        }")
-        appendLine("        when ($FIELD.beat) {")
-        calls.forEach { (name, call) -> appendLine("            ${numberOf(name)} -> $call") }
+        appendLine("        when ($FIELD._playing) {")
+        calls.forEach { (beat, call) -> appendLine("            ${numberOf(beat)} -> $call") }
         appendLine("            else -> ${RoutineCode.STEP_FIELD} = ${RoutineCode.ENDED}")
         appendLine("        }")
     }

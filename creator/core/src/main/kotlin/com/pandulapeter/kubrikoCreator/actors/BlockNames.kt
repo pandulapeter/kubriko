@@ -62,7 +62,7 @@ private fun BlockDefinition.withOwnNames(transform: NameTransform): BlockDefinit
     is TimeBlock.WaitForEvent -> copy(event = transform.name(NamedKind.CUSTOM_EVENT, event, NameRole.WAITS_FOR))
     is TemplateBlock -> withTemplate(transform.placeholdersOf(template))
     is ConversationBlock.StartConversation -> copy(conversation = transform.name(NamedKind.CONVERSATION, conversation, NameRole.STARTS))
-    is ConditionBlock, is ActingBlock, is MovingBlock, is TimeBlock, is CameraBlock, is OfferInteraction, is NoteBlock, is BlockDefinition.MoveWithKeys, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge,
+    is SavingBlock, is ConditionBlock, is ActingBlock, is MovingBlock, is TimeBlock, is CameraBlock, is OfferInteraction, is NoteBlock, is BlockDefinition.MoveWithKeys, BlockDefinition.RunParentEvent, BlockDefinition.BounceOffEdge,
     BlockDefinition.RemoveSelf, BlockDefinition.BounceOffOther, BlockDefinition.RemoveOther, is BlockDefinition.MoveTowardsNearest, is BlockDefinition.MoveTowardsOther, is BlockDefinition.GoToScene,
     BlockDefinition.RestartScene, is BlockDefinition.PauseGame, is BlockDefinition.PlaySound, is BlockDefinition.PlayMusic, BlockDefinition.StopMusic, is BlockDefinition.SetFrame, is BlockDefinition.SetAnimation,
     is BlockDefinition.Animate, BlockDefinition.Else, is BlockDefinition.Repeat, BlockDefinition.End, is BlockDefinition.ResultNumber, is BlockDefinition.ResultText, is BlockDefinition.ResultToggle, is BlockDefinition.Kotlin,
@@ -130,7 +130,7 @@ private class NamesOfValues(private val transform: NameTransform) : ValueTransfo
         is ConditionDefinition.Number, is ConditionDefinition.Text, is ConditionDefinition.Toggle, is ConditionDefinition.NumberList, is ConditionDefinition.TextList, is ConditionDefinition.ListCount ->
             condition.propertyReference?.let { condition.withPropertyReference(transform.ownerOf(it.manager, it.name, NameRole.CHECKS), transform.propertyOf(it.manager, it.name, NameRole.CHECKS)) } ?: condition
         is ConditionDefinition.KeyHeld, is ConditionDefinition.Velocity, is ConditionDefinition.Distance, is ConditionDefinition.Compare, is ConditionDefinition.Chance, is ConditionDefinition.Paused,
-        is ConditionDefinition.LostActor, is ConditionDefinition.Combined, is ConditionDefinition.Result,
+        is ConditionDefinition.LostActor, is ConditionDefinition.Combined, is ConditionDefinition.Result, is ConditionDefinition.SavedGame,
         -> condition
     }
 

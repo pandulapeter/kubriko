@@ -10,6 +10,9 @@
 package com.pandulapeter.kubrikoCreator.commands.game
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -183,6 +186,16 @@ class GameCommandsTest {
         assertTrue(runner.calls.isEmpty())
         assertIs<CommandOutcome.Success>(executor.call("start_game", buildJsonObject { put("scene", "levels/bonus") }))
         assertEquals(listOf("start levels/bonus"), runner.calls)
+    }
+
+    @Test
+    fun aGameStartsAtTheBeatItIsGivenWhenThereIsOne() = runTest {
+        val story = ManagerTypeDefinition("Story", events = listOf(EventDefinition(EventType.BEAT, name = "FeedTheDucks")))
+        val executor = CommandExecutor(commandContext(story, runner = runner), testScope())
+        assertEquals(LookupProblem.BEAT_UNKNOWN, assertIs<CommandOutcome.Rejected>(executor.call("start_game", buildJsonObject { put("beat", "Feast") })).rejection.reason)
+        assertTrue(runner.calls.isEmpty())
+        assertIs<CommandOutcome.Success>(executor.call("start_game", buildJsonObject { put("beat", "FeedTheDucks") }))
+        assertEquals(listOf("start at FeedTheDucks"), runner.calls)
     }
 
     @Test

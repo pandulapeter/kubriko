@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -467,7 +468,7 @@ class WorkspaceControllerTest {
             val launches = mutableListOf<Pair<GameLaunch, Map<String, String>>>()
             val exit = CompletableDeferred<GameProcess.Exit>()
             val controller = createController(runGame = { launch, properties -> launches += launch to properties; exit.await() })
-            controller.playing.play(firstScene = "levels/1-1")
+            controller.playing.play(start = GameStart(scene = "levels/1-1"))
             playClasspathFile.writeText("kubrikoVersion=1.0.0\n/game/classes\nlaunch.java=/jdk/bin/java\nlaunch.mainClass=game.MainKt\nlaunch.workingDir=/game\nlaunch.classpath=/game/classes\n")
             build.currentRun.finish(isSuccessful = true)
             assertEquals(1, build.runs.size, "Gradle doesn't start the game")
@@ -639,7 +640,7 @@ class WorkspaceControllerTest {
             val controller = createController(rootDirectory = root)
             controller.playing.play()
             assertTrue(WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE !in controller.statuses)
-            controller.playing.play(firstScene = "main")
+            controller.playing.play(start = GameStart(scene = "main"))
             assertContains(controller.statuses, WorkspaceStatus.PLAY_FROM_SCENE_NEEDS_UPGRADE)
         } finally {
             root.deleteRecursively()

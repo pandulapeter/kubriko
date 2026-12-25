@@ -14,6 +14,7 @@ public abstract interface class com/pandulapeter/kubriko/creator/CreatorEntryPoi
 	public fun createCustomManagers ()Ljava/util/List;
 	public abstract fun createSerializationManager ()Lcom/pandulapeter/kubriko/serialization/SerializationManager;
 	public fun describeActor (Lcom/pandulapeter/kubriko/actor/Actor;)Ljava/util/Map;
+	public fun describeGame (Lcom/pandulapeter/kubriko/Kubriko;)Ljava/util/Map;
 	public fun getRunningInstances ()Ljava/util/List;
 }
 
@@ -25,6 +26,7 @@ public final class com/pandulapeter/kubriko/creator/CreatorEntryPoint$Companion 
 public final class com/pandulapeter/kubriko/creator/CreatorEntryPoint$DefaultImpls {
 	public static fun createCustomManagers (Lcom/pandulapeter/kubriko/creator/CreatorEntryPoint;)Ljava/util/List;
 	public static fun describeActor (Lcom/pandulapeter/kubriko/creator/CreatorEntryPoint;Lcom/pandulapeter/kubriko/actor/Actor;)Ljava/util/Map;
+	public static fun describeGame (Lcom/pandulapeter/kubriko/creator/CreatorEntryPoint;Lcom/pandulapeter/kubriko/Kubriko;)Ljava/util/Map;
 	public static fun getRunningInstances (Lcom/pandulapeter/kubriko/creator/CreatorEntryPoint;)Ljava/util/List;
 }
 

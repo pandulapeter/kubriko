@@ -100,6 +100,7 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.RemoveText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetComposable
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetManagerSaved
 import com.pandulapeter.kubrikoCreator.commands.names.Delete
 import com.pandulapeter.kubrikoCreator.commands.names.FindUsages
 import com.pandulapeter.kubrikoCreator.commands.names.Rename
@@ -157,6 +158,8 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.SetScreenplayReminders
 import com.pandulapeter.kubrikoCreator.commands.storylines.DeleteBeat
 import com.pandulapeter.kubrikoCreator.commands.storylines.RenameBeat
+import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatFacts
+import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatPage
 import com.pandulapeter.kubrikoCreator.commands.storylines.SetBeatTexts
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -261,6 +264,7 @@ public class CommandRegistry(
                 RemoveText,
                 SetKotlinUi,
                 SetComposable,
+                SetManagerSaved,
                 CreateComposable,
                 AddEvent,
                 InsertEvent,
@@ -302,6 +306,8 @@ public class CommandRegistry(
                 DeleteCastMember,
                 RenameBeat,
                 SetBeatTexts,
+                SetBeatPage,
+                SetBeatFacts,
                 DeleteBeat,
                 RenameConversation,
                 SetConversationDescription,

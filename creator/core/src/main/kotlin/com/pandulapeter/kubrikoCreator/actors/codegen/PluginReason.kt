@@ -84,6 +84,11 @@ public enum class PluginReason {
     SCENE_MUSIC,
 
     /**
+     * A Block saving or loading the game, or starting it over, or a condition asking whether there is a saved one.
+     */
+    SAVES_GAME,
+
+    /**
      * An Actor type drawn as a sprite.
      */
     SPRITE,

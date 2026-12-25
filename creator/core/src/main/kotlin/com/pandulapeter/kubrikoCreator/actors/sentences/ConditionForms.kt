@@ -116,6 +116,8 @@ internal class ConditionForms(
             form(ConditionPhrase.NOT_HELD, key) { ConditionDefinition.KeyHeld(it, isHeld = false) },
             form(ConditionPhrase.CHANCE, values.number or NumberValue.Fixed(50f)) { ConditionDefinition.Chance(it) },
             form(ConditionPhrase.PAUSED) { ConditionDefinition.Paused(isPaused = true) },
+            form(ConditionPhrase.GAME_SAVED) { ConditionDefinition.SavedGame(isThere = true) },
+            form(ConditionPhrase.GAME_NOT_SAVED) { ConditionDefinition.SavedGame(isThere = false) },
             form(ConditionPhrase.NOT_PAUSED) { ConditionDefinition.Paused(isPaused = false) },
             form(ConditionPhrase.LOST) { ConditionDefinition.LostActor(isLost = true) },
             form(ConditionPhrase.NOT_LOST) { ConditionDefinition.LostActor(isLost = false) },

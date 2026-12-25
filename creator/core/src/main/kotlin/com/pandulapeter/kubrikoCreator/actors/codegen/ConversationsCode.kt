@@ -207,6 +207,7 @@ internal object ConversationsCode {
             appendCast(events, family.cast.values.filter { CastMemberNaming.isValid(it.name) }.sortedBy { it.name })
             append(functions)
             appendTranslated()
+            appendLog()
             appendBox(hasPortraits = family.cast.values.any { it.portraitAccessor != null })
             if (BlockNeed.NUMBER_TEXT in needs) appendNumberTextFunction("private")
             appendLine()
@@ -255,6 +256,13 @@ internal object ConversationsCode {
         appendLine("    @Composable")
         appendLine("    override fun translated(key: String?, text: String, values: List<Any>): String =")
         appendLine("        key?.let { Res.allStringResources[it] }?.let { stringResource(it, *values.toTypedArray()) } ?: text")
+    }
+
+    private fun StringBuilder.appendLog() {
+        appendLine()
+        appendLine("    override fun _log(message: String) {")
+        appendLine("        if (${ManagerTypeCodeGenerator.WIRING_NAME}.${ManagerTypeCodeGenerator.LOGGING_FLAG}) ${GeneratedNames.STORY_LOG}.log(\"Conversations\", message)")
+        appendLine("    }")
     }
 
     private fun StringBuilder.appendBox(hasPortraits: Boolean) {

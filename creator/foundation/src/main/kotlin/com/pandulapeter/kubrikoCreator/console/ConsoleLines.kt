@@ -16,7 +16,7 @@ package com.pandulapeter.kubrikoCreator.console
  *
  * @param firstNumber The number of the first of [entries] among every line ever added, so that a line keeps its number
  *   while older ones are dropped.
- * @param firstLogNumber The number of the first line the game logged ([ConsoleEntry.Log]) since it was started or the
+ * @param firstLogNumber The number of the first important line the game logged ([ConsoleEntry.Log]) since it was started or the
  *   console cleared, if any, so that only that one opens the console by itself however often the console is shown again.
  * @param latestProblem The newest [ConsoleEntry.Failing] line among [entries], unless a status that isn't an error came
  *   after it (something went well since), kept as lines are added rather than looked for among them.

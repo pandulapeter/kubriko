@@ -504,6 +504,14 @@ class HealthChecksTest {
     }
 
     @Test
+    fun aPageABeatNamesThatIsGoneIsReportedOnlyWhenThePagesAreKnown() {
+        val story = ManagerTypeDefinition("Story", events = listOf(EventDefinition(EventType.BEAT, name = "Opening", page = "start"), EventDefinition(EventType.BEAT, name = "Closing", page = "end")))
+        fun missing(pages: List<String>?) = MissingReferenceChecks.of(listOf(story), ProjectRelations(listOf(story), emptyMap()), emptyList(), pageNames = pages).map { it.place to it.usage }
+        assertEquals(listOf<Pair<RelationPlace?, String?>>(RelationPlace.Type("Story", 1) to "screenplay/end.md"), missing(listOf("start")))
+        assertEquals(emptyList(), missing(null))
+    }
+
+    @Test
     fun aSoundOrMusicAPropertyStartsAsOrAScenesSavesThatIsGoneIsReported() {
         val enemy = ActorTypeDefinition(name = "Enemy", properties = listOf(PropertyDefinition.Sound("cry", "files/sounds/gone.wav"), PropertyDefinition.Music("tune", "files/music/theme.mp3")))
         val saved = mapOf("level" to SavedAudio(sounds = setOf("files/sounds/gone.wav"), music = setOf("files/music/theme.mp3")))

@@ -79,7 +79,11 @@ public object InsertEvent : WriteCommand<InsertEvent.Input> {
         EventType.CONVERSATION -> event.copy(
             name = ConversationNaming.freeName(base = event.name?.takeIf(ConversationNaming::isValid) ?: ConversationNaming.DEFAULT_NAME, takenNames = takenEventNames(definition.name, event.type)),
         )
-        EventType.BEAT -> event.copy(name = BeatNaming.freeName(base = event.name?.takeIf(BeatNaming::isValid) ?: BeatNaming.DEFAULT_NAME, takenNames = takenEventNames(definition.name, event.type)))
+        EventType.BEAT -> event.copy(
+            name = BeatNaming.freeName(base = event.name?.takeIf(BeatNaming::isValid) ?: BeatNaming.DEFAULT_NAME, takenNames = takenEventNames(definition.name, event.type)),
+            // One copied from another storyline brings no facts this one doesn't have.
+            startingFacts = event.startingFacts?.filter { fact -> definition.properties.any { it.name == fact.name && it::class == fact::class } },
+        )
         EventType.ROUTINE -> event.copy(routine = RoutineNaming.freeName(scopeOf(definition).routineNames, base = event.routine ?: RoutineNaming.DEFAULT_NAME))
         EventType.STATE_ROUTINE -> if (definition.events.any { it.type == event.type && it.state == event.state }) {
             event.copy(state = stateWithoutRoutine(model.family.statesOf(definition.name), definition.events) ?: event.state)

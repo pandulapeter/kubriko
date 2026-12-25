@@ -145,4 +145,29 @@ class PlayTargetMenuTest {
         waitForIdle()
         assertEquals(listOf(true), events)
     }
+
+    @Test
+    fun theGameIsPlayedFromAnyBeatOfItsStory() = uiTest(width = 640, height = 480) {
+        val events = mutableListOf<String>()
+        showing {
+            PlayTargetMenu(
+                targets = PlayTargets(listOf(PlayTarget.DESKTOP), chosen = PlayTarget.DESKTOP),
+                onOpened = {},
+                onChosen = {},
+                onConfigurePlatforms = {},
+                onSetUpMore = {},
+                statesSetting = StatesSetting(),
+                beats = listOf("GetBread", "FeedTheDucks"),
+                onPlayFromBeat = { events += it },
+            )
+        }
+        onNodeWithText("Desktop").performClick()
+        waitForIdle()
+        onNodeWithText("Play from a beat").performClick()
+        waitForIdle()
+        saveSnapshot("play-target-menu-beats")
+        onNodeWithText("FeedTheDucks").performClick()
+        waitForIdle()
+        assertEquals(listOf("FeedTheDucks"), events)
+    }
 }

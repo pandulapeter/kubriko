@@ -138,6 +138,9 @@ public enum class BlockKind(
     GO_TO_SCENE({ BlockDefinition.GoToScene() }),
     RESTART_SCENE({ BlockDefinition.RestartScene }),
     PAUSE_GAME({ BlockDefinition.PauseGame() }),
+    SAVE_GAME({ SavingBlock.SaveGame }),
+    LOAD_GAME({ SavingBlock.LoadGame }),
+    START_NEW_GAME({ SavingBlock.StartNewGame() }),
     PLAY_SOUND({ BlockDefinition.PlaySound() }),
     PLAY_MUSIC({ BlockDefinition.PlayMusic() }),
     STOP_MUSIC({ BlockDefinition.StopMusic }),
@@ -244,6 +247,9 @@ public enum class BlockKind(
             is BlockDefinition.GoToScene -> GO_TO_SCENE
             BlockDefinition.RestartScene -> RESTART_SCENE
             is BlockDefinition.PauseGame -> PAUSE_GAME
+            SavingBlock.SaveGame -> SAVE_GAME
+            SavingBlock.LoadGame -> LOAD_GAME
+            is SavingBlock.StartNewGame -> START_NEW_GAME
             is BlockDefinition.PlaySound -> PLAY_SOUND
             is BlockDefinition.PlayMusic -> PLAY_MUSIC
             BlockDefinition.StopMusic -> STOP_MUSIC

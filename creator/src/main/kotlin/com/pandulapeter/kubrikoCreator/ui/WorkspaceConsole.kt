@@ -37,6 +37,7 @@ import kubriko.creator.generated.resources.action_run_waiting_game
  * @param isGameWaiting Whether the game waits for the user to allow its changed code to run, to start or to be updated, which
  *   the console's header offers for as long as it does, as do the lines saying so ([onRunWaitingGame]).
  * @param problemActions What the lines naming a build problem offer, if anything.
+ * @param besideLines What is shown beside the lines, as tall as they are, where there is room for it.
  */
 @Composable
 internal fun WorkspaceConsole(
@@ -48,6 +49,7 @@ internal fun WorkspaceConsole(
     isGameWaiting: Boolean = false,
     onRunWaitingGame: () -> Unit = {},
     problemActions: ConsoleProblemActions? = null,
+    besideLines: @Composable (height: Dp) -> Unit = {},
 ) {
     val console by lines.collectAsState()
     var isExpanded by expansion
@@ -70,6 +72,7 @@ internal fun WorkspaceConsole(
         actionOf = remember(isGameWaiting, onRunWaitingGame) { waitingGameActionOf(isGameWaiting, onRunWaitingGame) },
         problemActions = problemActions,
         onRunChangedCode = onRunWaitingGame.takeIf { isGameWaiting },
+        besideLines = { besideLines(height.heightIn(availableHeight)) },
     )
 }
 

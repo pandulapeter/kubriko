@@ -42,6 +42,7 @@ internal class ConditionWording(private val values: ValueWording) {
             is ConditionDefinition.CanSee -> sight(this)
             is ConditionDefinition.Compare -> comparison.phrase(values.of(value), values.of(to))
             is ConditionDefinition.Chance -> Phrase.Of(ConditionPhrase.CHANCE, values.of(percent))
+            is ConditionDefinition.SavedGame -> Phrase.Of(if (isThere) ConditionPhrase.GAME_SAVED else ConditionPhrase.GAME_NOT_SAVED)
             is ConditionDefinition.Paused -> Phrase.Of(if (isPaused) ConditionPhrase.PAUSED else ConditionPhrase.NOT_PAUSED)
             is ConditionDefinition.LostActor -> Phrase.Of(if (isLost) ConditionPhrase.LOST else ConditionPhrase.NOT_LOST)
             is ConditionDefinition.Result -> result(this)

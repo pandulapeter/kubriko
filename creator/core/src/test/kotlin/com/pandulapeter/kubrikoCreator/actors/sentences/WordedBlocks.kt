@@ -44,7 +44,9 @@ import com.pandulapeter.kubrikoCreator.actors.PauseAction
 import com.pandulapeter.kubrikoCreator.actors.PlaceValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
+import com.pandulapeter.kubrikoCreator.actors.SavingBlock
 import com.pandulapeter.kubrikoCreator.actors.SceneEdge
+import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.TextValue
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
@@ -163,6 +165,10 @@ internal object WordedBlocks {
         BlockDefinition.GoToScene("Level 1") to "Go to the Scene “Level 1”",
         BlockDefinition.RestartScene to "Restart the Scene",
         BlockDefinition.PauseGame(PauseAction.PAUSE) to "Pause the game",
+        SavingBlock.SaveGame to "Save the game",
+        SavingBlock.LoadGame to "Load the saved game",
+        SavingBlock.StartNewGame(SceneValue.Fixed("Level 1")) to "Start a new game in the Scene “Level 1”",
+        BlockDefinition.If(ConditionDefinition.SavedGame()) to "If there is a saved game",
         BlockDefinition.PauseGame(PauseAction.RESUME) to "Resume the game",
         BlockDefinition.PauseGame() to "Pause or resume the game",
         BlockDefinition.PlaySound(SoundValue.Fixed("files/sounds/pop.wav")) to "Play the sound “pop.wav”",

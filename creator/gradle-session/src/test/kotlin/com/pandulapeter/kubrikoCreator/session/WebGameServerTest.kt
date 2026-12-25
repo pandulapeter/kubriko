@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.session
 
+import com.pandulapeter.kubrikoCreator.actors.GameStart
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
@@ -108,10 +109,11 @@ class WebGameServerTest {
     }
 
     @Test
-    fun theAddressNamesTheSceneAndTurnsTheLogsOn() = runBlocking {
+    fun theAddressNamesTheSceneAndTheBeatAndTurnsTheLogsOn() = runBlocking {
         val server = start()
-        assertEquals("${server.address}?kubriko.creator.logging=true", server.addressOf(firstScene = null).toString())
-        assertEquals("${server.address}?kubriko.creator.logging=true&kubriko.creator.scene=levels%2F1+1", server.addressOf(firstScene = "levels/1 1").toString())
+        assertEquals("${server.address}?kubriko.creator.logging=true", server.addressOf(GameStart()).toString())
+        assertEquals("${server.address}?kubriko.creator.logging=true&kubriko.creator.scene=levels%2F1+1", server.addressOf(GameStart(scene = "levels/1 1")).toString())
+        assertEquals("${server.address}?kubriko.creator.logging=true&kubriko.creator.beat=FeedTheDucks", server.addressOf(GameStart(beat = "FeedTheDucks")).toString())
     }
 
     @Test

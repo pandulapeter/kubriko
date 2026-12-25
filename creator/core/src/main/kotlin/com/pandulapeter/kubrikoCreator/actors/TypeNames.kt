@@ -58,6 +58,8 @@ public fun EventDefinition.withNames(transform: NameTransform): EventDefinition 
         else -> name
     },
     journal = journal?.let(transform::placeholdersOf),
+    page = page?.let { transform.name(NamedKind.PAGE, it, NameRole.DESCRIBED_ON) }?.ifEmpty { null },
+    startingFacts = startingFacts?.map { it.withName(transform.name(NamedKind.PROPERTY, it.name, NameRole.HAS_VALUE_FOR)).withStartingName(transform) }?.filter { it.name.isNotEmpty() },
     customEvent = if (type.isCustomEvent) customEvent?.let { transform.name(NamedKind.CUSTOM_EVENT, it, NameRole.TRIGGERS) } else customEvent,
     parameters = parameters.map { it.withStartingName(transform) },
     locals = locals.map { it.withStartingName(transform) },

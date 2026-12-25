@@ -114,6 +114,23 @@ internal class WorkspaceUiState(
         private set
 
     /**
+     * The beat the user is about to play the game from, whose facts are shown first, if any.
+     */
+    var startingBeat: String? by mutableStateOf(null)
+        private set
+
+    fun startFromBeat(beat: String) {
+        startingBeat = beat
+    }
+
+    /**
+     * Closes the facts of the beat the game was about to be played from, played or not.
+     */
+    fun finishStartingFromBeat() {
+        startingBeat = null
+    }
+
+    /**
      * The page Project settings opens on, or null for its first one.
      */
     var projectSettingsPage: ProjectSettingsPage? by mutableStateOf(null)
@@ -366,6 +383,7 @@ internal class WorkspaceUiState(
         isShowingProjectSettings = false
         isReviewingUpgrade = false
         isMakingIosSimulator = false
+        startingBeat = null
         pendingDelete = null
         pendingConversion = null
         pendingDocumentChange = null

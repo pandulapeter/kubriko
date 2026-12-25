@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.DefinitionSets
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
+import com.pandulapeter.kubrikoCreator.actors.SavedNames
 import com.pandulapeter.kubrikoCreator.actors.renaming
 import com.pandulapeter.kubrikoCreator.actors.withManagerRenamed
 import com.pandulapeter.kubrikoCreator.actors.withOtherActorTypeRenamed
@@ -25,9 +26,11 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.FollowedPlaces
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.RenameInSavedGames
 import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.commands.ReplaceScenes
 import com.pandulapeter.kubrikoCreator.commands.definitionsChangedBy
+import com.pandulapeter.kubrikoCreator.commands.followedBySavedGames
 import com.pandulapeter.kubrikoCreator.commands.following
 import com.pandulapeter.kubrikoCreator.commands.putDefinitions
 import com.pandulapeter.kubrikoCreator.commands.replacing
@@ -54,7 +57,9 @@ import java.io.IOException
  */
 @EditorMutation
 internal suspend fun CommandContext.renameType(oldName: String, newName: String, movingBack: Invocation<*>): Applied =
-    undoneByFollowing(following(oldName, newName) { from, to -> placesNamingType(from, to) }) { renameTypeFollowed(oldName, newName, movingBack) }
+    undoneByFollowing(following(oldName, newName) { from, to -> placesNamingType(from, to) }) {
+        followedBySavedGames(RenameInSavedGames.Input(SavedNames.Kind.TYPE, oldName, newName)) { renameTypeFollowed(oldName, newName, movingBack) }
+    }
 
 /**
  * What names the type [from], as it is once it names [to], the type's name now.

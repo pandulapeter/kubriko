@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.scenes
 
 import com.pandulapeter.kubrikoCreator.actors.NamedKind
+import com.pandulapeter.kubrikoCreator.actors.SavedNames
 import com.pandulapeter.kubrikoCreator.actors.renaming
 import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
@@ -20,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.definitionsChangedBy
 import com.pandulapeter.kubrikoCreator.commands.followInTypes
 import com.pandulapeter.kubrikoCreator.commands.project.SetProjectSettings
+import com.pandulapeter.kubrikoCreator.commands.savesGames
 import com.pandulapeter.kubrikoCreator.commands.screenplay.markdownFollowing
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.commands.typesChangedBy
@@ -38,10 +40,19 @@ import java.io.IOException
  * the first Scene that can't be moved, moving back the ones moved before it, so that nothing changes.
  *
  * @return The Scene that couldn't be moved, or null if every one was.
- * @throws IOException When a Scene's description couldn't be moved, with nothing changed either.
+ * @throws IOException When a Scene's description couldn't be moved, or what saved games call them couldn't be written, with nothing changed either.
  */
 @EditorMutation
-internal suspend fun CommandContext.moveScenes(renamed: Map<String, String>): String? = withContext(ioDispatcher) {
+internal suspend fun CommandContext.moveScenes(renamed: Map<String, String>): String? {
+    val savesGames = savesGames()
+    val notMoved = moveFiles(renamed, isNotedForSavedGames = savesGames)
+    // No type may name the Scenes, while what saves the game always does.
+    if (notMoved == null && savesGames) blockTypes?.regenerate()
+    return notMoved
+}
+
+@EditorMutation
+private suspend fun CommandContext.moveFiles(renamed: Map<String, String>, isNotedForSavedGames: Boolean): String? = withContext(ioDispatcher) {
     val moved = ArrayList<String>()
     fun moveBack() = moved.asReversed().forEach { scenes.move(renamed.getValue(it), it) }
     for ((oldName, newName) in renamed) {
@@ -56,6 +67,14 @@ internal suspend fun CommandContext.moveScenes(renamed: Map<String, String>): St
             return@withContext oldName
         }
         moved += oldName
+    }
+    if (isNotedForSavedGames) {
+        try {
+            savedNames.change { names -> renamed.entries.fold(names) { changed, (oldName, newName) -> changed.renamed(SavedNames.Kind.SCENE, oldName, newName, owner = null) } }
+        } catch (exception: IOException) {
+            moveBack()
+            throw exception
+        }
     }
     null
 }

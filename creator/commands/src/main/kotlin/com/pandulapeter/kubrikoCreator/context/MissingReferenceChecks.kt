@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.actors.NamedKind
 import com.pandulapeter.kubrikoCreator.actors.Storylines
 import com.pandulapeter.kubrikoCreator.actors.customBlocks
 import com.pandulapeter.kubrikoCreator.actors.routinesReachedBy
+import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 
 /**
  * Blocks, Events, placeholders, parents, and Scenes' music naming an Actor type, a Scene, a Property, a state, or an audio file
@@ -35,6 +36,7 @@ internal object MissingReferenceChecks {
      *   each checked against the files of its kind.
      * @param spriteAndFontPaths The sprites and fonts there are, by their paths from `composeResources`, or null if they aren't
      *   known, so they aren't checked.
+     * @param pageNames The screenplay's pages, or null while they aren't known.
      */
     fun of(
         types: List<BlockTypeDefinition>,
@@ -44,6 +46,7 @@ internal object MissingReferenceChecks {
         sceneMusic: Map<String, String> = emptyMap(),
         sceneSavedAudio: Map<String, SavedAudio> = emptyMap(),
         spriteAndFontPaths: Collection<String>? = null,
+        pageNames: Collection<String>? = null,
     ): List<HealthFinding> {
         val typeNames = types.mapTo(HashSet()) { it.name }
         val declared = types.associate { type -> type.name to type.properties.mapTo(HashSet()) { it.name } }
@@ -70,20 +73,21 @@ internal object MissingReferenceChecks {
                     (saved.sounds.filter { it !in files.sounds } + saved.music.filter { it !in files.music }).map { finding(RelationPlace.Scene(scene), it) }
                 }
         }.orEmpty()
-        return (missingRelations + relations.names.sortedWith(compareBy(relations.placeOrder, NamedPlace::place).thenBy { it.use.owner != null }).mapNotNull { named -> missingNameOf(named, relations.family, routines, audioFiles, spriteAndFontPaths)?.let { finding(named.place, it) } } + missingSceneMusic).distinct()
+        return (missingRelations + relations.names.sortedWith(compareBy(relations.placeOrder, NamedPlace::place).thenBy { it.use.owner != null }).mapNotNull { named -> missingNameOf(named, relations.family, routines, audioFiles, spriteAndFontPaths, pageNames)?.let { finding(named.place, it) } } + missingSceneMusic).distinct()
     }
 
     /**
      * What [named] names of the kinds only the names themselves tell: a state the line of its Actor type, there itself, doesn't
-     * have, the other Actor's with its type, a routine a Block of its type can't reach ([routines], by the type), a sound or music file that isn't among [audioFiles], and a sprite or font that isn't among [spriteAndFontPaths]. Null when it is there.
+     * have, the other Actor's with its type, a routine a Block of its type can't reach ([routines], by the type), a sound or music file that isn't among [audioFiles], a sprite or font that isn't among [spriteAndFontPaths], and a page that isn't among [pageNames]. Null when it is there.
      */
-    private fun missingNameOf(named: NamedPlace, family: ActorTypeFamily, routines: Map<String, Set<String>>, audioFiles: AudioFiles?, spriteAndFontPaths: Collection<String>?): String? = when (named.use.kind) {
+    private fun missingNameOf(named: NamedPlace, family: ActorTypeFamily, routines: Map<String, Set<String>>, audioFiles: AudioFiles?, spriteAndFontPaths: Collection<String>?, pageNames: Collection<String>?): String? = when (named.use.kind) {
         NamedKind.STATE -> {
             val owner = named.use.owner?.let { family.actorTypeOf(it) ?: it } ?: named.typeName
             if (family.definitionOf(owner) == null || named.use.name in family.statesOf(owner)) null else listOfNotNull(named.use.owner, named.use.name).joinToString(".")
         }
         NamedKind.ROUTINE -> named.use.name.takeIf { named.use.role == NameRole.CONTROLS && it !in routines[named.typeName].orEmpty() }
         NamedKind.SPRITE, NamedKind.FONT -> named.use.name.takeIf { spriteAndFontPaths != null && it !in spriteAndFontPaths }
+        NamedKind.PAGE -> "${PageNaming.FOLDER}/${named.use.name}.${PageNaming.EXTENSION}".takeIf { pageNames != null && named.use.name !in pageNames }
         NamedKind.SOUND -> named.use.name.takeIf { audioFiles != null && it !in audioFiles.sounds }
         NamedKind.MUSIC -> named.use.name.takeIf { audioFiles != null && it !in audioFiles.music }
         else -> null

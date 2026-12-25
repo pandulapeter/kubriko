@@ -21,7 +21,7 @@ public val ConditionDefinition.propertyReference: PropertyReference?
         is ConditionDefinition.TextList -> PropertyReference(property, PropertyKind.TEXT_LIST, manager)
         is ConditionDefinition.ListCount -> PropertyReference.ofAnyList(property, manager)
         is ConditionDefinition.KeyHeld, is ConditionDefinition.Velocity, is ConditionDefinition.ActorCount, is ConditionDefinition.Distance, is ConditionDefinition.CanSee, is ConditionDefinition.Compare, is ConditionDefinition.Chance,
-        is ConditionDefinition.Paused, is ConditionDefinition.Beat, is ConditionDefinition.LostActor, is ConditionDefinition.Combined, is ConditionDefinition.Result, is ConditionDefinition.InState, is ConditionDefinition.CastMember, is ConditionDefinition.Conversation,
+        is ConditionDefinition.Paused, is ConditionDefinition.Beat, is ConditionDefinition.LostActor, is ConditionDefinition.Combined, is ConditionDefinition.Result, is ConditionDefinition.InState, is ConditionDefinition.CastMember, is ConditionDefinition.Conversation, is ConditionDefinition.SavedGame,
         -> null
     }
 
@@ -64,6 +64,6 @@ public fun ConditionDefinition.withPropertyReference(manager: String?, name: Str
     is ConditionDefinition.TextList -> copy(manager = manager, property = name)
     is ConditionDefinition.ListCount -> copy(manager = manager, property = name)
     is ConditionDefinition.KeyHeld, is ConditionDefinition.Velocity, is ConditionDefinition.ActorCount, is ConditionDefinition.Distance, is ConditionDefinition.CanSee, is ConditionDefinition.Compare, is ConditionDefinition.Chance,
-    is ConditionDefinition.Paused, is ConditionDefinition.Beat, is ConditionDefinition.LostActor, is ConditionDefinition.Combined, is ConditionDefinition.Result, is ConditionDefinition.InState, is ConditionDefinition.CastMember, is ConditionDefinition.Conversation,
+    is ConditionDefinition.Paused, is ConditionDefinition.Beat, is ConditionDefinition.LostActor, is ConditionDefinition.Combined, is ConditionDefinition.Result, is ConditionDefinition.InState, is ConditionDefinition.CastMember, is ConditionDefinition.Conversation, is ConditionDefinition.SavedGame,
     -> this
 }

@@ -28,7 +28,7 @@ class PlaySwitchesUpgradeTest {
     fun theAndroidActivityBecomesWhatTheTemplateMakesNow() {
         assertFalse(PlaySwitchesUpgrade.isAndroidDone(OLD_ANDROID_ACTIVITY))
         val upgraded = PlaySwitchesUpgrade.android(OLD_ANDROID_ACTIVITY, WIRING_IMPORT)
-        assertEquals(templateOf("targets/android/src/androidMain/kotlin/__PACKAGE__/MainActivity.kt"), GameSizeUpgrade.change(upgraded))
+        assertEquals(templateOf("targets/android/src/androidMain/kotlin/__PACKAGE__/MainActivity.kt"), FirstBeatOverrideUpgrade.change(GameSizeUpgrade.change(upgraded)))
         assertTrue(PlaySwitchesUpgrade.isAndroidDone(upgraded))
     }
 
@@ -36,7 +36,7 @@ class PlaySwitchesUpgradeTest {
     fun theIosViewControllerBecomesWhatTheTemplateMakesNow() {
         assertFalse(PlaySwitchesUpgrade.isIosDone(OLD_IOS_VIEW_CONTROLLER))
         val upgraded = PlaySwitchesUpgrade.ios(OLD_IOS_VIEW_CONTROLLER, WIRING_IMPORT)
-        assertEquals(templateOf("targets/ios/src/iosMain/kotlin/__PACKAGE__/MainViewController.kt"), upgraded)
+        assertEquals(templateOf("targets/ios/src/iosMain/kotlin/__PACKAGE__/MainViewController.kt"), FirstBeatOverrideUpgrade.change(upgraded))
         assertTrue(PlaySwitchesUpgrade.isIosDone(upgraded))
     }
 
@@ -64,7 +64,7 @@ class PlaySwitchesUpgradeTest {
     @Test
     fun anImportThatIsThereAlreadyIsNotAddedAgain() {
         val withImport = OLD_ANDROID_ACTIVITY.replace("import android.os.Bundle", "import android.content.pm.ApplicationInfo\nimport android.os.Bundle")
-        assertEquals(templateOf("targets/android/src/androidMain/kotlin/__PACKAGE__/MainActivity.kt"), GameSizeUpgrade.change(PlaySwitchesUpgrade.android(withImport, WIRING_IMPORT)))
+        assertEquals(templateOf("targets/android/src/androidMain/kotlin/__PACKAGE__/MainActivity.kt"), FirstBeatOverrideUpgrade.change(GameSizeUpgrade.change(PlaySwitchesUpgrade.android(withImport, WIRING_IMPORT))))
     }
 
     private fun templateOf(path: String) = TemplateRenderer.renderContent(checkNotNull(TemplateFiles.readResource("$path${TemplateFiles.TEMPLATE_SUFFIX}")), mapOf("PACKAGE" to PACKAGE))

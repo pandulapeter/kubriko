@@ -133,7 +133,7 @@ class RenamingFollowsReferencesTest {
     )
     private val sceneKinds = setOf(RelationKind.GOES_TO, RelationKind.STARTS_AS, RelationKind.STARTS_WITH, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val propertyKinds = setOf(RelationKind.READS, RelationKind.READS_VALUE, RelationKind.CHANGES, RelationKind.GIVES_NEW_ACTOR, RelationKind.HAS_VALUE_FOR)
-    private val pageKinds = setOf(RelationKind.MENTIONS)
+    private val pageKinds = setOf(RelationKind.MENTIONS, RelationKind.DESCRIBED_ON)
     private val spriteKinds = setOf(RelationKind.DRAWN_AS, RelationKind.SHOWS, RelationKind.SHOWN_AS, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val fontKinds = setOf(RelationKind.WRITES_IN, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
     private val audioKinds = setOf(RelationKind.PLAYS, RelationKind.STARTS_AS, RelationKind.SAVES_REFERENCE_TO, RelationKind.NAMES_IN_KOTLIN, RelationKind.MENTIONS)
@@ -311,7 +311,7 @@ class RenamingFollowsReferencesTest {
 
     @Test
     fun movingAPageFollowsEveryReferenceToIt() = runTest {
-        val context = commandContext()
+        val context = commandContext(ManagerTypeDefinition("Story", events = listOf(EventDefinition(EventType.BEAT, name = "Opening", page = "hero"))))
         CreatePage.apply(context, CreatePage.Input("hero", "# The hero\n\nA knight.\n"))
         CreatePage.apply(context, CreatePage.Input("README", "# Game\n\nStarring the [hero](hero.md).\n"))
         CreatePage.apply(context, CreatePage.Input("people/villain", "# The villain\n\nFights [the hero](../hero.md).\n"))
