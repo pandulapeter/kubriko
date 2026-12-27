@@ -73,11 +73,18 @@ drawn_frames() {
     adb shell dumpsys gfxinfo "$PACKAGE" | tr -d '\r' | sed -n 's/^Total frames rendered: *//p' | head -1
 }
 
-# Every entry but the ones that are only text keeps drawing by itself. GitHub's emulators may take two seconds for a frame, or not answer
-# for a while, so an entry is given time, and has to draw a few frames, more than its last touch and key could still be owed.
-check_drawing() {
-    case "$1" in about | licenses) return ;; esac
-    local before="" after="" attempt
+# Whether the emulator's own system stopped responding since the entry was opened, which may leave the app behind something else. The app
+# itself is looked for by its package.
+has_system_hung() {
+    adb logcat -d | tr -d '\r' | grep -qE "ANR in (system|com\.android\.systemui)( |$)"
+}
+
+# GitHub's emulators may take two seconds for a frame, or not answer for a while, so an entry is given time, and has to draw a few
+# frames, more than its last touch and key could still be owed.
+is_drawing() {
+    before=""
+    after=""
+    local attempt
     # Lets what the last touch and key had drawn come to an end.
     sleep 2
     for attempt in $(seq 1 "$DRAWING_ATTEMPTS"); do
@@ -86,6 +93,19 @@ check_drawing() {
         [ -n "$after" ] && [ "$after" -ge $((before + DRAWN_FRAMES)) ] && return
         sleep 2
     done
+    return 1
+}
+
+# Every entry but the ones that are only text keeps drawing by itself.
+check_drawing() {
+    case "$1" in about | licenses) return ;; esac
+    local before after
+    is_drawing && return
+    if has_system_hung; then
+        echo "The emulator's system stopped responding, so $1 is opened again."
+        adb shell am start -W -n "$PACKAGE/.KubrikoShowcaseActivity" > /dev/null
+        is_drawing && return
+    fi
     fail "$1 stopped drawing after it was left and opened again (${before:-no} and then ${after:-no} frames)."
 }
 
@@ -125,6 +145,8 @@ adb shell wm size 1080x2400
 adb shell wm density 420
 # Without it a phone's first hidden system bars explain themselves on top of the game.
 adb shell settings put secure immersive_mode_confirmations confirmed
+# The emulator's system may stop responding, and the dialog that tells would take the focus from the app until somebody answers it.
+adb shell settings put global hide_error_dialogs 1
 entries=$(sed -n 's/.*ShowcaseEntry\..* -> "\(.*\)"$/\1/p' "$LINKS")
 [ -n "$entries" ] || { echo "::error::Found no entries in $LINKS."; exit 1; }
 for entry in $entries; do
