@@ -27,6 +27,9 @@ class NavigatorRandomTest {
     fun nobodyWalksIntoAnything() = checkCrowds(seeds = 0 until 25)
 
     @Test
+    fun nobodyWalksThroughAWallFromATightPlaceBesideTheGround() = checkCrowds(seeds = 585_085..585_085)
+
+    @Test
     fun nobodyEverWalksIntoAnything() {
         Assume.assumeTrue(System.getenv("KUBRIKO_STRESS") == "1")
         val seeds = Random.nextInt(1_000_000).let { it until it + 2_000 }

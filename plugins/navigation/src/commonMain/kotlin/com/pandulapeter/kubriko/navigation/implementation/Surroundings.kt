@@ -100,6 +100,18 @@ internal class Surroundings(
     }
 
     /**
+     * Finds the place right beside ([x], [y]) that has enough room if this one, which has [room], is only a little short of it, and returns
+     * whether there is one. A walker gets to such a place along the ground, as that is only asked about in places, but isn't
+     * inside of anything it would have to be let through.
+     */
+    fun findFittingPlaceBeside(x: Float, y: Float, room: Float, radius: Float, tolerance: Float, groundStep: Float): Boolean {
+        val fittingRoom = radius - tolerance
+        if (room >= fittingRoom || room < radius * ABOUT_FITTING_SHARE) return false
+        findPlace(x, y, radius, reach = radius * (1f - ABOUT_FITTING_SHARE), farthestRoom = radius)
+        return placeRoom >= fittingRoom && isClear(x, y, placeX, placeY, room - tolerance, groundStep)
+    }
+
+    /**
      * Finds the direction, of length 1, that leads away from the blocked ground the fastest, and returns whether there is one: a
      * ground that only knows yes and no tells of none.
      */
@@ -187,6 +199,11 @@ internal class Surroundings(
         const val MAXIMUM_PUSH_COUNT = 5
         const val GROUND_SLOPE_STEP_IN_RADII = 0.05f
         const val GROUND_STEPS_PER_PART = 16
+
+        /**
+         * The share of its radius one has to have around it to be only a little short of room, rather than inside of something.
+         */
+        const val ABOUT_FITTING_SHARE = 0.9f
 
         /**
          * The share of its radius one is pushed farther out than needed, so that rounding doesn't leave it short.

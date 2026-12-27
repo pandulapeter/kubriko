@@ -39,7 +39,8 @@ Finds ways around the collision plugin's masks, on its `SpatialHashGrid`, and ke
   feeds itself: `NavigationBenchmarkTest` prints how many stand still, which has to stay near zero. For the same reason a line to a destination isn't looked along again while in the queue,
   and looking for a better way in vain is done ever more rarely (`Retry`).
 - **One inside of something** gets out without going deeper or through anything else if it can, and otherwise the shortest way through whatever there is
-  (`isLeavingClean`), so that nobody is stuck for good in walls that overlap. Once it fits, it never goes in again.
+  (`isLeavingClean`), so that nobody is stuck for good in walls that overlap. Once it fits, it never goes in again. One only a little short of room, as beside
+  the ground, which lines ask about in places, isn't inside: its search starts from the place right beside it that has enough (`findFittingPlaceBeside`).
 - **A path belongs to a place and a destination, and both may be old.** It starts where the actor was before the frame the search began on, which one long
   frame may have taken around a corner since, so it is joined on the next `update` (`joinPath`), the first to know the position. It leads to
   `pathDestination`, not to the current one, or an actor would count as arrived while the way to where its destination went is looked for.

@@ -36,6 +36,12 @@ internal class RouteSearch(
 
     private var windowX = 0
     private var windowY = 0
+    private var fromX = 0f
+    private var fromY = 0f
+
+    /**
+     * Where the search starts, which is right beside where the walker is if that is a little short of room.
+     */
     private var startX = 0f
     private var startY = 0f
     private var startRoom = 0f
@@ -108,12 +114,21 @@ internal class RouteSearch(
             arrivals = ByteArray(WINDOW_SIZE * WINDOW_SIZE)
             states = IntArray(WINDOW_SIZE * WINDOW_SIZE)
         }
+        this.fromX = fromX
+        this.fromY = fromY
         startX = fromX
         startY = fromY
         endX = toX
         endY = toY
         isStartInArea = isAboutInArea(fromX, fromY)
         startRoom = surroundings.roomAt(fromX, fromY, farthestRoom = layer.radius)
+        if (surroundings.findFittingPlaceBeside(fromX, fromY, startRoom, layer.radius, CellLayer.toleranceOf(layer.radius), groundStep) &&
+            (!isStartInArea || isAboutInArea(surroundings.placeX, surroundings.placeY))
+        ) {
+            startX = surroundings.placeX
+            startY = surroundings.placeY
+            startRoom = surroundings.placeRoom
+        }
         isEndFree = surroundings.roomAt(toX, toY, farthestRoom = layer.radius) >= layer.fittingRoom
         isLeavingClean = true
         start(isConfined = isStartNearArea)
@@ -400,6 +415,7 @@ internal class RouteSearch(
             load(cell)
             if (room >= layer.fittingRoom && cellRoom >= layer.fittingRoom) addBends(path, cellX, cellY, x, y, bendCount = MAXIMUM_BEND_DEPTH)
         }
+        if (startX != fromX || startY != fromY) path.add(fromX, fromY)
         path.reverse()
     }
 
