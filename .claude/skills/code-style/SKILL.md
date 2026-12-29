@@ -90,7 +90,9 @@ Compose would still get this wrong or undo it".
   `CoroutineScope`, dispatcher and clocks rather than building them, so a test can pass virtual time.
 - **A behaviour-preserving split moves code verbatim**: the same declarations, each comment with its
   declaration, `private` widened to `internal` only where another file now needs it (check the package for
-  a name clash first), and nothing else changed in the same commit.
+  a name clash first), and nothing else changed in the same commit. It carries its tests, file annotations, script flags, and
+  every mention in docs, `CLAUDE.md` files, and skills (search the whole repository for the old name), and is checked with
+  `git diff --color-moved=dimmed-zebra`. A bug found on the way is a commit of its own.
 - **Published modules keep their binary API.** Moving a public top-level function or property to another
   file changes the JVM facade class it compiles into (`FooKt`), which breaks consumers compiled against
   the old one. In published modules (those applying `kubriko-public-artifact`), split such files only by keeping the old facade

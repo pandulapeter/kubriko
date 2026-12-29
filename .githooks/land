@@ -68,7 +68,7 @@ for round in 1 2 3; do
     [ "$(git rev-parse HEAD)" = "$head" ] || { echo "Something was committed here meanwhile; land again." >&2; exit 1; }
     has_main
     if git merge-base --is-ancestor main "$head" && git -C "$main" merge --ff-only "$head"; then
-        # Read by codebase-review: the day, minutes from asking to landed, rounds (1 unless main moved), worktree.
+        # Read by the quality skill: the day, minutes from asking to landed, rounds (1 unless main moved), worktree.
         echo "$(date +%F) $((($(date +%s) - KUBRIKO_LANDING_SINCE) / 60)) $round $(basename "$PWD")" >> "$common/landing-log"
         echo "Landed on main."
         exit 0
