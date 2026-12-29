@@ -154,6 +154,11 @@ Compose would still get this wrong or undo it".
   internal calls; a call order on a fake is asserted only where the order is itself the documented behavior. Time is
   driven (`TickSource.manual()`, `runTest`), never a `delay` on a real dispatcher.
 - A test that pins a bug is run once without the fix and seen failing.
+- **No test is ever `@Ignore`d**: the defect it shows is fixed, in a commit of its own, or it stops the work and goes to the user.
+- **Code whose input varies without end** (a scan or rewrite of a project's files, generated code, a path search, actors
+  coming and going) is held by a randomized test against an oracle or an invariant, from printed seeds, as
+  `ActorBatchModelTest` and `PathFinderRandomTest` do. An exception of the code under test fails it, never caught as a
+  refusal, and an input that once showed a defect enters it.
 
 ## Clean up after changes
 
