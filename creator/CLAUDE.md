@@ -20,7 +20,7 @@ What is planned lives in `plan/` (start with `plan/README.md`).
 - `./gradlew :creator:run` publishes this repository's libraries first, as `<library.version>-creator`, and projects use
   them (`foundation/CLAUDE.md`). It opens a window, so an agent never runs it on the user's computer.
 - `./gradlew :creator:allTests` runs every module's unit tests (also on Windows and Linux in `Tests`), and
-  `:creator:<module>:test --tests …` one module's. Run the whole suite before every commit, not only the tests you
+  `:creator:<module>:test --tests …` one module's. Every landing runs the whole suite, not only the tests you
   touched: tests elsewhere catch leaks and races (a server left running, an exception escaping a scope), and Windows
   paths differ (write expected paths with `File`, not `/`). Line breaks don't: `.gitattributes` checks every file out
   with `\n` on Windows too, so a test of Windows line breaks writes `\r\n` as a literal.
@@ -95,7 +95,7 @@ Besides its tests passing, a change:
   tool, or a switch skips itself with `Assume` rather than returning early.
 - Adds to a `CLAUDE.md` only the rule or the why it introduces, in the package it is about; a new package gets one
   (`PackageLayeringTest` fails without it).
-- Is reviewed with `/code-review` before the next plan item starts (`plan/README.md`).
+- Has landed (`.githooks/land`, whose readers check it against this list) before the next plan item starts.
 
 ## Principles
 

@@ -1,0 +1,78 @@
+#!/bin/sh
+# This file is part of Kubriko.
+# Copyright (c) Pandula Péter 2025-2026.
+# https://github.com/pandulapeter/kubriko
+#
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+# If a copy of the MPL was not distributed with this file, You can obtain one at
+# https://mozilla.org/MPL/2.0/.
+
+# Lands the commits of this worktree, on a detached HEAD or a branch, on main: rebases them, refuses product code no fresh
+# reader has read as it now stands (landing.py, which also takes the reader's --brief and --read and the author's --answer),
+# builds and tests, and fast-forwards main to the very commit checked. One change lands at a time, but a commit made on main
+# waits for none: the landing rebases on it, and builds again only if it brought something Gradle builds.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+if [ $# -gt 0 ]; then
+    exec python3 .github/scripts/landing.py "$@"
+fi
+common=$(git rev-parse --path-format=absolute --git-common-dir)
+main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+has_main() {
+    [ "$(git -C "$main" symbolic-ref --quiet --short HEAD)" = main ] || { echo "$main has not main checked out; nothing landed." >&2; exit 1; }
+}
+[ "$(git rev-parse --path-format=absolute --git-dir)" != "$common" ] || { echo "Run this in the worktree of the change to land." >&2; exit 1; }
+if [ -z "${KUBRIKO_LANDING:-}" ]; then
+    # Asked before waiting for a turn as well, since what is missing takes minutes to get.
+    git rebase --quiet main
+    python3 .github/scripts/landing.py --check
+    export KUBRIKO_LANDING_SINCE="$(date +%s)"
+    exec python3 .github/scripts/build_queue.py landing .githooks/land
+fi
+built_files() { grep -vE '\.md$|^(\.claude|\.githooks|\.github)/|^$' || true; }
+# A commit under way on main (pre-commit) fails if main moves beneath it.
+let_commit_finish() {
+    for _ in $(seq 1200); do
+        # The process recorded, by its start as well, since its number may be another's by now.
+        [ -e "$common/index.lock" ] || LC_ALL=C ps -axo pid=,lstart= | grep -qxF "$(cat "$common/committing" 2>/dev/null || echo none)" || return 0
+        sleep 1
+    done
+    echo "A commit on main has been under way for 20 minutes, or left $common/index.lock behind; land again once it is done." >&2
+    exit 1
+}
+built=
+for round in 1 2 3; do
+    has_main
+    let_commit_finish
+    base=$(git rev-parse main)
+    git rebase --quiet "$base"
+    head=$(git rev-parse HEAD)
+    python3 .github/scripts/landing.py --check
+    git -C "$main" update-index -q --refresh || true
+    git -C "$main" read-tree -m -u --dry-run HEAD "$head" || { echo "The main checkout cannot take this now, for the reason above; if it holds changes of its own, ask the user." >&2; exit 1; }
+    python3 .github/scripts/check_license_headers.py
+    python3 .github/scripts/check_sizes.py --base "$base"
+    python3 .github/scripts/check_doc_names.py --staged "$base"
+    changed=$(git diff --name-only "$base" "$head")
+    if echo "$changed" | grep -qE '^\.(githooks|github/scripts)/'; then
+        python3 -m unittest discover -s .github/scripts -p 'test_*.py'
+    fi
+    if [ -n "$(echo "$changed" | built_files)" ] && { [ -z "$built" ] || [ -n "$(git diff --name-only "$built" "$base" | built_files)" ]; }; then
+        # Gradle builds the working tree, which the rebase left as committed but for files git does not know.
+        ! git ls-files --others --exclude-standard | built_files | grep . >&2 ||
+            { echo "The untracked files above would be built along with the change; commit or move them first." >&2; exit 1; }
+        .githooks/gradle spotlessCheck desktopTest :creator:allTests --quiet
+        built=$base
+    fi
+    let_commit_finish
+    [ "$(git rev-parse HEAD)" = "$head" ] || { echo "Something was committed here meanwhile; land again." >&2; exit 1; }
+    has_main
+    if git merge-base --is-ancestor main "$head" && git -C "$main" merge --ff-only "$head"; then
+        # Read by codebase-review: the day, minutes from asking to landed, rounds (1 unless main moved), worktree.
+        echo "$(date +%F) $((($(date +%s) - KUBRIKO_LANDING_SINCE) / 60)) $round $(basename "$PWD")" >> "$common/landing-log"
+        echo "Landed on main."
+        exit 0
+    fi
+    echo "main moved meanwhile; checking again."
+done
+echo "main kept moving; land again." >&2 && exit 1

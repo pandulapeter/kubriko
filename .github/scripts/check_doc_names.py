@@ -18,8 +18,9 @@ anything with a space in it are left alone, since no grep can tell them apart fr
 a platform makes up (a generated Gradle task, a system key) is reported too; such a line is read and left.
 
 With paths it reports every stale name in those files and exits 0: the sweep's list of lines to read. `--staged` judges
-the staged change (.githooks/pre-commit) and fails only on a stale name in a line the change adds to a CLAUDE.md, so a
-note is never written about something that does not exist, while what went stale earlier is left to the next sweep.
+the staged change (.githooks/pre-commit), or with a revision all that changed since (.githooks/land), and fails only on
+a stale name in a line the change adds to a CLAUDE.md, so a note is never written about something that does not exist,
+while what went stale earlier is left to the next sweep.
 """
 
 import os
@@ -96,10 +97,10 @@ def tracked():
     return paths, "\n".join(texts)
 
 
-def added_lines(path):
+def added_lines(path, base):
     """The line numbers the staged change adds to a file, from its zero-context diff."""
     numbers = set()
-    for hunk in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", git("diff", "--cached", "-U0", "--", path), re.M):
+    for hunk in re.finditer(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", git("diff", "--cached", "-U0", *base, "--", path), re.M):
         start, count = int(hunk.group(1)), int(hunk.group(2) or 1)
         numbers.update(range(start, start + count))
     return numbers
@@ -108,7 +109,7 @@ def added_lines(path):
 def main(arguments):
     staged = arguments[:1] == ["--staged"]
     if staged:
-        targets = [path for path in git("diff", "--cached", "--name-only", "--diff-filter=AM").splitlines()
+        targets = [path for path in git("diff", "--cached", "--name-only", "--diff-filter=AM", *arguments[1:]).splitlines()
                    if os.path.basename(path) == "CLAUDE.md"]
         if not targets:
             return 0
@@ -118,12 +119,12 @@ def main(arguments):
     report = []
     for target in targets:
         text = git("show", f":{target}") if staged else open(target, encoding="utf-8").read()
-        lines = added_lines(target) if staged else None
+        lines = added_lines(target, arguments[1:]) if staged else None
         report += [f"{target}:{number}: `{name}` is nowhere in the code" for number, name in
                    stale_names(text, corpus, paths, lines)]
     print("\n".join(report)) if report else None
     if staged and report:
-        print("Fix or drop the names above before committing (see the codebase-review skill, section 6).",
+        print("Fix or drop the names above before committing (see the codebase-review skill, section 5).",
               file=sys.stderr)
         return 1
     return 0

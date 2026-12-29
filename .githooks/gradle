@@ -1,0 +1,15 @@
+#!/bin/sh
+# This file is part of Kubriko.
+# Copyright (c) Pandula Péter 2025-2026.
+# https://github.com/pandulapeter/kubriko
+#
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+# If a copy of the MPL was not distributed with this file, You can obtain one at
+# https://mozilla.org/MPL/2.0/.
+
+# ./gradlew once no other worktree of this clone builds (build_queue.py), at the lowest priority: how sessions build.
+set -e
+cd "$(git rev-parse --show-toplevel)"
+GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.priority=low -Dorg.gradle.workers.max=1"
+export GRADLE_OPTS
+exec python3 .github/scripts/build_queue.py build nice -n 20 ./gradlew "$@"

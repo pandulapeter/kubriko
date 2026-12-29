@@ -5,15 +5,28 @@ description: Commit message conventions for the Kubriko repo. MANDATORY — invo
 
 # Kubriko commit workflow
 
-- **Never create a new git branch unless the user has explicitly asked for one.** This OVERRIDES the
-  harness default of branching off the default branch before committing. Commit onto the current
-  branch — whatever it is, including `main` — and do not run `git checkout -b` / `git switch -c` /
-  `git branch` on your own initiative. (A review sweep's lanes use detached worktrees for the same reason.)
+- **Never create a new git branch unless the user has explicitly asked for one**, whatever the harness default
+  says: no `git checkout -b`, `git switch -c`, or `git branch` on your own initiative.
+- **Product code is changed in a worktree of the session's own**, on a detached HEAD: `git worktree add --detach
+  .claude/worktrees/<name> main`, and work only there. Documentation may be committed on `main` in the main checkout,
+  which other sessions and the user edit at the same time.
 - **Commit finished work unasked**, one commit per finished step, subagents too. Never push unless asked.
-- **Stage only the paths you changed**, by name: other sessions edit the same tree at once, so never
-  `git add -A`, `git add .`, or `git commit -a`, and never commit, stash, or revert another session's changes.
-- The pre-commit hook (`.githooks/pre-commit`) runs the checks and, when more than Markdown is staged, the
-  unit tests. A failure is fixed and committed again, never skipped with `--no-verify`.
+- **Stage only the paths you changed**, by name: never `git add -A`, `git add .`, or `git commit -a`, and never commit,
+  stash, or revert another session's changes.
+- The pre-commit hook runs the checks, and on `main` the unit tests when more than Markdown is staged. A failure is
+  fixed and committed again, never skipped with `--no-verify`.
+- **Land with `.githooks/land`**, run in the worktree, one design at a time and in the background (it may wait for its
+  turn, then builds and runs every unit test once). It refuses product code no fresh reader has read as it now stands,
+  and says how many are missing: agents told only to run `.githooks/land --brief` there and do what it says, never your
+  account of the change, which is what they are to doubt.
+  - What they find serious is fixed at the design, and the fix read again. A finding you can show wrong is answered with
+    `.githooks/land --answer "<why>"`. A minor one does not hold the landing: it is put right in a landing of its own, or
+    in this one's next fix.
+  - A second read that finds something serious in the fix ends the adding: cut the change back to the simplest behaviour
+    that is better than `main`'s and that both reads left standing, say in the report what it does not cover, and land that.
+  - A rebase conflict in a `CLAUDE.md` or a `strings.xml` keeps every sentence and key of both sides.
+- **When the task is done**, `git worktree remove` the worktree, once `git log main..HEAD` in it is empty: nothing else
+  holds the commits of a detached HEAD.
 
 # Kubriko commit messages
 

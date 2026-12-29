@@ -10,6 +10,16 @@
             "statusMessage": "Loading code-style conventions"
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ ! -f \"$CLAUDE_PROJECT_DIR/.github/scripts/landing.py\" ] || python3 \"$CLAUDE_PROJECT_DIR/.github/scripts/landing.py\" --hook",
+            "statusMessage": "Checking that a build waits for its turn"
+          }
+        ]
       }
     ],
     "PostToolUse": [

@@ -1,0 +1,16 @@
+#!/bin/sh
+# This file is part of Kubriko.
+# Copyright (c) Pandula Péter 2025-2026.
+# https://github.com/pandulapeter/kubriko
+#
+# This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+# If a copy of the MPL was not distributed with this file, You can obtain one at
+# https://mozilla.org/MPL/2.0/.
+
+# Keeps a Claude Code session from pushing to main what has not landed on it (.githooks/land), since what is committed in a
+# worktree is neither built nor read until then.
+[ -n "${CLAUDECODE:-}" ] || exit 0
+while read -r _ commit ref _; do
+    [ "$ref" != refs/heads/main ] || git merge-base --is-ancestor "$commit" refs/heads/main ||
+        { echo "This has not landed on main: run .githooks/land in its worktree, then push main." >&2; exit 1; }
+done

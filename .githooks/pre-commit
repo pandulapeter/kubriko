@@ -11,6 +11,11 @@
 # the branch and waits there for a nightly run or a release to fail. Enabled once per clone with
 # `git config core.hooksPath .githooks`.
 set -e
+common=$(git rev-parse --path-format=absolute --git-common-dir)
+[ "$(git rev-parse --path-format=absolute --git-dir)" != "$common" ] || here=main
+[ -z "${CLAUDECODE:-}" ] || [ "$(git symbolic-ref --quiet HEAD)" != refs/heads/main ] || python3 .github/scripts/landing.py --commit
+# The git that makes this commit, which a landing lets finish: of a plain commit, git holds no lock while this hook runs.
+[ -z "${here:-}" ] || LC_ALL=C ps -o pid=,lstart= -p "$PPID" > "$common/committing" || true
 python3 .github/scripts/check_license_headers.py
 python3 .github/scripts/check_sizes.py
 python3 .github/scripts/check_doc_names.py --staged
@@ -25,10 +30,12 @@ fi
 # Spotless and the unit tests need Gradle, so they run only when the commit stages more than Markdown. Gradle reruns only
 # the tests of the modules a change reaches: seconds when none, longer for Kubriko Creator or the engine. Both read the
 # working tree, which is what the staged files are unless a commit stages part of a file. The opt-in suites and the
-# stress mode stay in CI.
-if git diff --cached --name-only --diff-filter=ACMRD | grep -qvE '\.md$'; then
+# stress mode stay in CI. What a Claude Code session commits in a worktree of its own is built once, by .githooks/land.
+if [ -n "${here:-}" ] || [ -z "${CLAUDECODE:-}" ] && git diff --cached --name-only --diff-filter=ACMRD | grep -qvE '\.md$'; then
     # Git exports these to hooks (in a linked worktree, GIT_DIR names its folder under .git/worktrees), and JGit's init
     # honours them, so Kubriko Creator's git tests would create their repositories there instead of in temporary folders.
     unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
-    ./gradlew spotlessCheck desktopTest :creator:allTests --quiet
+    # A session's waits for the build that runs, but for no landing, which would wait for this commit in turn.
+    [ -z "${CLAUDECODE:-}" ] || queued=.githooks/gradle
+    KUBRIKO_LANDING=1 "${queued:-./gradlew}" spotlessCheck desktopTest :creator:allTests --quiet
 fi

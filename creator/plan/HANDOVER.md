@@ -11,7 +11,7 @@
 
 Where the next session starts: what to do next, and nothing about what was done. Each session rewrites it before it ends.
 The rules are in `../CLAUDE.md` and each package's own, what is planned in the other files here, and what landed in
-`git log`. A session that stopped before an item's review (`README.md`) says so under Next, so the next session starts
+`git log`. A session that stopped before an item landed (`README.md`) says so under Next, so the next session starts
 with it; a finished item leaves here only what the next session has to do because of it.
 
 ## Status
@@ -19,11 +19,9 @@ with it; a finished item leaves here only what the next session has to do becaus
 - Creator work is pushed to `main` as it is finished, after reading `git log origin/main..HEAD`, and `Tests` is watched and kept
   green. The macOS template builds and the end-to-end checks only run nightly or when asked for: `gh workflow run tests.yml --ref main
   -f full=true -f only='["Templates and shared tests on macOS","Kubriko Creator end to end"]'`, after a change to what is generated.
-- Builds on the user's Mac run strictly one after the other, one building agent at a time, each Gradle run (a
-  commit's hook included) with `GRADLE_OPTS="-Dorg.gradle.priority=low -Dorg.gradle.workers.max=1"` exported and through
-  `nice -n 20`, since the Mac was overwhelmed on 2026-12-16: this work has the lowest priority there. Build as rarely as possible: read first, run single test classes, and leave the
-  whole suite to the commit hook. There is no hurry, and nothing is skipped for it. Agents that only read may
-  run beside the one that builds.
+- Builds on the user's Mac have the lowest priority there and run one after the other, which `.githooks/gradle` sees to. Build as
+  rarely as possible: read first, run single test classes, and leave the whole suite to `.githooks/land`. There is no hurry, and
+  nothing is skipped for it.
 - 0.10.0 is on Maven Central. `library.version` is 0.10.1, unreleased, and has what showing the Actors' states and
   the story needs (`CreatorEntryPoint.describeActor` and `describeGame`, and session protocol 5), so projects can show them only on Creator's own local build until it
   is released. Kubriko has to be on Maven Central before a Creator release relies on it; until then

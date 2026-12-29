@@ -25,4 +25,5 @@ build
 xcuserdata/
 /kotlin-js-store/
 /.release-notes/
+/.claude/worktrees/
 __pycache__/
