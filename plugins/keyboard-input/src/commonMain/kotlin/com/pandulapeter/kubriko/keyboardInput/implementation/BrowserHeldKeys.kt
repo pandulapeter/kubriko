@@ -32,18 +32,26 @@ internal class BrowserHeldKeys(
     /** @param isModifierDown Whether the event says that the modifier is down, false for any other key. */
     fun onKeyDown(code: String, isModifierDown: (Key) -> Boolean) {
         val key = keyOf(code)
-        sides.releaseMissed(key, isModifierDown).forEach(onKeyReleased)
+        releaseMissed(key, isModifierDown)
         if (key != Key.Unknown && sides.press(key, code)) onKeyPressed(key)
     }
 
     /** @param isModifierDown Whether the event says that the modifier is down, false for any other key. */
     fun onKeyUp(code: String, isModifierDown: (Key) -> Boolean) {
         val key = keyOf(code)
-        sides.releaseMissed(key, isModifierDown).forEach(onKeyReleased)
+        releaseMissed(key, isModifierDown)
         if (key in sides && sides.release(key, code, isEveryReleaseTold || isModifierDown(key))) onKeyReleased(key)
-        if (areKeyUpsMissingUnderMeta && key == Key.MetaLeft) {
-            sides.keys.filter { it !in MODIFIERS }.forEach(::release)
-        }
+        if (key == Key.MetaLeft) releaseKeysMissedUnderMeta()
+    }
+
+    private fun releaseMissed(eventKey: Key, isModifierDown: (Key) -> Boolean) {
+        val missedModifiers = sides.releaseMissed(eventKey, isModifierDown)
+        missedModifiers.forEach(onKeyReleased)
+        if (Key.MetaLeft in missedModifiers) releaseKeysMissedUnderMeta()
+    }
+
+    private fun releaseKeysMissedUnderMeta() {
+        if (areKeyUpsMissingUnderMeta) sides.keys.filter { it !in MODIFIERS }.forEach(::release)
     }
 
     fun releaseAll() = sides.keys.forEach(::release)

@@ -132,7 +132,21 @@ class BrowserHeldKeysTest {
         assertEquals(listOf("-ShiftLeft", "+KeyA"), events.takeLast(2))
     }
 
+    @Test
+    fun keysWhoseReleaseWentMissingUnderMetaAreReleasedWithAMetaWhoseOwnWentMissing() {
+        val keys = newHeldKeys(areKeyUpsMissingUnderMeta = true)
+        modifiersDown = setOf(Key.MetaLeft)
+        listOf("MetaLeft", "MetaRight").forEach { keys.down(it) }
+        keys.up("MetaRight")
+        keys.down("KeyA")
+
+        modifiersDown = setOf(Key.ShiftLeft)
+        keys.down("ShiftLeft")
+
+        assertEquals(listOf("-MetaLeft", "-KeyA", "+ShiftLeft"), events.takeLast(3))
+    }
+
     private companion object {
-        val KEYS = mapOf("KeyA" to Key.A, "ShiftLeft" to Key.ShiftLeft, "ShiftRight" to Key.ShiftLeft, "MetaLeft" to Key.MetaLeft)
+        val KEYS = mapOf("KeyA" to Key.A, "ShiftLeft" to Key.ShiftLeft, "ShiftRight" to Key.ShiftLeft, "MetaLeft" to Key.MetaLeft, "MetaRight" to Key.MetaLeft)
     }
 }

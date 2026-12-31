@@ -55,7 +55,7 @@ internal actual fun createKeyboardEventHandler(
 /** A virtual keyboard's events have an empty `code`, so Compose falls back to `key` for those, and so does this. */
 private val KeyboardEvent.lookupCode get() = code.ifEmpty { key }
 
-private fun KeyboardEvent.isModifierDown(key: Key) = when (key) {
+internal fun KeyboardEvent.isModifierDown(key: Key) = when (key) {
     Key.ShiftLeft -> shiftKey
     Key.CtrlLeft -> ctrlKey
     Key.AltLeft -> altKey

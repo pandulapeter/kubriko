@@ -10,7 +10,11 @@
 package com.pandulapeter.kubriko.keyboardInput.implementation
 
 import androidx.compose.ui.input.key.Key
+import java.awt.AWTEvent
 import java.awt.Component
+import java.awt.event.InputEvent.ALT_DOWN_MASK
+import java.awt.event.InputEvent.CTRL_DOWN_MASK
+import java.awt.event.InputEvent.META_DOWN_MASK
 import java.awt.event.InputEvent.SHIFT_DOWN_MASK
 import java.awt.event.KeyEvent
 import java.awt.event.KeyEvent.KEY_LOCATION_LEFT
@@ -19,7 +23,11 @@ import java.awt.event.KeyEvent.KEY_LOCATION_STANDARD
 import java.awt.event.KeyEvent.KEY_PRESSED
 import java.awt.event.KeyEvent.KEY_RELEASED
 import java.awt.event.KeyEvent.VK_A
+import java.awt.event.KeyEvent.VK_ALT
+import java.awt.event.KeyEvent.VK_CONTROL
+import java.awt.event.KeyEvent.VK_META
 import java.awt.event.KeyEvent.VK_SHIFT
+import java.awt.event.WindowEvent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -56,6 +64,33 @@ class AwtKeyboardEventHandlerTest {
         handler.send(KEY_RELEASED, VK_SHIFT, KEY_LOCATION_RIGHT, 0)
 
         assertEquals(setOf(Key.A), handler.send(KEY_PRESSED, VK_A, KEY_LOCATION_STANDARD, 0))
+    }
+
+    @Test
+    fun afterTheFocusWasLostWithBothShiftsHeldOneIsReleasedWithItsOwnRelease() {
+        val handler = handler(isEveryReleaseTold = true)
+        handler.send(KEY_PRESSED, VK_SHIFT, KEY_LOCATION_LEFT, SHIFT_DOWN_MASK)
+        handler.send(KEY_PRESSED, VK_SHIFT, KEY_LOCATION_RIGHT, 0)
+
+        handler.eventDispatched(object : AWTEvent(component, WindowEvent.WINDOW_LOST_FOCUS) {})
+        handler.send(KEY_PRESSED, VK_SHIFT, KEY_LOCATION_LEFT, SHIFT_DOWN_MASK)
+
+        assertEquals(emptySet(), handler.send(KEY_RELEASED, VK_SHIFT, KEY_LOCATION_LEFT, 0))
+    }
+
+    @Test
+    fun anotherKeysEventTellsTheFourModifiersApart() {
+        val maskByKeyCode = mapOf(VK_SHIFT to SHIFT_DOWN_MASK, VK_CONTROL to CTRL_DOWN_MASK, VK_ALT to ALT_DOWN_MASK, VK_META to META_DOWN_MASK)
+        maskByKeyCode.forEach { (keyCode, mask) ->
+            val handler = handler(isEveryReleaseTold = true)
+            val modifier = handler.send(KEY_PRESSED, keyCode, KEY_LOCATION_LEFT, mask).single()
+            handler.send(KEY_PRESSED, keyCode, KEY_LOCATION_RIGHT, 0)
+            handler.send(KEY_RELEASED, keyCode, KEY_LOCATION_RIGHT, 0)
+
+            assertEquals(setOf(modifier, Key.A), handler.send(KEY_PRESSED, VK_A, KEY_LOCATION_STANDARD, mask))
+            assertEquals(setOf(Key.A), handler.send(KEY_PRESSED, VK_A, KEY_LOCATION_STANDARD, maskByKeyCode.values.sum() - mask))
+            heldKeys.clear()
+        }
     }
 
     /** Windows tells of both presses, but only of the last release. */
