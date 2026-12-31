@@ -21,12 +21,13 @@ import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.LineUnavailableException
 import javax.sound.sampled.SourceDataLine
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * Where a track is heard: a line of the audio device, opened for the first sample, and again after the device went away.
  * It tells when the device takes no more samples, which JLayer's own device ignores.
  *
- * Opening and closing a line get coroutines of their own, as the device may keep either waiting for as long as it likes.
+ * Opening, draining, and closing a line get coroutines of their own, as the device may keep each waiting for as long as it likes.
  *
  * @param deviceDispatcher Runs those coroutines, so it has to allow blocking.
  * @param openLine Returns a started line, or `null` when no device takes the format.
@@ -88,9 +89,12 @@ internal class MusicOutput(
         return byteCount
     }
 
-    /** Blocks until everything written has been heard. */
-    fun drain() {
-        line?.drain()
+    /** Suspends until everything written has been heard, but no longer than that can take: a line whose device is lost may never tell. */
+    suspend fun drain() {
+        val line = line ?: return
+        withTimeoutOrNull(MAXIMUM_DRAINING_TIME) {
+            CoroutineScope(deviceDispatcher).launch { runCatching { line.drain() } }.join()
+        }
     }
 
     /** Cuts whatever the line hasn't played yet. One that is still being opened is closed as soon as it is. */
@@ -103,6 +107,11 @@ internal class MusicOutput(
         CoroutineScope(deviceDispatcher).launch {
             runCatching { (line ?: attempt?.await())?.close() }
         }
+    }
+
+    private companion object {
+        /** A line holds half a second. The rest is for a device that stands still for a while. */
+        val MAXIMUM_DRAINING_TIME = 5.seconds
     }
 }
 

@@ -39,7 +39,7 @@ import kotlin.time.TimeSource
  *
  * @param onProblem Told, once each time, what keeps the track from being heard.
  * @param dispatcher Has to allow blocking: writing to an audio line waits for the device.
- * @param deviceDispatcher Has to allow blocking as well: opening and closing a line wait for the device, maybe forever.
+ * @param deviceDispatcher Has to allow blocking as well: opening, draining, and closing a line wait for the device, maybe forever.
  * @param timeSource Paces the track while no audio device does.
  * @param openLine See [MusicOutput].
  */

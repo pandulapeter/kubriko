@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -27,6 +28,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.SourceDataLine
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -47,6 +49,9 @@ class DesktopMusicPlayerTest {
     private val problems = CopyOnWriteArrayList<String>()
 
     private var attemptDuration = Duration.ZERO
+
+    /** Called after the line took any samples. */
+    private var onWritten: () -> Unit = {}
 
     /** How many more bytes the device takes before it is lost. */
     private var remainingBytes = Int.MAX_VALUE
@@ -196,6 +201,20 @@ class DesktopMusicPlayerTest {
     }
 
     @Test
+    fun aTrackWhoseDeviceIsLostWhileItsEndIsHeardStillEnds() = runTest {
+        val deviceDispatcher = HangingDispatcher(StandardTestDispatcher(testScheduler))
+        val player = player(silentTrack(frameCount = 40), deviceDispatcher)
+        onWritten = { deviceDispatcher.isHanging = writtenBytes.get() == 40 * DECODED_FRAME_SIZE }
+
+        player.play(backgroundScope, shouldLoop = false, shouldRestart = false)
+        advanceTimeBy(1.seconds)
+        assertTrue(player.isPlaying)
+
+        advanceTimeBy(10.seconds)
+        assertFalse(player.isPlaying)
+    }
+
+    @Test
     fun aTrackStoppedWhileThereIsNoDeviceStopsAskingForOne() = runTest {
         val player = player(silentTrack(frameCount = 40))
         remainingBytes = 0
@@ -235,6 +254,15 @@ class DesktopMusicPlayerTest {
         assertEquals(1, problems.size, "$problems")
     }
 
+    /** Runs nothing more once [isHanging], as if every call to the device kept its thread for good. */
+    private class HangingDispatcher(private val dispatcher: CoroutineDispatcher) : CoroutineDispatcher() {
+        var isHanging = false
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            if (!isHanging) dispatcher.dispatch(context, block)
+        }
+    }
+
     private fun TestScope.player(
         track: ByteArray,
         deviceDispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
@@ -256,6 +284,7 @@ class DesktopMusicPlayerTest {
             val takenBytes = minOf(byteCount, remainingBytes)
             remainingBytes -= takenBytes
             writtenBytes.addAndGet(takenBytes)
+            onWritten()
             takenBytes
         }.also(openedLines::add).line
     }
