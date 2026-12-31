@@ -20,12 +20,12 @@ import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.manager.actorsOfType
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentSetOf
-import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.plus
+import kotlin.concurrent.Volatile
 
 internal class KeyboardInputManagerImpl(
     isLoggingEnabled: Boolean,
@@ -33,22 +33,14 @@ internal class KeyboardInputManagerImpl(
 ) : KeyboardInputManager(isLoggingEnabled, instanceNameForLogging) {
     private val actorManager by manager<ActorManager>()
     private val stateManager by manager<StateManager>()
-    private var activeKeysCache = mutableSetOf<Key>()
-    private val heldKeyCodes = HeldKeyCodes()
-    /**
-     * Keys pressed since the previous tick. Discrete onKeyPressed/onKeyReleased callbacks fire off-tick
-     * and are never lost, but a key tapped and released entirely between two ticks (common at low frame
-     * rates) would otherwise never appear in the per-tick handleActiveKeys snapshot. This latch surfaces
-     * such a key for exactly one tick. Cleared at the end of every onUpdate.
-     */
-    private val keysPressedSinceLastSnapshot = mutableSetOf<Key>()
-    private var activeKeysSnapshot: ImmutableSet<Key> = persistentSetOf()
-    private var isActiveKeysDirty = false
+    private val heldKeys = HeldKeys()
+
+    @Volatile
     private var keyboardEventHandler: KeyboardEventHandler? = null
     private val keyboardInputAwareActors by autoInitializingLazy {
         actorManager.actorsOfType<KeyboardInputAware>()
     }
-    private var hasSentEmptyMap = false
+    private var hasSentEmptySet = false
 
     override fun onInitialize(kubriko: Kubriko) {
         stateManager.isFocused
@@ -74,52 +66,31 @@ internal class KeyboardInputManagerImpl(
         }
     }
 
-    override fun isKeyPressed(key: Key) = key in heldKeyCodes
+    override fun isKeyPressed(key: Key) = key in heldKeys
 
     override fun pressKey(key: Key) = onKeyPressed(key)
 
     override fun releaseKey(key: Key) = onKeyReleased(key)
 
     override fun onUpdate(deltaTimeInMilliseconds: Int) {
-        val hasLatchedKeys = keysPressedSinceLastSnapshot.isNotEmpty()
-        if (isActiveKeysDirty) {
-            activeKeysSnapshot = buildActiveKeysSnapshot()
-            // When the snapshot exists only to surface latch-only keys (already released), force a rebuild
-            // next tick so they are dropped once they have been observed for one tick.
-            isActiveKeysDirty = hasLatchedKeys && !activeKeysCache.containsAll(keysPressedSinceLastSnapshot)
+        val activeKeys = heldKeys.takeActive()
+        if (activeKeys.isNotEmpty() && stateManager.isFocused.value) {
+            hasSentEmptySet = false
+            sendActiveKeys(activeKeys)
+        } else if (!hasSentEmptySet) {
+            hasSentEmptySet = true
+            sendActiveKeys(persistentSetOf())
         }
-        if ((activeKeysCache.isNotEmpty() || hasLatchedKeys) && stateManager.isFocused.value) {
-            hasSentEmptyMap = false
-            sendActiveKeys()
-        } else {
-            if (!hasSentEmptyMap) {
-                hasSentEmptyMap = true
-                sendActiveKeys()
-            }
-        }
-        keysPressedSinceLastSnapshot.clear()
     }
 
     /**
      * Indexed rather than with `forEach`, which would allocate an iterator on every tick a key is held.
      */
-    private fun sendActiveKeys() {
+    private fun sendActiveKeys(activeKeys: ImmutableSet<Key>) {
         val actors = keyboardInputAwareActors.value
         for (index in actors.indices) {
-            actors[index].handleActiveKeys(activeKeysSnapshot)
+            actors[index].handleActiveKeys(activeKeys)
         }
-    }
-
-    private fun buildActiveKeysSnapshot(): ImmutableSet<Key> {
-        if (keysPressedSinceLastSnapshot.isEmpty() || activeKeysCache.containsAll(keysPressedSinceLastSnapshot)) {
-            return activeKeysCache.toImmutableSet()
-        }
-        // A key was tapped (pressed and released) between two ticks; surface it alongside the held keys
-        // so per-tick polling via handleActiveKeys observes it once. Allocates only on this rare path.
-        val union = HashSet<Key>(activeKeysCache.size + keysPressedSinceLastSnapshot.size)
-        union.addAll(activeKeysCache)
-        union.addAll(keysPressedSinceLastSnapshot)
-        return union.toImmutableSet()
     }
 
     override fun onDispose() {
@@ -128,32 +99,28 @@ internal class KeyboardInputManagerImpl(
     }
 
     internal fun onKeyPressed(key: Key) {
-        if (key !in heldKeyCodes && stateManager.isFocused.value) {
+        if (key !in heldKeys && stateManager.isFocused.value) {
             keyboardInputAwareActors.value.forEach { it.onKeyPressed(key) }
-            activeKeysCache.add(key)
-            heldKeyCodes.add(key)
-            keysPressedSinceLastSnapshot.add(key)
-            isActiveKeysDirty = true
+            heldKeys.press(key)
         }
     }
 
     internal fun onKeyReleased(key: Key) {
-        // Taken out first, so that a handler releasing the same key doesn't release it again, while isKeyPressed stays
+        // Started first, so that a handler releasing the same key doesn't release it again, while isKeyPressed stays
         // true until every handler has been called.
-        if (activeKeysCache.remove(key)) {
+        if (heldKeys.startRelease(key)) {
             try {
                 keyboardInputAwareActors.value.forEach { it.onKeyReleased(key) }
             } finally {
-                heldKeyCodes.remove(key)
-                isActiveKeysDirty = true
+                heldKeys.finishRelease(key)
             }
         }
     }
 
     internal fun releaseAllActiveKeys() {
         while (true) {
-            onKeyReleased(activeKeysCache.firstOrNull() ?: break)
+            onKeyReleased(heldKeys.firstActive ?: break)
         }
-        keysPressedSinceLastSnapshot.clear()
+        heldKeys.forgetTaps()
     }
 }

@@ -13,27 +13,27 @@ Provides keyboard event dispatch to Actors and Managers via `KeyboardInputManage
 
 ## Key Files
 
-- `src/commonMain/.../KeyboardInputManagerImpl.kt` — core state machine; owns the two-buffer key cache
+- `src/commonMain/.../KeyboardInputManagerImpl.kt` — core state machine; turns the platform events and the ticks into callbacks
+- `src/commonMain/.../HeldKeys.kt` — the keys held, shared between the main and the ticking thread
 - `src/commonMain/.../KeyboardInputAware.kt` — trait interface for Actors/Managers
 - `src/commonMain/.../implementation/KeyboardEventHandler.kt` — the platform key-event source interface and its `expect` factory; `src/*Main/.../implementation/KeyboardEventHandler.*.kt` — one actual per target
 - `src/commonMain/.../extensions/KeyExtensions.kt` — convenience helpers on `Key`
 
 ## Internal Architecture
 
-Two-buffer design avoids per-frame allocations:
-- `activeKeysCache` — mutated on the platform thread when keys change
-- `activeKeysSnapshot` — stable copy handed to `handleActiveKeys()` each tick; rebuilt only when the cache is "dirty"
+The keys go down and up on the main thread (the platform's events, focus loss, a replaced window) while a tick may run on
+another one, so everything a tick reads is one immutable state in `HeldKeys`, only replaced as a whole. No lock is held
+while an Actor is called, which is on the thread the event came on. The state allocates only when a key goes down or up:
+- `active` — the keys reported as held; handed to `handleActiveKeys()` as it is, so a tick with a held key allocates nothing
+- `tapped` — a one-tick latch: every press is recorded here too, and `takeActive` hands it out with `active` and empties it in
+  one step, so a key tapped and released entirely between two ticks (common at low/throttled frame rates) still appears in
+  `handleActiveKeys` for exactly one tick, and a press during a tick is left to the next one
+- `codes` — what `isKeyPressed` reads
 
-A `hasSentEmptyMap` guard prevents repeated empty-set broadcasts after all keys are released.
-
-`keysPressedSinceLastSnapshot` is a one-tick latch: every press is recorded there as well as in
-`activeKeysCache`. When building the per-tick snapshot, latched keys are unioned in, so a key tapped
-and released entirely between two ticks (common at low/throttled frame rates, where a tick can span
-100 ms) still appears in `handleActiveKeys` for exactly one tick instead of being missed. The latch is
-cleared at the end of every `onUpdate`; when it surfaced a now-released key the dirty flag is re-armed
-so the following tick rebuilds the snapshot without it. Discrete `onKeyPressed`/`onKeyReleased` fire
-off-tick and need no latch; it only serves the polling path. `isKeyPressed` stays strictly
-live (no latch) per its contract — use `handleActiveKeys` (or `onKeyPressed`) for tick-accurate taps.
+A `hasSentEmptySet` guard prevents repeated empty-set broadcasts after all keys are released, and while the game is
+unfocused but the keys aren't released yet, what is sent is empty. Discrete `onKeyPressed`/`onKeyReleased` fire off-tick and
+need no latch. `isKeyPressed` stays strictly live (no latch) per its contract — use `handleActiveKeys` (or `onKeyPressed`)
+for tick-accurate taps.
 
 On focus loss, all active keys are flushed immediately, on the main thread like the platform key events, to prevent stuck-key state.
 
@@ -67,7 +67,7 @@ counts as Alt (`isModifierDown`).
 - `onKeyPressed(key)` / `onKeyReleased(key)` — fire once per event, NOT on OS key-repeat
 - Every `onKeyReleased` follows exactly one `onKeyPressed` of the same instance (or is the focus-loss flush of a held key); a release of a key never reported as pressed is dropped. Presses are focus-gated, so this is what keeps the Desktop listener, which is JVM-wide (it sees every window's keys), from reporting other windows' keys
 - `handleActiveKeys(keys: Set<Key>)` — called every tick with the current held set; use for smooth movement
-- `isKeyPressed(key)` reads the held keys live, not the per-tick snapshot, through `HeldKeyCodes`, a `LongArray` mirror of `activeKeysCache` (a `Set<Key>` boxes the `Key` on every lookup), so polling it every frame allocates nothing
+- `isKeyPressed(key)` reads the held keys live, not the per-tick snapshot, from a `LongArray` in `HeldKeys` (a `Set<Key>` boxes the `Key` on every lookup), so polling it every frame allocates nothing
 - `KeyboardInputAware` can be applied to **Managers** as well as Actors
 - `pressKey` / `releaseKey` are the platform events' own path (`onKeyPressed` / `onKeyReleased`), so injected keys obey every rule above, focus gating included
 

@@ -10,11 +10,18 @@
 package com.pandulapeter.kubriko.keyboardInput
 
 import androidx.compose.ui.input.key.Key
+import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.manager.ActorManager
+import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.testFixtures.ManualKubriko
+import com.pandulapeter.kubriko.testFixtures.awaitCondition
 import com.pandulapeter.kubriko.testFixtures.measureAllocatedBytesPerRun
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
 import kotlinx.collections.immutable.ImmutableSet
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.filterNot
+import kotlinx.coroutines.launch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -203,6 +210,22 @@ class KeyboardInputManagerTest {
         kubriko.tick(count = 3)
 
         assertTrue(actor.activeKeySets.none { Key.A in it }, "Reported: ${actor.activeKeySets}")
+    }
+
+    /** Ticked by whatever hears of the lost focus first, as a tick on another thread can be. */
+    @Test
+    fun aTickBetweenLosingFocusAndTheReleasesReportsNoKeysAsHeld() = withKeyboard { kubriko, manager, actor ->
+        manager.onKeyPressed(Key.A)
+        kubriko.tick()
+        val ticking = CoroutineScope(Dispatchers.Unconfined).launch {
+            kubriko.kubriko.get<StateManager>().isFocused.filterNot { it }.collect { kubriko.tick() }
+        }
+        kubriko.setFocused(false)
+        awaitCondition { !manager.isKeyPressed(Key.A) }
+        ticking.cancel()
+        kubriko.tick()
+
+        assertEquals(listOf(setOf(Key.A), emptySet()), actor.activeKeySets)
     }
 
     private fun withKeyboard(block: (ManualKubriko, KeyboardInputManagerImpl, RecordingActor) -> Unit) {
