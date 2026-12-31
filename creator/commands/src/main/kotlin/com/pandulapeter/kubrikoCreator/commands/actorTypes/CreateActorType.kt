@@ -14,9 +14,9 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.putNewType
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -33,8 +33,5 @@ public object CreateActorType : WriteCommand<ActorTypeDefinition> {
 
     override fun retainedBytes(input: ActorTypeDefinition): Long = retainedBytesOf(input)
 
-    override suspend fun apply(context: CommandContext, input: ActorTypeDefinition): Applied {
-        context.requireBlockTypes.put(input)
-        return Applied(inverse = Invocation(DeleteActorType, DeleteActorType.Input(input.name, keepsUsages = true)))
-    }
+    override suspend fun apply(context: CommandContext, input: ActorTypeDefinition): Applied = context.putNewType(input)
 }

@@ -29,7 +29,7 @@ import kotlinx.coroutines.withContext
  */
 internal suspend fun CommandContext.removingFoldersMade(group: FolderGroup, folder: String, change: suspend () -> Applied): Applied {
     val wanted = if (folder.isEmpty()) emptySet() else setOf(folder).withParents()
-    val existing = if (wanted.isEmpty()) emptySet() else withContext(ioDispatcher) { existingFoldersOf(group) }.mapTo(HashSet()) { it.lowercase() }
+    val existing = if (wanted.isEmpty()) emptySet() else knownFoldersOf(group).mapTo(HashSet()) { it.lowercase() }
     val made = wanted.filter { it.lowercase() !in existing }
     val applied = change()
     val inverse = applied.inverse
@@ -37,6 +37,12 @@ internal suspend fun CommandContext.removingFoldersMade(group: FolderGroup, fold
     val removing = Invocation(RemoveEmptyFolders, RemoveEmptyFolders.Input(group, made))
     return applied.copy(inverse = Invocation(CompositeCommand, CompositeCommand.Input(listOf(inverse.copy(isRestoring = true), removing))))
 }
+
+/**
+ * The folders of [group], those of definitions without leaving the thread their changes are confined to.
+ */
+private suspend fun CommandContext.knownFoldersOf(group: FolderGroup): Set<String> =
+    if (group.folderedKind == null) withContext(ioDispatcher) { existingFoldersOf(group) } else existingFoldersOf(group)
 
 /**
  * [removingFoldersMade] for a [change] that puts a file at [path], from `composeResources`: only a sound's or music's

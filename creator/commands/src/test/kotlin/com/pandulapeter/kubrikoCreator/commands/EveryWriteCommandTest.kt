@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockArgument
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CastMemberDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
@@ -224,6 +225,12 @@ import com.pandulapeter.kubrikoCreator.testing.putProjectBlock
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.descriptors.elementNames
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -335,6 +342,7 @@ class EveryWriteCommandTest {
 
     private val invocations: List<Invocation<*>> = listOf(
         Invocation(CreateActorType, ActorTypeDefinition("Ghost")),
+        Invocation(CreateActorType, ActorTypeDefinition("Ghost", folder = "far/away")),
         Invocation(RenameActorType, RenameActorType.Input("Enemy", "Foe")),
         Invocation(DeleteActorType, DeleteActorType.Input("Brick")),
         Invocation(SetAppearance, SetAppearance.Input("Enemy", shape = ActorShape.RECTANGLE, width = 12f)),
@@ -367,6 +375,7 @@ class EveryWriteCommandTest {
         Invocation(SetEntryPointRole, SetEntryPointRole.Input("desktop:editor", isTool = true)),
         Invocation(SetProjectSettings, SetProjectSettings.Input(name = "Brick Breaker", firstScene = "other", frameRate = 30)),
         Invocation(CreateManagerType, ManagerTypeDefinition("Waves")),
+        Invocation(CreateManagerType, ManagerTypeDefinition("Waves", folder = "far/away")),
         Invocation(RenameManagerType, RenameManagerType.Input("Game", "Rules")),
         Invocation(DeleteManagerType, DeleteManagerType.Input("Game")),
         Invocation(AddText, AddText.Input("Game", ScreenTextDefinition("New"), 0)),
@@ -552,6 +561,36 @@ class EveryWriteCommandTest {
     }
 
     /**
+     * Whatever names a folder is tried with one that isn't there, which it has to refuse, or take along when it is undone.
+     */
+    @Test
+    fun aFolderMadeForWhatIsPutInItGoesWithIt() = runTest(timeout = 5.minutes) {
+        val made = HashSet<String>()
+        val problems = invocations.mapNotNull { it.inNewFolder() }.flatMap { invocation ->
+            val context = project()
+            fun folders() = FolderGroup.entries.associateWith { context.foldersOf(it) }
+            if (invocation.validate(context) != null) return@flatMap emptyList()
+            val before = folders()
+            val undo = invocation.apply(context).inverse?.copy(isRestoring = true)
+            if (folders() != before) made += invocation.command.name
+            undo?.apply(context)
+            if (folders() == before) emptyList() else listOf("Undoing ${invocation.command.name} leaves the folder made for it.")
+        }
+        assertEquals("", problems.joinToString("\n"))
+        assertTrue(made.containsAll(listOf(CreateActorType.name, CreateManagerType.name)), "Only $made made a folder.")
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun <I> Invocation<I>.inNewFolder(): Invocation<I>? {
+        (input as? BlockTypeDefinition)?.let { return copy(input = it.withFolder(NEW_FOLDER) as I) }
+        val serializer = command.inputSerializer
+        if ("folder" !in serializer.descriptor.elementNames) return null
+        val fields = Json.encodeToJsonElement(serializer, input).jsonObject
+        return copy(input = Json.decodeFromJsonElement(serializer, JsonObject(fields + ("folder" to JsonPrimitive(NEW_FOLDER)))))
+    }
+
+    /**
      * The texts, states, and definitions of the project are long here, so a step holding any of them holds [LONG_TEXT].
      */
     @Test
@@ -718,6 +757,7 @@ class EveryWriteCommandTest {
         const val MUSIC = "files/music/theme.mp3"
         const val FONT = "font/pixel.ttf"
         const val CAVE_PAGE = "screenplay/levels/cave.md"
+        const val NEW_FOLDER = "unheard/of"
 
         /**
          * The Kotlin files the commands here make for the user to write on.

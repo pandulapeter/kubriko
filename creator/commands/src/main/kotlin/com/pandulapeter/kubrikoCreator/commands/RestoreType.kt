@@ -12,12 +12,9 @@ package com.pandulapeter.kubrikoCreator.commands
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.isTypeNameTakenElsewhere
-import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateRestoredTypeName
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
-import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
 
@@ -39,16 +36,7 @@ internal object RestoreType : WriteCommand<RestoreType.Input> {
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val name = input.definition.name
-        context.requireBlockTypes.put(input.definition)
-        val deleting = if (input.definition is ActorTypeDefinition) {
-            Invocation(DeleteActorType, DeleteActorType.Input(name, keepsUsages = true))
-        } else {
-            Invocation(DeleteManagerType, DeleteManagerType.Input(name, keepsUsages = true))
-        }
-        return Applied(inverse = deleting)
-    }
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.putNewType(input.definition)
 
     /**
      * What brings back [definition], about to be deleted.
