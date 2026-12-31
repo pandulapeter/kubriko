@@ -34,13 +34,13 @@ the manager calls `handleActivePointers` on **every** actor in registration orde
 spatial culling or hit-testing. The same applies to all other callbacks: all registered actors
 receive every event regardless of position.
 
-`pointersPressedSinceLastTick` is a one-tick latch (same idea as keyboard's): every press records its
-id+position there. In `onUpdate` any latched id not already held is added back into the
-`handleActivePointers` map at its press position, so a pointer tapped and released entirely between two
-ticks (common at low/throttled frame rates) is still delivered for exactly one tick. The latch is
-cleared at the end of every `onUpdate` and on focus loss. Discrete `onPointerPressed`/`onPointerReleased`
-fire off-tick and were never affected; this only fixes the per-tick polling path. The merge allocates a
-map only on the rare tap path.
+The pointers are pressed, moved, and released on the main thread while a tick may run on another one, so everything a tick
+reads is one immutable state in `PressedPointers`, only replaced as a whole; no lock is held while an Actor is called. Its
+`tappedPositions` and `tappedButtons` are a one-tick latch (same idea as the keyboard plugin's): `startTick` takes them and the positions
+in one step, and adds back any latched id not already held at its press position, so a pointer tapped and released entirely
+between two ticks (common at low/throttled frame rates) is still delivered for exactly one tick, and one tapped during a
+tick is left to the next. `finishTick` ends `getPressedButtons` telling of the reported taps. Discrete
+`onPointerPressed`/`onPointerReleased` fire off-tick, but for the releases of cancelled pointers.
 
 Compose (on desktop since 1.13, on Android long before) sends a synthetic move after every layout pass, repeating the
 last position so hover state follows content moving under a still cursor. A hover move to where the mouse already hovers
@@ -53,10 +53,9 @@ dispatched, since a multi-touch event repeats every held finger and actors have 
 `PointerButton` and `PointerButtonSet` are the plugin's own value classes rather than Compose's: in common code Compose
 only has `PointerEvent.buttons` (its `PointerButton` and `PointerEvent.button` are Skia-only), and its `PointerButtons`
 can't be built there, which injection needs. Each event's buttons are compared with the pointer's last ones
-(`HeldPointerButtons`), one callback per changed button, presses before releases, so a pointer whose buttons change in
+(`PressedPointers`), one callback per changed button, presses before releases, so a pointer whose buttons change in
 one event never appears released in between. Only a mouse reports buttons (`pressedButtons`); a touch, a stylus, and a
-mouse reporting none press `Primary`. Every pressed pointer holds at least one button. The held buttons and their one-tick latch (like the
-positions') are `StateFlow`s of immutable maps, so `getPressedButtons` can be read from the ticking thread. A callback
+mouse reporting none press `Primary`. Every pressed pointer holds at least one button. A callback
 that releases the pointer or a button while a change is being dispatched has the last word: the rest of that change is
 dropped. Focus loss and an expired cancellation release every held button, the last call with an empty set; a pending
 cancellation keeps them.
@@ -122,19 +121,17 @@ That synthetic release closely resembles a real finger lift: it is recognized by
 being already consumed while the position and timestamp repeat the previous ones verbatim (the chained
 `detectTransformGestures` also consumes releases, but only ones that carry an actual position change,
 which is how an ordinary finger lift during a pinch stays distinguishable). Such a release is not
-dispatched right away: the pointer stays in `_pressedPointerPositions` and
-its id goes into `pointersPendingCancellation` with a short tick countdown. A pointer that comes
-back is dropped from that map and continues as a regular `onPointerOffsetChanged`, so actors never
+dispatched right away: the pointer stays pressed and
+its id goes into `postponed` with a short tick countdown. A pointer that comes
+back is dropped from that map (or pressed anew, if a tick on another thread released it just before) and continues as a regular `onPointerOffsetChanged`, so actors never
 see a spurious press/release pair; a pointer that never returns (a genuine `ACTION_CANCEL`) is
 released from `onUpdate` once the countdown expires. Unconsumed releases are dispatched immediately
 as before, so normal taps keep their latency. The deferred release depends on ticks running: if the
 `TickSource` is stopped during the grace window, the release lands on the first tick after it resumes.
 
 ## Focus safety
-On focus loss (`StateManager.isFocused = false`), `_pressedPointerPositions`, `pendingPositionUpdates`,
-the `pointersPressedSinceLastTick` latch and `pointersPendingCancellation` are all cleared on the main thread, where the
-pointer event loop mutates them. Before clearing, a synthetic
-`onPointerReleased` is dispatched for every held pointer (at its last known position) — the platform
+On focus loss (`StateManager.isFocused = false`), `PressedPointers` is emptied in one step on the main thread, and a synthetic
+`onPointerReleased` is dispatched for every pointer that was held (at its last known position) — the platform
 can steal an in-flight touch (e.g. dragging down the iOS status bar) without sending a release, so
 actors that track pointer state across frames would otherwise be stuck with a ghost pointer. New press
 events are guarded by `isFocused.value` checks inside the event loop.
@@ -145,13 +142,12 @@ the pointer is inside the viewport (`processModifier`). Both paths track their r
 `onGloballyPositioned` offset for the coordinate adjustment described above.
 
 ## Throttled position publishing and idle combines
-A pointer's move-while-held events write into `pendingPositionUpdates` (a plain, in-place mutated
-map) instead of `_pressedPointerPositions` directly; `onUpdate` flushes it into the persistent map
-once per tick via a single `puttingAll`, so a high-frequency stream of move events pays one
-structural-sharing map update per tick instead of one per raw event. `onPointerOffsetChanged` still
-fires immediately per event — only the polled `pressedPointerPositions`/`handleActivePointers` path is
-batched to tick cadence. Release events remove the id from `pendingPositionUpdates` too, so a
-pointer released before the next flush can't be resurrected by a stale queued position.
+A pointer's move-while-held events overwrite its position in place (`PressedPointer`) and raise `hasMoved`; the next
+`startTick` publishes them, so a high-frequency stream of move events pays one immutable map per tick instead of one per raw
+event, and one that comes while the positions are read has them read again, so that a tick never sees a later move without
+an earlier one. `onPointerOffsetChanged` still fires immediately per event — only the polled
+`pressedPointerPositions`/`handleActivePointers` path is batched to tick cadence. A released pointer takes its position with
+it, so a stale move can't resurrect it.
 
 `pressedPointerPositions` and `hoveringPointerPosition` derive from `SharingStarted.WhileSubscribed()`
 combines, so they do no work while nothing is collecting them (idle-throttled ticks, or simply no UI

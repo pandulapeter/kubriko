@@ -1,0 +1,218 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubriko.pointerInput
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerId
+import com.pandulapeter.kubriko.manager.ActorManager
+import com.pandulapeter.kubriko.testFixtures.ManualKubriko
+import com.pandulapeter.kubriko.testFixtures.newManualKubriko
+import kotlinx.collections.immutable.PersistentMap
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.concurrent.thread
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * The pointers are pressed, moved, and released on a thread of their own, as they are on the main thread of a game that
+ * ticks on another one.
+ */
+class PointerThreadingTest {
+
+    @Test
+    fun everyTappedPointerIsReportedByATickWithItsButton() = withPointers { kubriko, manager, actor ->
+        val button = PointerButton.Secondary
+        val reportedIds = HashSet<PointerId>()
+        val idsWithoutButton = HashSet<PointerId>()
+        actor.onActivePointers = { pointers ->
+            pointers.keys.forEach { id ->
+                if (reportedIds.add(id) && button !in manager.getPressedButtons(id)) idsWithoutButton += id
+            }
+        }
+
+        kubriko.tickDuring {
+            repeat(TAP_COUNT) {
+                val id = PointerId(FIRST_TAPPED_ID + it)
+                manager.pressPointer(id, Offset(it.toFloat(), 0f), button)
+                manager.movePointer(id, Offset(it.toFloat(), 1f))
+                manager.releasePointer(id)
+            }
+        }
+
+        assertEquals(0, TAP_COUNT - reportedIds.size, "Pointers never reported, of $TAP_COUNT.")
+        assertEquals(0, idsWithoutButton.size, "Pointers reported without their button, of $TAP_COUNT.")
+        assertTrue(manager.pressedPointerPositions.value.isEmpty())
+    }
+
+    @Test
+    fun aHeldPointerEndsUpWhereItWasMovedLast() = withPointers { kubriko, manager, actor ->
+        var latestPointers: Map<PointerId, Offset> = emptyMap()
+        actor.onActivePointers = { latestPointers = it }
+        repeat(ROUND_COUNT) { round ->
+            val expected = List(3) { PointerId(it.toLong()) to Offset(round.toFloat(), it.toFloat()) }
+            kubriko.tickDuring {
+                expected.forEach { (id, _) -> manager.pressPointer(id, Offset.Zero) }
+                expected.forEach { (id, position) -> manager.movePointer(id, position) }
+            }
+            assertEquals(expected.toMap(), latestPointers, "Round $round")
+            expected.forEach { (id, _) -> manager.releasePointer(id) }
+        }
+    }
+
+    /**
+     * Every tick has to report what a single thread would have, had it ticked somewhere between the same presses, moves,
+     * and releases.
+     */
+    @Test
+    fun ticksReportWhatTheyWouldBetweenThePressesMovesAndReleases() = withPointers { kubriko, manager, actor ->
+        val seed = System.nanoTime()
+        println("Seed: $seed")
+        val random = Random(seed)
+        repeat(ROUND_COUNT) { round ->
+            val steps = randomSteps(random)
+            val pauses = IntArray(steps.size) { random.nextInt(MAXIMUM_PAUSE) }
+            val reports = mutableListOf<Map<PointerId, Offset>>()
+            actor.steps.clear()
+
+            kubriko.tickDuring(
+                beforeTick = { actor.latestActivePointers = emptyMap() },
+                afterTick = { reports += actor.latestActivePointers },
+            ) {
+                steps.forEachIndexed { index, step ->
+                    repeat(pauses[index]) { Thread.onSpinWait() }
+                    when (step) {
+                        is Step.Press -> manager.pressPointer(step.id, step.position)
+                        is Step.Move -> manager.movePointer(step.id, step.position)
+                        is Step.Release -> manager.releasePointer(step.id)
+                    }
+                }
+            }
+
+            val message = "Seed $seed, round $round: $steps were reported as $reports."
+            assertTrue(canExplain(steps, reports), message)
+            assertEquals(steps, actor.steps, message)
+        }
+    }
+
+    private sealed interface Step {
+        data class Press(val id: PointerId, val position: Offset) : Step
+        data class Move(val id: PointerId, val position: Offset) : Step
+        data class Release(val id: PointerId, val position: Offset) : Step
+    }
+
+    /** Ends with every pointer released. */
+    private fun randomSteps(random: Random): List<Step> {
+        val held = LinkedHashMap<PointerId, Offset>()
+        val steps = MutableList(random.nextInt(1, MAXIMUM_STEP_COUNT)) { index ->
+            val id = PointerId(random.nextLong(3))
+            val position = Offset(index.toFloat(), id.value.toFloat())
+            val heldPosition = held[id]
+            when {
+                heldPosition == null -> Step.Press(id, position).also { held[id] = position }
+                random.nextInt(3) == 0 -> Step.Release(id, heldPosition).also { held.remove(id) }
+                else -> Step.Move(id, position).also { held[id] = position }
+            }
+        }
+        return steps + held.map { (id, position) -> Step.Release(id, position) }
+    }
+
+    /** Whether there is a place among [steps] for each of the ticks, in order, that explains what it reported. */
+    private fun canExplain(steps: List<Step>, reports: List<Map<PointerId, Offset>>): Boolean {
+        val heldAfter = steps.runningFold(emptyMap<PointerId, Offset>()) { held, step ->
+            when (step) {
+                is Step.Press -> held + (step.id to step.position)
+                is Step.Move -> held + (step.id to step.position)
+                is Step.Release -> held - step.id
+            }
+        }
+        var places = setOf(0)
+        reports.forEach { report ->
+            val nextPlaces = mutableSetOf<Int>()
+            places.forEach { previousPlace ->
+                val tapped = mutableMapOf<PointerId, Offset>()
+                for (place in previousPlace..steps.size) {
+                    if (place > previousPlace) (steps[place - 1] as? Step.Press)?.let { tapped[it.id] = it.position }
+                    if (tapped + heldAfter[place] == report) nextPlaces += place
+                }
+            }
+            places = nextPlaces
+        }
+        return steps.size in places
+    }
+
+    /** Ticks on this thread for as long as [write] runs on another one, and once more after. */
+    private fun ManualKubriko.tickDuring(beforeTick: () -> Unit = {}, afterTick: () -> Unit = {}, write: () -> Unit) {
+        val failure = AtomicReference<Throwable>()
+        val writer = thread {
+            try {
+                write()
+            } catch (throwable: Throwable) {
+                failure.set(throwable)
+            }
+        }
+        do {
+            val isLastTick = !writer.isAlive
+            beforeTick()
+            tick()
+            afterTick()
+        } while (!isLastTick)
+        assertNull(failure.get()?.stackTraceToString(), "The thread of the input failed.")
+    }
+
+    private fun withPointers(block: (ManualKubriko, PointerInputManager, RecordingActor) -> Unit) {
+        val manager = PointerInputManager.newInstance()
+        newManualKubriko(ActorManager.newInstance(shouldComposeLayers = false), manager).use { kubriko ->
+            val actor = RecordingActor()
+            kubriko.actorManager.add(actor)
+            kubriko.tickUntil {
+                manager.pressPointer(PROBE_POINTER, Offset.Zero)
+                manager.releasePointer(PROBE_POINTER)
+                actor.steps.isNotEmpty()
+            }
+            kubriko.tick(count = 2)
+            block(kubriko, manager, actor)
+        }
+    }
+
+    private class RecordingActor : PointerInputAware {
+        val steps = mutableListOf<Step>()
+        var latestActivePointers: Map<PointerId, Offset> = emptyMap()
+        var onActivePointers: (Map<PointerId, Offset>) -> Unit = {}
+
+        override fun handleActivePointers(pointers: PersistentMap<PointerId, Offset>) {
+            latestActivePointers = pointers
+            onActivePointers(pointers)
+        }
+
+        override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+            steps += Step.Press(pointerId, screenOffset)
+        }
+
+        override fun onPointerOffsetChanged(pointerId: PointerId?, screenOffset: Offset) {
+            steps += Step.Move(pointerId ?: return, screenOffset)
+        }
+
+        override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
+            steps += Step.Release(pointerId, screenOffset)
+        }
+    }
+
+    private companion object {
+        const val TAP_COUNT = 20_000
+        const val FIRST_TAPPED_ID = 1_000L
+        const val ROUND_COUNT = 2_000
+        const val MAXIMUM_STEP_COUNT = 24
+        const val MAXIMUM_PAUSE = 60
+        val PROBE_POINTER = PointerId(99L)
+    }
+}

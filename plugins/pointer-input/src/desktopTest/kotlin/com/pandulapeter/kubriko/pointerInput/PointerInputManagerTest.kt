@@ -12,8 +12,10 @@ package com.pandulapeter.kubriko.pointerInput
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerId
 import com.pandulapeter.kubriko.manager.ActorManager
+import com.pandulapeter.kubriko.testFixtures.awaitCondition
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
 import kotlinx.collections.immutable.PersistentMap
+import javax.swing.SwingUtilities
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -76,6 +78,19 @@ class PointerInputManagerTest {
 
         assertEquals("released $POINTER at ${Offset(30f, 40f)}", actor.events.last())
         assertTrue(pointerInputManager.pressedPointerPositions.value.isEmpty())
+    }
+
+    @Test
+    fun losingFocusReleasesAPointerWhereItMovedToSinceTheLastTick() {
+        val actor = recordingActor()
+        pointerInputManager.pressPointer(POINTER, Offset(10f, 20f))
+        manualKubriko.tick()
+        pointerInputManager.movePointer(POINTER, Offset(30f, 40f))
+        manualKubriko.setFocused(false)
+        awaitCondition { pointerInputManager.pressedPointerPositions.value.isEmpty() }
+        SwingUtilities.invokeAndWait {}
+
+        assertEquals("released $POINTER at ${Offset(30f, 40f)}", actor.events.last())
     }
 
     @Test

@@ -29,7 +29,8 @@ import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.MetadataManager
 import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.manager.actorsOfType
-import com.pandulapeter.kubriko.pointerInput.implementation.HeldPointerButtons
+import com.pandulapeter.kubriko.pointerInput.implementation.PressedPointer
+import com.pandulapeter.kubriko.pointerInput.implementation.PressedPointers
 import com.pandulapeter.kubriko.pointerInput.implementation.SyncStateFlow
 import com.pandulapeter.kubriko.pointerInput.implementation.gestureDetector
 import com.pandulapeter.kubriko.pointerInput.implementation.isMultiTouchEnabled
@@ -46,7 +47,6 @@ import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.plus
 import kotlin.concurrent.Volatile
 
@@ -63,23 +63,17 @@ internal class PointerInputManagerImpl(
     }
     internal val rootOffset = MutableStateFlow(Offset.Zero)
     internal val viewportOffset = MutableStateFlow(Offset.Zero)
-    private val _pressedPointerPositions = MutableStateFlow(persistentMapOf<PointerId, Offset>())
-    /**
-     * Move-driven position updates land here (plain, in-place mutated map) instead of going straight
-     * into the persistent _pressedPointerPositions map, which would otherwise pay a structural-sharing
-     * put on every raw pointer move event; onUpdate() flushes this once per tick instead.
-     */
-    private val pendingPositionUpdates = mutableMapOf<PointerId, Offset>()
+    private val pressedPointers = PressedPointers()
     override val pressedPointerPositions by autoInitializingLazy {
         val combinedFlow = combine(
-            _pressedPointerPositions,
+            pressedPointers.positions,
             rootOffset,
             viewportOffset,
         ) { unprocessed, rootOffset, viewportOffset ->
             resolvePressedPointerPositions(unprocessed, rootOffset, viewportOffset)
         }.stateIn(scope, SharingStarted.WhileSubscribed(), persistentMapOf())
         SyncStateFlow(combinedFlow) {
-            resolvePressedPointerPositions(_pressedPointerPositions.value, rootOffset.value, viewportOffset.value)
+            resolvePressedPointerPositions(pressedPointers.currentPositions, rootOffset.value, viewportOffset.value)
         }
     }
     private val _hoveringPointerPosition = MutableStateFlow<Offset?>(null)
@@ -95,76 +89,24 @@ internal class PointerInputManagerImpl(
             resolveHoveringPointerPosition(_hoveringPointerPosition.value, rootOffset.value, viewportOffset.value)
         }
     }
+
+    @Volatile
     private var mouseId: PointerId? = null
-    /**
-     * Pointers pressed since the previous tick. Discrete onPointerPressed/onPointerReleased callbacks
-     * fire off-tick and are never lost, but a pointer tapped and released entirely between two ticks
-     * (common at low frame rates) would otherwise never appear in the per-tick handleActivePointers map.
-     * This latch surfaces such a pointer for exactly one tick. Cleared at the end of every onUpdate.
-     */
-    private val pointersPressedSinceLastTick = mutableMapOf<PointerId, Offset>()
-    /**
-     * Compose signals a cancellation by synthesizing an event in which every held pointer is reported as
-     * released with the up-transition already consumed - indistinguishable from a real finger lift, and
-     * typically followed at once by the still-down pointers arriving again as brand new presses. Releasing
-     * on such an event must therefore be deferred (this map holds the remaining ticks per pointer): a
-     * pointer that comes back resumes as a regular move, and only one that never does is truly released.
-     */
-    private val pointersPendingCancellation = mutableMapOf<PointerId, Int>()
-    private val heldButtons = HeldPointerButtons()
 
     override fun onInitialize(kubriko: Kubriko) {
         stateManager.isFocused
             .filterNot { it }
             .onEach {
-                val heldPointers = _pressedPointerPositions.value
-                val buttonsOfHeldPointers = heldButtons.releaseAll()
-                _pressedPointerPositions.update { persistentMapOf() }
-                pendingPositionUpdates.clear()
-                pointersPressedSinceLastTick.clear()
-                pointersPendingCancellation.clear()
-                heldPointers.forEach { (id, position) ->
-                    val buttons = buttonsOfHeldPointers[id] ?: PointerButtonSet.of(PointerButton.Primary)
-                    dispatchButtonReleases(id, position, buttons, PointerButtonSet.Empty)
+                pressedPointers.releaseAll().forEach { (id, pointer) ->
+                    dispatchButtonReleases(id, pointer.position, pointer.buttons, PointerButtonSet.Empty)
                 }
             }
             .launchIn(scope + Dispatchers.Main)
     }
 
     override fun onUpdate(deltaTimeInMilliseconds: Int) {
-        if (pendingPositionUpdates.isNotEmpty()) {
-            _pressedPointerPositions.update { it.puttingAll(pendingPositionUpdates) }
-            pendingPositionUpdates.clear()
-        }
-        if (pointersPendingCancellation.isNotEmpty()) {
-            val iterator = pointersPendingCancellation.iterator()
-            while (iterator.hasNext()) {
-                val entry = iterator.next()
-                if (entry.value > 1) {
-                    entry.setValue(entry.value - 1)
-                } else {
-                    // The key has to be read before the removal: on Kotlin/Native an entry is invalidated
-                    // (and throws) as soon as the map behind its iterator is structurally modified.
-                    val id = entry.key
-                    iterator.remove()
-                    releasePointer(id, _pressedPointerPositions.value[id] ?: Offset.Zero)
-                }
-            }
-        }
-        val pressed = _pressedPointerPositions.value
-        val activePointers = if (pointersPressedSinceLastTick.isEmpty()) {
-            pressed
-        } else {
-            // Add back pointers tapped (pressed and released) between two ticks, at their press position,
-            // unless they are already held. Allocates a map only on this rare path.
-            pressed.builder().apply {
-                pointersPressedSinceLastTick.forEach { (id, offset) ->
-                    if (!containsKey(id)) {
-                        put(id, offset)
-                    }
-                }
-            }.build()
-        }
+        pressedPointers.releasePostponed().forEach { (id, pointer) -> onPointerReleased(id, pointer, pointer.position) }
+        val activePointers = pressedPointers.startTick()
         if (activePointers.isNotEmpty()) {
             // Indexed rather than with forEach, which would allocate an iterator on every tick a pointer is held.
             val actors = pointerInputAwareActors.value
@@ -172,8 +114,7 @@ internal class PointerInputManagerImpl(
                 actors[index].handleActivePointers(activePointers)
             }
         }
-        pointersPressedSinceLastTick.clear()
-        heldButtons.onTick()
+        pressedPointers.finishTick()
     }
 
     /**
@@ -185,12 +126,13 @@ internal class PointerInputManagerImpl(
     private val PointerInputChange.isCancellation
         get() = isConsumed && position == previousPosition && uptimeMillis == previousUptimeMillis
 
-    private fun releasePointer(id: PointerId, position: Offset) {
-        _pressedPointerPositions.update { it.removing(id) }
-        // Drop a pending move for this id: it just got released, and flushing
-        // it afterwards would resurrect it in _pressedPointerPositions.
-        pendingPositionUpdates.remove(id)
-        dispatchButtonReleases(id, position, heldButtons.release(id), PointerButtonSet.Empty)
+    /** Releases the pointer [id] at [position], or where it is without one. Does nothing if it isn't pressed. */
+    private fun releasePressedPointer(id: PointerId, position: Offset? = null) {
+        pressedPointers.release(id)?.let { onPointerReleased(id, it, position ?: it.position) }
+    }
+
+    private fun onPointerReleased(id: PointerId, pointer: PressedPointer, position: Offset) {
+        dispatchButtonReleases(id, position, pointer.buttons, PointerButtonSet.Empty)
         if (mouseId == id) {
             _hoveringPointerPosition.value = position
         }
@@ -199,23 +141,26 @@ internal class PointerInputManagerImpl(
     private fun handlePointerChange(change: PointerInputChange, eventType: PointerEventType, eventButtons: PointerButtons) {
         if (!isMultiTouchEnabled && change.id.value != 0L) return
         val id = change.id
-        val wasPressed = _pressedPointerPositions.value.containsKey(id)
+        val wasPressed = pressedPointers[id] != null
         val isPressed = change.pressed
         when {
             !wasPressed && isPressed -> onPointerPressed(id, change.position, change.pressedButtons(eventButtons))
             wasPressed && !isPressed -> {
                 if (change.isCancellation) {
-                    pointersPendingCancellation[id] = CANCELLATION_GRACE_PERIOD_IN_TICKS
+                    pressedPointers.postponeRelease(id, CANCELLATION_GRACE_PERIOD_IN_TICKS)
                 } else {
-                    pointersPendingCancellation.remove(id)
-                    releasePointer(id, change.position)
+                    releasePressedPointer(id, change.position)
                 }
             }
 
             wasPressed && isPressed -> {
-                onPressedButtonsChanged(id, change.position, change.pressedButtons(eventButtons))
-                // A callback may have released the pointer meanwhile.
-                if (_pressedPointerPositions.value.containsKey(id)) onPressedPointerMoved(id, change.position)
+                if (pressedPointers.keep(id)) {
+                    onPressedButtonsChanged(id, change.position, change.pressedButtons(eventButtons))
+                    onPressedPointerMoved(id, change.position)
+                } else {
+                    // A tick on another thread has just carried out its cancellation.
+                    onPointerPressed(id, change.position, change.pressedButtons(eventButtons))
+                }
             }
 
             eventType == PointerEventType.Move -> onHoveringPointerMoved(id, change.position)
@@ -235,9 +180,7 @@ internal class PointerInputManagerImpl(
 
     private fun onPointerPressed(id: PointerId, position: Offset, buttons: PointerButtonSet) {
         if (stateManager.isFocused.value) {
-            _pressedPointerPositions.update { it.putting(id, position) }
-            pointersPressedSinceLastTick[id] = position
-            heldButtons.press(id, buttons)
+            pressedPointers.press(id, position, buttons)
             dispatchButtonPresses(id, position, PointerButtonSet.Empty, buttons)
             if (mouseId == id) {
                 _hoveringPointerPosition.value = position
@@ -246,9 +189,8 @@ internal class PointerInputManagerImpl(
     }
 
     private fun onPressedPointerMoved(id: PointerId, position: Offset) {
-        if (stateManager.isFocused.value) {
-            pointersPendingCancellation.remove(id)
-            pendingPositionUpdates[id] = position
+        // A callback may have released the pointer meanwhile.
+        if (stateManager.isFocused.value && pressedPointers.move(id, position)) {
             if (id == mouseId) {
                 _hoveringPointerPosition.value = position
             }
@@ -275,14 +217,13 @@ internal class PointerInputManagerImpl(
      * appears to be released and pressed again in between.
      */
     private fun onPressedButtonsChanged(id: PointerId, position: Offset, buttons: PointerButtonSet) {
-        val previousButtons = heldButtons[id]
+        val previousButtons = pressedPointers[id]?.buttons ?: return
         if (buttons == previousButtons || !stateManager.isFocused.value) return
         val allButtons = previousButtons + buttons
-        heldButtons.press(id, allButtons)
+        if (!pressedPointers.setButtons(id, allButtons)) return
         dispatchButtonPresses(id, position, previousButtons, allButtons)
         // A callback may have released the pointer or some of its buttons meanwhile, which then stands.
-        if (heldButtons[id] != allButtons) return
-        heldButtons.keepOnly(id, buttons)
+        if (pressedPointers[id]?.buttons != allButtons || !pressedPointers.setButtons(id, buttons)) return
         dispatchButtonReleases(id, position, allButtons, buttons)
     }
 
@@ -308,19 +249,19 @@ internal class PointerInputManagerImpl(
         }
     }
 
-    override fun getPressedButtons(id: PointerId) = heldButtons.getIncludingTapped(id)
+    override fun getPressedButtons(id: PointerId) = pressedPointers.getButtonsIncludingTapped(id)
 
     override fun pressPointer(id: PointerId, position: Offset, button: PointerButton) {
-        val heldPosition = pendingPositionUpdates[id] ?: _pressedPointerPositions.value[id]
-        if (heldPosition == null) {
+        val pointer = pressedPointers[id]
+        if (pointer == null) {
             onPointerPressed(id, position.toRawPosition(), PointerButtonSet.of(button))
         } else {
-            onPressedButtonsChanged(id, heldPosition, heldButtons[id] + button)
+            onPressedButtonsChanged(id, pointer.position, pointer.buttons + button)
         }
     }
 
     override fun movePointer(id: PointerId, position: Offset) {
-        if (_pressedPointerPositions.value.containsKey(id)) {
+        if (pressedPointers[id] != null) {
             onPressedPointerMoved(id, position.toRawPosition())
         } else {
             onHoveringPointerMoved(id, position.toRawPosition())
@@ -333,22 +274,15 @@ internal class PointerInputManagerImpl(
      */
     private fun Offset.toRawPosition() = if (isActiveAboveViewport) this + viewportOffset.value - rootOffset.value else this
 
-    override fun releasePointer(id: PointerId) {
-        val position = pendingPositionUpdates[id] ?: _pressedPointerPositions.value[id] ?: return
-        pointersPendingCancellation.remove(id)
-        releasePointer(id, position)
-    }
+    override fun releasePointer(id: PointerId) = releasePressedPointer(id)
 
     override fun releasePointer(id: PointerId, button: PointerButton) {
-        val position = pendingPositionUpdates[id] ?: _pressedPointerPositions.value[id] ?: return
-        val buttons = heldButtons[id]
+        val pointer = pressedPointers[id] ?: return
+        val buttons = pointer.buttons
         when {
             button !in buttons -> Unit
             buttons.isOnly(button) -> releasePointer(id)
-            else -> {
-                heldButtons.keepOnly(id, buttons - button)
-                dispatchButtonReleases(id, position, buttons, buttons - button)
-            }
+            pressedPointers.setButtons(id, buttons - button) -> dispatchButtonReleases(id, pointer.position, buttons, buttons - button)
         }
     }
 
@@ -398,6 +332,7 @@ internal class PointerInputManagerImpl(
         viewportOffset: Offset,
     ): Offset? = if (isActiveAboveViewport) rawPointerOffset?.let { it - viewportOffset + rootOffset } else rawPointerOffset
 
+    @Volatile
     private var densityMultiplier = 1f
 
     /**

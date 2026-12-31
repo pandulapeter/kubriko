@@ -31,6 +31,26 @@ class HeldPointerTickAllocationTest {
     }
 
     /**
+     * A tick after a move makes the immutable map of positions the Actors get, once however often the pointer moved, and
+     * a move itself boxes a few IDs.
+     */
+    @Test
+    fun aMoveAllocatesNoMoreThanTheMapOfPositionsNeeds() {
+        val oneMove = measureInterpretedAllocatedBytes(MovedPointerTick::class)
+        val fiveMoves = measureInterpretedAllocatedBytes(OftenMovedPointerTick::class)
+        assertTrue(oneMove <= 528.0, "A move and a tick allocate $oneMove bytes.")
+        assertTrue((fiveMoves - oneMove) / 4 <= 144.0, "A move and a tick allocate $oneMove bytes, five moves and a tick $fiveMoves.")
+    }
+
+    object MovedPointerTick : InterpretedAllocation {
+        override fun measure() = measureMovedPointerTick(moveCount = 1)
+    }
+
+    object OftenMovedPointerTick : InterpretedAllocation {
+        override fun measure() = measureMovedPointerTick(moveCount = 5)
+    }
+
+    /**
      * A 16 ms tick while a pointer is held, which every Actor aware of pointers hears about.
      */
     object HeldPointerTick : InterpretedAllocation {
@@ -42,6 +62,23 @@ class HeldPointerTickAllocationTest {
                 manager.pressPointer(PointerId(1L), Offset.Zero)
                 kubriko.tickUntil { actor.activePointerCount > 0 }
                 measureAllocatedBytesPerRun(warmUpRuns = 2_000, measuredRuns = 2_000) { kubriko.tick() }
+            }
+        }
+    }
+
+    private companion object {
+        fun measureMovedPointerTick(moveCount: Int): Double {
+            val manager = PointerInputManager.newInstance()
+            return newManualKubriko(ActorManager.newInstance(shouldComposeLayers = false), manager).use { kubriko ->
+                val actor = CountingActor()
+                kubriko.actorManager.add(actor)
+                manager.pressPointer(PointerId(1L), Offset.Zero)
+                kubriko.tickUntil { actor.activePointerCount > 0 }
+                var x = 0f
+                measureAllocatedBytesPerRun(warmUpRuns = 2_000, measuredRuns = 2_000) {
+                    repeat(moveCount) { manager.movePointer(PointerId(1L), Offset(++x, 0f)) }
+                    kubriko.tick()
+                }
             }
         }
     }
