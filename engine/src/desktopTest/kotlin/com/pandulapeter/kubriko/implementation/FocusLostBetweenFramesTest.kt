@@ -26,6 +26,7 @@ import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.manager.MetadataManager
 import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.testFixtures.awaitCondition
+import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -73,6 +74,9 @@ class FocusLostBetweenFramesTest {
             val before = metadata.totalRuntimeInMilliseconds
             window.lifecycle.currentState = Lifecycle.State.STARTED
             awaitCondition { !isFocused.value }
+            // In a game the frames come on the main thread, where the instance has heard of the loss by the next one: the event that
+            // publishes it ends first, and then comes the one it queued.
+            repeat(2) { SwingUtilities.invokeAndWait {} }
             repeat(framesWhileUnfocused) { render(16) }
             window.lifecycle.currentState = Lifecycle.State.RESUMED
             awaitCondition { isFocused.value }
