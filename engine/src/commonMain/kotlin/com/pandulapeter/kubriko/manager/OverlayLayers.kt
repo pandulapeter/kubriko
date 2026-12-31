@@ -53,11 +53,16 @@ internal class OverlayLayers {
     private fun isUpToDate(actors: ArrayList<Overlay>): Boolean {
         for (i in actors.indices) {
             val overlay = actors[i]
-            if (drawingOrders[i] != overlay.overlayDrawingOrder || layerIndices[i] != overlay.layerIndex.encodeLayerIndex()) return false
+            if (!drawingOrders[i].isSameDrawingOrderAs(overlay.overlayDrawingOrder) ||
+                layerIndices[i] != overlay.layerIndex.encodeLayerIndex()
+            ) return false
         }
         return true
     }
 }
+
+/** Whether two drawing orders sort alike, as the comparators see them: -0 like 0, and NaN like itself. */
+internal fun Float.isSameDrawingOrderAs(other: Float) = (this + 0f).compareTo(other + 0f) == 0
 
 /** A layer index as a primitive to compare with; `Long.MIN_VALUE`, which no `Int` maps to, stands for null. */
 internal fun Int?.encodeLayerIndex() = this?.toLong() ?: Long.MIN_VALUE

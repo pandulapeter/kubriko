@@ -144,7 +144,7 @@ internal class ActorCuller(
         if (canReuseDrawCache) {
             for (i in 0 until count) {
                 val actor = visibleScratch[i]
-                if (drawCacheDrawingOrders[i] != actor.drawingOrder ||
+                if (!drawCacheDrawingOrders[i].isSameDrawingOrderAs(actor.drawingOrder) ||
                     drawCacheLayerIndices[i] != actor.layerIndex.encodeLayerIndex()
                 ) {
                     canReuseDrawCache = false
