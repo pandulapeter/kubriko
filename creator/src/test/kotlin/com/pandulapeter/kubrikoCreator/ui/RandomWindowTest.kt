@@ -28,7 +28,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
@@ -44,7 +46,6 @@ import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.workspace.workspaceController
 import kotlinx.coroutines.Dispatchers
-import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -58,7 +59,7 @@ class RandomWindowTest {
     private val roomy = OddWindow(1600, 1000)
     private val outOfReach = sortedMapOf<String, String>()
 
-    private enum class Act { SELECT_EVENT, EDIT_NUMBER, RENAME_PROPERTY, ADD_PROPERTY, DRAG_BLOCK, UNDO, REDO, TOGGLE_PANEL }
+    private enum class Act { SELECT_EVENT, EDIT_NUMBER, RENAME_PROPERTY, ADD_PROPERTY, DRAG_BLOCK, EDIT_KOTLIN, UNDO, REDO, TOGGLE_PANEL }
 
     private fun velocity(number: Float) = BlockDefinition.SetVelocity(NumberValue.Fixed(number), NumberValue.Fixed(number + 1))
 
@@ -71,6 +72,7 @@ class RandomWindowTest {
             EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(velocity(401f), velocity(411f), velocity(421f))),
             EventDefinition(EventType.EVERY_FRAME, blocks = listOf(velocity(501f), velocity(511f))),
             EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(velocity(601f))),
+            EventDefinition(EventType.REMOVED_FROM_SCENE, blocks = listOf(BlockDefinition.Kotlin("end()"))),
         ),
     )
 
@@ -115,7 +117,10 @@ class RandomWindowTest {
                 repeat(STEPS) { step ->
                     val random = Random(seed * 1_000 + step)
                     val act = Act.entries.random(random)
-                    val done = runCatching { editing.make(act, random, step) }.getOrElse { throw AssertionError("Seed $seed, step $step, $act in ${editing.window}: ${it.message}", it) }
+                    val done = runCatching { editing.make(act, random, step) }.getOrElse {
+                        saveSnapshot("random-window-failure-$seed")
+                        throw AssertionError("Seed $seed, step $step, $act in ${editing.window}, changed to ${editing.changes}: ${it.message}", it)
+                    }
                     steps += "$step $done: ${(repository.stored.getValue("Puck") as ActorTypeDefinition).inShort()}${editing.window.takeIf { windows != null }?.let { WINDOW_MARK + it + editing.changes }.orEmpty()}"
                     controlsOutOfReach().forEach {
                         if (outOfReach.putIfAbsent(it.substringBefore(" ("), "Seed $seed, step $step, ${editing.window}: $it") == null) saveSnapshot("out-of-reach-${outOfReach.size}")
@@ -174,9 +179,11 @@ class RandomWindowTest {
             ui.waitForIdle()
         }
 
-        private fun selectEvent(index: Int) {
+        private fun selectEvent(index: Int) = selectEvent(EVENTS[index])
+
+        private fun selectEvent(title: String) {
             showTab("Events")
-            val row = hasText(EVENTS[index]) and hasClickAction()
+            val row = hasText(title) and hasClickAction()
             ui.bringIntoView(row)
             ui.onAllNodes(row).onFirst().performClick()
             ui.waitForIdle()
@@ -185,11 +192,10 @@ class RandomWindowTest {
         private fun type(old: String, new: String) = awaitChange {
             val field = hasSetTextAction() and hasText(old)
             ui.bringIntoView(field)
+            ui.onNode(field).performClick()
             ui.onNode(field).performTextReplacement(new)
             changeWindow()
-            // Enter saves a name while its field is there still. A fold that took it away saved it already.
-            val typed = ui.onAllNodes(hasSetTextAction() and hasText(new))
-            if (typed.fetchSemanticsNodes().isNotEmpty()) typed.onFirst().performKeyInput { pressKey(Key.Enter) }
+            ui.onNode(hasSetTextAction() and hasText(new)).performKeyInput { pressKey(Key.Enter) }
         }
 
         fun make(act: Act, random: Random, step: Int): String {
@@ -210,20 +216,15 @@ class RandomWindowTest {
                     ui.bringIntoView(add)
                     awaitChange {
                         ui.onNode(add).performClick()
+                        val kind = ui.onAllNodes(hasText("Number") and hasClickAction()).onLast().assertExists("The menu didn't open.")
                         changeWindow()
-                        val kind = ui.onAllNodes(hasText("Number") and hasClickAction())
-                        if (kind.fetchSemanticsNodes().isEmpty()) {
-                            // The menu went with the column that folded, so it is opened again.
-                            showTab("Details")
-                            ui.bringIntoView(add)
-                            ui.onNode(add).performClick()
-                        }
                         // Not by the mouse, which a window resized under it leaves resting on the button: its tooltip is over the menu then.
-                        kind.onLast().performSemanticsAction(SemanticsActions.OnClick)
+                        kind.performSemanticsAction(SemanticsActions.OnClick)
                     }
                     "add a Property"
                 }
                 Act.DRAG_BLOCK -> dragBlock(random)
+                Act.EDIT_KOTLIN -> "type Kotlin".also { editKotlin(step) }
                 Act.UNDO, Act.REDO -> step(if (act == Act.UNDO) "Undo" else "Redo")
                 Act.TOGGLE_PANEL -> listOf("Search", "Version control", "AI").random(random).also {
                     // The two runs differ in this alone, which changes nothing but the room the editor has.
@@ -251,6 +252,24 @@ class RandomWindowTest {
         }
 
         /**
+         * Types into the code editor of the Kotlin Block, the window changing while it is open.
+         */
+        private fun editKotlin(step: Int) {
+            selectEvent(KOTLIN_EVENT)
+            val open = hasContentDescription("Edit in the code editor") and hasClickAction()
+            ui.bringIntoView(open)
+            ui.onNode(open).performClick()
+            ui.waitForIdle()
+            val editor = hasSetTextAction() and hasContentDescription("Kotlin Block of Puck")
+            ui.onNode(editor).performTextInput("a$step()\n")
+            changeWindow()
+            ui.onNode(editor and hasText("a$step()", substring = true)).performTextInput("b$step()\n")
+            changeWindow()
+            // Not by the mouse: a dialog is placed as in the window the test started with, whose size never changes.
+            awaitChange { ui.onNode(hasText("Done") and hasClickAction()).performSemanticsAction(SemanticsActions.OnClick) }
+        }
+
+        /**
          * Drags one of an Event's Blocks onto another Event, the window changing while it is held.
          */
         private fun dragBlock(random: Random): String {
@@ -263,12 +282,16 @@ class RandomWindowTest {
             val number = (puck.events[from].blocks[index] as BlockDefinition.SetVelocity).x as NumberValue.Fixed
             val field = hasSetTextAction() and hasText(number.value.toInt().toString())
             ui.bringIntoView(field)
-            val row = ui.onNode(field).fetchSemanticsNode().boundsInRoot.center.y
-            val handle = ui.onAllNodesWithContentDescription("Drag to move").fetchSemanticsNodes().map { it.boundsInRoot.center }.minBy { abs(it.y - row) }
+            val top = ui.onNode(field).fetchSemanticsNode().positionInRoot.y
+            // The handle is above the fields of its Block, maybe scrolled out of a low window.
+            val handles = ui.onAllNodesWithContentDescription("Drag to move")
+            val handle = handles.fetchSemanticsNodes().map { it.positionInRoot.y }.withIndex().filter { it.value < top }.maxBy { it.value }.index
+            handles[handle].performScrollTo()
+            val grip = handles[handle].fetchSemanticsNode().boundsInRoot.center
             val pointer = ui.onAllNodes(isRoot()).onFirst()
             ui.mainClock.autoAdvance = false
             pointer.performMouseInput {
-                moveTo(handle)
+                moveTo(grip)
                 press()
                 moveBy(Offset(0f, 12f))
             }
@@ -313,6 +336,7 @@ class RandomWindowTest {
     private companion object {
         const val STEPS = 14
         const val WINDOW_MARK = " in "
+        const val KOTLIN_EVENT = "When it is removed from the Scene"
         val EVENTS = listOf("When added to the Scene", "Every frame", "When it reaches an edge of the Scene")
     }
 }

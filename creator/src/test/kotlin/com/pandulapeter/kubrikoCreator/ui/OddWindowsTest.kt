@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -42,10 +43,13 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.unit.dp
+import com.pandulapeter.kubriko.creatorSession.protocol.SessionMode
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBlockNames
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
@@ -76,6 +80,8 @@ import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteImageAction
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteOperationDialog
 import com.pandulapeter.kubrikoCreator.workspace.EntryPoints
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
+import com.pandulapeter.kubrikoCreator.workspace.StartPhase
+import com.pandulapeter.kubrikoCreator.workspace.WorkspaceStatus
 import com.pandulapeter.kubrikoCreator.workspace.desktopEntryPoints
 import com.pandulapeter.kubrikoCreator.workspace.entryPointsOf
 import com.pandulapeter.kubrikoCreator.workspace.workspaceController
@@ -175,9 +181,13 @@ class OddWindowsTest {
 
     @Test
     fun aPropertysNameBeingTypedIsKeptWhenTheDetailsFold() = showingWorkspace("Ball", roomy) {
+        onNode(hasSetTextAction() and hasText("speed")).performClick()
         onNode(hasSetTextAction() and hasText("speed")).performTextReplacement("pace")
         resize(OddWindow(960, 600))
         waitForIdle()
+        // Saved or not, it is still there to go on with, rather than in a tab that isn't shown.
+        onNode(hasSetTextAction() and hasText("pace")).assertExists().performClick()
+        onNode(hasSetTextAction() and hasText("pace")).performKeyInput { pressKey(Key.Enter) }
         waitUntil(timeoutMillis = 5_000) { "pace" in repository.stored.getValue("Ball").properties.map { it.name } }
     }
 
@@ -261,17 +271,24 @@ class OddWindowsTest {
         val branch = "feature/" + "a-very-long-branch-name-".repeat(8)
         val target = PlayTarget(id = "android-emulator:Tablet", kind = PlayTarget.Kind.ANDROID, name = "A very long name of an emulator someone made for a tablet")
         val modules = entryPointsOf(desktopEntryPoints(":games:the-first-of-the-games:desktop", ":games:the-second-of-the-games:desktop", ":tools:model-editor"))
-        val short = outOfReachIn(height = 80) { Toolbar(PlayTarget.DESKTOP, null, "main") }.map { "short names $it" }
-        val long = outOfReachIn(height = 80) { Toolbar(target, modules, branch) }.map { "long names $it" }
         val phone = PlayTarget(id = "android-emulator:Phone", kind = PlayTarget.Kind.ANDROID, name = "Medium Phone")
         val few = entryPointsOf(desktopEntryPoints(":app:desktop", ":app:demo", ":tools:model-editor"))
-        val ordinary = outOfReachIn(height = 80) { Toolbar(phone, few, "level-editor") }.map { "ordinary names $it" }
-        assertEquals("", (short + ordinary + long).joinToString("\n"))
+        val sessions = mapOf<String, (PlayTarget) -> SessionState>(
+            "idle" to { SessionState.Idle },
+            "starting" to { SessionState.Starting(SessionMode.PLAY, it, StartPhase(WorkspaceStatus.ANDROID_EMULATOR_STARTING, listOf(it.name ?: "Desktop")), isFirstBuild = true) },
+            "playing" to { SessionState.Running(SessionMode.PLAY, it) },
+        )
+        val found = sessions.flatMap { (session, sessionOn) ->
+            outOfReachIn(height = 80) { Toolbar(PlayTarget.DESKTOP, null, "main", sessionOn(PlayTarget.DESKTOP)) }.map { "$session, short names $it" } +
+                outOfReachIn(height = 80) { Toolbar(phone, few, "level-editor", sessionOn(phone)) }.map { "$session, ordinary names $it" } +
+                outOfReachIn(height = 80) { Toolbar(target, modules, branch, sessionOn(target)) }.map { "$session, long names $it" }
+        }
+        assertEquals("", found.joinToString("\n"))
     }
 
     @Composable
-    private fun Toolbar(target: PlayTarget, entryPoints: EntryPoints?, branch: String) = WorkspaceToolbar(
-        sessionState = SessionState.Idle,
+    private fun Toolbar(target: PlayTarget, entryPoints: EntryPoints?, branch: String, sessionState: SessionState) = WorkspaceToolbar(
+        sessionState = sessionState,
         isBuilding = false,
         history = MutableStateFlow(CommandHistory()),
         onUndo = {},
