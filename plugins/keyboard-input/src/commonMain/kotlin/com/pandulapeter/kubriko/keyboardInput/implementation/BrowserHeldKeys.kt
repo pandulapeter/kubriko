@@ -68,3 +68,15 @@ internal class BrowserHeldKeys(
         val MODIFIERS = setOf(Key.ShiftLeft, Key.CtrlLeft, Key.AltLeft, Key.MetaLeft)
     }
 }
+
+/**
+ * Whether an event says that the modifier [key] is down, by the names the browser has for the modifiers. On Linux AltGr, which is
+ * reported as the right Alt, sets AltGraph and not Alt.
+ */
+internal fun isModifierDown(key: Key, getModifierState: (name: String) -> Boolean) = when (key) {
+    Key.ShiftLeft -> getModifierState("Shift")
+    Key.CtrlLeft -> getModifierState("Control")
+    Key.AltLeft -> getModifierState("Alt") || getModifierState("AltGraph")
+    Key.MetaLeft -> getModifierState("Meta")
+    else -> false
+}

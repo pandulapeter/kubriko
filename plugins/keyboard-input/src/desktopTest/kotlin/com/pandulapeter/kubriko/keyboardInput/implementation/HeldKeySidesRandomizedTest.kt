@@ -40,6 +40,10 @@ class HeldKeySidesRandomizedTest {
     fun aBrowserOnLinux() = play(Platform.CHROME_ON_LINUX) { BrowserSubject(isEveryReleaseTold = true, areKeyUpsMissingUnderMeta = false) }
 
     @Test
+    fun aBrowserOnLinuxWithAltGr() =
+        play(Platform.CHROME_ON_LINUX_WITH_ALT_GR) { BrowserSubject(isEveryReleaseTold = true, areKeyUpsMissingUnderMeta = false) }
+
+    @Test
     fun aBrowserOnWindows() = play(Platform.WINDOWS) { BrowserSubject(isEveryReleaseTold = false, areKeyUpsMissingUnderMeta = false) }
 
     @Test
@@ -74,7 +78,9 @@ class HeldKeySidesRandomizedTest {
             val isPress = held.add(side)
             if (!isPress) held.remove(side)
             val isLost = !isPress && side.key in MODIFIERS && random.nextInt(8) == 0
-            val event = platform.tell(isPress, side, before, held.keys())
+            val event = platform.tell(isPress, side, before, held.keys())?.let { event ->
+                if (platform.hasAltGr) event.copy(altNames = held.filter { it.key == Key.AltLeft }.map { ALT_NAMES[it.side] }) else event
+            }
             if (isLost) withLostRelease += side.key else event?.let(subject::send)
             verify("$step, ${if (isLost) "lost" else "told"} $event", event.takeUnless { isLost })
             MODIFIERS.filter { it !in subject.heldKeys }.forEach { withLostRelease -= it; outlivedARelease -= it }
@@ -105,10 +111,17 @@ class HeldKeySidesRandomizedTest {
 
     private data class KeySide(val key: Key, val side: Int)
 
-    /** @param down The modifiers the event says are down. */
-    private data class Event(val isPress: Boolean, val side: KeySide, val down: Set<Key>)
+    /**
+     * @param down The modifiers the event says are down.
+     * @param altNames What a browser calls Alt while it is [down].
+     */
+    private data class Event(val isPress: Boolean, val side: KeySide, val down: Set<Key>, val altNames: List<String> = ALT_NAMES.take(1))
 
-    private enum class Platform(val isEveryReleaseTold: Boolean = false, val areReleasesMissingUnderMeta: Boolean = false) {
+    private enum class Platform(
+        val isEveryReleaseTold: Boolean = false,
+        val areReleasesMissingUnderMeta: Boolean = false,
+        val hasAltGr: Boolean = false,
+    ) {
         /** Says of a modifier's own event the opposite of what was down before it. */
         X11(isEveryReleaseTold = true) {
             override fun tell(isPress: Boolean, side: KeySide, before: Set<Key>, after: Set<Key>) =
@@ -130,6 +143,11 @@ class HeldKeySidesRandomizedTest {
         /** Says of every release that the modifier is up. */
         CHROME_ON_LINUX(isEveryReleaseTold = true) {
             override fun tell(isPress: Boolean, side: KeySide, before: Set<Key>, after: Set<Key>) = Event(isPress, side, if (isPress) after else after - side.key)
+        },
+
+        /** The right Alt is AltGr, which has a name of its own. */
+        CHROME_ON_LINUX_WITH_ALT_GR(isEveryReleaseTold = true, hasAltGr = true) {
+            override fun tell(isPress: Boolean, side: KeySide, before: Set<Key>, after: Set<Key>) = CHROME_ON_LINUX.tell(isPress, side, before, after)
         },
         CHROME_ON_MACOS(areReleasesMissingUnderMeta = true) {
             override fun tell(isPress: Boolean, side: KeySide, before: Set<Key>, after: Set<Key>) =
@@ -190,7 +208,9 @@ class HeldKeySidesRandomizedTest {
 
         override fun send(event: Event) {
             val code = "${KEYS.indexOf(event.side.key)}${event.side.side}"
-            if (event.isPress) handler.onKeyDown(code, event.down::contains) else handler.onKeyUp(code, event.down::contains)
+            val names = event.down.flatMap { if (it == Key.AltLeft) event.altNames else listOfNotNull(MODIFIER_NAMES[it]) }
+            val isDown = { key: Key -> isModifierDown(key, names::contains) }
+            if (event.isPress) handler.onKeyDown(code, isDown) else handler.onKeyUp(code, isDown)
         }
 
         override fun loseFocus() = handler.releaseAll()
@@ -204,6 +224,10 @@ class HeldKeySidesRandomizedTest {
             Key.MetaLeft to InputEvent.META_DOWN_MASK,
         )
         val MODIFIERS = MASKS.keys
+        val MODIFIER_NAMES = mapOf(Key.ShiftLeft to "Shift", Key.CtrlLeft to "Control", Key.MetaLeft to "Meta")
+
+        /** Those of the left Alt and of AltGr. */
+        val ALT_NAMES = listOf("Alt", "AltGraph")
         val KEY_CODES = mapOf(
             Key.ShiftLeft to KeyEvent.VK_SHIFT,
             Key.CtrlLeft to KeyEvent.VK_CONTROL,

@@ -59,7 +59,8 @@ Desktop and Web report both Shifts (Ctrls, Alts, Metas) as the left `Key`, so `H
 releases the `Key` with the last. Releases go missing (while both Shifts are held, Windows and macOS tell only of the last one),
 so an event saying that the modifier is up always wins, or the `Key` would stay held for good. On Linux (AWT and Chrome alike) a
 modifier's own release says that even while its other side is held, but every release arrives there, so only the events of other
-keys are asked (`isEveryReleaseTold`).
+keys are asked (`isEveryReleaseTold`). There a browser says of AltGr, the right Alt, that AltGraph is down and Alt isn't, so either
+counts as Alt (`isModifierDown`).
 
 ## Key API Details
 

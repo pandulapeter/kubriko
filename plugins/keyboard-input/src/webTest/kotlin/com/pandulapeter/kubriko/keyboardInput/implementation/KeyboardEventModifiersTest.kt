@@ -14,6 +14,8 @@ import org.w3c.dom.events.KeyboardEvent
 import org.w3c.dom.events.KeyboardEventInit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class KeyboardEventModifiersTest {
 
@@ -29,5 +31,13 @@ class KeyboardEventModifiersTest {
         events.forEach { (modifier, init) ->
             assertEquals(listOf(modifier), events.keys.filter(KeyboardEvent("keydown", init)::isModifierDown))
         }
+    }
+
+    @Test
+    fun altGrCountsAsAlt() {
+        val event = KeyboardEvent("keydown", KeyboardEventInit(modifierAltGraph = true))
+
+        assertTrue(event.isModifierDown(Key.AltLeft))
+        assertFalse(event.isModifierDown(Key.CtrlLeft))
     }
 }
