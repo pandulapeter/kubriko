@@ -39,7 +39,7 @@ public enum class LookupProblem(override val english: String) : DomainText {
     MANAGER_TYPE_IS_ACTOR_TYPE("%1\$s is an Actor type, not a Manager type."),
     MANAGER_TYPE_MISSING("There's no Manager type called %1\$s."),
     MANAGER_TYPE_MISSING_SIMILAR("There's no Manager type called %1\$s. Close matches: %2\$s."),
-    MUSIC_MISSING("There's no music at %1\$s. Music is an .mp3 or .ogg file in the files folder of composeResources."),
+    MUSIC_MISSING("There's no music at %1\$s. Music is an .mp3 file in the files folder of composeResources."),
     MUSIC_MISSING_SIMILAR("There's no music at %1\$s. Close matches: %2\$s."),
     PAGE_MISSING("There's no page called %1\$s."),
     PAGE_MISSING_SIMILAR("There's no page called %1\$s. Close matches: %2\$s."),

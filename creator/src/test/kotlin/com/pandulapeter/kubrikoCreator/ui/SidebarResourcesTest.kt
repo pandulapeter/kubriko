@@ -69,11 +69,11 @@ class SidebarResourcesTest {
     @Test
     fun onlySpritesSoundsAndMusicAreTakenFromDroppedOrPastedFiles() {
         val folder = testDirectory()
-        val files = listOf("ball.png", "hit.WAV", "notes.txt", "theme.ogg").map { File(folder, it).apply { writeText("x") } } + File(folder, "missing.png")
-        assertEquals(listOf("ball.png", "hit.WAV", "theme.ogg"), resourceFilesAmong(files).map { it.name })
+        val files = listOf("ball.png", "hit.WAV", "notes.txt", "theme.mp3", "theme.ogg").map { File(folder, it).apply { writeText("x") } } + File(folder, "missing.png")
+        assertEquals(listOf("ball.png", "hit.WAV", "theme.mp3"), resourceFilesAmong(files).map { it.name })
         val clipboard = Clipboard("files")
         clipboard.setContents(FileList(files), null)
-        assertEquals(listOf("ball.png", "hit.WAV", "theme.ogg"), pastedResources(clipboard).map { it.name })
+        assertEquals(listOf("ball.png", "hit.WAV", "theme.mp3"), pastedResources(clipboard).map { it.name })
         clipboard.setContents(StringSelection("just text"), null)
         assertEquals(emptyList(), pastedResources(clipboard))
     }

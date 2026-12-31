@@ -75,12 +75,13 @@ class ResourceKindTest {
     fun newFilesGoWhereTheTemplatesKeepThem() {
         assertEquals("drawable/ball.png", ResourceKind.pathOf(ResourceKind.SPRITE, "ball", "png"))
         assertEquals("files/sounds/hit.wav", ResourceKind.pathOf(ResourceKind.SOUND, "hit", "wav"))
-        assertEquals("files/music/theme.ogg", ResourceKind.pathOf(ResourceKind.MUSIC, "theme", "ogg"))
+        assertEquals("files/music/theme.mp3", ResourceKind.pathOf(ResourceKind.MUSIC, "theme", "mp3"))
         assertEquals("font/pixel.ttf", ResourceKind.pathOf(ResourceKind.FONT, "pixel", "ttf"))
         assertEquals(ResourceKind.FONT, ResourceKind.ofExtension("OTF"))
         assertNull(ResourceKind.defaultAudioFolderOf(ResourceKind.FONT))
         assertEquals(ResourceKind.MUSIC, ResourceKind.ofExtension("MP3"))
         assertNull(ResourceKind.ofExtension("gif"))
+        assertNull(ResourceKind.ofExtension("ogg"), "the desktop plays none")
         assertEquals("files/sounds/bounce.wav", ResourceKind.renamed("files/sounds/hit.wav", "bounce"))
         assertEquals("hit", ResourceKind.nameOf("files/sounds/hit.wav"))
     }
@@ -95,7 +96,6 @@ class ResourceKindTest {
         assertTrue(ResourceKind.isContentOf(text("RIFF\u0000\u0000\u0000\u0000WAVEfmt "), "wav"))
         assertTrue(ResourceKind.isContentOf(text("ID3\u0004"), "mp3"))
         assertTrue(ResourceKind.isContentOf(bytes(0xFF, 0xFB, 0x90), "mp3"))
-        assertTrue(ResourceKind.isContentOf(text("OggS\u0000"), "ogg"))
         assertTrue(ResourceKind.isContentOf(bytes(0x00, 0x01, 0x00, 0x00, 0x00, 0x10), "ttf"))
         assertTrue(ResourceKind.isContentOf(text("true\u0000"), "TTF"))
         assertTrue(ResourceKind.isContentOf(text("OTTO\u0000"), "otf"))

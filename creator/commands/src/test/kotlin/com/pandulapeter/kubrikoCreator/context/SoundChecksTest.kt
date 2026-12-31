@@ -32,4 +32,15 @@ class SoundChecksTest {
         write("sounds/sharp.wav", silentSound())
         assertEquals(listOf(long), findings())
     }
+
+    @Test
+    fun musicTheDesktopDoesNotPlayIsFound() = runTest {
+        val context = commandContext()
+        val folder = File(context.project.rootDirectory, "src/commonMain/composeResources/files/music").apply { mkdirs() }
+        for (name in listOf("boss.OGG", "theme.mp3", "title.ogg")) File(folder, name).writeText(name)
+        assertEquals(
+            listOf("files/music/boss.OGG", "files/music/title.ogg").map { HealthFinding(HealthFinding.Kind.MUSIC_FORMAT, RelationSubject.Resource(it)) },
+            context.healthFindings().filter { it.subject is RelationSubject.Resource },
+        )
+    }
 }

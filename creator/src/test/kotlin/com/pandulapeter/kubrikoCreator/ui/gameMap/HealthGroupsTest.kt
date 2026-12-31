@@ -25,6 +25,7 @@ class HealthGroupsTest {
         val groups = healthGroupsOf(
             findings = listOf(
                 HealthFinding(HealthFinding.Kind.UNUSED_PAGE_IMAGE, RelationSubject.Image("screenplay/a.png")),
+                HealthFinding(HealthFinding.Kind.MUSIC_FORMAT, RelationSubject.Resource("files/music/theme.ogg")),
                 HealthFinding(HealthFinding.Kind.SOUND_TOO_LONG, RelationSubject.Resource("files/sounds/rain.wav"), "8.0", "5.4"),
                 HealthFinding(HealthFinding.Kind.UNSENT_CUSTOM_EVENT, RelationSubject.CustomEvent("Hit")),
                 HealthFinding(HealthFinding.Kind.KOTLIN_SENTENCE_TAKEN, RelationSubject.CustomBlock(KotlinWord.OWNER, "shake"), "Words.kt", "wobble"),
@@ -48,6 +49,7 @@ class HealthGroupsTest {
                 HealthOwnerKind.SCENE to "bonus",
                 HealthOwnerKind.CUSTOM_EVENT to "Hit",
                 HealthOwnerKind.SOUND to "files/sounds/rain.wav",
+                HealthOwnerKind.MUSIC to "files/music/theme.ogg",
                 HealthOwnerKind.IMAGE to "screenplay/a.png",
                 HealthOwnerKind.KOTLIN to "shake",
             ),

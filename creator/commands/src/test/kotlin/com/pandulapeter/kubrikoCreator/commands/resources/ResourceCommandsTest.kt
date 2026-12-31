@@ -230,6 +230,17 @@ class ResourceCommandsTest {
     }
 
     @Test
+    fun musicTheDesktopDoesNotPlayCannotBeAddedButIsStillRenamedAndDeleted() = runTest {
+        val music = "files/music/theme.ogg"
+        val source = sourceFile("boss.ogg", "OggS".toByteArray())
+        assertEquals(Rejection(CommandProblem.RESOURCE_PATH_INVALID, "files/music/boss.ogg"), Invocation(AddResource, AddResource.Input(source.path, "files/music/boss.ogg")).validate(context()))
+        for (invocation in listOf(Invocation(RenameResource, RenameResource.Input(music, "files/music/title.ogg")), Invocation(DeleteResource, DeleteResource.Input(music)))) {
+            val context = context(music = listOf(music))
+            context.assertRoundTrip(invocation) { context.filesSnapshot() }
+        }
+    }
+
+    @Test
     fun renamingMovesTheFileOfEverySourceSet() = runTest {
         val context = context(sprites = listOf("drawable/ball.png"))
         context.file("src/wasmJsMain/composeResources/drawable/ball.png").apply { parentFile.mkdirs() }.writeBytes(png)

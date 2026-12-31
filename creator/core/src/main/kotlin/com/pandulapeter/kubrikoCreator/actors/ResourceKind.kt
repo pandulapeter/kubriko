@@ -15,9 +15,11 @@ package com.pandulapeter.kubrikoCreator.actors
  * game and its types name it.
  *
  * @param extensions The extensions its files can have, lowercase.
+ * @param newExtensions Those a file can be added with: what every platform the game runs on reads.
  */
 public enum class ResourceKind(
     public val extensions: Set<String>,
+    public val newExtensions: Set<String> = extensions,
 ) {
     /**
      * An image right in the `drawable` folder, whose name makes a resource accessor ([SpriteFiles.accessorOf]).
@@ -35,9 +37,9 @@ public enum class ResourceKind(
     SOUND(setOf("wav")),
 
     /**
-     * Music anywhere in the `files` folder but its Scenes.
+     * Music anywhere in the `files` folder but its Scenes. The desktop plays no .ogg file.
      */
-    MUSIC(setOf("mp3", "ogg")),
+    MUSIC(setOf("mp3", "ogg"), newExtensions = setOf("mp3")),
     ;
 
     public companion object {
@@ -135,7 +137,7 @@ public enum class ResourceKind(
         /**
          * The kind a file with [extension] would be added as, or null if it can't be one.
          */
-        public fun ofExtension(extension: String): ResourceKind? = entries.firstOrNull { extension.lowercase() in it.extensions }
+        public fun ofExtension(extension: String): ResourceKind? = entries.firstOrNull { extension.lowercase() in it.newExtensions }
 
         /**
          * Whether [bytes] hold what a file with [extension] holds, told by the signature such files start with, so that
@@ -150,7 +152,6 @@ public enum class ResourceKind(
                 "webp" -> startsWith(0, "RIFF") && startsWith(8, "WEBP")
                 "wav" -> startsWith(0, "RIFF") && startsWith(8, "WAVE")
                 "mp3" -> startsWith(0, "ID3") || (bytes.size >= 2 && bytes[0].toInt() and 0xFF == 0xFF && bytes[1].toInt() and 0xE0 == 0xE0)
-                "ogg" -> startsWith(0, "OggS")
                 // Either outline flavor under either extension: an .otf may hold TrueType outlines, and a .ttf CFF ones.
                 "ttf", "otf" -> startsWith(0, 0x00, 0x01, 0x00, 0x00) || startsWith(0, "true") || startsWith(0, "OTTO")
                 else -> false

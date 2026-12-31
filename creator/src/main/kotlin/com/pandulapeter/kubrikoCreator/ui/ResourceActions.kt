@@ -89,7 +89,7 @@ internal fun pastedResources(clipboard: Clipboard = Toolkit.getDefaultToolkit().
  * cancel.
  */
 internal fun FileChoosing.resourceFiles(kind: ResourceKind, title: String): List<ResourceSource> =
-    resourceFilesAmong(files(title, kind.extensions, isMultiple = true).filter { it.extension.lowercase() in kind.extensions })
+    resourceFilesAmong(files(title, kind.newExtensions, isMultiple = true).filter { it.extension.lowercase() in kind.newExtensions })
 
 /**
  * Asks the user for images to make the frames of a new sprite of, in the order of their names (`walk-2` before

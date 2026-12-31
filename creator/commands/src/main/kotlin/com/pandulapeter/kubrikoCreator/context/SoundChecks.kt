@@ -13,18 +13,27 @@ import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.actors.SoundFormat
 import com.pandulapeter.kubrikoCreator.actors.SoundProblem
 import com.pandulapeter.kubrikoCreator.commands.resources.ResourceFile
+import java.io.File
 
 /**
- * Finds the sounds Android doesn't play all of, however they came into the project.
+ * Finds the sounds Android doesn't play all of and the music the desktop doesn't play, however they came into the project.
  */
 internal object SoundChecks {
 
     /**
      * Blocks.
      */
-    fun of(resources: List<ResourceFile>): List<HealthFinding> = resources.filter { ResourceKind.of(it.path) == ResourceKind.SOUND }.sortedBy { it.path }.flatMap { (path, file) ->
-        val format = SoundFormat.of(file) ?: return@flatMap emptyList()
-        format.problems.map { problem ->
+    fun of(resources: List<ResourceFile>): List<HealthFinding> = resources.sortedBy { it.path }.flatMap { (path, file) ->
+        when (ResourceKind.of(path)) {
+            ResourceKind.SOUND -> soundFindings(path, file)
+            ResourceKind.MUSIC -> if (file.extension.lowercase() in ResourceKind.MUSIC.newExtensions) emptyList() else listOf(HealthFinding(HealthFinding.Kind.MUSIC_FORMAT, RelationSubject.Resource(path)))
+            ResourceKind.SPRITE, ResourceKind.FONT, null -> emptyList()
+        }
+    }
+
+    private fun soundFindings(path: String, file: File): List<HealthFinding> {
+        val format = SoundFormat.of(file) ?: return emptyList()
+        return format.problems.map { problem ->
             when (problem) {
                 SoundProblem.SAMPLE_RATE -> HealthFinding(HealthFinding.Kind.SOUND_SAMPLE_RATE, RelationSubject.Resource(path), format.sampleRate.toString())
                 SoundProblem.LENGTH -> HealthFinding(HealthFinding.Kind.SOUND_TOO_LONG, RelationSubject.Resource(path), format.secondsText, format.secondsOnAndroidText)

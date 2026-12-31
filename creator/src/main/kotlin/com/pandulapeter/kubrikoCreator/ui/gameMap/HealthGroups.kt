@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.gameMap
 
+import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.ui.HealthFindingPlace
@@ -21,6 +22,7 @@ import kubriko.creator.generated.resources.ic_cast
 import kubriko.creator.generated.resources.ic_code
 import kubriko.creator.generated.resources.ic_conversation
 import kubriko.creator.generated.resources.ic_manager_type
+import kubriko.creator.generated.resources.ic_music
 import kubriko.creator.generated.resources.ic_page
 import kubriko.creator.generated.resources.ic_scene
 import kubriko.creator.generated.resources.ic_send
@@ -41,6 +43,7 @@ internal enum class HealthOwnerKind(val icon: DrawableResource, val accent: Acce
     CAST_MEMBER(Res.drawable.ic_cast, Accent.CAST),
     CONVERSATION(Res.drawable.ic_conversation, Accent.EVENT),
     SOUND(Res.drawable.ic_sound, Accent.AUDIO),
+    MUSIC(Res.drawable.ic_music, Accent.AUDIO),
     IMAGE(Res.drawable.ic_page, Accent.CODE),
     KOTLIN(Res.drawable.ic_code, Accent.CODE),
 }
@@ -77,9 +80,9 @@ private fun HealthFinding.ownerKind(managerTypes: Set<String>) = when (val owner
     is HealthFindingPlace.CustomEvent -> HealthOwnerKind.CUSTOM_EVENT
     is HealthFindingPlace.CastMember -> HealthOwnerKind.CAST_MEMBER
     is HealthFindingPlace.Conversation -> HealthOwnerKind.CONVERSATION
-    null -> when (subject) {
+    null -> when (val subject = subject) {
         is RelationSubject.CustomBlock -> HealthOwnerKind.KOTLIN
-        is RelationSubject.Resource -> HealthOwnerKind.SOUND
+        is RelationSubject.Resource -> if (ResourceKind.of(subject.path) == ResourceKind.MUSIC) HealthOwnerKind.MUSIC else HealthOwnerKind.SOUND
         else -> HealthOwnerKind.IMAGE
     }
 }

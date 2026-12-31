@@ -40,6 +40,7 @@ import kubriko.creator.generated.resources.health_kotlin_sentence_taken
 import kubriko.creator.generated.resources.health_manager_not_in_scene_editor
 import kubriko.creator.generated.resources.health_marker_name_unused
 import kubriko.creator.generated.resources.health_mention_missing
+import kubriko.creator.generated.resources.health_music_format
 import kubriko.creator.generated.resources.health_note_left
 import kubriko.creator.generated.resources.health_owner_game
 import kubriko.creator.generated.resources.health_page_image_missing
@@ -120,6 +121,7 @@ internal fun HealthFinding.text(): String = when (kind) {
     HealthFinding.Kind.PAGE_IMAGE_MISSING -> stringResource(Res.string.health_page_image_missing, usage.orEmpty())
     HealthFinding.Kind.SOUND_SAMPLE_RATE -> stringResource(Res.string.health_sound_sample_rate, detail.orEmpty(), SoundFormat.MAXIMUM_SAMPLE_RATE.toString())
     HealthFinding.Kind.SOUND_TOO_LONG -> stringResource(Res.string.health_sound_too_long, detail.orEmpty(), usage.orEmpty())
+    HealthFinding.Kind.MUSIC_FORMAT -> stringResource(Res.string.health_music_format)
     HealthFinding.Kind.UNMENTIONED -> stringResource(Res.string.health_unmentioned)
     HealthFinding.Kind.MENTION_MISSING -> stringResource(Res.string.health_mention_missing, usage.orEmpty())
     HealthFinding.Kind.PAGE_WITHOUT_TITLE -> stringResource(Res.string.health_page_no_title)
@@ -134,7 +136,7 @@ internal fun HealthFinding.text(): String = when (kind) {
 }
 
 /**
- * What [this] is about: the type, Scene, page, custom Event, or member of the cast it is shown and fixed at, or else the image, sound, or function itself.
+ * What [this] is about: the type, Scene, page, custom Event, or member of the cast it is shown and fixed at, or else the image, sound, music, or function itself.
  */
 @Composable
 internal fun HealthFinding.ownerText(): String = when (val owner = owner) {

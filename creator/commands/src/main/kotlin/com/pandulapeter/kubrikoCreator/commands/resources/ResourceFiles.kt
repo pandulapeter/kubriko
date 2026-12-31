@@ -78,11 +78,12 @@ internal fun CommandContext.validateExistingResource(path: String): Rejection? {
 
 /**
  * Why [path] can't be a new sprite, font, sound, or music file of the project, as the last resource scan knows them: it names
- * no such file, its name breaks the rules, or the game would mix it up with a file there, apart from [except] (the one
+ * no such file, or one not every platform plays (unless it is [except]'s new name), its name breaks the rules, or the game would mix it up with a file there, apart from [except] (the one
  * being renamed). Reads nothing.
  */
 internal fun CommandContext.validateNewResource(path: String, except: String? = null): Rejection? {
-    if (ResourceKind.of(path) == null) return Rejection(CommandProblem.RESOURCE_PATH_INVALID, path)
+    val kind = ResourceKind.of(path)
+    if (kind == null || (except == null && path.substringAfterLast('.').lowercase() !in kind.newExtensions)) return Rejection(CommandProblem.RESOURCE_PATH_INVALID, path)
     ResourceKind.validate(path)?.let { return Rejection(it) }
     return if (knownResourcePaths().orEmpty().any { it != except && areMixedUp(it, path) }) Rejection(CommandProblem.RESOURCE_TAKEN, path) else null
 }

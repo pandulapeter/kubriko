@@ -518,7 +518,7 @@
     <string name="block_sound_choose">Choose a sound</string>
     <string name="block_music_choose">Choose music</string>
     <string name="audio_sounds_none_yet">No sounds yet. Put .wav files in the files folder of composeResources, like files/sounds/hit.wav, to play them.</string>
-    <string name="audio_music_none_yet">No music yet. Put .mp3 or .ogg files in the files folder of composeResources, like files/music/theme.mp3, to play them.</string>
+    <string name="audio_music_none_yet">No music yet. Put .mp3 files in the files folder of composeResources, like files/music/theme.mp3, to play them.</string>
     <string name="audio_files_not_read">Kubriko Creator hasn't read the project's files yet.</string>
     <string name="block_parameter_looping">Looping</string>
     <string name="timer_new">New Timer…</string>
@@ -1375,7 +1375,7 @@
     <string name="error_command_sprite_missing_similar">There's no sprite at %1$s. Close matches: %2$s.</string>
     <string name="error_command_font_missing">There's no font at %1$s. Fonts are .ttf or .otf files right in the font folder of composeResources.</string>
     <string name="error_command_font_missing_similar">There's no font at %1$s. Close matches: %2$s.</string>
-    <string name="error_command_music_missing">There's no music at %1$s. Music is an .mp3 or .ogg file in the files folder of composeResources.</string>
+    <string name="error_command_music_missing">There's no music at %1$s. Music is an .mp3 file in the files folder of composeResources.</string>
     <string name="error_command_music_missing_similar">There's no music at %1$s. Close matches: %2$s.</string>
     <string name="error_command_scene_invalid">%1$s isn't a valid Scene file.</string>
     <string name="error_command_scene_content_invalid">That isn't valid Scene content.</string>
@@ -1579,7 +1579,7 @@
     <string name="error_command_resource_not_moved_back">Kubriko Creator couldn't move %1$s back to %2$s, so it's still there. Move it back by hand.</string>
     <string name="error_command_resource_not_deleted">Kubriko Creator couldn't delete %1$s, so nothing changed. Another program, such as the running game, may have it open.</string>
     <string name="error_command_resource_not_moved">Kubriko Creator couldn't rename %1$s, so nothing changed. Another program, such as the running game, may have it open.</string>
-    <string name="error_command_resource_path_invalid">%1$s can't be a sprite, font, sound, or music file. A sprite is a .png, .jpg, or .webp image right in drawable (drawable/ball.png); a font is a .ttf or .otf file right in font (font/pixel.ttf); a sound is a .wav and music an .mp3 or .ogg file in files, outside files/scenes (files/sounds/hit.wav).</string>
+    <string name="error_command_resource_path_invalid">%1$s can't be a sprite, font, sound, or music file. A sprite is a .png, .jpg, or .webp image right in drawable (drawable/ball.png); a font is a .ttf or .otf file right in font (font/pixel.ttf); a sound is a .wav and music an .mp3 file in files, outside files/scenes (files/sounds/hit.wav).</string>
     <string name="error_command_resource_source_extension">%1$s is a .%2$s file, so the path it's added at ends with .%2$s too.</string>
     <string name="error_command_resource_source_unreadable">Kubriko Creator couldn't read %1$s.</string>
     <string name="error_command_resource_taken">There's already a file at %1$s, or one the game would mix up with it, differing only in capital letters, dashes, or underscores.</string>
@@ -1784,6 +1784,7 @@
     <string name="health_empty_note_left">Something is still to be made here, but its note is empty.</string>
     <string name="health_unused_page_image">No page or document shows it.</string>
     <string name="health_sound_sample_rate">Silent on Android 10, which can't load a sample rate of %1$s Hz. Save it over itself at %2$s Hz or less in an audio editor.</string>
+    <string name="health_music_format">Silent on the desktop, which plays only .mp3 music. Save it as an .mp3 file in an audio editor, add that, and use it instead.</string>
     <string name="health_sound_too_long">Android plays only the first %2$s of its %1$s seconds. Save a shorter one over it in an audio editor, or use music (an .mp3 file) instead.</string>
     <string name="health_page_image_missing">Shows %1$s, which is gone.</string>
     <string name="health_unused_actor_type">No Scene places it, and no Block adds it.</string>

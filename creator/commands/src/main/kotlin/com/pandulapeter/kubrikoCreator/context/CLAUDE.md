@@ -67,5 +67,5 @@ health checks, searches, and the evals' fixtures.
 - The project's Markdown is read once per change to a page or document (`screenplayTexts`, keyed by their revisions,
   which every write Creator makes among the pages raises, images included), while what the pages link to is looked at
   afresh every time.
-- What Android doesn't play of a sound (`SoundChecks`) is read from the files on disk, since `add_resource` tells it only of what
+- What a platform doesn't play of a sound or music (`SoundChecks`) is read from the files on disk, since `add_resource` tells it only of what
   it adds itself.

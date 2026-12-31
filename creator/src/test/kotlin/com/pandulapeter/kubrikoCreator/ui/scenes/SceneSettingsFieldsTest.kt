@@ -70,7 +70,7 @@ class SceneSettingsFieldsTest {
             SceneSettingsFields(values = SceneSettingsState.Values(), music = emptyList(), onChange = {})
         }
         onNodeWithText("None").performClick()
-        onNodeWithText("No music yet. Put .mp3 or .ogg files in the files folder of composeResources, like files/music/theme.mp3, to play them.").assertExists()
+        onNodeWithText("No music yet. Put .mp3 files in the files folder of composeResources, like files/music/theme.mp3, to play them.").assertExists()
         saveSnapshot("scene-settings-music-none-yet")
     }
 

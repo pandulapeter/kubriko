@@ -25,7 +25,8 @@ class NewResourcePathsTest {
     fun aFileGoesToItsKindsFolderUnderItsOwnName() {
         assertEquals("drawable/ball.png", NewResourcePaths.of("ball.PNG", emptyList()))
         assertEquals("files/sounds/hit.wav", NewResourcePaths.of("hit.wav", emptyList()))
-        assertEquals("files/music/Theme_1.ogg", NewResourcePaths.of("Theme_1.ogg", emptyList()))
+        assertEquals("files/music/Theme_1.mp3", NewResourcePaths.of("Theme_1.mp3", emptyList()))
+        assertNull(NewResourcePaths.of("Theme_1.ogg", emptyList()))
         assertNull(NewResourcePaths.of("notes.txt", emptyList()))
         assertNull(NewResourcePaths.of("ball", emptyList()))
     }

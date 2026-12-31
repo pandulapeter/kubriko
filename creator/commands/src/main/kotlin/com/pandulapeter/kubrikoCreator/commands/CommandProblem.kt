@@ -138,7 +138,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     RESOURCE_NOT_MOVED_BACK("Kubriko Creator couldn't move %1\$s back to %2\$s, so it's still there. Move it back by hand."),
     RESOURCE_NOT_DELETED("Kubriko Creator couldn't delete %1\$s, so nothing changed. Another program, such as the running game, may have it open."),
     RESOURCE_NOT_MOVED("Kubriko Creator couldn't rename %1\$s, so nothing changed. Another program, such as the running game, may have it open."),
-    RESOURCE_PATH_INVALID("%1\$s can't be a sprite, font, sound, or music file. A sprite is a .png, .jpg, or .webp image right in drawable (drawable/ball.png); a font is a .ttf or .otf file right in font (font/pixel.ttf); a sound is a .wav and music an .mp3 or .ogg file in files, outside files/scenes (files/sounds/hit.wav)."),
+    RESOURCE_PATH_INVALID("%1\$s can't be a sprite, font, sound, or music file. A sprite is a .png, .jpg, or .webp image right in drawable (drawable/ball.png); a font is a .ttf or .otf file right in font (font/pixel.ttf); a sound is a .wav and music an .mp3 file in files, outside files/scenes (files/sounds/hit.wav)."),
     RESOURCE_SOURCE_EXTENSION("%1\$s is a .%2\$s file, so the path it's added at ends with .%2\$s too."),
     RESOURCE_SOURCE_UNREADABLE("Kubriko Creator couldn't read %1\$s."),
     RESOURCE_TAKEN("There's already a file at %1\$s, or one the game would mix up with it, differing only in capital letters, dashes, or underscores."),
