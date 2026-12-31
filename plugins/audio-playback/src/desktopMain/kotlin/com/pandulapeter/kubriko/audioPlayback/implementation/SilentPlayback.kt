@@ -24,14 +24,17 @@ internal class SilentPlayback(
 
     /** How much of the track has passed since [start]. */
     private var position = Duration.ZERO
-    private var nextAttempt = Duration.ZERO
+
+    /** In real time, not in the track's, as an attempt may take so long that the track has as much to catch up with. */
+    private var nextAttempt: TimeMark? = null
     private var attemptInterval = MINIMUM_ATTEMPT_INTERVAL
 
     val isOngoing get() = start != null
-    val shouldTryDevice get() = position >= nextAttempt
+    val shouldTryDevice get() = nextAttempt?.hasPassedNow() != false
 
+    /** To be called once an attempt has failed. */
     fun postponeNextAttempt() {
-        nextAttempt = position + attemptInterval
+        nextAttempt = timeSource.markNow() + attemptInterval
         attemptInterval = (attemptInterval * 2).coerceAtMost(MAXIMUM_ATTEMPT_INTERVAL)
     }
 
@@ -55,7 +58,7 @@ internal class SilentPlayback(
     fun end() {
         start = null
         position = Duration.ZERO
-        nextAttempt = Duration.ZERO
+        nextAttempt = null
         attemptInterval = MINIMUM_ATTEMPT_INTERVAL
     }
 

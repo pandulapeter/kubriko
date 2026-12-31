@@ -148,16 +148,21 @@ class DesktopMusicPlayerTest {
     }
 
     @Test
-    fun aDeviceThatTakesLongToRefuseDoesNotSlowTheTrackDown() = runTest {
+    fun aDeviceThatTakesLongToRefuseDoesNotSlowTheTrackDown() = assertPaceWithRefusalsOf(milliseconds = 500)
+
+    @Test
+    fun aDeviceThatTakesLongerToRefuseThanUntilTheNextAttemptDoesNotSlowTheTrackDown() = assertPaceWithRefusalsOf(milliseconds = 2_000)
+
+    private fun assertPaceWithRefusalsOf(milliseconds: Long) = runTest {
         val player = player(silentTrack(frameCount = 400))
         remainingBytes = 0
-        attemptDurationInMilliseconds = 500
+        attemptDurationInMilliseconds = milliseconds
 
         player.play(backgroundScope, shouldLoop = false, shouldRestart = false)
         while (player.isPlaying && testScheduler.currentTime < 60_000) advanceTimeBy(100.milliseconds)
 
         val playedMilliseconds = testScheduler.currentTime + blockedMilliseconds
-        assertTrue(playedMilliseconds in 10_400..11_000, "$playedMilliseconds ms")
+        assertTrue(playedMilliseconds in 10_400..10_600 + milliseconds, "$playedMilliseconds ms")
     }
 
     @Test
