@@ -118,12 +118,14 @@ internal fun SpriteCanvas(
                     held = HeldCanvas(canvasSize[0], origin)
                     try {
                         val gesture = if (isPanning) null else SpriteGesture.start(state, currentFrame, geometry().pixelAt(down.position), isSecondary, ::draw)
-                        var last = down.position
+                        // Where the pointer is in the window, which the canvas may move in meanwhile.
+                        var last = down.position + origin
                         while (true) {
                             val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                             if (!change.pressed) break
-                            if (isPanning) state.pan += change.position - last else gesture?.moveTo(geometry().pixelAt(change.position))
-                            last = change.position
+                            val position = change.position + origin
+                            if (isPanning) state.pan += position - last else gesture?.moveTo(geometry().pixelAt(change.position))
+                            last = position
                             change.consume()
                         }
                         gesture?.finish(::draw)

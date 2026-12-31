@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -359,6 +360,35 @@ class OddWindowsTest {
         }
         waitForIdle()
         assertEquals(1, drawn.single().size, "The pointer stayed on one pixel, yet these were drawn: $drawn")
+    }
+
+    @Test
+    fun theFrameIsMovedAsFarAsThePointerAndNoFurtherWhenTheCanvasMovesMeanwhile() = uiTest(400, 400) {
+        var isNoticeShown by mutableStateOf(false)
+        val state = SpriteEditorState()
+        showing {
+            Column {
+                if (isNoticeShown) Spacer(Modifier.height(60.dp))
+                SpriteCanvas(frame = PixelImage(16, 16), state = state, onDraw = {}, modifier = Modifier.weight(1f).fillMaxWidth())
+            }
+        }
+        val window = onAllNodes(isRoot()).onFirst()
+        window.performMouseInput {
+            moveTo(center)
+            press(MouseButton.Tertiary)
+            moveBy(Offset(4f, 2f))
+        }
+        isNoticeShown = true
+        waitForIdle()
+        window.performMouseInput { moveBy(Offset(11f, 8f)) }
+        resize(OddWindow(400, 300))
+        waitForIdle()
+        window.performMouseInput {
+            moveBy(Offset(5f, 0f))
+            release(MouseButton.Tertiary)
+        }
+        waitForIdle()
+        assertEquals(Offset(20f, 10f), state.pan)
     }
 
     private companion object {
