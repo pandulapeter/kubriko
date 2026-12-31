@@ -58,7 +58,8 @@ internal class ParticleManagerImpl(
 
     private fun batchFor(drawingOrder: Float): ParticleBatch {
         for (i in batches.indices) {
-            if (batches[i].drawingOrder == drawingOrder) {
+            // Not ==, which is never true for NaN; adding 0 makes -0 equal 0.
+            if ((batches[i].drawingOrder + 0f).compareTo(drawingOrder + 0f) == 0) {
                 return batches[i]
             }
         }

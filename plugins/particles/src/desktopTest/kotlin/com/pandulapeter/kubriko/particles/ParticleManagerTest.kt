@@ -210,6 +210,18 @@ class ParticleManagerTest {
     }
 
     @Test
+    fun particlesOfOneDrawingOrderShareABatch() {
+        val kubriko = newParticleKubriko()
+        val emitters = listOf(Float.NaN, 0f, -0f, 1f).map { TestEmitter(ParticleEmitter.Mode.Continuous { 0.1f }, drawingOrder = it) }
+        kubriko.actorManager.add(emitters)
+
+        kubriko.tickUntil { emitters.all { it.emittedCount > 20 } }
+        kubriko.actorManager.awaitProcessed()
+
+        assertEquals(3, kubriko.actorManager.allActors.value.count { it is ParticleBatch })
+    }
+
+    @Test
     fun emitterDoesNotEmitInATickThatStartsAfterItIsRemoved() {
         val kubriko = newParticleKubriko()
         var emittedCountAfterRemoval: Int? = null
@@ -270,6 +282,7 @@ class ParticleManagerTest {
     private class TestEmitter(
         override var particleEmissionMode: ParticleEmitter.Mode,
         private val lifetimeInMilliseconds: Int = Int.MAX_VALUE,
+        private val drawingOrder: Float = 0f,
         private val onEmitterRemoved: (TestEmitter) -> Unit = {},
     ) : ParticleEmitter<TestParticleState> {
         override val particleStateType = TestParticleState::class
@@ -278,7 +291,7 @@ class ParticleManagerTest {
             private set
         val emittedCount get() = createdStates.size + reusedCount
 
-        override fun createParticleState() = TestParticleState(lifetimeInMilliseconds).also { createdStates.add(it) }
+        override fun createParticleState() = TestParticleState(lifetimeInMilliseconds, drawingOrder).also { createdStates.add(it) }
 
         override fun reuseParticleState(state: TestParticleState) {
             reusedCount++
@@ -307,7 +320,10 @@ class ParticleManagerTest {
 
     private class SmokeState : TestParticleState(SHORT_LIFETIME_IN_MILLISECONDS)
 
-    private open class TestParticleState(private var remainingLifetimeInMilliseconds: Int) : ParticleEmitter.ParticleState() {
+    private open class TestParticleState(
+        private var remainingLifetimeInMilliseconds: Int,
+        override val drawingOrder: Float = 0f,
+    ) : ParticleEmitter.ParticleState() {
         override val body = BoxBody()
         val ageDeltas = mutableListOf<Int>()
 
