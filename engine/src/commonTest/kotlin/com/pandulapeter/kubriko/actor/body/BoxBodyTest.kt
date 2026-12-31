@@ -111,7 +111,7 @@ class BoxBodyTest {
 
     @Test
     fun aBodyBuiltWithASizeThatIsNotFiniteIsCenteredOnceItHasAProperOne() {
-        for (length in listOf(Float.NaN, Float.POSITIVE_INFINITY)) {
+        for (length in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)) {
             val body = BoxBody(initialPosition = offset(10f, 20f), initialSize = size(length, length))
 
             body.size = size(4f, 6f)
@@ -132,7 +132,7 @@ class BoxBodyTest {
 
     @Test
     fun aSizeThatWasNotFiniteLeavesAValidPivotWhereItWas() {
-        for (length in listOf(Float.NaN, Float.POSITIVE_INFINITY)) {
+        for (length in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)) {
             val body = BoxBody(initialSize = size(4f, 6f), initialPivot = offset(1f, 5f))
 
             body.size = size(length, length)

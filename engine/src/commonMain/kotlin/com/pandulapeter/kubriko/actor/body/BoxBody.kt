@@ -45,13 +45,14 @@ class BoxBody(
 ) {
     /**
      * The dimensions of the box. Changing it keeps the [pivot] where it is (clamped to the new size), so a box that has to
-     * stay centered on its [position] needs its [pivot] set to the new center too. A size that is NaN leaves the [pivot] as it is.
+     * stay centered on its [position] needs its [pivot] set to the new center too. A size that isn't finite leaves
+     * the [pivot] as it is.
      */
     var size = initialSize
         set(value) {
             if (field != value) {
                 field = value
-                pivot = SceneOffset(pivot.x.raw.orNaNIfInfinite().sceneUnit, pivot.y.raw.orNaNIfInfinite().sceneUnit)
+                pivot = pivot.clampedWithin(value)
                 isAxisAlignedBoundingBoxDirty = true
             }
         }
@@ -187,22 +188,20 @@ class BoxBody(
 
 /**
  * The offset held inside a box of [size], as `clamp(min = SceneOffset.Zero, max = size.bottomRight)` does, without the
- * two boxed bounds that its nullable parameters cost on every write to a size or a pivot. A size that is NaN sets no
- * upper bound, and a coordinate that is NaN is centered.
+ * two boxed bounds that its nullable parameters cost on every write to a size or a pivot. A size that isn't finite
+ * sets no upper bound, and a coordinate that is NaN is centered.
  */
 private fun SceneOffset.clampedWithin(size: SceneSize) = SceneOffset(
     x = x.raw.clampedWithin(size.width.raw).sceneUnit,
     y = y.raw.clampedWithin(size.height.raw).sceneUnit,
 )
 
-/** An infinite coordinate, which only a size that isn't finite lets through, says no more than NaN about where the pivot belongs. */
-private fun Float.orNaNIfInfinite() = if (isInfinite()) Float.NaN else this
-
 private fun Float.clampedWithin(length: Float) = max(
     0f,
     when {
+        // An infinite coordinate, as the center of an infinite size is, says no more than NaN about where the pivot belongs.
+        !length.isFinite() -> if (isInfinite()) Float.NaN else this
         isNaN() -> length / 2f
-        length.isNaN() -> this
         else -> min(length, this)
     },
 )
