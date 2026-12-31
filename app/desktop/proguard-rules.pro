@@ -41,8 +41,8 @@
     public static ** valueOf(java.lang.String);
 }
 
-# Kubriko (plugin-audio-playback only): JLayer (MP3 playback) instantiates its audio device factory
-# reflectively through javazoom.jl.player.FactoryRegistry, and the audio file readers / format
+# Kubriko (plugin-audio-playback only): JLayer (MP3 decoding) finds its tables as resources next to
+# its classes, and the audio file readers / format
 # converters are resolved through META-INF/services, so all of these must keep their original names.
 -keep class javazoom.** { *; }
 -dontwarn javazoom.**

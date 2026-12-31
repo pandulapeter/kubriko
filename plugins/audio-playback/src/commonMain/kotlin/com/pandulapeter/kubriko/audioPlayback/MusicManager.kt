@@ -66,7 +66,8 @@ sealed class MusicManager(
     abstract fun preload(uris: Collection<String>)
 
     /**
-     * Returns whether the music associated with the given [uri] is currently playing.
+     * Returns whether the music associated with the given [uri] is currently playing. On the desktop it also is without an audio device:
+     * the track goes on unheard, and ends when it would have.
      */
     abstract fun isPlaying(uri: String): Boolean
 

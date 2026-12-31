@@ -68,5 +68,5 @@ All logic is coroutine- or callback-driven. Zero per-frame cost.
 ## Gotchas
 
 - Audio formats: SFX → WAV (max 48k bitrate on Android); Music → MP3 (max 320 kbps)
-- Desktop: each music playback job builds its own `Decoder + AudioDevice + Bitstream` chain and closes it when it ends, so a cancelled job never touches the one that replaced it
+- Desktop: each music playback job builds its own `Decoder + MusicOutput + Bitstream` chain and closes it when it ends, so a cancelled job never touches the one that replaced it. `MusicOutput` writes to the `SourceDataLine` itself: a write that takes less than it was given is the only sign of a lost device, and JLayer's own device ignores it, which leaves a looped track decoding at full speed. From then on `SilentPlayback` paces the decoding by the frames' own length and has another line tried at most once a second, so a track without a device, looped or not, is where it would have been, ends when it would have, and is heard from there once a device is back. It must not wait at its position instead: a game waiting for a track to end would wait forever.
 - Web: iOS Safari has significant audio issues (see root CLAUDE.md)

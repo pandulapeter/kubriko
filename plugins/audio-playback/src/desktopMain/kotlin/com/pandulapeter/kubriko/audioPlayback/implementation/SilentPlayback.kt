@@ -1,0 +1,67 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubriko.audioPlayback.implementation
+
+import kotlinx.coroutines.delay
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+
+/** Keeps a track moving on in real time while no audio device sets its pace, and tells when to try for a device again. */
+internal class SilentPlayback(
+    private val timeSource: TimeSource,
+) {
+    private var start: TimeMark? = null
+
+    /** How much of the track has passed since [start]. */
+    private var position = Duration.ZERO
+    private var nextAttempt = Duration.ZERO
+    private var attemptInterval = MINIMUM_ATTEMPT_INTERVAL
+
+    val isOngoing get() = start != null
+    val shouldTryDevice get() = position >= nextAttempt
+
+    fun postponeNextAttempt() {
+        nextAttempt = position + attemptInterval
+        attemptInterval = (attemptInterval * 2).coerceAtMost(MAXIMUM_ATTEMPT_INTERVAL)
+    }
+
+    /** Suspends until the next [duration] of the track is over, starting the silence if it isn't ongoing. */
+    suspend fun pass(duration: Duration) {
+        val start = start ?: timeSource.markNow().also { start = it }
+        position += duration
+        val remaining = position - start.elapsedNow()
+        when {
+            remaining.isPositive() -> delay(remaining)
+            // Trying for a device may take long, which is caught up with, but not the hours a computer was asleep.
+            remaining < -MAXIMUM_LAG -> skipToNow()
+        }
+    }
+
+    /** Leaves the time that passed since the last frame, such as a pause, out of the track's. */
+    fun skipToNow() {
+        if (isOngoing) start = timeSource.markNow() - position
+    }
+
+    fun end() {
+        start = null
+        position = Duration.ZERO
+        nextAttempt = Duration.ZERO
+        attemptInterval = MINIMUM_ATTEMPT_INTERVAL
+    }
+
+    private companion object {
+        val MINIMUM_ATTEMPT_INTERVAL = 100.milliseconds
+        val MAXIMUM_ATTEMPT_INTERVAL = 1.seconds
+        val MAXIMUM_LAG = 5.seconds
+    }
+}
