@@ -93,6 +93,10 @@ control should ignore keys while its text field is focused. On Android, Compose 
 can consume arrows, Tab, Enter and Space before the game sees them; keep Compose focus off in-game controls (for
 example with `focusProperties { canFocus = false }`) if the game listens to those keys.
 
+The web names a key by its position on a US keyboard, while the desktop names it by the player's layout: the key right of T is `Key.Y`
+on the web even on a German keyboard, where the desktop reports `Key.Z`. WASD is therefore always the same four keys on the web, but not
+on the desktop with a French keyboard, so let players choose their keys, or offer the arrow keys as well.
+
 On Android, the D-pad of a gamepad that reports it as key events arrives as arrow keys. Those are left unconsumed, so that the
 `gamepad-input` plugin hears them as well, and so Android's own focus navigation may react to them too.
 

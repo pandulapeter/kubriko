@@ -32,6 +32,9 @@ interface KeyboardInputAware : Actor {
     /**
      * Called when a key is first pressed.
      *
+     * The web names a key by its position on a US keyboard, the desktop by the player's layout: the key right of T is [Key.Y] on
+     * the web even on a German keyboard, where the desktop reports [Key.Z].
+     *
      * @param key The key that was pressed.
      */
     fun onKeyPressed(key: Key) = Unit
