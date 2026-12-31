@@ -108,6 +108,15 @@ class SceneDocumentTest {
         assertEquals("a", document.serializeScene())
     }
 
+    @Test
+    fun ofTwoEqualActorsTheOneAskedForIsRemoved() {
+        val first = EqualActor("a")
+        val second = EqualActor("b")
+        document.replaceSceneActors(listOf(first, second))
+        document.removeSceneActor(second)
+        assertEquals("a", document.serializeScene())
+    }
+
     private interface Named {
         val name: String
     }
@@ -115,6 +124,13 @@ class SceneDocumentTest {
     private class PlainActor(override val name: String) : Editable<PlainActor>, Named {
         override val body = BoxBody()
         override fun save() = State(this)
+    }
+
+    private class EqualActor(override val name: String) : Editable<EqualActor>, Named {
+        override val body = BoxBody()
+        override fun save() = State(this)
+        override fun equals(other: Any?) = other is EqualActor
+        override fun hashCode() = 0
     }
 
     private class UniqueActor(override val name: String) : Editable<UniqueActor>, Named, Unique {

@@ -25,6 +25,7 @@ import com.pandulapeter.kubriko.sceneEditor.SceneEditorMode
 import com.pandulapeter.kubriko.sceneEditor.implementation.actors.GridOverlay
 import com.pandulapeter.kubriko.sceneEditor.implementation.actors.KeyboardInputListener
 import com.pandulapeter.kubriko.sceneEditor.implementation.extensions.boundingBoxCollisionMask
+import com.pandulapeter.kubriko.sceneEditor.implementation.helpers.IdentityHolder
 import com.pandulapeter.kubriko.sceneEditor.implementation.helpers.NavigateBackAction
 import com.pandulapeter.kubriko.sceneEditor.implementation.helpers.UserPreferences
 import com.pandulapeter.kubriko.sceneEditor.implementation.helpers.navigateBackAction
@@ -69,22 +70,22 @@ internal class EditorController(
         ),
     )
     private val allEditableActors = actorManager.allActors
-        .map { it.filterIsInstance<Editable<*>>() }
-        .stateIn(scope, SharingStarted.Eagerly, emptyList())
+        .map { IdentityHolder(it.filterIsInstance<Editable<*>>()) }
+        .stateIn(scope, SharingStarted.Eagerly, IdentityHolder(emptyList()))
     private val _filterText = MutableStateFlow("")
     val filterText = _filterText.asStateFlow()
     val filteredAllEditableActors = combine(
         allEditableActors,
         filterText,
     ) { allEditableActors, filterText ->
-        allEditableActors.filter { serializationManager.getTypeId(it::class)?.contains(filterText, true) == true }
-    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+        IdentityHolder(allEditableActors.held.filterByType(filterText))
+    }.stateIn(scope, SharingStarted.Eagerly, IdentityHolder(emptyList()))
     val filteredVisibleActorsWithinViewport = combine(
         actorManager.visibleActorsWithinViewport.map { it.filterIsInstance<Editable<*>>() },
         filterText,
     ) { visibleActorsWithinViewport, filterText ->
-        visibleActorsWithinViewport.filter { serializationManager.getTypeId(it::class)?.contains(filterText, true) == true }
-    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+        IdentityHolder(visibleActorsWithinViewport.filterByType(filterText))
+    }.stateIn(scope, SharingStarted.Eagerly, IdentityHolder(emptyList()))
     val totalActorCount = actorManager.allActors
         .map { it.filterIsInstance<Editable<*>>().count() }
         .stateIn(scope, SharingStarted.Eagerly, 0)
@@ -180,7 +181,7 @@ internal class EditorController(
 
     fun setInteractionMode(interactionMode: SceneEditorInteractionMode) = _interactionMode.update { interactionMode }
 
-    fun getSelectedActor() = selectedActor.value
+    fun getSelectedActor() = selectedActor.value.held
 
     fun isPlacingNewInstance() = previewOverlayActor != null && getSelectedActor() == null
 
@@ -189,7 +190,7 @@ internal class EditorController(
     fun onLeftClick(screenCoordinates: Offset) {
         val positionInWorld = screenCoordinates.toSceneOffset(viewportManager)
         findActorOnPosition(positionInWorld).let { actorAtPosition ->
-            selectedActor.value.let { currentSelectedActor ->
+            getSelectedActor().let { currentSelectedActor ->
                 if (actorAtPosition == null) {
                     if (currentSelectedActor == null) {
                         previewOverlayActor?.let {
@@ -212,7 +213,7 @@ internal class EditorController(
     fun onRightClick(screenCoordinates: Offset) {
         findActorOnPosition(screenCoordinates.toSceneOffset(viewportManager)).let { actorAtPosition ->
             if (actorAtPosition != null) {
-                if (actorAtPosition == selectedActor.value) {
+                if (actorAtPosition === getSelectedActor()) {
                     removeSelectedActor()
                 } else {
                     sceneDocument.recordSnapshot()
@@ -223,19 +224,22 @@ internal class EditorController(
         }
     }
 
-    private fun findActorOnPosition(sceneOffset: SceneOffset) = filteredVisibleActorsWithinViewport.value
+    private fun List<Editable<*>>.filterByType(filterText: String) =
+        filter { serializationManager.getTypeId(it::class)?.contains(filterText, true) == true }
+
+    private fun findActorOnPosition(sceneOffset: SceneOffset) = filteredVisibleActorsWithinViewport.value.held
         .filter { sceneOffset.isCollidingWith(it.body.boundingBoxCollisionMask) }
         .minByOrNull { (it as? Visible)?.drawingOrder ?: 0f }
 
     fun selectActor(actor: Editable<*>) {
-        val previouslySelectedActor = selectedActor.value
+        val previouslySelectedActor = getSelectedActor()
         val finishedActor = finishEditingSelectedActor()
         sceneDocument.clearPendingPropertyEdit()
         selection.toggleActor(if (actor === previouslySelectedActor && finishedActor != null) finishedActor else actor)
     }
 
     fun removeSelectedActor() {
-        val actor = selectedActor.value ?: return
+        val actor = getSelectedActor() ?: return
         isSelectedActorEdited = false
         sceneDocument.recordSnapshot()
         sceneDocument.removeSceneActor(actor)
@@ -246,7 +250,7 @@ internal class EditorController(
     fun onMouseMove(screenCoordinates: Offset) = mouseScreenCoordinates.update { screenCoordinates }
 
     fun locateSelectedActor() {
-        (selectedActor.value as? Visible)?.let { visibleTrait ->
+        (getSelectedActor() as? Visible)?.let { visibleTrait ->
             cameraAnimator.animateCameraTo(visibleTrait.body.position)
         }
     }
@@ -270,7 +274,7 @@ internal class EditorController(
      * @return The selected actor afterwards.
      */
     private fun finishEditingSelectedActor(): Editable<*>? {
-        val actor = selectedActor.value ?: return null
+        val actor = getSelectedActor() ?: return null
         if (!isSelectedActorEdited) return actor
         isSelectedActorEdited = false
         return sceneDocument.rebuildSceneActor(actor).also(selection::setSelectedActor)
@@ -298,12 +302,12 @@ internal class EditorController(
 
     fun onUndo() {
         isSelectedActorEdited = false
-        sceneDocument.undo(selectedActor.value, selection::setSelectedActor)
+        sceneDocument.undo(getSelectedActor(), selection::setSelectedActor)
     }
 
     fun onRedo() {
         isSelectedActorEdited = false
-        sceneDocument.redo(selectedActor.value, selection::setSelectedActor)
+        sceneDocument.redo(getSelectedActor(), selection::setSelectedActor)
     }
 
     fun onBeforePropertyChange(editKey: Any) = sceneDocument.onBeforePropertyChange(editKey)

@@ -145,7 +145,7 @@ internal class SceneDocument(
     }
 
     fun removeSceneActor(actor: Editable<*>) {
-        sceneActors.remove(actor)
+        sceneActors.removeAll { it === actor }
         sceneActorIds.remove(actor)
         removeActors(listOf(actor))
     }

@@ -11,6 +11,7 @@ package com.pandulapeter.kubriko.sceneEditor.implementation
 
 import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.sceneEditor.Editable
+import com.pandulapeter.kubriko.sceneEditor.implementation.helpers.IdentityHolder
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,7 +32,7 @@ internal class EditorSelection(
     cameraPosition: StateFlow<SceneOffset>,
     private val instantiatePreview: (typeId: String) -> Editable<*>?,
 ) {
-    private val _selectedActor = MutableStateFlow<Editable<*>?>(null)
+    private val _selectedActor = MutableStateFlow(IdentityHolder<Editable<*>?>(null))
     val selectedActor = _selectedActor.asStateFlow()
     private val _selectedActorRevision = MutableStateFlow(0)
     val selectedActorRevision = _selectedActorRevision.asStateFlow()
@@ -40,7 +41,7 @@ internal class EditorSelection(
         cameraPosition,
         _selectedActorRevision,
     ) { selectedActor, cameraPosition, _ ->
-        (selectedActor as? Visible)?.let { visibleActor ->
+        (selectedActor.held as? Visible)?.let { visibleActor ->
             !cameraPosition.isRoughlyAt(visibleActor.body.position)
         } ?: false
     }.stateIn(scope, SharingStarted.Eagerly, false)
@@ -50,14 +51,10 @@ internal class EditorSelection(
         private set
 
     fun toggleActor(actor: Editable<*>) = _selectedActor.update { currentSelectedActor ->
-        if (currentSelectedActor == actor) {
-            null
-        } else {
-            actor
-        }
+        IdentityHolder(if (currentSelectedActor.held === actor) null else actor)
     }
 
-    fun setSelectedActor(actor: Editable<*>?) = _selectedActor.update { actor }
+    fun setSelectedActor(actor: Editable<*>?) = _selectedActor.update { IdentityHolder(actor) }
 
     fun notifySelectedActorUpdate() = _selectedActorRevision.update { it + 1 }
 

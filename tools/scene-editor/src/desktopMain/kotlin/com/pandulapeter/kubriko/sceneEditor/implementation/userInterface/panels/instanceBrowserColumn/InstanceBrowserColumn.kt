@@ -79,12 +79,12 @@ internal fun InstanceBrowserColumn(
                 EditorText(
                     modifier = Modifier.fillMaxWidth()
                         .background(
-                            color = if (instance == selectedInstance) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+                            color = if (instance === selectedInstance) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                         ).clickable { selectInstance(instance) }.padding(
                             horizontal = 8.dp,
                             vertical = 2.dp,
                         ),
-                    color = if (instance == selectedInstance) contentColorFor(MaterialTheme.colorScheme.primaryContainer) else LocalContentColor.current,
+                    color = if (instance === selectedInstance) contentColorFor(MaterialTheme.colorScheme.primaryContainer) else LocalContentColor.current,
                     text = instance.getName(resolveTypeId(instance::class)),
                 )
             }
