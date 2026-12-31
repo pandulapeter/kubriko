@@ -24,6 +24,11 @@ import com.pandulapeter.kubrikoCreator.commands.git.DiscardChanges
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
+import com.pandulapeter.kubrikoCreator.commands.scenes.RenameScene
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreateDocument
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
+import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.git.GitState
@@ -60,7 +65,7 @@ class ProjectOrderRandomTest {
 
     @Test
     fun whatIsShownIsWhatIsOnTheDiskHoweverTheChangesInterleave() {
-        assumeTrue("The git program is needed.", runCatching { ProcessBuilder("git", "--version").start().waitFor() == 0 }.getOrDefault(false))
+        assumeGitIsInstalled()
         val failures = (0 until SEED_COUNT).mapNotNull { seed ->
             val log = ArrayList<String>()
             try {
@@ -138,7 +143,15 @@ class ProjectOrderRandomTest {
                     interrupt()
                     store.save(definition, isReplacing)
                     log += "  Creator saves ${definition.name}"
+                    tidy(kept = definition.name)
                     if (unwritten[definition.name] == definition) unwritten -= definition.name
+                }
+
+                override fun renameCase(kind: BlockTypeKind, oldName: String, newName: String) {
+                    interrupt()
+                    store.renameCase(kind, oldName, newName)
+                    log += "  Creator renames $oldName to $newName"
+                    if (oldName in unwritten && unwritten[oldName] == null) unwritten -= oldName
                 }
 
                 override fun delete(name: String) {
@@ -169,6 +182,7 @@ class ProjectOrderRandomTest {
                 findEntryPoints = { desktopEntryPoints(":", root = root) },
                 ownWrites = ownWrites,
                 startWatching = { onChange, onRootPresence ->
+                    if (random.nextBoolean()) outside(random.nextInt(6))
                     ProjectWatcher(root, store.generatedPath, CoroutineScope(test.backgroundScope.coroutineContext + dispatcher), dispatcher, ownWrites = ownWrites, since = before).start(onRootPresence, onChange)
                 },
                 blockTypeRepository = repository,
@@ -182,7 +196,7 @@ class ProjectOrderRandomTest {
         }
 
         private fun step() {
-            when (random.nextInt(20)) {
+            when (random.nextInt(25)) {
                 in 0..2 -> dispatch(CreateActorType, ActorTypeDefinition(name = NAMES.random(random), description = "Creator ${version++}"))
                 in 3..4 -> shownName()?.let { dispatch(DeleteActorType, DeleteActorType.Input(it)) }
                 5 -> shownName()?.let { dispatch(RenameActorType, RenameActorType.Input(it, NAMES.random(random))) }
@@ -202,7 +216,12 @@ class ProjectOrderRandomTest {
                     log += "the next write is interrupted"
                     betweenWrites = { outside(random.nextInt(6)) }
                 }
-                else -> outside(random.nextInt(7))
+                17 -> dispatch(CreatePage, CreatePage.Input(TEXT_NAMES.random(random), "# Creator ${version++}\n"))
+                18 -> dispatch(CreateDocument, CreateDocument.Input("docs/${TEXT_NAMES.random(random)}.md", "# Creator ${version++}\n"))
+                19 -> controller.commands.context.screenplay.names().randomOrNull(random)?.let { dispatch(DeletePage, DeletePage.Input(it)) }
+                20 -> controller.commands.context.documents.paths().randomOrNull(random)?.let { dispatch(DeleteDocument, DeleteDocument.Input(it)) }
+                21 -> controller.scenes.names().randomOrNull(random)?.let { dispatch(RenameScene, RenameScene.Input(it, SCENE_NAMES.random(random))) }
+                else -> outside(random.nextInt(9))
             }
         }
 
@@ -244,12 +263,9 @@ class ProjectOrderRandomTest {
             log += "discard $paths"
             isWaiting = true
             val onEnd = {
-                val onDisk = onDisk()
-                paths.filter { it.startsWith("$TYPES/") }.map { it.removePrefix("$TYPES/").removeSuffix(".json") }.forEach { name ->
-                    unwritten -= name
-                    val definition = onDisk[name]
-                    if (definition == null) expected -= name else expected[name] = definition
-                }
+                paths.filter { it.startsWith("$TYPES/") }.forEach { unwritten -= it.removePrefix("$TYPES/").removeSuffix(".json") }
+                tidy()
+                expectWhatIsOnTheDisk()
                 isWaiting = false
             }
             if (controller.commands.dispatchIfValidWatching(Invocation(DiscardChanges, DiscardChanges.Input(paths)), onEnd, onEnd) != null) isWaiting = false
@@ -293,7 +309,7 @@ class ProjectOrderRandomTest {
                 0 -> {
                     git("add", "-A")
                     log += "outside: commit"
-                    git("commit", "--quiet", "-m", "Outside ${version++}.")
+                    git("commit", "--quiet", "--allow-empty", "-m", "Outside ${version++}.")
                 }
                 1 -> {
                     val branch = if (git("rev-parse", "--abbrev-ref", "HEAD").trim() == "main") "feature" else "main"
@@ -304,32 +320,73 @@ class ProjectOrderRandomTest {
                     log += "outside: reset"
                     git("reset", "--quiet", "--hard")
                 }
-                3 -> NAMES.random(random).let { name ->
+                3 -> NAMES.random(random).let { nameOnDisk(TYPES, it) }.let { name ->
                     log += "outside: delete type $name"
                     File(root, "$TYPES/$name.json").delete()
                 }
-                4 -> NAMES.random(random).let { name ->
+                4 -> NAMES.random(random).let { nameOnDisk(TYPES, it) }.let { name ->
                     log += "outside: write type $name"
                     writeType(name)
                 }
-                5 -> SCENE_NAMES.random(random).let { name ->
+                5 -> SCENE_NAMES.random(random).let { nameOnDisk(SCENES, it) }.let { name ->
                     val file = File(root, "$SCENES/$name.json")
                     log += "outside: ${if (file.exists()) "delete" else "write"} Scene $name"
                     if (!file.delete()) write("$SCENES/$name.json", "[]")
+                }
+                8 -> "${listOf("screenplay", "docs").random(random)}/${TEXT_NAMES.random(random)}.md".let { path ->
+                    log += "outside: ${if (File(root, path).exists()) "delete" else "write"} $path"
+                    if (!File(root, path).delete()) write(path, "# Outside ${version++}\n")
+                }
+                7 -> {
+                    log += "outside: put the generated code back"
+                    git("checkout", "--quiet", "HEAD", "--", GENERATED)
                 }
                 6 -> {
                     log += "outside: index.lock comes or goes"
                     File(root, INDEX_LOCK).let { if (!it.delete()) it.writeText("") }
                 }
             }
+            tidy()
+            expectWhatIsOnTheDisk()
+        }
+
+        /**
+         * But for what Creator still has to write.
+         */
+        private fun expectWhatIsOnTheDisk() {
             expected.clear()
             expected += onDisk()
             unwritten.forEach { (name, definition) -> if (definition == null) expected -= name else expected[name] = definition }
         }
 
+        private fun namesOnDisk(directory: String) = File(root, directory).listFiles().orEmpty().filter { it.isFile && !it.name.startsWith(".") }.map { it.nameWithoutExtension }.sorted()
+
+        private fun nameOnDisk(directory: String, name: String) = namesOnDisk(directory).firstOrNull { it.equals(name, ignoreCase = true) } ?: name
+
+        /**
+         * Deletes what no one could go on with, as whoever made it would: files whose names differ only in capital letters, all but
+         * [kept] or the first, and a type in a file of another name, which git leaves behind where the disk ignores case.
+         */
+        private fun tidy(kept: String? = null) = listOf(TYPES, SCENES).forEach { directory ->
+            if (directory == TYPES) {
+                namesOnDisk(TYPES).filter { "\"name\":\"$it\"" !in File(root, "$TYPES/$it.json").readText().replace(" ", "") }.forEach { File(root, "$TYPES/$it.json").delete() }
+            }
+            namesOnDisk(directory).groupBy { it.lowercase() }.values.forEach { names ->
+                (names - (names.firstOrNull { it == kept } ?: names.first())).forEach { name ->
+                    log += "  $directory/$name.json is deleted, having the name of another"
+                    File(root, "$directory/$name.json").delete()
+                    expected -= name
+                }
+            }
+        }
+
         private fun settle() {
             advance(10_000)
             betweenWrites = null
+            unwrittenAtPlay = unwritten.toMap()
+            // Generated code put back outside is followed by the next build.
+            controller.playing.play()
+            advance(1_000)
             controller.git.refresh()
             advance(1_000)
         }
@@ -339,7 +396,9 @@ class ProjectOrderRandomTest {
             assertEquals(expected.toMap(), onDisk(), "The disk holds other types than were changed last.")
             assertEquals(onDisk(), shown(), "Other types are shown than are on the disk.")
             val sceneFiles = File(root, SCENES).listFiles().orEmpty().filter { it.extension == "json" }.map { it.nameWithoutExtension }.sorted()
-            assertEquals(sceneFiles, controller.scenes.names(), "Other Scenes are shown than are on the disk.")
+            assertEquals(sceneFiles, controller.scenes.names().sorted(), "Other Scenes are shown than are on the disk.")
+            assertEquals(namesOnDisk("screenplay"), controller.commands.context.screenplay.names().sorted(), "Other pages are shown than are on the disk.")
+            assertEquals(namesOnDisk("docs").map { "docs/$it.md" }, controller.commands.context.documents.paths().sorted(), "Other documents are shown than are on the disk.")
             val repository = checkNotNull(JGitRepository.open(root)).status()
             val state = controller.git.state.value as GitState.Ready
             assertEquals(repository.branch, state.branch)
@@ -367,7 +426,10 @@ class ProjectOrderRandomTest {
             test.runCurrent()
         }
 
-        private fun git(vararg arguments: String): String = gitIn(root, *arguments)
+        /**
+         * While someone else holds the index, git refuses to change anything.
+         */
+        private fun git(vararg arguments: String): String = gitIn(root, *arguments, mayFail = File(root, INDEX_LOCK).exists())
     }
 
     internal companion object {
@@ -383,20 +445,26 @@ class ProjectOrderRandomTest {
         private const val SCENES = "src/commonMain/composeResources/files/scenes"
         private const val GENERATED = "src/commonMain/kotlin/com/example/game/generated"
         private val TYPES = BlockTypeKind.ACTOR.directory
-        private val NAMES = listOf("Coin", "Wall", "Door", "Ghost")
-        private val SCENE_NAMES = listOf("a", "b", "c")
+        private val NAMES = listOf("Coin", "Wall", "Door", "Ghost", "coin", "GHOST")
+        private val SCENE_NAMES = listOf("a", "b", "c", "A", "B")
+        private val TEXT_NAMES = listOf("hero", "guide")
 
         /**
          * What the git program prints for [arguments] in [directory], with none of this computer's own git configuration.
+         *
+         * @throws IOException If it fails, unless it [mayFail].
          */
-        fun gitIn(directory: File, vararg arguments: String): String {
+        fun gitIn(directory: File, vararg arguments: String, mayFail: Boolean = false): String {
             val process = ProcessBuilder(listOf("git") + arguments).directory(directory).redirectErrorStream(true).apply {
                 environment().keys.removeAll { it.startsWith("GIT_") }
                 environment()["GIT_CONFIG_GLOBAL"] = "/dev/null"
                 environment()["GIT_CONFIG_NOSYSTEM"] = "1"
             }.start()
             process.outputStream.close()
-            return process.inputStream.bufferedReader().readText().also { if (process.waitFor() < 0) throw IOException(it) }
+            return process.inputStream.bufferedReader().readText().also { if (process.waitFor() != 0 && !mayFail) throw IOException("git ${arguments.joinToString(" ")}: $it") }
         }
+
+        fun assumeGitIsInstalled() =
+            assumeTrue("The git program is needed.", runCatching { ProcessBuilder("git", "--version").start().waitFor() == 0 }.getOrDefault(false))
     }
 }

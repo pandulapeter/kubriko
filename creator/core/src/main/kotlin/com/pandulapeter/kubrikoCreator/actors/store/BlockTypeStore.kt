@@ -378,6 +378,9 @@ public class BlockTypeStore private constructor(
         return found(typeNames, removedLeftovers)
     }
 
+    @Synchronized
+    override fun isGeneratedCodeAsLeft(): Boolean = generatedCode.areAsLeft() && !generatedCode.hasUnknown()
+
     private fun found(typeNames: Set<String>, removedLeftovers: List<String> = emptyList()) = RegeneratedCode(
         changedByHand = generatedCode.changedByHand.filterTo(HashSet()) { it in typeNames },
         supportFilesChangedByHand = generatedCode.changedByHand.filterTo(HashSet()) { it in GeneratedNames.ALL },

@@ -165,6 +165,12 @@ public interface BlockTypeRepository {
     public fun regenerate(project: ProjectModel, overwriting: Set<String> = emptySet()): RegeneratedCode
 
     /**
+     * Whether the generated code is still as the last [regenerate] left it, by its files' lengths and modification times, what
+     * that kept because it was changed by hand included.
+     */
+    public fun isGeneratedCodeAsLeft(): Boolean = true
+
+    /**
      * [regenerate] with the definitions [load] reads, or nothing while any can't be read, since code generated without a
      * type would break the build of the types that name it.
      */

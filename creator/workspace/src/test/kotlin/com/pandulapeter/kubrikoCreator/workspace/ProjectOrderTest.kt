@@ -22,6 +22,8 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreateDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.gradle.GradleBuildEvent
+import com.pandulapeter.kubrikoCreator.gradle.ProjectBuild
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectWatcher
@@ -40,6 +42,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class, EditorMutation::class)
 class ProjectOrderTest {
@@ -55,6 +58,7 @@ class ProjectOrderTest {
     }
 
     private fun prepare() {
+        ProjectOrderRandomTest.assumeGitIsInstalled()
         write(BlockTypeStore.SETTINGS_FILE, """{"packageName":"com.example.game","sourceDirectory":"src/commonMain/kotlin","templateVersion":0,"formatVersion":1}""")
         write("build.gradle.kts", "")
         write(".kubriko/actors/Coin.json", """{"name":"Coin"}""")
@@ -70,6 +74,7 @@ class ProjectOrderTest {
 
     private fun TestScope.open(
         watcherDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
+        onBuild: () -> Unit = {},
     ): WorkspaceController {
         val ownWrites = OwnWrites()
         val store = checkNotNull(BlockTypeStore.open(root, ownWrites))
@@ -79,6 +84,15 @@ class ProjectOrderTest {
             project = CreatorProject(rootDirectory = root, name = "game"),
             parentScope = scope,
             ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+            build = object : ProjectBuild {
+                override suspend fun run(taskPath: String, arguments: List<String>, onEvent: (GradleBuildEvent) -> Unit): Boolean {
+                    onBuild()
+                    return false
+                }
+
+                override fun close() = Unit
+            },
+            findEntryPoints = { desktopEntryPoints(":", root = root) },
             ownWrites = ownWrites,
             startWatching = { onChange, onRootPresence -> ProjectWatcher(root, store.generatedPath, scope, watcherDispatcher, ownWrites = ownWrites, since = before).start(onRootPresence, onChange) },
             blockTypeRepository = store,
@@ -164,6 +178,26 @@ class ProjectOrderTest {
         advance(10_000)
         assertEquals(listOf("a"), controller.scenes.names())
         assertEquals(listOf("a.json"), controller.resources.value[ResourceGroup.SCENES].orEmpty().map { it.file.name })
+    }
+
+    @Test
+    fun generatedFilesPutBackOutsideAreGeneratedAgainBeforeABuildButNotThoseChangedByHand() = runTest {
+        prepare()
+        val registry = File(root, "$GENERATED/GeneratedActorTypes.kt")
+        val coin = File(root, "$GENERATED/Coin.kt")
+        val wall = File(root, "$GENERATED/Wall.kt")
+        val built = ArrayList<String>()
+        val controller = open(onBuild = { built += "Coin is ${if (coin.exists() || "Coin" in registry.readText()) "back" else "gone"}, Wall is ${wall.readLines().last()}" })
+        advance(2_000)
+        controller.commands.dispatch(Invocation(DeleteActorType, DeleteActorType.Input("Coin")))
+        advance(2_000)
+        git("checkout", "--quiet", "HEAD", "--", GENERATED)
+        assertTrue(coin.exists() && "Coin" in registry.readText())
+        wall.appendText("// changed by hand\n")
+        advance(5_000)
+        controller.playing.play()
+        advance(2_000)
+        assertEquals(listOf("Coin is gone, Wall is // changed by hand"), built)
     }
 
     @Test

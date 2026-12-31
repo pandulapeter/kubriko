@@ -330,6 +330,10 @@ public class BlockTypesController(
 
     override fun regenerate(): Unit = queue(PendingWrite.Regenerate, haveTypesChanged = false)
 
+    override suspend fun regenerateIfReplaced() {
+        if (!withContext(ioDispatcher) { repository.isGeneratedCodeAsLeft() }) regenerate()
+    }
+
     /**
      * Reads the definitions again after they changed outside Kubriko Creator (in IntelliJ, or through git), unless one
      * of Creator's own changes is still being written, in which case they are read once it is. While a write keeps

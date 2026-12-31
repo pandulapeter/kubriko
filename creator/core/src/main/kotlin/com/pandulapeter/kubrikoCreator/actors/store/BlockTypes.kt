@@ -259,6 +259,12 @@ public interface BlockTypes {
      * may be changed again.
      */
     public fun regenerate()
+
+    /**
+     * [regenerate]s if the generated code isn't as it was left, as when one of its files was put back to an older version outside
+     * Kubriko Creator, which no change of a definition tells.
+     */
+    public suspend fun regenerateIfReplaced()
 }
 
 /**

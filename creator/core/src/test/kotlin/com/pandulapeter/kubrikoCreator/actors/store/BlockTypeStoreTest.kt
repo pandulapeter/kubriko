@@ -317,6 +317,39 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun generatedCodeSomeoneElseReplacedIsNotAsLeftUntilItIsGeneratedAgain() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        val registry = File(generated, "GeneratedActorTypes.kt")
+        store.regenerateAll()
+        val older = registry.readText()
+        store.save(ball)
+        store.regenerateAll()
+        assertTrue(store.isGeneratedCodeAsLeft())
+        val ballFile = File(generated, "Ball.kt")
+        val ballCode = ballFile.readText()
+        registry.writeText(older)
+        assertFalse(store.isGeneratedCodeAsLeft())
+        store.regenerateAll()
+        assertContains(registry.readText(), "Ball.metadata,")
+        assertTrue(store.isGeneratedCodeAsLeft())
+        val byHand = ballCode.replace("override val body = state.body", "override val body = state.body // tuned")
+        ballFile.writeText(byHand)
+        assertFalse(store.isGeneratedCodeAsLeft())
+        assertEquals(setOf("Ball"), store.regenerateAll().changedByHand)
+        assertEquals(byHand, ballFile.readText())
+        assertTrue(store.isGeneratedCodeAsLeft())
+        store.delete("Ball")
+        store.regenerateAll()
+        assertTrue(store.isGeneratedCodeAsLeft())
+        ballFile.writeText(ballCode)
+        assertFalse(store.isGeneratedCodeAsLeft())
+        store.regenerateAll()
+        assertFalse(ballFile.exists())
+        assertTrue(store.isGeneratedCodeAsLeft())
+    }
+
+    @Test
     fun generatedCodeWhoseChangesByHandWereUndoneIsNoLongerReported() {
         optIn()
         val store = BlockTypeStore.open(root)!!

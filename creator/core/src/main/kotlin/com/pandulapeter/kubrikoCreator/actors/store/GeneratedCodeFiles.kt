@@ -105,6 +105,14 @@ internal class GeneratedCodeFiles(
     } && _changedByHand.all { (name, stamp) -> fileOf(name).stamp == stamp }
 
     /**
+     * Whether there is a generated file this store neither wrote nor kept, such as that of a deleted type someone put back.
+     */
+    fun hasUnknown() = directory.listFiles().orEmpty().any { file ->
+        file.isFile && file.extension == "kt" && file.nameWithoutExtension.let { it !in generatedTexts && it !in _changedByHand } &&
+            (file.relativeTo(rootDirectory).invariantSeparatorsPath !in leftoversChangedByHand || GeneratedFile.isUnchanged(file.readText()))
+    }
+
+    /**
      * Writes the generated file [name], or deletes it if [text] is null, unless it was changed by hand (and isn't being
      * [isOverwriting]). A file that already holds [text] is left alone, without even reading it when this store wrote
      * or read that text last. A file isn't deleted while code changed by hand names it, which would no longer compile.

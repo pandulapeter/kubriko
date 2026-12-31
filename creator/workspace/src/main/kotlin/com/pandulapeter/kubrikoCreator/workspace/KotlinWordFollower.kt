@@ -47,7 +47,7 @@ internal class KotlinWordFollower(private val commands: CommandExecutor, scope: 
 
     /**
      * Follows at once, since a build compiles the files as they are, and returns once every change made so far is written, or
-     * writing them failed; what isn't on disk then.
+     * writing them failed, and the generated code is as it was left; what isn't on disk then.
      */
     suspend fun awaitWritesForBuild(): UnsavedWrites? {
         if (blockTypes == null) return null
@@ -57,6 +57,8 @@ internal class KotlinWordFollower(private val commands: CommandExecutor, scope: 
             }
             if (blockTypes.reload()) follow()
         }
+        blockTypes.awaitWrites { return it }
+        blockTypes.regenerateIfReplaced()
         blockTypes.awaitWrites { return it }
         return null
     }
