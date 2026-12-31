@@ -12,6 +12,7 @@ package com.pandulapeter.kubrikoCreator.scenes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.JsonFileStore
 import com.pandulapeter.kubrikoCreator.foundation.valueOrNull
+import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,7 +26,8 @@ import java.io.IOException
  * The one-line descriptions of a project's Scenes, which say what each is for (the first level, the menu), kept in
  * `.kubriko/scenes.json` by the Scene's name, since a Scene file holds nothing but its Actors. A file that can't be read
  * counts as holding none, but is never written over ([JsonFileStore]): a change sets one whose content is broken aside
- * first, and throws [IOException] for one that can't be read at all. Every call but [current] blocks, and is made off
+ * first, and throws [IOException] for one that can't be read at all. A file laid out by someone else comes back as it was when
+ * a change gives it the descriptions it had, as undoing one does. Every call but [current] blocks, and is made off
  * the main thread.
  */
 public class SceneDescriptions internal constructor(
@@ -36,7 +38,9 @@ public class SceneDescriptions internal constructor(
     public constructor(rootDirectory: File, ownWrites: OwnWrites) : this(rootDirectory, ownWrites, File::readText)
 
     private val file = File(rootDirectory, FILE)
-    private val store = JsonFileStore(file, Contents.serializer(), readText = readText, isEmpty = { it.descriptions.isEmpty() })
+    private var textRead: String? = null
+    private var laidOutElsewhere: LaidOut? = null
+    private val store = JsonFileStore(file, Contents.serializer(), readText = { readText(it).also { text -> textRead = text } }, isEmpty = { it.descriptions.isEmpty() })
 
     /**
      * Held from reading the file to publishing what it held, and from reading it to publishing what was written, so that
@@ -60,13 +64,13 @@ public class SceneDescriptions internal constructor(
      */
     public fun allOrNull(): Map<String, String>? = synchronized(lock) {
         when (val read = store.read()) {
-            is JsonFileStore.Read.Found -> read.value.descriptions
+            is JsonFileStore.Read.Found -> read.value.described
             JsonFileStore.Read.Missing -> emptyMap()
             is JsonFileStore.Read.Unreadable -> null
         }
     }
 
-    private fun read(): Map<String, String> = store.read().valueOrNull()?.descriptions.orEmpty()
+    private fun read(): Map<String, String> = store.read().valueOrNull()?.described.orEmpty()
 
     public fun of(scene: String): String? = all()[scene]
 
@@ -98,22 +102,47 @@ public class SceneDescriptions internal constructor(
     private fun change(change: (Map<String, String>) -> Map<String, String>): Unit = synchronized(lock) {
         var isRead = false
         var next: Map<String, String>? = null
+        var textBefore: String? = null
+        textRead = null
         val isWritten = store.update { current ->
             isRead = true
-            val previous = current?.descriptions.orEmpty()
-            change(previous).toSortedMap().takeIf { it != previous }?.also { next = it }?.let(::Contents)
+            val previous = current?.described.orEmpty()
+            val changed = change(previous).toSortedMap()
+            if (changed == previous) return@update null
+            next = changed
+            textBefore = laidOutElsewhere?.takeIf { it.descriptions == changed }?.text
+            textRead?.takeIf { current != null && it != textOf(previous) }?.let { laidOutElsewhere = LaidOut(previous, it) }
+            Contents(changed).takeIf { textBefore == null }
         }
         if (!isRead) throw IOException("$FILE couldn't be read, so it isn't written over.")
         val written = next ?: return@synchronized
-        if (!isWritten) throw IOException("$FILE couldn't be written.")
+        val text = textBefore
+        if (text != null) {
+            file.parentFile.mkdirs()
+            file.writeTextAtomically(text)
+        } else if (!isWritten) {
+            throw IOException("$FILE couldn't be written.")
+        }
         ownWrites.record(file)
         _current.value = written
     }
 
+    private fun textOf(descriptions: Map<String, String>) = JsonFileStore.defaultJson.encodeToString(Contents.serializer(), Contents(descriptions.toSortedMap()))
+
+    /**
+     * What the file held, [text], when it had [descriptions] but not as Kubriko Creator writes them.
+     */
+    private class LaidOut(val descriptions: Map<String, String>, val text: String)
+
     @Serializable
     private data class Contents(
         @SerialName("descriptions") val descriptions: Map<String, String> = emptyMap(),
-    )
+    ) {
+        /**
+         * The [descriptions] that say something: a blank one, which only someone else writes, counts as none.
+         */
+        val described get() = descriptions.filterValues { it.isNotBlank() }
+    }
 
     public companion object {
         public const val FILE: String = ".kubriko/scenes.json"

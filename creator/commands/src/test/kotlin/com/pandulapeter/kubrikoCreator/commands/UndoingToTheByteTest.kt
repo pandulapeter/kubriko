@@ -26,6 +26,7 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsValues
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneSettings
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -135,6 +136,30 @@ class UndoingToTheByteTest {
     }
 
     @Test
+    fun aSceneDescriptionsFileWrittenByHandComesBackAsItWas() = runTest {
+        val text = "{\"descriptions\":{ \"other\": \"The cave.\",\r\n \"main\" : \"\" }, \"note\": 1}\n"
+        val root = testDirectory()
+        val file = File(root, SceneDescriptions.FILE).apply { parentFile.mkdirs() }.apply { writeText(text) }
+        val context = commandContext(rootDirectory = root).apply { listOf("main", "other").forEach { scenes.write(it, "[]") } }
+        val executor = CommandExecutor(context, testScope())
+        val texts = arrayListOf(text)
+        listOf("other" to "The dark cave.", "main" to "The start.", "main" to "The first level.").forEach { (scene, description) ->
+            executor.make(Invocation(SetDescription, SetDescription.Input(scene = scene, description = description)))
+            texts += file.readText()
+        }
+        repeat(2) {
+            listOf(2, 1, 0).forEach { step ->
+                executor.stepBack()
+                assertEquals(texts[step], file.readText())
+            }
+            listOf(1, 2, 3).forEach { step ->
+                executor.stepForward()
+                assertEquals(texts[step], file.readText())
+            }
+        }
+    }
+
+    @Test
     fun whatATypeWrittenByHandLeavesEmptyComesBackEmpty() = runTest {
         val brick = ActorTypeDefinition("Brick", description = "", sprite = "")
         val game = ManagerTypeDefinition("Game", kotlinUi = "")
@@ -190,6 +215,7 @@ class UndoingToTheByteTest {
 
     private companion object {
         const val HAND_WRITTEN = "[ {\"typeId\": \"Brick\", \"id\": \"a\",\n   \"state\": \"{ \\\"body\\\": {\\\"position\\\":{\\\"x\\\":1,\\\"y\\\":2.50}} }\"} ,\n\n {\"typeId\":\"Brick\",\"state\":\"{\\\"body\\\":{}}\",\"id\":\"b\"}]"
+        const val MIXED_LINE_BREAKS = "# Hero\r\n\nOne.\nTwo.\r\nThree.\r\nFour.\n"
         const val TWO_WITH_STATES_BY_HAND =
             "[\n{\"typeId\":\"Brick\",\"state\":\"{\\\"body\\\":{\\\"position\\\":{\\\"x\\\":1,\\\"y\\\":2.50}}}\",\"id\":\"a\"},\n{\"typeId\":\"Brick\",\"state\":\"{ \\\"body\\\":{\\\"position\\\":{\\\"x\\\":1,\\\"y\\\":2.50,\\\"z\\\":3}}}\",\"id\":\"b\"}\n]\n"
         const val WITHOUT_IDS = "[\n{\"typeId\":\"Brick\",\"state\":\"{\\\"body\\\":{\\\"position\\\":{\\\"x\\\":1.0,\\\"y\\\":2.0}}}\"},\n{\"typeId\":\"Brick\",\"state\":\"{}\"}\n]\n"
