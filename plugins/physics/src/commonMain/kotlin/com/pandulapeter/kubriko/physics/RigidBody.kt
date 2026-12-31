@@ -19,7 +19,9 @@ import com.pandulapeter.kubriko.collision.Collidable
 interface RigidBody : Collidable {
 
     /**
-     * The physical body associated with this actor.
+     * The physical body associated with this actor. It is simulated once, even if several actors share it.
+     *
+     * Its own [PhysicsBody.collisionMask] is what the simulation moves and collides, whatever mask the actor's [collisionMask] returns.
      */
     val physicsBody: PhysicsBody
 }

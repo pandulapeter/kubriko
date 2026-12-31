@@ -1,0 +1,181 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubriko.physics
+
+import com.pandulapeter.kubriko.actor.Actor
+import com.pandulapeter.kubriko.actor.traits.Group
+import com.pandulapeter.kubriko.collision.mask.BoxCollisionMask
+import com.pandulapeter.kubriko.collision.mask.CircleCollisionMask
+import com.pandulapeter.kubriko.collision.mask.ComplexCollisionMask
+import com.pandulapeter.kubriko.helpers.extensions.rad
+import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.physics.joints.Joint
+import com.pandulapeter.kubriko.physics.joints.JointToBody
+import com.pandulapeter.kubriko.physics.joints.JointToPoint
+import com.pandulapeter.kubriko.testFixtures.ManualKubriko
+import com.pandulapeter.kubriko.testFixtures.applyAsOneBatch
+import com.pandulapeter.kubriko.types.SceneOffset
+import com.pandulapeter.kubriko.types.SceneSize
+import org.junit.Assume
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Adds, removes, and brings back random bodies and joints in two instances that share them. Each tick has to do exactly, to the last
+ * bit, what a new instance does with copies of what is in the scene, so nothing of what left, or of how it was before, may be kept.
+ * `KUBRIKO_STRESS=1` tries many more seeds; a failure message starts with the one that reproduces it.
+ */
+class PhysicsMembershipRandomTest {
+
+    /** Which bodies a joint is attached to, so that it can be copied along with them. */
+    private class Rope(val first: Int, val second: Int?, val point: SceneOffset, val length: Float, val canGoSlack: Boolean) {
+        fun attach(crates: List<Crate>): Joint = if (second == null) {
+            JointToPoint(crates[first].physicsBody, point, length.sceneUnit, 20f, 0.5f, canGoSlack, SceneOffset.Zero)
+        } else {
+            JointToBody(crates[first].physicsBody, crates[second].physicsBody, length.sceneUnit, 20f, 0.5f, canGoSlack, SceneOffset.Zero, SceneOffset.Zero)
+        }
+    }
+
+    private class Bundle(override var actors: List<Actor>) : Group
+
+    private fun check(seed: Int) {
+        val random = Random(seed)
+        fun place() = SceneOffset((random.nextFloat() * 250).sceneUnit, (random.nextFloat() * 250).sceneUnit)
+        fun size() = SceneSize((10 + random.nextFloat() * 40).sceneUnit, (10 + random.nextFloat() * 40).sceneUnit)
+        fun radius() = (5 + random.nextFloat() * 20).sceneUnit
+        val crates = List(16) { index ->
+            val mask = if (random.nextBoolean()) CircleCollisionMask(initialPosition = place(), initialRadius = radius()) else BoxCollisionMask(initialPosition = place(), initialSize = size())
+            Crate(PhysicsBody(mask, density = if (index < 3) 0f else 1f, restitution = random.nextFloat(), linearDampening = if (index % 5 == 0) 0.01f else 0f))
+        }
+        val ropes = List(6) {
+            val first = random.nextInt(crates.size)
+            Rope(first, listOf(null, (first + 1 + random.nextInt(crates.size - 1)) % crates.size).random(random), place(), random.nextFloat() * 60, random.nextBoolean())
+        }
+        val ropeActors = ropes.map { RopeActor(it.attach(crates)) }
+        val bundles = List(3) { Bundle(emptyList()) }
+        val parts: List<Actor> = crates + ropeActors
+        // One more that holds the body of another.
+        val everyone = parts + bundles + Crate(crates[5].physicsBody)
+        val instances = List(2) { newPhysicsScene() }
+        try {
+            fun ManualKubriko.change() {
+                val actors = List(1 + random.nextInt(6)) { everyone.random(random) }
+                when (random.nextInt(10)) {
+                    0 -> actorManager.removeAll()
+                    in 1..5 -> actorManager.add(actors)
+                    6 -> {
+                        actorManager.remove(actors)
+                        actorManager.add(actors)
+                    }
+                    else -> actorManager.remove(actors)
+                }
+            }
+            repeat(ROUND_COUNT) { round ->
+                val name = "Seed $seed, round $round"
+                bundles.random(random).actors = List(random.nextInt(8)) { parts.random(random) }
+                instances.forEach { instance -> instance.real.actorManager.applyAsOneBatch(name) { repeat(1 + random.nextInt(3)) { instance.real.change() } } }
+                instances.forEach { it.awaitLists() }
+                crates.random(random).physicsBody.let { body ->
+                    when (random.nextInt(5)) {
+                        0 -> body.applyForce(SceneOffset((random.nextFloat() * 9_000).sceneUnit, 0f.sceneUnit), SceneOffset.Down)
+                        1 -> if (body.invMass != 0f) body.applyLinearImpulse(SceneOffset(0f.sceneUnit, (random.nextFloat() * -9_000).sceneUnit))
+                        2 -> if (body.invMass != 0f) {
+                            body.position = place()
+                            body.velocity = SceneOffset.Zero
+                        }
+                        3 -> when (val mask = body.collisionMask) {
+                            is CircleCollisionMask -> mask.radius = radius()
+                            is BoxCollisionMask -> mask.size = size()
+                            else -> Unit
+                        }
+                        else -> body.density = if (body.invMass == 0f) 1f else 0f
+                    }
+                }
+                instances.shuffled(random).forEach { instance ->
+                    val copies = crates.map { Crate(it.physicsBody.copy()) }
+                    val copiedRopes = ropes.map { RopeActor(it.attach(copies)) }
+                    val copiedScene = instance.scene.mapNotNull { actor ->
+                        when (actor) {
+                            is Crate -> copies[crates.indexOfFirst { it.physicsBody === actor.physicsBody }]
+                            is RopeActor -> copiedRopes[ropeActors.indexOfFirst { it === actor }]
+                            else -> null
+                        }
+                    }
+                    val delta = 16 * (1 + random.nextInt(8))
+                    val reference = newPhysicsScene(copiedScene)
+                    try {
+                        reference.awaitLists()
+                        reference.real.tick(delta)
+                    } finally {
+                        reference.real.dispose()
+                    }
+                    instance.real.tick(delta)
+                    crates.forEachIndexed { index, crate ->
+                        assertEquals(copies[index].physicsBody.state(), crate.physicsBody.state(), "$name: body $index")
+                    }
+                }
+            }
+        } finally {
+            instances.forEach { it.real.dispose() }
+        }
+    }
+
+    private fun PhysicsBody.copy(): PhysicsBody {
+        val mask: ComplexCollisionMask = when (val mask = collisionMask) {
+            is CircleCollisionMask -> CircleCollisionMask(initialPosition = mask.position, initialRadius = mask.radius)
+            is BoxCollisionMask -> BoxCollisionMask(initialPosition = mask.position, initialSize = mask.size, initialRotation = mask.rotation)
+            else -> error("Unknown mask")
+        }
+        return PhysicsBody(
+            collisionMask = mask,
+            position = position,
+            rotation = rotation,
+            velocity = velocity,
+            force = force,
+            density = density,
+            torque = torque,
+            restitution = restitution,
+            angularVelocity = angularVelocity,
+            linearDampening = linearDampening,
+        )
+    }
+
+    @Test
+    fun aSceneThatChangedIsSimulatedLikeANewOne() = (0 until 12).forEach { check(it) }
+
+    @Test
+    fun aSceneThatChangedIsSimulatedLikeANewOneForManySeeds() {
+        Assume.assumeTrue(System.getenv("KUBRIKO_STRESS") == "1")
+        val firstSeed = Random.nextInt(1_000_000)
+        println("Bodies come and go with the seeds from $firstSeed")
+        repeat(300) { check(firstSeed + it) }
+    }
+
+    @Test
+    fun aBodyThatTwoActorsHoldFallsLikeAnyOther() {
+        val instance = newPhysicsScene()
+        instance.real.use { kubriko ->
+            val alone = Crate(PhysicsBody(CircleCollisionMask(initialPosition = SceneOffset.Zero, initialRadius = 10f.sceneUnit)))
+            val shared = Crate(PhysicsBody(CircleCollisionMask(initialPosition = SceneOffset(500f.sceneUnit, 0f.sceneUnit), initialRadius = 10f.sceneUnit)))
+            kubriko.actorManager.add(alone, shared, Crate(shared.physicsBody))
+            instance.awaitLists()
+            kubriko.tick(count = 10)
+            assertEquals(alone.physicsBody.position.y, shared.physicsBody.position.y)
+        }
+    }
+
+    private fun circle(x: Float) = PhysicsBody(CircleCollisionMask(initialPosition = SceneOffset(x.sceneUnit, 0f.sceneUnit), initialRadius = 10f.sceneUnit))
+
+    private companion object {
+        const val ROUND_COUNT = 30
+    }
+}

@@ -33,7 +33,7 @@ internal class PhysicsManagerImpl(
     private val stateManager by manager<StateManager>()
     private val rigidBodies by autoInitializingLazy {
         actorManager.allActors
-            .map { it.filterIsInstance<RigidBody>().map { it.physicsBody } }
+            .map { it.filterIsInstance<RigidBody>().map { it.physicsBody }.distinct() }
             .asStateFlow(emptyList())
     }
     private val joints by autoInitializingLazy {
