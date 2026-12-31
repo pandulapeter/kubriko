@@ -11,6 +11,7 @@
 
 package com.pandulapeter.kubriko.audioPlayback.implementation
 
+import kotlinx.browser.document
 import kotlinx.browser.window
 import kotlinx.coroutines.test.runTest
 import org.w3c.dom.events.Event
@@ -68,6 +69,36 @@ class WebAudioInterruptionTest {
         assertEquals(0, resumeCount())
     }
 
+    @Test
+    fun musicThatAnInterruptionLeftSuspendedIsResumedAtOnce() = whilePlaying {
+        changeAudioContextState("interrupted")
+        assertEquals(0, resumeCount(), "The music was resumed while the system held the audio")
+
+        changeAudioContextState("suspended")
+
+        assertEquals(1, resumeCount(), "The music stays silent until the next gesture")
+    }
+
+    @Test
+    fun musicIsResumedAsThePageComesBackIntoView() = whilePlaying {
+        setAudioContextState("interrupted")
+
+        document.dispatchEvent(Event("visibilitychange"))
+
+        assertEquals(1, resumeCount(), "The music stays silent until the next gesture")
+    }
+
+    @Test
+    fun musicPausedDuringAnInterruptionStaysPausedAsItEnds() = whilePlaying { player ->
+        changeAudioContextState("interrupted")
+        player.pause()
+
+        changeAudioContextState("suspended")
+        document.dispatchEvent(Event("visibilitychange"))
+
+        assertEquals(0, resumeCount())
+    }
+
     private companion object {
         /** Ten milliseconds of a WAV file. */
         const val SILENCE = "data:audio/wav;base64," +
@@ -106,5 +137,9 @@ private fun restoreAudioContext(): Unit = js(
 )
 
 private fun setAudioContextState(state: String): Unit = js("{ globalThis.lastAudioContext.fakeState = state; }")
+
+/** Tells of it, as a browser does. */
+private fun changeAudioContextState(state: String): Unit =
+    js("{ globalThis.lastAudioContext.fakeState = state; globalThis.lastAudioContext.dispatchEvent(new Event('statechange')); }")
 
 private fun resumeCount(): Int = js("globalThis.lastAudioContext.resumeCount")

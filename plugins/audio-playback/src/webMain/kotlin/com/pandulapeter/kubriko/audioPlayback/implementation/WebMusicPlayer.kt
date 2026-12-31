@@ -187,6 +187,7 @@ internal external class AudioContext : JsAny {
     val destination: AudioNode
     val currentTime: Double
     val state: String
+    var onstatechange: ((JsAny) -> Unit)?
 }
 
 internal external class AudioBuffer : JsAny {
