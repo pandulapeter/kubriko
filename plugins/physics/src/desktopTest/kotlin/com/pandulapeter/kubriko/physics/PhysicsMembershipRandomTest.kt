@@ -398,6 +398,6 @@ class PhysicsMembershipRandomTest {
 
     private companion object {
         const val ROUND_COUNT = 30
-        const val ARM_LENGTH = 1_000f
+        const val ARM_LENGTH = 500f
     }
 }

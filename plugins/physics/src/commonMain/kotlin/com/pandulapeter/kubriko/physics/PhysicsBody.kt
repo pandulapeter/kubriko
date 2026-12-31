@@ -94,12 +94,15 @@ class PhysicsBody(
 
     /**
      * The force applied to the body. Forces are accumulated during a frame, integrated over that frame's
-     * full simulated duration, and then cleared. To apply a continuous force, set it once a frame to the sum of
-     * that frame's pushes, which is exact at any frame rate.
+     * full simulated duration, and then cleared. To apply a force that stays the same or
+     * changes slowly, set it on every frame to the sum of that frame's pushes, and the [torque] too if they are off-center: that is as strong at
+     * any frame rate.
      *
-     * Above about 62 frames per second, several frames share a step of the simulation, and a force added on every one of them, as [applyForce]
-     * does, pushes harder, since each counts for the whole step. Forces applied while the game is paused add up too, and take effect together
-     * after it. For a jump use [applyLinearImpulse], and for a constant acceleration [PhysicsManager.gravity] or the [velocity].
+     * Above about 62 frames per second, several frames share a step of the simulation, which uses the force it finds. One added on every frame,
+     * as [applyForce] does, pushes harder there, since each counts for the whole step, and one set for a single frame has no effect if the next
+     * frame sets another before the step. The same goes for the frames of a pause, whose added forces take effect together after it. So a push
+     * of a single frame, such as a jump, is one for [applyLinearImpulse]. For a constant acceleration use [PhysicsManager.gravity] or the
+     * [velocity].
      */
     var force = force
         set(value) {
@@ -117,7 +120,8 @@ class PhysicsBody(
         }
 
     /**
-     * The current torque applied to the body.
+     * The current torque applied to the body. It is accumulated and cleared as the [force] is: to turn the body with one that stays the same or
+     * changes slowly, set it on every frame to the sum of that frame's, which is as strong at any frame rate.
      */
     var torque = torque
         set(value) {
@@ -180,8 +184,9 @@ class PhysicsBody(
      * Applies force to the body. The force is accumulated for the current frame, integrated over the
      * frame's full simulated duration, and then cleared — re-apply it every frame for a continuous force.
      *
-     * Above about 62 frames per second a force applied on every frame pushes harder, unlike one that [force] is set to once a frame, and forces
-     * applied while the game is paused add up. For a jump use [applyLinearImpulse], and for a constant acceleration [PhysicsManager.gravity] or the [velocity].
+     * Above about 62 frames per second a force applied on every frame pushes harder, and forces applied while the game is paused add up. Setting
+     * [force] and [torque] on every frame avoids both, for a push that stays the same or changes slowly. For one of a single frame, such as a
+     * jump, use [applyLinearImpulse].
      *
      * @param force        Force vector to apply.
      * @param contactPoint The point to apply the force to relative to the body in object space.
@@ -194,8 +199,9 @@ class PhysicsBody(
     /**
      * Apply force to the center of mass.
      *
-     * Above about 62 frames per second a force applied on every frame pushes harder, unlike one that [force] is set to once a frame, and forces
-     * applied while the game is paused add up. For a jump use [applyLinearImpulse], and for a constant acceleration [PhysicsManager.gravity] or the [velocity].
+     * Above about 62 frames per second a force applied on every frame pushes harder, and forces applied while the game is paused add up. Setting
+     * [force] on every frame avoids both, for a push that stays the same or changes slowly. For one of a single frame, such as a jump, use
+     * [applyLinearImpulse].
      *
      * @param force Force vector to apply.
      */

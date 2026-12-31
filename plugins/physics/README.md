@@ -73,7 +73,7 @@ crate.physicsBody.applyLinearImpulse(SceneOffset(0f.sceneUnit, (-2000f).sceneUni
 crate.physicsBody.applyForce(SceneOffset(2000f.sceneUnit, 0f.sceneUnit))
 ```
 
-Above about 62 frames per second a force applied on every frame pushes harder, since every frame counts for a whole 16 ms step of the simulation. Setting the body's `force` once a frame to the sum of that frame's pushes is exact at any frame rate. Forces applied while the game is paused add up and take effect together after it. For a jump use an impulse, and for a constant acceleration the `gravity` of the `PhysicsManager` or the `velocity` of the body.
+Above about 62 frames per second a force applied on every frame pushes harder, since every frame counts for a whole 16 ms step of the simulation. Forces applied while the game is paused add up and take effect together after it. For a push that stays the same or changes slowly, set the body's `force` on every frame to the sum of that frame's pushes instead, and its `torque` too if they are off-center, which is as strong at any frame rate. A push of a single frame, such as a jump, is one for an impulse: set as a force, it may be replaced by the next frame before the simulation gets to it. For a constant acceleration the `gravity` of the `PhysicsManager` or the `velocity` of the body.
 
 Both are divided by the mass, which is the area of the mask times its density: 100 for the crate above.
 

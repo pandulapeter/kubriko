@@ -67,6 +67,25 @@ class PhysicsAccumulatorTest {
     }
 
     @Test
+    fun aForceAndATorqueSetOnEveryFrameAreAsStrongAboveTheRateOfTheSteps() {
+        val duration = 4 * 8 * 11 * 16
+        val speeds = listOf(4, 8, 11, 16).associateWith { frameDuration ->
+            withMovingBall { kubriko, ball ->
+                repeat(duration / frameDuration) {
+                    ball.physicsBody.force = SceneOffset(0f.sceneUnit, 1_000f.sceneUnit)
+                    ball.physicsBody.torque = 5_000f.sceneUnit
+                    kubriko.tick(deltaTimeInMilliseconds = frameDuration)
+                }
+                ball.physicsBody.velocity.y to ball.physicsBody.angularVelocity
+            }
+        }
+
+        val expected = speeds.getValue(16)
+        assertTrue(expected.first.raw > 0f && expected.second.raw > 0f)
+        assertEquals(speeds.mapValues { expected }, speeds)
+    }
+
+    @Test
     fun forceIsClearedAfterTheTickThatAppliesIt() = withMovingBall { kubriko, ball ->
         ball.physicsBody.applyForce(SceneOffset(0f.sceneUnit, 1_000f.sceneUnit))
         kubriko.tick()
