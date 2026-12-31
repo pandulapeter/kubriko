@@ -136,5 +136,5 @@ Mutable 2×2 matrix stored as two `SceneOffset` rows. `transposeInto(dest)` writ
 ## Gotchas
 
 - AABB dirty flag: position changes set `isAxisAlignedBoundingBoxDirty = true`; box recomputed lazily on the next read, which also clears the flag so subsequent reads hit the cache (physics reads AABBs in an O(n)-per-body loop — a missing reset here re-runs the full vertex transform on every read)
-- `collisionDetectors` and `collidables` StateFlows are derived via `filterIsInstance` on `allActors` on `Dispatchers.Default`, pinned to main-thread via `asStateFlowOnMainThread`
+- `collisionDetectors` and `collidables` StateFlows are derived via `filterIsInstance` on `allActors` on `Dispatchers.Default`, pinned to main-thread via `asStateFlowOnMainThread`, as `IdentityList`s: a `StateFlow` would ignore a list in which an actor was replaced by an equal one. `ActorManager.actorsOfType` tells those apart too, but publishes on the batch processor's thread, so what a game reads on the main thread could change in the middle of a tick
 - `PolygonCollisionMask.updateAxisAlignedBoundingBox()` iterates all vertices — avoid high-frequency rotation on high-vertex polygons

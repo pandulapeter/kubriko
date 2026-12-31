@@ -9,12 +9,15 @@
  */
 package com.pandulapeter.kubriko.collision
 
+import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.collision.extensions.isCollidingWith
+import com.pandulapeter.kubriko.collision.implementation.IdentityList
 import com.pandulapeter.kubriko.manager.ActorManager
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlin.reflect.KClass
@@ -25,20 +28,8 @@ internal class CollisionManagerImpl(
 ) : CollisionManager(isLoggingEnabled, instanceNameForLogging) {
 
     private val actorManager by manager<ActorManager>()
-    override val collisionDetectors by autoInitializingLazy {
-        actorManager.allActors.map { allActors ->
-            allActors.filterIsInstance<CollisionDetector>().toImmutableList()
-        }
-            .flowOn(Dispatchers.Default)
-            .asStateFlowOnMainThread(persistentListOf())
-    }
-    override val collidables by autoInitializingLazy {
-        actorManager.allActors.map { allActors ->
-            allActors.filterIsInstance<Collidable>().toImmutableList()
-        }
-            .flowOn(Dispatchers.Default)
-            .asStateFlowOnMainThread(persistentListOf())
-    }
+    override val collisionDetectors by autoInitializingLazy { actorsInScene<CollisionDetector>() }
+    override val collidables by autoInitializingLazy { actorsInScene<Collidable>() }
 
     private val collisionBuffer = mutableListOf<Collidable>()
 
@@ -60,6 +51,11 @@ internal class CollisionManagerImpl(
     private var lastCollidablesForTypeCache: ImmutableList<Collidable>? = null
     private var candidateGeneration = 0
     private var candidateIndices = IntArray(INITIAL_CANDIDATE_CAPACITY)
+
+    private inline fun <reified T : Collidable> actorsInScene(): StateFlow<ImmutableList<T>> = actorManager.allActors
+        .map<ImmutableList<Actor>, ImmutableList<T>> { allActors -> IdentityList(allActors.filterIsInstance<T>().toImmutableList()) }
+        .flowOn(Dispatchers.Default)
+        .asStateFlowOnMainThread(persistentListOf())
 
     override fun onUpdate(deltaTimeInMilliseconds: Int) {
         val detectors = collisionDetectors.value
