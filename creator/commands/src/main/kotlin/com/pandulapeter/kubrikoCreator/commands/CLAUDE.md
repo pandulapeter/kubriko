@@ -90,9 +90,9 @@ edit the project's files instead, and exactly the commands with a `description` 
   changed nothing is left out of the rollback and the undo. Like
   `ReplaceTypes` and `ReplaceScenes`, it isn't a tool.
 - **An undo puts back what was replaced** (`keepingTypes`, `keepingScenes`, `replacing`) rather than an inverse worked
-  out by hand, which loses what its author didn't think of; only a change merged while typing (`mergeKey`) keeps one of
-  its own, and so does what changes a Scene's Actors, with the Scene's text beside it when Creator would have laid that
-  out otherwise (`keepingLayoutOf`). A rename or move undone or redone moves only the thing itself
+  out by hand, which loses what its author didn't think of; only what puts one value in place of another (`EditBlock`,
+  `EditText`) is its own. What changes a Scene's Actors gives back those, with the Scene's text beside them when Creator
+  would have laid that out otherwise (`keepingLayoutOf`). A rename or move undone or redone moves only the thing itself
   (`WriteCommand.restore`), the steps beside it putting back what followed it: following again would take along what
   named the other name before. What has come to name it since (an agent's file edit) follows it then, unless it did so
   before the change (`undoneByFollowing`), which every command renaming or moving something wraps itself in. A rename

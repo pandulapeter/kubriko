@@ -23,7 +23,9 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 
 /**
  * Runs [change], which changes types there before and after it, and is undone by putting each back as it was: an inverse
- * worked out by hand can lose what its command didn't think of. Only a change made while typing works its own out.
+ * worked out by hand can lose what its command didn't think of. That gives a function renamed since its old name back in the
+ * type's Blocks too, which follow it again ([FollowKotlinWords][com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords]).
+ * Only a command that puts one value in place of another is its own inverse instead.
  */
 internal suspend fun CommandContext.keepingTypes(change: suspend () -> Unit): Applied {
     // The stand-ins are there before the first of what they hold is.

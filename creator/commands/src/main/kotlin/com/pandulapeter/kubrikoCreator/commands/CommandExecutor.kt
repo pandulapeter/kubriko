@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CodeConversion
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.codeConversionOf
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
@@ -223,6 +224,7 @@ public class CommandExecutor(
         val deleted = invocation.deletedSubject.takeIf { isByAi }
         val mentionedBefore = if (deleted == null) emptyList() else mentionPathsOrNone { context.pagesMentioningDeleted(deleted) }
         val hashesBefore = if (invocation.command.keepsUndoSteps) context.contentHashesOf(withContext(context.ioDispatcher) { invocation.targets(context) }) else emptyMap()
+        val typesBefore = context.model
         val applied = try {
             invocation.apply(context)
         } catch (exception: Exception) {
@@ -230,27 +232,28 @@ public class CommandExecutor(
         }
         applied.failure?.let { return AppliedChange(CommandOutcome.Rejected(it)) }
         if (asked.asked != null && followed.edit != null) context.userEdits.add(followed.edit, asked.asked)
-        val completion = applied.completion ?: return recorded(invocation, applied, hashesBefore, mentionedBefore, origin, isByAi)
+        val completion = applied.completion ?: return recorded(invocation, applied, hashesBefore, typesBefore, mentionedBefore, origin, isByAi)
         return AppliedChange(CommandOutcome.Success(applied.result)) {
             val failure = try {
                 completion()
             } catch (exception: Exception) {
                 failureOf(exception)
             }
-            if (failure == null) recorded(invocation, applied, hashesBefore, mentionedBefore, origin, isByAi) else AppliedChange(CommandOutcome.Rejected(failure))
+            if (failure == null) recorded(invocation, applied, hashesBefore, typesBefore, mentionedBefore, origin, isByAi) else AppliedChange(CommandOutcome.Rejected(failure))
         }
     }
 
     /**
      * Records [invocation], which was [applied], in the history and the change log.
      *
-     * @param hashesBefore What the files it changed held before it, and [mentionedBefore] the pages that mentioned what it
-     *   deleted.
+     * @param hashesBefore What the files it changed held before it, [typesBefore] the types as they were then, and
+     *   [mentionedBefore] the pages that mentioned what it deleted.
      */
     private suspend fun recorded(
         invocation: Invocation<*>,
         applied: Applied,
         hashesBefore: Map<CommandTarget, Int?>,
+        typesBefore: ProjectModel,
         mentionedBefore: Collection<String>,
         origin: AiStepOrigin?,
         isByAi: Boolean,
@@ -261,7 +264,7 @@ public class CommandExecutor(
         val revision = changeLog.record(invocation.commandName, target, origin, isByAi)
         applied.inverse?.let { inverse ->
             val entry = HistoryEntry(inverse.copy(isRestoring = true), invocation.restoring(), origin?.conversationId, revision, isByAi, mergePart = applied.mergePart)
-            undoHistory.record(entry)
+            undoHistory.record(entry, typesBefore)
         }
         if (!isByAi || applied.result != JsonNull) return AppliedChange(CommandOutcome.Success(applied.result), target)
         val targets = withContext(context.ioDispatcher) { invocation.targets(context) }
@@ -371,6 +374,7 @@ public class CommandExecutor(
         suspend fun fail(rejection: Rejection) = if (undoHistory.isUntouched(entry)) refuse(rejection) else drop(rejection)
         undoHistory.changedOutside(entry)?.let { change -> return Rejection(CommandProblem.CHANGED_OUTSIDE, change.name).let { if (change.isInTheWay) refuse(it) else drop(it) } }
         invocation.validate(context)?.let { return refuse(it) }
+        val typesBefore = context.model
         val applied = try {
             invocation.apply(context)
         } catch (exception: Exception) {
@@ -384,13 +388,14 @@ public class CommandExecutor(
             applied.inverse?.copy(isRestoring = true)?.let { inverse ->
                 val (revert, reapply) = if (isUndo) invocation to inverse else inverse to invocation
                 HistoryEntry(revert, reapply, entry.conversationId, entry.revision, isByAi = entry.isByAi, commandName = entry.commandName)
-            }?.let { undoHistory.withContentHashes(it) }
+            }?.let { undoHistory.withContentHashes(it, typesBefore) }
         }
         undoHistory.current = when {
             stepped == null -> remaining
             isUndo -> remaining.copy(redoable = remaining.redoable + stepped)
             else -> remaining.copy(undoable = remaining.undoable + stepped)
         }.withinBudget(undoHistory.bytes)
+        undoHistory.onContentChanged(entry.contentHashesBefore)
         return Stepped(CommandOutcome.Success(applied.result), applied.broughtBack)
     }
 

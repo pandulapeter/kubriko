@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.foundation.withoutAtomicWriteIds
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,7 +70,8 @@ internal class UndoHistory(private val context: CommandContext) {
     }
 
     /**
-     * Notes that a change was made to what held [before], so that the steps made when it did still apply.
+     * Notes that a change was made to what held [before], so that the steps made when it did still apply: the Blocks followed a
+     * renamed function, or a step was undone or redone, which leaves the types calling such a function by its new name.
      */
     suspend fun onContentChanged(before: Map<CommandTarget, Int?>) {
         if (before.isEmpty()) return
@@ -80,14 +82,20 @@ internal class UndoHistory(private val context: CommandContext) {
     /**
      * Records [change] as the newest step, together with the one before it if they are one ([Invocation.mergesWith]). Nothing
      * is left to redo then.
+     *
+     * @param before The types as they were before it.
      */
-    suspend fun record(change: HistoryEntry) {
+    suspend fun record(change: HistoryEntry, before: ProjectModel) {
         refused.clear()
-        val entry = withContentHashes(change)
+        val entry = withContentHashes(change, before)
         val undoable = current.undoable
         val previous = undoable.lastOrNull()
         val steps = if (previous != null && current.redoable.isEmpty() && previous.conversationId == entry.conversationId && previous.isByAi == entry.isByAi && previous.mergePart == entry.mergePart && previous.reapply.mergesWith(entry.reapply)) {
-            undoable.dropLast(1) + entry.copy(revert = previous.revert, contentHashes = previous.contentHashes + entry.contentHashes)
+            undoable.dropLast(1) + entry.copy(
+                revert = previous.revert,
+                contentHashes = previous.contentHashes + entry.contentHashes,
+                contentHashesBefore = entry.contentHashesBefore + previous.contentHashesBefore,
+            )
         } else {
             undoable + entry
         }
@@ -95,10 +103,14 @@ internal class UndoHistory(private val context: CommandContext) {
     }
 
     /**
-     * [entry] with what everything it touches holds now, which tells an outside change since ([changedOutside]).
+     * [entry] with what everything it touches holds now, which tells an outside change since ([changedOutside]), and what its
+     * types held [before] it.
      */
-    suspend fun withContentHashes(entry: HistoryEntry): HistoryEntry =
-        entry.copy(contentHashes = context.contentHashesOf(targetsOf(entry)).mapNotNull { (target, hash) -> hash?.let { target to it } }.toMap())
+    suspend fun withContentHashes(entry: HistoryEntry, before: ProjectModel): HistoryEntry {
+        val hashes = context.contentHashesOf(targetsOf(entry)).mapNotNull { (target, hash) -> hash?.let { target to it } }.toMap()
+        val typeHashesBefore = buildMap<CommandTarget, Int> { hashes.keys.forEach { if (it is CommandTarget.BlockType) put(it, before[it.name].hashCode()) } }
+        return entry.copy(contentHashes = hashes, contentHashesBefore = typeHashesBefore)
+    }
 
     private suspend fun targetsOf(entry: HistoryEntry) = withContext(context.ioDispatcher) { entry.revert.targets(context) + entry.reapply.targets(context) }
 

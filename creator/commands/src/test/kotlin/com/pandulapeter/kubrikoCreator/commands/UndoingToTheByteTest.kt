@@ -10,11 +10,23 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditBlock
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.EditText
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
 import com.pandulapeter.kubrikoCreator.commands.scenes.ActorValueChanges
@@ -30,6 +42,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
+import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -203,6 +216,50 @@ class UndoingToTheByteTest {
             executor.make(invocation)
             executor.stepBack()
             assertEquals(listOf(brick, game), context.blockTypes?.types?.value, "Undoing ${invocation.commandName}")
+        }
+    }
+
+    @Test
+    fun everyStepBeforeAFunctionWasRenamedCanBeUndone() = runTest {
+        val sing = KotlinWord("game.sing", null, "Words.kt", emptyList(), "Sing")
+        fun events(word: String) = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.CallBlock(word), BlockDefinition.Log("a"))))
+        val ball = ActorTypeDefinition("Ball", properties = listOf(PropertyDefinition.Number("speed")), events = events(sing.qualifiedName))
+        val game = ManagerTypeDefinition("Game", texts = listOf(ScreenTextDefinition("Hi")), events = events(sing.qualifiedName))
+        listOf(true, false).forEach { isFollowedAfterEach ->
+            val repository = FakeBlockTypeRepository(listOf(ball, game)).apply { words = listOf(sing) }
+            val blockTypes = blockTypesController(repository = repository)
+            blockTypes.reload()
+            val executor = CommandExecutor(commandContext(blockTypes = blockTypes), testScope())
+            val invocations = listOf(
+                Invocation(SetDescription, SetDescription.Input("Ball", description = "Round.")),
+                Invocation(EditProperty, EditProperty.Input("Ball", "speed", PropertyDefinition.Number("speed", 3f))),
+                Invocation(EditBlock, EditBlock.Input("Ball", 0, 1, BlockDefinition.Log("b"))),
+                Invocation(SetAppearance, SetAppearance.Input("Ball", width = 7f)),
+                Invocation(SetKotlinUi, SetKotlinUi.Input("Game", "Text(\"Hi\")")),
+                Invocation(EditText, EditText.Input("Game", 0, ScreenTextDefinition("Hello"))),
+                Invocation(RenameActorType, RenameActorType.Input("Ball", "Puck")),
+                Invocation(AddProperty, AddProperty.Input("Puck", PropertyDefinition.Number("size"))),
+                Invocation(RenameActorType, RenameActorType.Input("Puck", "Disc")),
+            )
+            invocations.forEach { executor.make(it) }
+            blockTypes.awaitWrites()
+            repository.words = listOf(sing.copy(qualifiedName = "game.hum"))
+            blockTypes.reload()
+            executor.make(Invocation(FollowKotlinWords, NoInput))
+            val made = blockTypes.types.value
+            suspend fun stepAll(isUndo: Boolean) {
+                repeat(invocations.size) {
+                    assertIs<CommandOutcome.Success>(executor.step(isUndo))
+                    if (isFollowedAfterEach) executor.make(Invocation(FollowKotlinWords, NoInput))
+                }
+                executor.make(Invocation(FollowKotlinWords, NoInput))
+            }
+            stepAll(isUndo = true)
+            assertEquals(listOf(ball.copy(events = events("game.hum")), game.copy(events = events("game.hum"))), blockTypes.types.value)
+            stepAll(isUndo = false)
+            assertEquals(made, blockTypes.types.value)
+            stepAll(isUndo = true)
+            assertEquals(listOf(ball.copy(events = events("game.hum")), game.copy(events = events("game.hum"))), blockTypes.types.value)
         }
     }
 

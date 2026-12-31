@@ -24,9 +24,8 @@ public data class CommandHistory(
      * [this] with the steps made when what they touch had the content hashes [before] taken for made at [after].
      */
     internal fun withContentHashesChanged(before: Map<CommandTarget, Int?>, after: Map<CommandTarget, Int?>): CommandHistory {
-        fun List<HistoryEntry>.changed() = map { entry ->
-            entry.copy(contentHashes = entry.contentHashes.mapValues { (target, hash) -> after[target]?.takeIf { hash == before[target] } ?: hash })
-        }
+        fun Map<CommandTarget, Int>.changed() = mapValues { (target, hash) -> after[target]?.takeIf { hash == before[target] } ?: hash }
+        fun List<HistoryEntry>.changed() = map { it.copy(contentHashes = it.contentHashes.changed(), contentHashesBefore = it.contentHashesBefore.changed()) }
         return CommandHistory(undoable.changed(), redoable.changed())
     }
 }
