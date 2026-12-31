@@ -21,9 +21,11 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 /**
  * Adds [definition], a type the project doesn't have, whose undo takes it away again, leaving what names it, with the
  * folders made for it.
+ *
+ * @param isRestoring Whether it was there before, in a folder the user may have named as [removingFoldersMade] allows then.
  */
 @EditorMutation
-internal suspend fun CommandContext.putNewType(definition: BlockTypeDefinition): Applied = removingFoldersMade(FolderGroup.of(definition.kind), definition.folder) {
+internal suspend fun CommandContext.putNewType(definition: BlockTypeDefinition, isRestoring: Boolean = false): Applied = removingFoldersMade(FolderGroup.of(definition.kind), definition.folder, isRestoring) {
     requireBlockTypes.put(definition)
     val deleting = if (definition is ActorTypeDefinition) {
         Invocation(DeleteActorType, DeleteActorType.Input(definition.name, keepsUsages = true))

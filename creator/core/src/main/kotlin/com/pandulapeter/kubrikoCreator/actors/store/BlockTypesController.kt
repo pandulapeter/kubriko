@@ -261,6 +261,8 @@ public class BlockTypesController(
         byName.values.forEach { queue(PendingWrite.Save(it)) }
     }
 
+    override suspend fun refreshFolders(kind: FolderedKind): Unit = definitionFolders.find(kind, writes::foldersToDelete) { withContext(ioDispatcher) { repository.folders(kind) } }.also { showFolders() }
+
     @EditorMutation
     override fun createFolder(kind: FolderedKind, path: String) {
         definitionFolders.add(kind, path)

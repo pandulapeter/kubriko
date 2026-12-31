@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.withParents
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.io.IOException
 
 /**
  * The folders the definitions of each [FolderedKind] are filed in, those with nothing in them included.
@@ -47,6 +48,21 @@ internal class DefinitionFolders {
      */
     fun add(kind: FolderedKind, path: String) {
         if (path.isNotEmpty()) known = known + (kind to (known[kind].orEmpty() + path).withParents())
+    }
+
+    /**
+     * Notes the folders of [kind] that [read] finds on disk, which show once [show] is called, but those [foldersToDelete] still
+     * has to delete, whether it did before or while they were read. If they can't be read, nothing is noted.
+     */
+    suspend fun find(kind: FolderedKind, foldersToDelete: (FolderedKind) -> Set<String>, read: suspend () -> Set<String>) {
+        val goingBefore = foldersToDelete(kind)
+        val found = try {
+            read()
+        } catch (_: IOException) {
+            return
+        }
+        val going = goingBefore + foldersToDelete(kind)
+        found.filter { path -> going.none { FolderPaths.isWithin(path, it) } }.forEach { add(kind, it) }
     }
 
     /**

@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.commands.DeletingCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateDeletingActorTypes
+import com.pandulapeter.kubrikoCreator.commands.asOneStep
 import com.pandulapeter.kubrikoCreator.commands.deleteWithUsages
 import com.pandulapeter.kubrikoCreator.commands.withUsagesFirst
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
@@ -61,16 +62,7 @@ public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
     override fun retainedBytes(input: Input): Long = 0
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
-        if (input.keepsContents) {
-            if (input.group.isAudio && withContext(context.ioDispatcher) { context.holdsAudioOnDisk(input.path) }) {
-                return Applied.failed(Rejection(CommandProblem.FOLDER_NOT_EMPTY, input.path))
-            }
-            if (input.group.hasVirtualFolders) {
-                context.orphanEntriesDelete(input.group, input.path)?.let { orphans -> return CompositeCommand.apply(context, CompositeCommand.Input(listOf(orphans, Invocation(DeleteFolder, input)))) }
-            }
-            context.deleteFolder(input.group, input.path)
-            return Applied(inverse = Invocation(CreateFolder, CreateFolder.Input(input.group, input.path)))
-        }
+        if (input.keepsContents) return deleteEmpty(context, input, isRestoring = false)
         val contents = context.contentsOf(subject(input))
         context.refreshFolders(input.group)
         val folders = (context.foldersOf(input.group).filter { FolderPaths.isWithin(it, input.path) } + input.path)
@@ -79,6 +71,29 @@ public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
             .map { Invocation(DeleteFolder, Input(input.group, it, keepsContents = true)) }
         val contentUsages = context.contentUsagesOf(subject(input), contents)
         return context.deleteWithUsages(contents, context.contentDeletesOf(subject(input), contents) + folders).withUsagesFirst(contentUsages)
+    }
+
+    /**
+     * Leaves a folder with another one in it, which is someone else's, as undoing took those Kubriko Creator made in it first.
+     */
+    override suspend fun restore(context: CommandContext, input: Input): Applied =
+        if (input.keepsContents) deleteEmpty(context, input, isRestoring = true) else apply(context, input)
+
+    private suspend fun deleteEmpty(context: CommandContext, input: Input, isRestoring: Boolean): Applied {
+        if (input.group.isAudio && withContext(context.ioDispatcher) { context.holdsAudioOnDisk(input.path) }) {
+            return Applied.failed(Rejection(CommandProblem.FOLDER_NOT_EMPTY, input.path))
+        }
+        if (input.group.hasVirtualFolders) {
+            context.orphanEntriesDelete(input.group, input.path)?.let { orphans ->
+                return CompositeCommand.apply(context, CompositeCommand.Input(listOf(orphans, Invocation(DeleteFolder, input, isRestoring = isRestoring))))
+            }
+        }
+        context.refreshFolders(input.group)
+        val inside = context.knownFoldersOf(input.group).filter { it != input.path && FolderPaths.isWithin(it, input.path) }.sortedBy { it.length }
+        if (isRestoring && inside.isNotEmpty()) return Applied(inverse = Invocation(CreateFolder, CreateFolder.Input(input.group, input.path)))
+        val folders = listOf(input.path) + inside
+        folders.asReversed().forEach { context.deleteFolder(input.group, it) }
+        return Applied(inverse = asOneStep(folders.map { Invocation(CreateFolder, CreateFolder.Input(input.group, it)) }))
     }
 
     /**

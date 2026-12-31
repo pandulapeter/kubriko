@@ -40,7 +40,7 @@ internal object RestoreType : WriteCommand<RestoreType.Input> {
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied = context.putNewType(input.definition)
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.putNewType(input.definition, isRestoring = true)
 
     /**
      * What brings back [definition], about to be deleted.

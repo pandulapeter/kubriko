@@ -32,7 +32,7 @@ import kotlinx.coroutines.withContext
 internal suspend fun CommandContext.removingFoldersMade(group: FolderGroup, folder: String, isRestoring: Boolean = false, change: suspend () -> Applied): Applied {
     val wanted = if (folder.isEmpty()) emptySet() else setOf(folder).withParents()
     if (wanted.isNotEmpty()) refreshFolders(group)
-    if (!isRestoring && group.folderedKind == null) validateFolderToMake(group, folder)?.let { return Applied.failed(it) }
+    if (!isRestoring) validateFolderToMake(group, folder)?.let { return Applied.failed(it) }
     val existing = if (wanted.isEmpty()) emptySet() else knownFoldersOf(group).mapTo(HashSet()) { it.lowercase() }
     val made = wanted.filter { it.lowercase() !in existing }
     val applied = change()
@@ -47,7 +47,7 @@ internal suspend fun CommandContext.removingFoldersMade(group: FolderGroup, fold
 /**
  * The folders of [group], those of definitions without leaving the thread their changes are confined to.
  */
-private suspend fun CommandContext.knownFoldersOf(group: FolderGroup): Set<String> =
+internal suspend fun CommandContext.knownFoldersOf(group: FolderGroup): Set<String> =
     if (group.folderedKind == null) withContext(ioDispatcher) { existingFoldersOf(group) } else existingFoldersOf(group)
 
 /**

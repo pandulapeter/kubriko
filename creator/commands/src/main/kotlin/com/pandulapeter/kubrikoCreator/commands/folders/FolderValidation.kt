@@ -20,6 +20,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.resources.knownResourcePaths
 import com.pandulapeter.kubrikoCreator.commands.screenplay.validatePageName
 import com.pandulapeter.kubrikoCreator.scenes.SceneNaming
@@ -99,13 +100,14 @@ internal fun CommandContext.validateRestoredFolder(group: FolderGroup, path: Str
 
 /**
  * Finds the real folders of [group] on the disk again, since no look at the project's files tells of an empty one made
- * outside Kubriko Creator. Those of definitions are as they were read with them, and as the changes since left them.
+ * outside Kubriko Creator. A folder of definitions Kubriko Creator is still to delete doesn't come back.
  */
 internal suspend fun CommandContext.refreshFolders(group: FolderGroup): Unit = when (group) {
     FolderGroup.SCENES -> withContext(ioDispatcher) { scenes.refreshFolders() }
     FolderGroup.PAGES -> withContext(ioDispatcher) { screenplay.refresh() }
     FolderGroup.SOUNDS, FolderGroup.MUSIC -> withContext(ioDispatcher) { audioFolders.refresh() }
-    FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES, FolderGroup.CUSTOM_EVENTS, FolderGroup.SPRITES, FolderGroup.FONTS -> Unit
+    FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES, FolderGroup.CUSTOM_EVENTS -> requireBlockTypes.refreshFolders(checkNotNull(group.folderedKind))
+    FolderGroup.SPRITES, FolderGroup.FONTS -> withContext<Unit>(ioDispatcher) { virtualFoldersOf(group).refresh() }
 }
 
 /**
@@ -113,9 +115,8 @@ internal suspend fun CommandContext.refreshFolders(group: FolderGroup): Unit = w
  * there, which undoing would delete.
  */
 internal suspend fun CommandContext.rejectionOfFolderOnDisk(group: FolderGroup, path: String): Rejection? {
-    if (group.folderedKind != null || group.hasVirtualFolders) return null
     refreshFolders(group)
-    return withContext(ioDispatcher) { existingFoldersOf(group) }.firstOrNull { it.equals(path, ignoreCase = true) }?.let { Rejection(CommandProblem.FOLDER_EXISTS, path) }
+    return if (knownFoldersOf(group).any { it.equals(path, ignoreCase = true) }) Rejection(CommandProblem.FOLDER_EXISTS, path) else null
 }
 
 /**

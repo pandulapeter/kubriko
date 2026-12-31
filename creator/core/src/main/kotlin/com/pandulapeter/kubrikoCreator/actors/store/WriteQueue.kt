@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.actors.store
 
+import com.pandulapeter.kubrikoCreator.actors.FolderedKind
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -120,6 +121,11 @@ internal class WriteQueue {
             else -> null
         }
     }.distinct().sorted()
+
+    /**
+     * The folders of [kind] that are to be deleted, which may still be on disk.
+     */
+    fun foldersToDelete(kind: FolderedKind): Set<String> = (inFlight + pending).filterIsInstance<PendingWrite.DeleteFolder>().filter { it.kind == kind }.mapTo(HashSet()) { it.path }
 
     private fun updateUnwrittenCount() {
         _unwrittenCount.value = pending.size + inFlight.size

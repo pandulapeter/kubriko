@@ -20,28 +20,36 @@ import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.RestoreType
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
 import com.pandulapeter.kubrikoCreator.commands.resources.AddResource
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.putCustomEvent
+import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class FolderCommandsTest {
     private val bat = ActorTypeDefinition(name = "Bat", folder = "enemies/flying")
@@ -107,15 +115,16 @@ class FolderCommandsTest {
      */
     @Test
     fun emptyFoldersMadeOutsideSinceTheLastScanStayWhenWhatWasPutInThemIsUndoneAndMoveWithTheirParent() = runTest {
-        val context = commandContext()
+        val context = storedContext()
         val files = File(context.project.rootDirectory, "src/commonMain/composeResources/files").apply { mkdirs() }
         val sound = File(context.project.rootDirectory, "hit.wav").apply { writeText("RIFF....WAVE") }
         suspend fun check(group: FolderGroup, directory: File, top: String, adding: (folder: String) -> Invocation<*>) {
-            fun made() = directory.walk().filter { it.isDirectory && it != directory }.map { it.relativeTo(directory).invariantSeparatorsPath }.filterTo(sortedSetOf()) { FolderPaths.isWithin(it, top) || FolderPaths.isWithin(it, "moved") }
+            suspend fun made() = directory.also { context.blockTypes!!.awaitWrites() }.walk().filter { it.isDirectory && it != directory }.map { it.relativeTo(directory).invariantSeparatorsPath }.filterTo(sortedSetOf()) { FolderPaths.isWithin(it, top) || FolderPaths.isWithin(it, "moved") }
             File(directory, "$top/kept").mkdirs()
             context.scenes.refresh()
             context.screenplay.refresh()
             context.refreshKeptFiles()
+            context.blockTypes!!.reload()
             File(directory, "$top/outside").mkdirs()
             val undoing = checkNotNull(adding("$top/outside/made").apply(context).inverse).copy(isRestoring = true)
             assertEquals(setOf(top, "$top/kept", "$top/outside", "$top/outside/made"), made())
@@ -141,6 +150,91 @@ class FolderCommandsTest {
         check(FolderGroup.SCENES, File(files, "scenes"), "levels") { Invocation(CreateScene, CreateScene.Input("$it/one")) }
         check(FolderGroup.PAGES, File(context.project.rootDirectory, "screenplay"), "people") { Invocation(CreatePage, CreatePage.Input("$it/hero", "")) }
         check(FolderGroup.SOUNDS, files, "sounds") { Invocation(AddResource, AddResource.Input(sound.path, "files/$it/hit.wav")) }
+        check(FolderGroup.ACTOR_TYPES, File(context.project.rootDirectory, ".kubriko/actors"), "foes") { Invocation(CreateActorType, bat.copy(folder = it)) }
+        check(FolderGroup.MANAGER_TYPES, File(context.project.rootDirectory, ".kubriko/managers"), "rules") { Invocation(CreateManagerType, game.copy(folder = it)) }
+    }
+
+    /**
+     * A project on the disk, whose definitions are written there.
+     */
+    private fun TestScope.storedContext(writeDelayInMilliseconds: Long = 0): CommandContext {
+        val root = testDirectory()
+        File(root, BlockTypeStore.SETTINGS_FILE).apply { parentFile.mkdirs() }.writeText("""{ "packageName": "com.example.game" }""")
+        return commandContext(
+            blockTypes = blockTypesController(repository = checkNotNull(BlockTypeStore.open(root)), writeDelayInMilliseconds = writeDelayInMilliseconds),
+            rootDirectory = root,
+        )
+    }
+
+    @Test
+    fun anEmptyFolderGoesAndComesBackWithTheEmptyOnesInIt() = runTest {
+        val context = storedContext()
+        val definitions = File(context.project.rootDirectory, ".kubriko")
+        val files = File(context.project.rootDirectory, "src/commonMain/composeResources/files")
+        val directories = mapOf(
+            FolderGroup.SCENES to File(files, "scenes"),
+            FolderGroup.PAGES to File(context.project.rootDirectory, "screenplay"),
+            FolderGroup.SOUNDS to files,
+            FolderGroup.MUSIC to files,
+            FolderGroup.ACTOR_TYPES to File(definitions, "actors"),
+            FolderGroup.MANAGER_TYPES to File(definitions, "managers"),
+            FolderGroup.CUSTOM_EVENTS to File(definitions, "events"),
+            FolderGroup.SPRITES to File(definitions, "sprites"),
+            FolderGroup.FONTS to File(definitions, "fonts"),
+        )
+        assertEquals(FolderGroup.entries.toSet(), directories.keys)
+        directories.forEach { (group, directory) ->
+            suspend fun there() = directory.also { context.blockTypes!!.awaitWrites() }.walk().filter { it.isDirectory }.map { it.relativeTo(directory).invariantSeparatorsPath }.filterTo(sortedSetOf()) { FolderPaths.isWithin(it, "empty") }
+            listOf("empty", "empty/inner").forEach { assertNull(CreateFolder.apply(context, CreateFolder.Input(group, it)).failure) }
+            assertEquals(setOf("empty", "empty/inner"), there())
+            File(directory, "empty/outside/deep").mkdirs()
+            val all = there()
+            val undoing = checkNotNull(DeleteFolder.apply(context, DeleteFolder.Input(group, "empty", keepsContents = true)).inverse).copy(isRestoring = true)
+            assertEquals(emptySet<String>(), there(), "$group")
+            val redoing = checkNotNull(undoing.apply(context).inverse).copy(isRestoring = true)
+            assertEquals(all, there(), "Back in $group.")
+            assertNull(redoing.apply(context).failure)
+            assertEquals(emptySet<String>(), there(), "Deleted again in $group.")
+            val undoingCreation = checkNotNull(CreateFolder.apply(context, CreateFolder.Input(group, "empty")).inverse).copy(isRestoring = true)
+            assertEquals(setOf("empty"), there())
+            File(directory, "empty/theirs").mkdirs()
+            assertNull(undoingCreation.apply(context).failure)
+            assertEquals(setOf("empty", "empty/theirs"), there(), "Someone else's folder in one whose creation is undone in $group.")
+            assertNull(DeleteFolder.apply(context, DeleteFolder.Input(group, "empty", keepsContents = true)).failure)
+        }
+    }
+
+    @Test
+    fun aTypeFindsAFolderMadeOutsideSinceTheTypesWereRead() = runTest {
+        val context = storedContext()
+        val actors = File(context.project.rootDirectory, ".kubriko/actors")
+        File(actors, "Foes").mkdirs()
+        val taken = Rejection(CommandProblem.FOLDER_EXISTS, "Foes")
+        assertNull(context.rejection(CreateActorType, bat.copy(folder = "foes")))
+        assertEquals(taken, CreateActorType.apply(context, bat.copy(folder = "foes")).failure)
+        File(actors, "Beasts").mkdirs()
+        assertEquals(Rejection(CommandProblem.FOLDER_EXISTS, "Beasts"), CreateFolder.apply(context, CreateFolder.Input(FolderGroup.ACTOR_TYPES, "Beasts")).failure)
+        assertNull(RestoreType.apply(context, RestoreType.Input(bat.copy(folder = "foes"), wasNameTakenElsewhere = false)).failure)
+    }
+
+    /**
+     * It is on the disk until then, with the ones in it.
+     */
+    @Test
+    fun aFolderOfTypesStillToBeDeletedDoesNotComeBack() = runTest {
+        val context = storedContext(writeDelayInMilliseconds = 100)
+        val actors = File(context.project.rootDirectory, ".kubriko/actors")
+        File(actors, "foes/flying").mkdirs()
+        context.blockTypes!!.reload()
+        assertEquals(setOf("foes", "foes/flying"), context.actorFolders())
+        assertNull(DeleteFolder.apply(context, DeleteFolder.Input(FolderGroup.ACTOR_TYPES, "foes", keepsContents = true)).failure)
+        val undoing = checkNotNull(CreateActorType.apply(context, bat.copy(folder = "foes")).inverse).copy(isRestoring = true)
+        assertTrue(File(actors, "foes/flying").isDirectory, "It was deleted already.")
+        assertEquals(setOf("foes"), context.actorFolders())
+        assertNull(undoing.apply(context).failure)
+        assertEquals(emptySet(), context.actorFolders())
+        context.blockTypes!!.awaitWrites()
+        assertFalse(File(actors, "foes").exists())
     }
 
     @Test

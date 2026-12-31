@@ -78,6 +78,12 @@ public interface BlockTypes {
     public val folders: StateFlow<Map<FolderedKind, Set<String>>>
 
     /**
+     * Adds to [folders] those of [kind] on disk that aren't among them yet, as an empty one made outside Kubriko Creator is until
+     * the next [reload].
+     */
+    public suspend fun refreshFolders(kind: FolderedKind)
+
+    /**
      * The Actor types converted to code ([convertToCode]), which are no longer here but whose names stay taken, since the
      * game's Scenes and Kotlin still know them by those names.
      */
