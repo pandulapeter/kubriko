@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeRepository
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.code.CodeFile
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
@@ -21,12 +22,15 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.code.CreateFile
 import com.pandulapeter.kubrikoCreator.commands.code.RenameFile
+import com.pandulapeter.kubrikoCreator.commands.code.WriteCode
 import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveToFolder
 import com.pandulapeter.kubrikoCreator.commands.git.Commit
 import com.pandulapeter.kubrikoCreator.commands.git.DiscardChanges
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
+import com.pandulapeter.kubrikoCreator.commands.resources.AddResource
+import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.DeleteScene
 import com.pandulapeter.kubrikoCreator.commands.scenes.RenameScene
@@ -135,6 +139,7 @@ class ProjectOrderRandomTest {
             writeType("Coin")
             writeType("Wall")
             write("$SCENES/a.json", "[]")
+            write(SOUND_SOURCE, "RIFF0000WAVE")
             BlockTypeStore.open(root)!!.regenerateAll()
             git("init", "--quiet", "--initial-branch=main")
             // Creator reads this computer's own git configuration too, which on Windows changes the line breaks.
@@ -206,7 +211,7 @@ class ProjectOrderRandomTest {
         }
 
         private fun step() {
-            when (random.nextInt(31)) {
+            when (random.nextInt(35)) {
                 in 0..2 -> dispatch(CreateActorType, ActorTypeDefinition(name = NAMES.random(random), description = "Creator ${version++}"))
                 in 3..4 -> shownName()?.let { dispatch(DeleteActorType, DeleteActorType.Input(it)) }
                 5 -> shownName()?.let { dispatch(RenameActorType, RenameActorType.Input(it, NAMES.random(random))) }
@@ -237,9 +242,25 @@ class ProjectOrderRandomTest {
                 28 -> filesShown().randomOrNull(random)?.let { dispatch(RenameFile, RenameFile.Input(it, "$FILES/${TEXT_NAMES.random(random)}.txt")) }
                 29 -> controller.commands.context.screenplay.names().randomOrNull(random)?.let { dispatch(MovePage, MovePage.Input(it, TEXT_NAMES.random(random))) }
                 30 -> controller.commands.context.documents.paths().randomOrNull(random)?.let { dispatch(MoveDocument, MoveDocument.Input(it, "docs/${TEXT_NAMES.random(random)}.md")) }
-                else -> outside(random.nextInt(9))
+                31 -> filesShown().randomOrNull(random)?.let(::writeCode)
+                32 -> generatedPath()?.let(::writeCode)
+                33 -> dispatch(AddResource, AddResource.Input(File(root, SOUND_SOURCE).path, "files/sounds/${SOUND_NAMES.random(random)}.wav"))
+                34 -> soundsShown().randomOrNull(random)?.let { dispatch(RenameResource, RenameResource.Input(it.removePrefix("$RESOURCES/"), "files/sounds/${SOUND_NAMES.random(random)}.wav")) }
+                else -> outside(random.nextInt(10))
             }
         }
+
+        /**
+         * Changes the file at [path] as the code editor does, which changes a generated one by hand.
+         */
+        private fun writeCode(path: String) {
+            val text = (controller.commands.context.codeFiles.read(path) as? CodeFile.Text)?.text ?: return
+            dispatch(WriteCode, WriteCode.Input(path, "$text// Creator ${version++}\n", known = text))
+        }
+
+        private fun generatedPath() = File(root, GENERATED).list().orEmpty().sorted().randomOrNull(random)?.let { "$GENERATED/$it" }
+
+        private fun soundsShown() = controller.resources.value[ResourceGroup.SOUNDS].orEmpty().map { it.relativePath }.sorted()
 
         private fun filesShown() = controller.resources.value[ResourceGroup.OTHER].orEmpty().map { it.relativePath }.filter { it.startsWith("$FILES/") }.sorted()
 
@@ -278,6 +299,8 @@ class ProjectOrderRandomTest {
          */
         private fun discard(paths: List<String>) {
             finishWaiting()
+            // [tidy] would delete it before the watcher can have seen it.
+            if (paths.any(::hasTwin)) return
             log += "discard $paths"
             isWaiting = true
             val onEnd = {
@@ -288,6 +311,8 @@ class ProjectOrderRandomTest {
             }
             if (controller.commands.dispatchIfValidWatching(Invocation(DiscardChanges, DiscardChanges.Input(paths)), onEnd, onEnd) != null) isWaiting = false
         }
+
+        private fun hasTwin(path: String) = File(root, path).let { file -> file.parentFile.list().orEmpty().any { it != file.name && it.equals(file.name, ignoreCase = true) } }
 
         private fun commit() {
             finishWaiting()
@@ -351,6 +376,10 @@ class ProjectOrderRandomTest {
                     log += "outside: ${if (file.exists()) "delete" else "write"} Scene $name"
                     if (!file.delete()) write("$SCENES/$name.json", "[]")
                 }
+                9 -> generatedPath()?.let { path ->
+                    log += "outside: change $path by hand"
+                    File(root, path).appendText("// Outside ${version++}\n")
+                }
                 8 -> listOf("screenplay", "docs", FILES).random(random).let { "$it/${nameOnDisk(it, TEXT_NAMES.random(random))}.${if (it == FILES) "txt" else "md"}" }.let { path ->
                     log += "outside: ${if (File(root, path).exists()) "delete" else "write"} $path"
                     if (!File(root, path).delete()) write(path, "# Outside ${version++}\n")
@@ -377,7 +406,7 @@ class ProjectOrderRandomTest {
             unwritten.forEach { (name, definition) -> if (definition == null) expected -= name else expected[name] = definition }
         }
 
-        private fun filesIn(directory: String) = File(root, directory).walkTopDown().filter { it.isFile && it.extension in setOf("json", "md", "txt") }.sortedBy { it.path }.toList()
+        private fun filesIn(directory: String) = File(root, directory).walkTopDown().filter { it.isFile && it.extension in setOf("json", "md", "txt", "wav") }.sortedBy { it.path }.toList()
 
         private fun namesOnDisk(directory: String) = filesIn(directory).map { it.relativeTo(File(root, directory)).invariantSeparatorsPath.substringBeforeLast('.') }.sorted()
 
@@ -400,7 +429,7 @@ class ProjectOrderRandomTest {
          */
         private fun tidy(kept: File? = null) {
             filesIn(TYPES).filter { "\"name\":\"${it.nameWithoutExtension}\"" !in it.readText().replace(" ", "") }.forEach { it.delete() }
-            val twins = filesIn(TYPES).groupBy { it.name.lowercase() }.values + listOf(SCENES, "screenplay", "docs", FILES).flatMap { directory -> filesIn(directory).groupBy { it.path.lowercase() }.values }
+            val twins = filesIn(TYPES).groupBy { it.name.lowercase() }.values + listOf(SCENES, "screenplay", "docs", FILES, SOUNDS).flatMap { directory -> filesIn(directory).groupBy { it.path.lowercase() }.values }
             twins.forEach { files ->
                 val left = files.firstOrNull { it == kept } ?: files.first()
                 (files - left).forEach { file ->
@@ -430,14 +459,18 @@ class ProjectOrderRandomTest {
             assertEquals(namesOnDisk("screenplay"), controller.commands.context.screenplay.names().sorted(), "Other pages are shown than are on the disk.")
             assertEquals(namesOnDisk("docs").map { "docs/$it.md" }, controller.commands.context.documents.paths().sorted(), "Other documents are shown than are on the disk.")
             assertEquals(namesOnDisk(FILES).map { "$FILES/$it.txt" }, filesShown(), "Other files are shown than are on the disk.")
+            assertEquals(namesOnDisk(SOUNDS).map { "$SOUNDS/$it.wav" }, soundsShown(), "Other sounds are shown than are on the disk.")
             val repository = checkNotNull(JGitRepository.open(root)).status()
             val state = controller.git.state.value as GitState.Ready
             assertEquals(repository.branch, state.branch)
             assertEquals(repository.changes.map { it.path }.sorted(), state.changes.flatMap { it.paths }.sorted(), "Version control shows other changes than there are.")
-            assertEquals(true, store.isGeneratedCodeAsLeft(), "Every build would generate the code again.")
-            val generated = generatedCode()
-            BlockTypeStore.open(root)!!.regenerateAll()
-            assertEquals(generatedCode(), generated, "The generated code isn't that of the types on the disk.")
+            // Nothing is generated while a type can't be read, such as one whose name starts with a small letter.
+            if (controller.blockTypes!!.unreadableFiles.value.isEmpty()) {
+                assertEquals(true, store.isGeneratedCodeAsLeft(), "Every build would generate the code again.")
+                val generated = generatedCode()
+                BlockTypeStore.open(root)!!.regenerateAll()
+                assertEquals(generatedCode(), generated, "The generated code isn't that of the types on the disk.")
+            }
             val problems = controller.console.value.entries.filterIsInstance<ConsoleEntry.Status>().filter { it.text == WorkspaceStatus.UNEXPECTED_PROBLEM }
             assertEquals(emptyList(), problems)
         }
@@ -475,12 +508,16 @@ class ProjectOrderRandomTest {
         private const val REPORTED_FAILURES = 6
         private const val FILES = "lists"
         private const val INDEX_LOCK = ".git/index.lock"
-        private const val SCENES = "src/commonMain/composeResources/files/scenes"
+        private const val RESOURCES = "src/commonMain/composeResources"
+        private const val SCENES = "$RESOURCES/files/scenes"
+        private const val SOUNDS = "$RESOURCES/files/sounds"
+        private const val SOUND_SOURCE = "recorded.wav"
         private const val GENERATED = "src/commonMain/kotlin/com/example/game/generated"
         private val TYPES = BlockTypeKind.ACTOR.directory
         private val NAMES = listOf("Coin", "Wall", "Door", "Ghost", "coin", "GHOST")
         private val TYPE_FOLDERS = listOf("foes", "Foes")
         private val SCENE_NAMES = listOf("a", "b", "c", "A", "B", "levels/a", "levels/b", "Levels/B", "Levels/c")
+        private val SOUND_NAMES = listOf("hit", "Hit", "boom", "foes/hit", "Foes/boom")
         private val TEXT_NAMES = listOf("hero", "guide", "HERO", "notes/hero", "Notes/guide")
 
         /**
