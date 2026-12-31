@@ -51,7 +51,7 @@ implementation/
 - The `webRootPathName` parameter threads through `StateHolder` → `Manager` → `ResourceLoader` to handle
   the Showcase web app's path-prefix quirk; normal apps can pass `""`.
 - `setMusicWanted(isWanted)` sets a `MutableStateFlow<Boolean>` flag; a coroutine in `onInitialize` reacts
-  to it by pausing the tracks that play, and by playing those on if the entry is selected again before it is disposed.
+  to it by pausing the tracks that play or are about to, and by playing those on if the entry is selected again before it is disposed.
 
 ## Resource files
 

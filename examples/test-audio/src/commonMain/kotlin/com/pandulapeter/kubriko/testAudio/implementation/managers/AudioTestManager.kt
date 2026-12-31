@@ -50,9 +50,12 @@ internal class AudioTestManager(
     private val isTrack2Playing = mutableStateOf(false)
     private val isTrack1Looping = mutableStateOf(true)
     private val isTrack2Looping = mutableStateOf(true)
-    private val track1Uri = getResourceUri(URI_MUSIC_1, webRootPathName)
-    private val track2Uri = getResourceUri(URI_MUSIC_2, webRootPathName)
+    val track1Uri = getResourceUri(URI_MUSIC_1, webRootPathName)
+    val track2Uri = getResourceUri(URI_MUSIC_2, webRootPathName)
     private val isMusicWanted = MutableStateFlow(true)
+
+    /** The tracks that were asked to play, but haven't been heard yet. */
+    private val startingTrackUris = MutableStateFlow(emptySet<String>())
     private var interruptedTrackUris = emptyList<String>()
 
     override fun onInitialize(kubriko: Kubriko) {
@@ -61,23 +64,43 @@ internal class AudioTestManager(
             .drop(1)
             .onEach { isWanted ->
                 if (isWanted) {
-                    interruptedTrackUris.forEach { musicManager.play(it, shouldLoop = if (it == track1Uri) isTrack1Looping.value else isTrack2Looping.value) }
+                    interruptedTrackUris.forEach { play(it, shouldLoop = if (it == track1Uri) isTrack1Looping.value else isTrack2Looping.value) }
                 } else {
-                    interruptedTrackUris = listOf(track1Uri, track2Uri).filter(musicManager::isPlaying)
-                    interruptedTrackUris.forEach(musicManager::pause)
+                    val trackUris = listOf(track1Uri, track2Uri)
+                    interruptedTrackUris = trackUris.filter { it in startingTrackUris.value || musicManager.isPlaying(it) }
+                    trackUris.forEach(::pause)
                 }
             }
             .launchIn(scope)
     }
 
     override fun onUpdate(deltaTimeInMilliseconds: Int) {
-        isTrack1Playing.value = musicManager.isPlaying(track1Uri)
-        isTrack2Playing.value = musicManager.isPlaying(track2Uri)
+        isTrack1Playing.value = isPlaying(track1Uri)
+        isTrack2Playing.value = isPlaying(track2Uri)
     }
 
     fun setMusicWanted(isWanted: Boolean) = isMusicWanted.update { isWanted }
 
-    private fun togglePlayback(uri: String, isPlaying: Boolean, shouldLoop: Boolean) = if (isPlaying) musicManager.pause(uri) else musicManager.play(uri, shouldLoop)
+    private fun isPlaying(uri: String) = musicManager.isPlaying(uri).also { isPlaying ->
+        if (isPlaying && uri in startingTrackUris.value) startingTrackUris.update { it - uri }
+    }
+
+    fun togglePlayback(uri: String, isPlaying: Boolean, shouldLoop: Boolean) = if (isPlaying) pause(uri) else play(uri, shouldLoop)
+
+    private fun play(uri: String, shouldLoop: Boolean) {
+        startingTrackUris.update { it + uri }
+        musicManager.play(uri, shouldLoop)
+    }
+
+    private fun pause(uri: String) {
+        startingTrackUris.update { it - uri }
+        musicManager.pause(uri)
+    }
+
+    private fun stop(uri: String) {
+        startingTrackUris.update { it - uri }
+        musicManager.stop(uri)
+    }
 
     @Composable
     override fun Composable(windowInsets: WindowInsets) = Column(
@@ -97,7 +120,7 @@ internal class AudioTestManager(
             isPlaying = isTrack1Playing.value,
             isLooping = isTrack1Looping.value,
             onPlayPauseClicked = { togglePlayback(track1Uri, isTrack1Playing.value, isTrack1Looping.value) },
-            onStopClicked = { musicManager.stop(track1Uri) },
+            onStopClicked = { stop(track1Uri) },
             onLoopClicked = { isTrack1Looping.value = !isTrack1Looping.value },
         )
         Spacer(
@@ -109,7 +132,7 @@ internal class AudioTestManager(
             isPlaying = isTrack2Playing.value,
             isLooping = isTrack2Looping.value,
             onPlayPauseClicked = { togglePlayback(track2Uri, isTrack2Playing.value, isTrack2Looping.value) },
-            onStopClicked = { musicManager.stop(track2Uri) },
+            onStopClicked = { stop(track2Uri) },
             onLoopClicked = { isTrack2Looping.value = !isTrack2Looping.value },
         )
     }

@@ -20,6 +20,7 @@ kotlin {
             api(projects.engine)
         }
         desktopMain.dependencies {
+            compileOnly(projects.plugins.audioPlayback)
             api(libs.kotlin.test)
             api(libs.kotlin.test.junit)
         }
