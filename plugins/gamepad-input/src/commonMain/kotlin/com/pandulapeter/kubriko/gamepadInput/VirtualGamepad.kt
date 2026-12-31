@@ -26,8 +26,9 @@ import com.pandulapeter.kubriko.gamepadInput.implementation.RawGamepadState
 class VirtualGamepad internal constructor(
     val index: Int,
     triggerThreshold: Float,
+    isListening: () -> Boolean,
 ) {
-    internal val state = RawGamepadState(triggerThreshold).apply {
+    internal val state = RawGamepadState(triggerThreshold, isListening).apply {
         isConnected = true
         name = DEFAULT_NAME
     }

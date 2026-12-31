@@ -15,6 +15,7 @@ import com.pandulapeter.kubriko.helpers.TickSource
 import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.Manager
+import com.pandulapeter.kubriko.manager.StateManager
 import kotlin.test.fail
 
 /**
@@ -55,6 +56,16 @@ class ManualKubriko(
             if (elapsedTime > timeoutInMilliseconds) fail("Condition not met after $elapsedTime ms.")
             Thread.sleep(1)
         }
+    }
+
+    /**
+     * Gives the instance the focus or takes it away, as only a `KubrikoViewport` does otherwise, and waits until its
+     * [StateManager] says so.
+     */
+    fun setFocused(isFocused: Boolean) {
+        val stateManager = kubriko.get<StateManager>()
+        stateManager.javaClass.getMethod("updateFocus", Boolean::class.javaPrimitiveType).invoke(stateManager, isFocused)
+        awaitCondition { stateManager.isFocused.value == isFocused }
     }
 
     /**

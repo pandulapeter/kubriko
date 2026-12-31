@@ -52,7 +52,8 @@ internal class GamepadInputManagerImpl(
     private val actorManager by manager<ActorManager>()
     private val stateManager by manager<StateManager>()
     override val gamepads = List(MAX_GAMEPAD_COUNT) { GamepadState(index = it) }
-    private val rawGamepads = Array(MAX_GAMEPAD_COUNT) { RawGamepadState(triggerThreshold) }
+    private val isListening = { isInitialized.value && stateManager.isFocused.value }
+    private val rawGamepads = Array(MAX_GAMEPAD_COUNT) { RawGamepadState(triggerThreshold, isListening) }
     private val virtualGamepads = arrayOfNulls<VirtualGamepad>(MAX_GAMEPAD_COUNT)
     private var virtualGamepadCount = 0
     private val _connectedGamepadCount = MutableStateFlow(0)
@@ -161,7 +162,7 @@ internal class GamepadInputManagerImpl(
 
     override fun connectVirtualGamepad(gamepadIndex: Int): VirtualGamepad {
         require(gamepadIndex in 0 until MAX_GAMEPAD_COUNT) { "There is no gamepad slot $gamepadIndex." }
-        return virtualGamepads[gamepadIndex] ?: VirtualGamepad(gamepadIndex, triggerThreshold).also {
+        return virtualGamepads[gamepadIndex] ?: VirtualGamepad(gamepadIndex, triggerThreshold, isListening).also {
             virtualGamepads[gamepadIndex] = it
             virtualGamepadCount++
         }

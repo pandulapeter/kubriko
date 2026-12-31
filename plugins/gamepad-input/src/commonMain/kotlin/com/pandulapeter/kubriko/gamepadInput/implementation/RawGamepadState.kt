@@ -23,9 +23,11 @@ import com.pandulapeter.kubriko.gamepadInput.GamepadInputManager
  * both. Their buttons are derived here from how far they are pulled, which keeps them consistent.
  *
  * @param triggerThreshold How far a trigger has to be pulled to count as pressed.
+ * @param isListening Whether what goes down counts as a tap, which it doesn't while the game is unfocused.
  */
 internal class RawGamepadState(
     private val triggerThreshold: Float = GamepadInputManager.DEFAULT_TRIGGER_THRESHOLD,
+    private val isListening: () -> Boolean = { true },
 ) {
     var isConnected = false
     var name: String? = null
@@ -54,7 +56,9 @@ internal class RawGamepadState(
 
     fun setButton(button: GamepadButton, isPressed: Boolean) {
         if (isPressed) {
-            tappedButtons = tappedButtons or (button.bitMask and pressedButtons.inv())
+            if (pressedButtons and button.bitMask == 0 && isListening()) {
+                tappedButtons = tappedButtons or button.bitMask
+            }
             pressedButtons = pressedButtons or button.bitMask
         } else {
             pressedButtons = pressedButtons and button.bitMask.inv()

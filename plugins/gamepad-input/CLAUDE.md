@@ -40,7 +40,8 @@ disconnected, and a replaced handler leaves the virtual slots connected.
 
 A tap shorter than a tick is latched, as the keyboard and pointer plugins do: `RawGamepadState` notes what went down until the
 manager has reported it (`forgetTaps`), so it is pressed for one tick, and a held button pressed again is reported released
-first. Android's events reach it whenever they come. The other backends only offer the current values, so the manager also
+first. Nothing is latched while the game is unfocused, where Android's events go on arriving but no tick may come to report
+them. Those events reach it whenever they come. The other backends only offer the current values, so the manager also
 polls between ticks (`pollBetweenTicks`, on the main thread) while they are more than 40 ms apart; a tap within one tick that
 blocks the main thread for longer is still lost there.
 

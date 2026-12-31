@@ -18,16 +18,13 @@ import com.pandulapeter.kubriko.testFixtures.awaitCondition
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import javax.swing.SwingUtilities
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Focus loss (which releases every held input) is not covered: a headless instance is never shown, so it stays
- * focused and there is no public way to drive `StateManager.isFocused` from a test.
- */
 class GamepadInputManagerTest {
 
     @Test
@@ -129,7 +126,7 @@ class GamepadInputManagerTest {
             gamepad.setButton(GamepadButton.SOUTH, isHeld.get())
             if (isHeld.get()) pollsWhileHeld.incrementAndGet()
         }
-        kubriko.tick(deltaTimeInMilliseconds = 200)
+        SwingUtilities.invokeAndWait { kubriko.tick(deltaTimeInMilliseconds = 200) }
         actor.events.clear()
 
         isHeld.set(true)
@@ -140,6 +137,24 @@ class GamepadInputManagerTest {
 
         kubriko.tick(deltaTimeInMilliseconds = 200)
         assertEquals(listOf("pressed 0 SOUTH", "released 0 SOUTH"), actor.events)
+    }
+
+    @Test
+    fun buttonsTappedWhileTheGameIsUnfocusedAreNotReportedOnceItIsBack() = withGamepads { kubriko, manager, handler, actor ->
+        val gamepad = handler.connect(0)
+        val virtualGamepad = manager.connectVirtualGamepad(1)
+        kubriko.tick()
+        actor.events.clear()
+
+        kubriko.setFocused(false)
+        gamepad.setButton(GamepadButton.SOUTH, true)
+        gamepad.setButton(GamepadButton.SOUTH, false)
+        virtualGamepad.press(GamepadButton.LEFT_TRIGGER)
+        virtualGamepad.release(GamepadButton.LEFT_TRIGGER)
+        kubriko.setFocused(true)
+        kubriko.tick(count = 2)
+
+        assertEquals(emptyList(), actor.events)
     }
 
     @Test
