@@ -59,6 +59,7 @@ internal fun DeleteConfirmation(
     title = subject.deleteConfirmationTitle(),
     maxWidth = 560.dp,
     onDismiss = onDismiss,
+    isTextScrolled = false,
     confirmButton = {
         Button(
             enabled = usages != null && usages.none { it.effect == UsageEffect.PREVENTS_DELETING },

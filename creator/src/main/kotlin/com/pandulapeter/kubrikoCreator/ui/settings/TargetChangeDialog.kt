@@ -49,6 +49,7 @@ internal fun TargetChangeDialog(
     title = stringResource(if (change.isOn) Res.string.target_change_title_on else Res.string.target_change_title_off, stringResource(change.target.title)),
     maxWidth = 760.dp,
     onDismiss = onDismiss,
+    isTextScrolled = false,
     text = {
         Column(
             modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),

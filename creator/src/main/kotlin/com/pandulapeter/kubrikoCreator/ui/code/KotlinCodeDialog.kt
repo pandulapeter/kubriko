@@ -72,6 +72,7 @@ internal fun KotlinCodeDialog(
         title = title,
         maxWidth = 860.dp,
         onDismiss = close,
+        isTextScrolled = false,
         text = {
             // Also when the dialog goes without being closed: what can't be saved then, as its Block is gone, is kept as a refused edit.
             CodeLeaving(state, title)
@@ -83,10 +84,11 @@ internal fun KotlinCodeDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (names.isNotEmpty()) KotlinNames(names, onClick = { state.insert(it.name) })
+                if (names.isNotEmpty()) KotlinNames(names, onClick = { state.insert(it.name) }, modifier = Modifier.weight(1f, fill = false))
                 CodeNotices(state, onDiscard = state::discard)
                 Column(
-                    modifier = Modifier.weight(1f, fill = false),
+                    // The names give way to the code in a low window.
+                    modifier = Modifier.weight(3f, fill = false),
                 ) {
                     HorizontalDivider()
                     CodeEditor(

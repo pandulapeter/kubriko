@@ -66,6 +66,7 @@ internal fun CodeConversionDialog(
         title = stringResource(Res.string.code_conversion_title, actorType),
         maxWidth = 760.dp,
         onDismiss = onDismiss,
+        isTextScrolled = false,
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),

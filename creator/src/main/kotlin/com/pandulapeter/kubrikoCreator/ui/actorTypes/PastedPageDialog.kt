@@ -104,6 +104,7 @@ internal fun PastedPageDialog(
         title = stringResource(Res.string.paste_page_title),
         maxWidth = 640.dp,
         onDismiss = onDismiss,
+        isTextScrolled = false,
         confirmButton = {
             TextButton(
                 enabled = shown != null && read?.first == asked && (shown.events.isNotEmpty() || (place != null && shown.blocks.isNotEmpty())),

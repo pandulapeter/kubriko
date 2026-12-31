@@ -80,6 +80,7 @@ internal fun BeatStartDialog(
         title = stringResource(Res.string.beat_start_title, beat),
         maxWidth = 560.dp,
         onDismiss = onDismiss,
+        isTextScrolled = false,
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),

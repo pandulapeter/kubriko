@@ -74,6 +74,7 @@ internal fun ProjectOptInDialog(
         title = stringResource(Res.string.opt_in_title),
         maxWidth = 760.dp,
         onDismiss = onDismiss,
+        isTextScrolled = false,
         text = {
             Column(
                 modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),

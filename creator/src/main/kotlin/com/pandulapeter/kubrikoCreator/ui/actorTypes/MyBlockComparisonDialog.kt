@@ -67,6 +67,7 @@ internal fun MyBlockComparisonDialog(
         title = title,
         maxWidth = 640.dp,
         onDismiss = onDismiss,
+        isTextScrolled = false,
         confirmButton = {
             TextButton(onClick = { refused = onConfirm().also { if (it == null) onDismiss() } }) { Text(confirmLabel) }
         },

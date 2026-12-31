@@ -51,6 +51,7 @@ internal fun KeptConversationDialog(
     title = conversationTitle(match.conversation.title),
     maxWidth = 640.dp,
     onDismiss = onDismiss,
+    isTextScrolled = false,
     confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(Res.string.action_close)) } },
 ) {
     val messages by produceState<List<KeptMessage>?>(null, match) { value = readMessages() }

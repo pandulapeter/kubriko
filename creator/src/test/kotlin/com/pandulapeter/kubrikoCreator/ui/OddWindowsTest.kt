@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsSelected
@@ -33,12 +34,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBlockNames
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.PlayTargets
 import com.pandulapeter.kubrikoCreator.context.BreakoutFixture
 import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
+import com.pandulapeter.kubrikoCreator.settings.CreatorSettings
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
@@ -46,9 +49,16 @@ import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.actorTypes.SpriteSheetDialog
+import com.pandulapeter.kubrikoCreator.ui.code.KotlinCodeDialog
+import com.pandulapeter.kubrikoCreator.ui.components.ColorPickerDialog
+import com.pandulapeter.kubrikoCreator.ui.scenes.SceneSettingsDialog
+import com.pandulapeter.kubrikoCreator.ui.settings.CreatorSettingsDialog
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditing
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditor
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditorState
+import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteImageAction
+import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteOperationDialog
 import com.pandulapeter.kubrikoCreator.workspace.EntryPoints
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import com.pandulapeter.kubrikoCreator.workspace.desktopEntryPoints
@@ -168,6 +178,50 @@ class OddWindowsTest {
             }
         }
         return found
+    }
+
+    @Test
+    fun everyDialogsControlsAreWithinReachInTheSmallestWindow() {
+        val palette = List(24) { 0xFF000000 + it * 9_999 }
+        val dialogs = mapOf<String, @Composable () -> Unit>(
+            "color" to { ColorPickerDialog(initialColor = 0xFF123456, onColorSelected = {}, onDismiss = {}) },
+            "color with a palette" to { ColorPickerDialog(initialColor = 0xFF123456, onColorSelected = {}, onDismiss = {}, palette = palette) },
+            "sprite sheet" to {
+                SpriteSheetDialog(
+                    path = "drawable/hero.png",
+                    bitmap = ImageBitmap(64, 64),
+                    initialSheet = SpriteSheet(frameWidth = 16, frameHeight = 16, frameCount = 4, framesPerRow = 4, originX = 3, originY = 3),
+                    onSave = {},
+                    onDismiss = {},
+                )
+            },
+            "new sprite" to { NewSpriteDialog(onCreate = { _, _, _ -> null }, onDismiss = {}) },
+            "canvas size" to { SpriteOperationDialog(SpriteImageAction.RESIZE_CANVAS, frameWidth = 16, frameHeight = 16, isEveryFrame = true, onApply = {}, onDismiss = {}) },
+            "Scene settings" to { SceneSettingsDialog(settings = null, music = List(20) { "files/music/$it.mp3" }, onChange = {}, onRestoreDefaults = {}, onDismiss = {}) },
+            "Kotlin" to {
+                val names = List(12) { KotlinBlockNames.Name("aNameOfAProperty$it", "Float") }
+                KotlinCodeDialog(title = "Kotlin Block of Ball", hint = "Runs where the Block is.", code = "stop()", onCodeChange = {}, onDismiss = {}, names = names)
+            },
+            "Creator settings" to {
+                CreatorSettingsDialog(
+                    settings = CreatorSettings(),
+                    homeFolder = File("/Users/me"),
+                    onAiEnabledChange = {},
+                    onThemeChange = {},
+                    onInterfaceScaleChange = {},
+                    onDefaultProjectFolderChange = {},
+                    onFollowingAiChange = {},
+                    onAiFollowDelayChange = {},
+                    onTurnReviewShownChange = {},
+                    onConversationProjectsKeptChange = {},
+                    onSceneGridSizeChange = {},
+                    onSnappingToGridChange = {},
+                    onDismiss = {},
+                )
+            },
+        )
+        val found = dialogs.flatMap { (name, dialog) -> outOfReachIn { dialog() }.map { "$name $it" } }
+        assertEquals("", found.joinToString("\n"))
     }
 
     @Test

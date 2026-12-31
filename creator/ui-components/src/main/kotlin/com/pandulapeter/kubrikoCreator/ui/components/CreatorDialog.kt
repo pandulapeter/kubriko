@@ -9,8 +9,11 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.components
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +27,9 @@ import androidx.compose.ui.window.DialogProperties
 /**
  * A dialog of Kubriko Creator's: as wide as its content needs, up to [maxWidth], with a [title] above its [text],
  * fading in rather than appearing at once.
+ *
+ * @param isTextScrolled Whether the [text] scrolls as a whole in a window too low for it. Not for one that scrolls a part of
+ *   itself, which keeps the rest in view.
  */
 @Composable
 public fun CreatorDialog(
@@ -32,6 +38,7 @@ public fun CreatorDialog(
     onDismiss: () -> Unit,
     confirmButton: @Composable () -> Unit,
     dismissButton: (@Composable () -> Unit)? = null,
+    isTextScrolled: Boolean = true,
     text: @Composable () -> Unit,
 ) {
     JoinOpenDialogs()
@@ -41,7 +48,11 @@ public fun CreatorDialog(
         onDismissRequest = onDismiss,
         shape = MaterialTheme.shapes.extraLarge,
         title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-        text = { CompositionLocalProvider(LocalProjectBoundKeys provides null, content = text) },
+        text = {
+            CompositionLocalProvider(LocalProjectBoundKeys provides null) {
+                if (isTextScrolled) Box(Modifier.verticalScroll(rememberScrollState())) { text() } else text()
+            }
+        },
         confirmButton = confirmButton,
         dismissButton = dismissButton,
     )

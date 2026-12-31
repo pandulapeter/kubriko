@@ -17,7 +17,7 @@ Use these rather than your own:
 
 - `BufferedTextField`, with `ListItemKeys` for the rows holding one, so a row keeps its text when one above it goes;
   `LabeledSwitch`.
-- `CreatorDialog`, and `MasterDetailDialog` (with `SettingsRow`) for every dialog of several groups.
+- `CreatorDialog`, whose text scrolls in a low window (one that scrolls a part of itself says so, `isTextScrolled`), and `MasterDetailDialog` (with `SettingsRow`) for every dialog of several groups.
 - `SearchableChoiceButton` for every choice of the project's contents, which grow without bound (it filters once there
   are more than eight); `KeyChoiceButton` ranks keys by the same `matchingOptions`.
 - `PanelWidths` with `sidePanel` and `PanelSplitter` for every resizable panel, and `AnimatedSidePanel` for one that

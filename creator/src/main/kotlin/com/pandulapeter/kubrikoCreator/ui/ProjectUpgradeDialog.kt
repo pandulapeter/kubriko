@@ -49,6 +49,7 @@ internal fun ProjectUpgradeDialog(
     title = stringResource(Res.string.project_upgrade_title),
     maxWidth = 760.dp,
     onDismiss = onDismiss,
+    isTextScrolled = false,
     text = {
         Column(
             modifier = Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),

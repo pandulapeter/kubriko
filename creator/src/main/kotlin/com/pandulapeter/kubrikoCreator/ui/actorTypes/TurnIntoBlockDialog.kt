@@ -122,6 +122,7 @@ internal fun TurnIntoBlockDialog(
         title = stringResource(Res.string.turn_into_block_title),
         maxWidth = 560.dp,
         onDismiss = onDismiss,
+        isTextScrolled = false,
         confirmButton = {
             TextButton(
                 enabled = preview.rejection == null,
