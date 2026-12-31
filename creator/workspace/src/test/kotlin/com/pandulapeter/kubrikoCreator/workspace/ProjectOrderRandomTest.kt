@@ -19,6 +19,8 @@ import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
+import com.pandulapeter.kubrikoCreator.commands.code.CreateFile
+import com.pandulapeter.kubrikoCreator.commands.code.RenameFile
 import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
 import com.pandulapeter.kubrikoCreator.commands.folders.MoveToFolder
@@ -32,6 +34,8 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.CreateDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.MoveDocument
+import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.git.GitState
@@ -41,6 +45,7 @@ import com.pandulapeter.kubrikoCreator.gradle.ProjectBuild
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectWatcher
+import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -101,6 +106,7 @@ class ProjectOrderRandomTest {
         /** Whether a commit or a discard still waits for the writes before it. */
         private var isWaiting = false
         private lateinit var controller: WorkspaceController
+        private lateinit var store: BlockTypeStore
 
         fun play() {
             try {
@@ -141,7 +147,7 @@ class ProjectOrderRandomTest {
 
         private fun open() {
             val ownWrites = OwnWrites()
-            val store = checkNotNull(BlockTypeStore.open(root, ownWrites))
+            store = checkNotNull(BlockTypeStore.open(root, ownWrites))
             val repository = object : BlockTypeRepository by store {
                 override fun save(definition: BlockTypeDefinition, isReplacing: Boolean) {
                     interrupt()
@@ -200,7 +206,7 @@ class ProjectOrderRandomTest {
         }
 
         private fun step() {
-            when (random.nextInt(27)) {
+            when (random.nextInt(31)) {
                 in 0..2 -> dispatch(CreateActorType, ActorTypeDefinition(name = NAMES.random(random), description = "Creator ${version++}"))
                 in 3..4 -> shownName()?.let { dispatch(DeleteActorType, DeleteActorType.Input(it)) }
                 5 -> shownName()?.let { dispatch(RenameActorType, RenameActorType.Input(it, NAMES.random(random))) }
@@ -227,9 +233,15 @@ class ProjectOrderRandomTest {
                 21 -> controller.scenes.names().randomOrNull(random)?.let { dispatch(RenameScene, RenameScene.Input(it, SCENE_NAMES.random(random))) }
                 25 -> dispatch(CreateFolder, CreateFolder.Input(FolderGroup.ACTOR_TYPES, TYPE_FOLDERS.random(random)))
                 26 -> shown().values.randomOrNull(random)?.let { dispatch(MoveToFolder, MoveToFolder.Input(it.name, (TYPE_FOLDERS + "" - it.folder).random(random))) }
+                27 -> dispatch(CreateFile, CreateFile.Input("$FILES/${TEXT_NAMES.random(random)}.txt", "Creator ${version++}\n"))
+                28 -> filesShown().randomOrNull(random)?.let { dispatch(RenameFile, RenameFile.Input(it, "$FILES/${TEXT_NAMES.random(random)}.txt")) }
+                29 -> controller.commands.context.screenplay.names().randomOrNull(random)?.let { dispatch(MovePage, MovePage.Input(it, TEXT_NAMES.random(random))) }
+                30 -> controller.commands.context.documents.paths().randomOrNull(random)?.let { dispatch(MoveDocument, MoveDocument.Input(it, "docs/${TEXT_NAMES.random(random)}.md")) }
                 else -> outside(random.nextInt(9))
             }
         }
+
+        private fun filesShown() = controller.resources.value[ResourceGroup.OTHER].orEmpty().map { it.relativePath }.filter { it.startsWith("$FILES/") }.sorted()
 
         private fun shownName() = controller.blockTypes!!.types.value.randomOrNull(random)?.name
 
@@ -339,7 +351,7 @@ class ProjectOrderRandomTest {
                     log += "outside: ${if (file.exists()) "delete" else "write"} Scene $name"
                     if (!file.delete()) write("$SCENES/$name.json", "[]")
                 }
-                8 -> listOf("screenplay", "docs").random(random).let { "$it/${nameOnDisk(it, TEXT_NAMES.random(random))}.md" }.let { path ->
+                8 -> listOf("screenplay", "docs", FILES).random(random).let { "$it/${nameOnDisk(it, TEXT_NAMES.random(random))}.${if (it == FILES) "txt" else "md"}" }.let { path ->
                     log += "outside: ${if (File(root, path).exists()) "delete" else "write"} $path"
                     if (!File(root, path).delete()) write(path, "# Outside ${version++}\n")
                 }
@@ -365,7 +377,7 @@ class ProjectOrderRandomTest {
             unwritten.forEach { (name, definition) -> if (definition == null) expected -= name else expected[name] = definition }
         }
 
-        private fun filesIn(directory: String) = File(root, directory).walkTopDown().filter { it.isFile && it.extension in setOf("json", "md") }.sortedBy { it.path }.toList()
+        private fun filesIn(directory: String) = File(root, directory).walkTopDown().filter { it.isFile && it.extension in setOf("json", "md", "txt") }.sortedBy { it.path }.toList()
 
         private fun namesOnDisk(directory: String) = filesIn(directory).map { it.relativeTo(File(root, directory)).invariantSeparatorsPath.substringBeforeLast('.') }.sorted()
 
@@ -388,7 +400,7 @@ class ProjectOrderRandomTest {
          */
         private fun tidy(kept: File? = null) {
             filesIn(TYPES).filter { "\"name\":\"${it.nameWithoutExtension}\"" !in it.readText().replace(" ", "") }.forEach { it.delete() }
-            val twins = filesIn(TYPES).groupBy { it.name.lowercase() }.values + filesIn(SCENES).groupBy { it.path.lowercase() }.values
+            val twins = filesIn(TYPES).groupBy { it.name.lowercase() }.values + listOf(SCENES, "screenplay", "docs", FILES).flatMap { directory -> filesIn(directory).groupBy { it.path.lowercase() }.values }
             twins.forEach { files ->
                 val left = files.firstOrNull { it == kept } ?: files.first()
                 (files - left).forEach { file ->
@@ -417,10 +429,12 @@ class ProjectOrderRandomTest {
             assertEquals(namesOnDisk(SCENES), controller.scenes.names().sorted(), "Other Scenes are shown than are on the disk.")
             assertEquals(namesOnDisk("screenplay"), controller.commands.context.screenplay.names().sorted(), "Other pages are shown than are on the disk.")
             assertEquals(namesOnDisk("docs").map { "docs/$it.md" }, controller.commands.context.documents.paths().sorted(), "Other documents are shown than are on the disk.")
+            assertEquals(namesOnDisk(FILES).map { "$FILES/$it.txt" }, filesShown(), "Other files are shown than are on the disk.")
             val repository = checkNotNull(JGitRepository.open(root)).status()
             val state = controller.git.state.value as GitState.Ready
             assertEquals(repository.branch, state.branch)
             assertEquals(repository.changes.map { it.path }.sorted(), state.changes.flatMap { it.paths }.sorted(), "Version control shows other changes than there are.")
+            assertEquals(true, store.isGeneratedCodeAsLeft(), "Every build would generate the code again.")
             val generated = generatedCode()
             BlockTypeStore.open(root)!!.regenerateAll()
             assertEquals(generatedCode(), generated, "The generated code isn't that of the types on the disk.")
@@ -459,6 +473,7 @@ class ProjectOrderRandomTest {
          */
         private const val FILE_TIME_IN_MILLISECONDS = 10L
         private const val REPORTED_FAILURES = 6
+        private const val FILES = "lists"
         private const val INDEX_LOCK = ".git/index.lock"
         private const val SCENES = "src/commonMain/composeResources/files/scenes"
         private const val GENERATED = "src/commonMain/kotlin/com/example/game/generated"
@@ -466,7 +481,7 @@ class ProjectOrderRandomTest {
         private val NAMES = listOf("Coin", "Wall", "Door", "Ghost", "coin", "GHOST")
         private val TYPE_FOLDERS = listOf("foes", "Foes")
         private val SCENE_NAMES = listOf("a", "b", "c", "A", "B", "levels/a", "levels/b", "Levels/B", "Levels/c")
-        private val TEXT_NAMES = listOf("hero", "guide", "notes/hero", "Notes/guide")
+        private val TEXT_NAMES = listOf("hero", "guide", "HERO", "notes/hero", "Notes/guide")
 
         /**
          * What the git program prints for [arguments] in [directory], with none of this computer's own git configuration.
