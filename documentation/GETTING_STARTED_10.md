@@ -72,7 +72,7 @@ composeResources/
 
 The formats are not interchangeable:
 
-- **Sound effects must be WAV.** Keep the bitrate at 48k or below, so older Android devices can handle them.
+- **Sound effects must be WAV.** Keep the sample rate at 48 kHz or below, since Android 10 can't load anything above it.
 - **Music should be MP3**, at 320 kbps or less.
 
 If you don't have any audio lying around, sites like [freesound.org](https://freesound.org/) have plenty of files you can use while experimenting.

@@ -18,8 +18,7 @@ import kotlinx.coroutines.flow.Flow
  * It is optimized for low-latency playback of small audio files.
  * Audio files are identified using Uri. Use the Compose Resources library to provide Uri-s: Res.getUri("files/sounds/jump.wav").
  *
- * Note: Only WAV files are supported. To ensure compatibility with older Android versions,
- * keep the bitrate at a maximum of 48k.
+ * Note: Only WAV files are supported. Keep their sample rate at a maximum of 48 kHz: Android 10 loads none above it.
  *
  * @param isLoggingEnabled Whether to enable logging for this manager.
  * @param instanceNameForLogging Optional name to use for this instance in log messages.
