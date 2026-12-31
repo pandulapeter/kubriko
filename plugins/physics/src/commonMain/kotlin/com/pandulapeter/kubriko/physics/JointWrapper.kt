@@ -14,7 +14,7 @@ import com.pandulapeter.kubriko.physics.joints.Joint
 
 /**
  * An Actor that hands [physicsJoint] to the `PhysicsManager` of the Kubriko instance it is added to.
- * Add it alongside the bodies the joint connects.
+ * Add it alongside the bodies the joint connects: one that isn't in the scene holds its end of the joint where it is, without being pulled.
  */
 interface JointWrapper : Actor {
 

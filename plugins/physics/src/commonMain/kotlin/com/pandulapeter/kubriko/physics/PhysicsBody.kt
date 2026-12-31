@@ -147,6 +147,11 @@ class PhysicsBody(
     internal var isParticle = false
 
     /**
+     * Whether the [PhysicsManager] applying the tension of its joints right now moves this body too, rather than it being out of the scene.
+     */
+    internal var isBeingStepped = false
+
+    /**
      * The [ComplexCollisionMask.shapeRevision] the mass was last worked out for.
      */
     private var shapeRevisionOfMass = collisionMask.shapeRevision

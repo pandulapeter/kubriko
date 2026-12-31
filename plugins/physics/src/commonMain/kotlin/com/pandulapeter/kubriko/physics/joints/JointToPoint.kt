@@ -40,11 +40,17 @@ class JointToPoint(
 ) : Joint(b1, jointLength, jointConstant, dampening, canGoSlack, offset) {
 
     override fun applyTension() {
-        object1AttachmentPoint = physicsBody.position + physicsBody.rotationMatrix.times(offset)
+        updateAttachmentPoints()
         val tension = calculateTension()
         val distance = pointAttachedTo.minus(object1AttachmentPoint).normalized()
         val impulse = distance.scalar(tension)
         physicsBody.applyLinearImpulse(impulse, object1AttachmentPoint.minus(physicsBody.position))
+    }
+
+    override fun applyTensionToSteppedBodies() = if (physicsBody.isBeingStepped) applyTension() else updateAttachmentPoints()
+
+    override fun updateAttachmentPoints() {
+        object1AttachmentPoint = physicsBody.position + physicsBody.rotationMatrix.times(offset)
     }
 
     override fun calculateTension(): SceneUnit {

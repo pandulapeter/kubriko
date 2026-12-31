@@ -44,6 +44,17 @@ sealed class Joint(
     abstract fun applyTension()
 
     /**
+     * [applyTension] for a step of the simulation: a body that isn't in the scene still holds its end of the joint, but gets no
+     * impulse, since it would only gather speed without ever moving.
+     */
+    internal abstract fun applyTensionToSteppedBodies()
+
+    /**
+     * Has the joint's ends follow its bodies.
+     */
+    internal abstract fun updateAttachmentPoints()
+
+    /**
      * Abstract method to calculate tension between the joint
      *
      * @return value of the tension force between two points/bodies

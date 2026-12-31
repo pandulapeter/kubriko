@@ -14,6 +14,7 @@ import com.pandulapeter.kubriko.actor.traits.Group
 import com.pandulapeter.kubriko.collision.mask.BoxCollisionMask
 import com.pandulapeter.kubriko.collision.mask.CircleCollisionMask
 import com.pandulapeter.kubriko.collision.mask.ComplexCollisionMask
+import com.pandulapeter.kubriko.helpers.extensions.length
 import com.pandulapeter.kubriko.helpers.extensions.rad
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.physics.joints.Joint
@@ -47,7 +48,7 @@ class PhysicsMembershipRandomTest {
 
     private class Bundle(override var actors: List<Actor>) : Group
 
-    private fun check(seed: Int) {
+    private fun check(seed: Int, doJointsLeaveBodiesOutsideAlone: Boolean = false) {
         val random = Random(seed)
         fun place() = SceneOffset((random.nextFloat() * 250).sceneUnit, (random.nextFloat() * 250).sceneUnit)
         fun size() = SceneSize((10 + random.nextFloat() * 40).sceneUnit, (10 + random.nextFloat() * 40).sceneUnit)
@@ -110,6 +111,7 @@ class PhysicsMembershipRandomTest {
                             else -> null
                         }
                     }
+                    val before = crates.map { it.physicsBody.state() }
                     val delta = 16 * (1 + random.nextInt(8))
                     val reference = newPhysicsScene(copiedScene)
                     try {
@@ -121,6 +123,9 @@ class PhysicsMembershipRandomTest {
                     instance.real.tick(delta)
                     crates.forEachIndexed { index, crate ->
                         assertEquals(copies[index].physicsBody.state(), crate.physicsBody.state(), "$name: body $index")
+                        if (doJointsLeaveBodiesOutsideAlone && instance.scene.none { it is Crate && it.physicsBody === crate.physicsBody }) {
+                            assertEquals(before[index], crate.physicsBody.state(), "$name: body $index, which isn't in the scene")
+                        }
                     }
                 }
             }
@@ -153,11 +158,57 @@ class PhysicsMembershipRandomTest {
     fun aSceneThatChangedIsSimulatedLikeANewOne() = (0 until 12).forEach { check(it) }
 
     @Test
-    fun aSceneThatChangedIsSimulatedLikeANewOneForManySeeds() {
+    fun whatIsNotInTheSceneIsLeftAlone() = (0 until 12).forEach { check(it, doJointsLeaveBodiesOutsideAlone = true) }
+
+    @Test
+    fun aSceneThatChangedIsSimulatedLikeANewOneForManySeeds() = checkManySeeds { check(it) }
+
+    @Test
+    fun whatIsNotInTheSceneIsLeftAloneForManySeeds() = checkManySeeds { check(it, doJointsLeaveBodiesOutsideAlone = true) }
+
+    private fun checkManySeeds(check: (Int) -> Unit) {
         Assume.assumeTrue(System.getenv("KUBRIKO_STRESS") == "1")
         val firstSeed = Random.nextInt(1_000_000)
         println("Bodies come and go with the seeds from $firstSeed")
         repeat(300) { check(firstSeed + it) }
+    }
+
+    @Test
+    fun aBodyThatComesBackIsNotFlungAwayByTheRopeLeftInTheScene() {
+        val instance = newPhysicsScene(hasGravity = false)
+        instance.real.use { kubriko ->
+            val anchor = Crate(PhysicsBody(CircleCollisionMask(initialPosition = SceneOffset.Zero, initialRadius = 10f.sceneUnit), density = 0f))
+            val ball = Crate(PhysicsBody(CircleCollisionMask(initialPosition = SceneOffset(60f.sceneUnit, 0f.sceneUnit), initialRadius = 10f.sceneUnit)))
+            val rope = RopeActor(JointToBody(anchor.physicsBody, ball.physicsBody, 50f.sceneUnit, 2_000f, 0.0001f, false, SceneOffset.Zero, SceneOffset.Zero))
+            kubriko.actorManager.add(anchor, rope)
+            instance.awaitLists()
+            kubriko.tick(count = 60)
+            kubriko.actorManager.add(ball)
+            instance.awaitLists()
+            kubriko.tick()
+            assertTrue(ball.physicsBody.position.length().raw < 120f, "One tick after it was added, the ball is at ${ball.physicsBody.position}.")
+        }
+    }
+
+    @Test
+    fun aBodyStillHangsFromAnAnchorThatIsNotInTheScene() = listOf(true, false).forEach { isAnchorFirst ->
+        val scene = newPhysicsScene()
+        scene.real.use { kubriko ->
+            val anchor = circle(x = 0f)
+            val ball = circle(x = 60f)
+            val (first, second) = if (isAnchorFirst) anchor to ball else ball to anchor
+            kubriko.actorManager.add(RopeActor(JointToBody(first, second, 50f.sceneUnit, 20f, 0.5f, false, SceneOffset.Zero, SceneOffset.Zero)))
+            kubriko.actorManager.add(Crate(ball))
+            scene.awaitLists()
+
+            repeat(600) {
+                kubriko.tick()
+                assertTrue(ball.position.length().raw < 300f, "The ball fell to ${ball.position}, the anchor first: $isAnchorFirst")
+            }
+
+            assertEquals(SceneOffset.Zero, anchor.position)
+            assertEquals(SceneOffset.Zero, anchor.velocity)
+        }
     }
 
     @Test

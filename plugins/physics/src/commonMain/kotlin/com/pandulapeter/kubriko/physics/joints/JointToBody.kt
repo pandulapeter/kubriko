@@ -42,14 +42,22 @@ class JointToBody(
 ) : Joint(physicsBody1, jointLength, jointConstant, dampening, canGoSlack, offset1) {
     private var object2AttachmentPoint = physicsBody2.position + physicsBody2.rotationMatrix.times(offset2)
 
-    override fun applyTension() {
+    override fun applyTension() = applyTension(isFirstPulled = true, isSecondPulled = true)
+
+    override fun applyTensionToSteppedBodies() = applyTension(isFirstPulled = physicsBody.isBeingStepped, isSecondPulled = physicsBody2.isBeingStepped)
+
+    override fun updateAttachmentPoints() {
         object1AttachmentPoint = physicsBody.position + physicsBody.rotationMatrix.times(offset)
         object2AttachmentPoint = physicsBody2.position + physicsBody2.rotationMatrix.times(offset2)
+    }
+
+    private fun applyTension(isFirstPulled: Boolean, isSecondPulled: Boolean) {
+        updateAttachmentPoints()
         val tension = calculateTension()
         val distance = object2AttachmentPoint.minus(object1AttachmentPoint).normalized()
         val impulse = distance.scalar(tension)
-        physicsBody.applyLinearImpulse(impulse, object1AttachmentPoint - physicsBody.position)
-        physicsBody2.applyLinearImpulse(-impulse, object2AttachmentPoint - physicsBody2.position)
+        if (isFirstPulled) physicsBody.applyLinearImpulse(impulse, object1AttachmentPoint - physicsBody.position)
+        if (isSecondPulled) physicsBody2.applyLinearImpulse(-impulse, object2AttachmentPoint - physicsBody2.position)
     }
 
     override fun calculateTension(): SceneUnit {

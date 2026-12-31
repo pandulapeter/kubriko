@@ -139,7 +139,10 @@ internal class PhysicsManagerImpl(
 
     private fun semiImplicit(bodies: List<PhysicsBody>, joints: List<Joint>, dt: Float) {
         applyForces(bodies, dt)
-        solve(joints)
+        applyTensions(bodies, joints)
+        for (i in arbiters.indices) {
+            arbiters[i].solve()
+        }
         for (i in bodies.indices) {
             val b = bodies[i]
             if (b.invMass == 0f) {
@@ -167,12 +170,16 @@ internal class PhysicsManagerImpl(
         }
     }
 
-    private fun solve(joints: List<Joint>) {
-        for (i in joints.indices) {
-            joints[i].applyTension()
+    private fun applyTensions(bodies: List<PhysicsBody>, joints: List<Joint>) {
+        if (joints.isEmpty()) return
+        for (i in bodies.indices) {
+            bodies[i].isBeingStepped = true
         }
-        for (i in arbiters.indices) {
-            arbiters[i].solve()
+        for (i in joints.indices) {
+            joints[i].applyTensionToSteppedBodies()
+        }
+        for (i in bodies.indices) {
+            bodies[i].isBeingStepped = false
         }
     }
 
