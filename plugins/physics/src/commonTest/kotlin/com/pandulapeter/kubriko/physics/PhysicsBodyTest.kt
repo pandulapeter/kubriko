@@ -12,11 +12,13 @@ package com.pandulapeter.kubriko.physics
 import com.pandulapeter.kubriko.collision.mask.BoxCollisionMask
 import com.pandulapeter.kubriko.collision.mask.CircleCollisionMask
 import com.pandulapeter.kubriko.collision.mask.EllipseCollisionMask
+import com.pandulapeter.kubriko.helpers.extensions.rad
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneSize
 import com.pandulapeter.kubriko.types.SceneUnit
 import kotlin.math.PI
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -100,6 +102,49 @@ class PhysicsBodyTest {
         body.applyForce(offset(0f, 3f))
 
         assertEquals(offset(5f, 3f), body.force)
+    }
+
+    @Test
+    fun aBodyOfAFewTurnsTurnsAsPlainAdditionDoes() {
+        val random = Random(1)
+        val body = circle(radius = 10f)
+        var expected = 0f
+
+        repeat(20_000) { step ->
+            val angle = random.nextFloat() * 0.4f - 0.2f
+            expected += angle
+            body.turn(angle.rad)
+            assertEquals(expected.toRawBits(), body.rotation.raw.toRawBits(), "Step $step")
+        }
+    }
+
+    @Test
+    fun aBodyOfManyTurnsTurnsAsFarAsItsStepsAddUpTo() {
+        val random = Random(2)
+        val body = circle(radius = 10f)
+        body.rotation = 365_625f.rad
+        var expected = 365_625.0
+
+        repeat(100_000) { step ->
+            val angle = random.nextFloat() * 0.02f
+            expected += angle
+            body.turn(angle.rad)
+            assertEquals(expected, body.rotation.raw.toDouble(), 0.02, "Step $step")
+        }
+    }
+
+    @Test
+    fun aRotationSetByTheGameIsTakenAsItIs() {
+        val body = circle(radius = 10f)
+        body.rotation = 365_625f.rad
+        repeat(10) { body.turn(0.01f.rad) }
+
+        listOf(1f, 100_000f, Float.NaN, Float.POSITIVE_INFINITY, -2f).forEach { rotation ->
+            body.rotation = rotation.rad
+            assertEquals(rotation, body.rotation.raw)
+            body.turn(0.5f.rad)
+            assertEquals(rotation + 0.5f, body.rotation.raw)
+        }
     }
 
     @Test

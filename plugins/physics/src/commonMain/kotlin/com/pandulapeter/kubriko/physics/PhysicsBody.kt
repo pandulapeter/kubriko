@@ -18,6 +18,7 @@ import com.pandulapeter.kubriko.helpers.extensions.cross
 import com.pandulapeter.kubriko.helpers.extensions.distanceTo
 import com.pandulapeter.kubriko.helpers.extensions.dot
 import com.pandulapeter.kubriko.helpers.extensions.length
+import com.pandulapeter.kubriko.helpers.extensions.rad
 import com.pandulapeter.kubriko.helpers.extensions.scalar
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.physics.implementation.lineIntersect
@@ -25,7 +26,11 @@ import com.pandulapeter.kubriko.types.AngleRadians
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneUnit
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.sqrt
+
+/** In radians: below it, not even the slowest turn loses more than a fraction of a percent of its speed. */
+private const val EXACT_ROTATION_LIMIT = 256f
 
 /**
  * Represents a physical body in the physics simulation.
@@ -68,9 +73,13 @@ class PhysicsBody(
      */
     var rotation = rotation
         set(value) {
+            if (value != field) roundedOffRotation = 0.0
             field = value
             rotationMatrix.set(rotation)
         }
+
+    /** What [rotation] lost to rounding in [turn]. */
+    private var roundedOffRotation = 0.0
 
     /**
      * The current velocity of the body.
@@ -222,6 +231,20 @@ class PhysicsBody(
         if (revision == shapeRevisionOfMass) return
         shapeRevisionOfMass = revision
         if (!isMadeStatic) calculateMass(density)
+    }
+
+    /**
+     * Adds [angle] to the [rotation]. Far from zero, where a step may be too small for 32 bits to change the sum at all, what
+     * is rounded off is carried over to the next one.
+     */
+    internal fun turn(angle: AngleRadians) {
+        if (abs(rotation.raw) < EXACT_ROTATION_LIMIT) {
+            rotation += angle
+        } else {
+            val exactRotation = rotation.raw + roundedOffRotation + angle.raw
+            rotation = exactRotation.toFloat().rad
+            roundedOffRotation = exactRotation - rotation.raw
+        }
     }
 
     private fun calculateMass(density: Float) {

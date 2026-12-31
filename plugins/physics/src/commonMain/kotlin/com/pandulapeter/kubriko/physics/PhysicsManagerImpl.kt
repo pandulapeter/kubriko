@@ -145,7 +145,7 @@ internal class PhysicsManagerImpl(
                 continue
             }
             b.position += b.velocity.scalar(dt)
-            b.rotation += (b.angularVelocity * dt).raw.rad
+            b.turn((b.angularVelocity * dt).raw.rad)
             // force/torque are intentionally NOT cleared per sub-step: they must apply across every sub-step
             // of the tick to stay frame-rate independent. They are cleared once per tick in onUpdate.
         }

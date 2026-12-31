@@ -45,7 +45,7 @@ Set `density = 0f` to make a body static — `invMass` and `invInertia` become z
 
 ## Critical: Position Sync Required in `Dynamic.update()`
 
-`PhysicsManager` moves `physicsBody.position` and `physicsBody.rotation` directly. The `Visible` `BoxBody` and `collisionMask.position` are **NOT** updated automatically. Every `RigidBody + Dynamic` must copy back:
+`PhysicsManager` moves `physicsBody.position` and `physicsBody.rotation` directly (`PhysicsBody.turn` carries over what 32 bits round off a rotation of many turns, so that a wheel spins as fast after hours). The `Visible` `BoxBody` and `collisionMask.position` are **NOT** updated automatically. Every `RigidBody + Dynamic` must copy back:
 
 ```kotlin
 override fun update(deltaTimeInMilliseconds: Int) {
