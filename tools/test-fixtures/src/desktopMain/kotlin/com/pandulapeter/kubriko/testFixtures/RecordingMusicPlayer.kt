@@ -11,6 +11,8 @@ package com.pandulapeter.kubriko.testFixtures
 
 import com.pandulapeter.kubriko.audioPlayback.MusicManager
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import java.lang.reflect.Proxy
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.Continuation
@@ -23,12 +25,12 @@ import kotlin.coroutines.intrinsics.startCoroutineUninterceptedOrReturn
  */
 class RecordingMusicPlayer {
     private val loadGates = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
-    private val _playingUris: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    private val _playingUris = MutableStateFlow(emptySet<String>())
 
     /**
      * The tracks that play right now.
      */
-    val playingUris: Set<String> get() = _playingUris.toSet()
+    val playingUris: Set<String> get() = _playingUris.value
 
     /**
      * The [MusicManager] to give to the instance under test.
@@ -66,12 +68,11 @@ class RecordingMusicPlayer {
                     load(uri!!, arguments[1] as Continuation<Any?>)
                 }
                 "play" -> {
-                    _playingUris += uri!!
-                    Unit
+                    _playingUris.update { it + uri!! }
                 }
-                "isPlaying" -> uri in _playingUris
+                "isPlaying" -> uri in _playingUris.value
                 "pause", "stop", "dispose" -> {
-                    uri?.let(_playingUris::remove)
+                    if (uri != null) _playingUris.update { it - uri }
                     null
                 }
                 "setVolume" -> null
