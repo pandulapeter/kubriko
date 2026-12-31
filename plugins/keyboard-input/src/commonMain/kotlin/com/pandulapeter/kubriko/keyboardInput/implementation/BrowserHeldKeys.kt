@@ -17,40 +17,46 @@ import androidx.compose.ui.input.key.Key
  * @param areKeyUpsMissingUnderMeta Whether the browser reports no release of a key let go of while a Meta key is held, as
  *   those on Apple's platforms do. Every other key is then released along with the Meta key: one that is in fact still
  *   held comes back with its next repeated event.
+ * @param isEveryReleaseTold Whether no release of a modifier goes missing, as on Linux, where it says that the modifier is up even
+ *   while its other side is held.
  */
 internal class BrowserHeldKeys(
     private val areKeyUpsMissingUnderMeta: Boolean,
+    private val isEveryReleaseTold: Boolean,
     private val keyOf: (code: String) -> Key,
     private val onKeyPressed: (Key) -> Unit,
     private val onKeyReleased: (Key) -> Unit,
 ) {
-    private val codes = mutableSetOf<String>()
+    private val sides = HeldKeySides<String>()
 
-    fun onKeyDown(code: String) {
+    /** @param isModifierDown Whether the event says that the modifier is down, false for any other key. */
+    fun onKeyDown(code: String, isModifierDown: (Key) -> Boolean) {
         val key = keyOf(code)
-        if (key != Key.Unknown && codes.add(code)) onKeyPressed(key)
+        sides.releaseMissed(key, isModifierDown).forEach(onKeyReleased)
+        if (key != Key.Unknown && sides.press(key, code)) onKeyPressed(key)
     }
 
-    fun onKeyUp(code: String) {
-        release(code)
-        if (areKeyUpsMissingUnderMeta && code in META_CODES) {
-            codes.filter { it !in MODIFIER_CODES }.forEach(::release)
+    /** @param isModifierDown Whether the event says that the modifier is down, false for any other key. */
+    fun onKeyUp(code: String, isModifierDown: (Key) -> Boolean) {
+        val key = keyOf(code)
+        sides.releaseMissed(key, isModifierDown).forEach(onKeyReleased)
+        if (key in sides && sides.release(key, code, isEveryReleaseTold || isModifierDown(key))) onKeyReleased(key)
+        if (areKeyUpsMissingUnderMeta && key == Key.MetaLeft) {
+            sides.keys.filter { it !in MODIFIERS }.forEach(::release)
         }
     }
 
-    fun releaseAll() = codes.toList().forEach(::release)
+    fun releaseAll() = sides.keys.forEach(::release)
 
     /** Forgets the held keys without reporting their release. */
-    fun clear() = codes.clear()
+    fun clear() = sides.clear()
 
-    private fun release(code: String) {
-        if (codes.remove(code)) onKeyReleased(keyOf(code))
+    private fun release(key: Key) {
+        if (sides.remove(key)) onKeyReleased(key)
     }
 
     private companion object {
-        val META_CODES = setOf("MetaLeft", "MetaRight")
-
         /** Reported as released even while a Meta key is held. */
-        val MODIFIER_CODES = META_CODES + setOf("ShiftLeft", "ShiftRight", "ControlLeft", "ControlRight", "AltLeft", "AltRight")
+        val MODIFIERS = setOf(Key.ShiftLeft, Key.CtrlLeft, Key.AltLeft, Key.MetaLeft)
     }
 }

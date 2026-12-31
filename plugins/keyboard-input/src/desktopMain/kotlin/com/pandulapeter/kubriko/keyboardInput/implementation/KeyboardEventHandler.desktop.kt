@@ -12,9 +12,6 @@ package com.pandulapeter.kubriko.keyboardInput.implementation
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.key.Key
 import kotlinx.coroutines.CoroutineScope
-import java.awt.AWTEvent
-import java.awt.Toolkit
-import java.awt.event.AWTEventListener
 import java.awt.event.KeyEvent
 
 @Composable
@@ -22,28 +19,12 @@ internal actual fun createKeyboardEventHandler(
     onKeyPressed: (Key) -> Unit,
     onKeyReleased: (Key) -> Unit,
     coroutineScope: CoroutineScope,
-): KeyboardEventHandler = object : KeyboardEventHandler, AWTEventListener {
+): KeyboardEventHandler = AwtKeyboardEventHandler(
+    onKeyPressed = onKeyPressed,
+    onKeyReleased = onKeyReleased,
+)
 
-    override fun startListening() = Toolkit.getDefaultToolkit().addAWTEventListener(this, AWTEvent.KEY_EVENT_MASK)
-
-    override fun stopListening() = Toolkit.getDefaultToolkit().removeAWTEventListener(this)
-
-    @Composable
-    override fun isValid() = true
-
-    override fun eventDispatched(event: AWTEvent?) {
-        if (event is KeyEvent) {
-            event.toKey()?.let { key ->
-                when (event.id) {
-                    KeyEvent.KEY_PRESSED -> onKeyPressed(key)
-                    KeyEvent.KEY_RELEASED -> onKeyReleased(key)
-                }
-            }
-        }
-    }
-}
-
-private fun KeyEvent.toKey() = keyMap[keyCode]
+internal fun KeyEvent.toKey() = keyMap[keyCode]
 
 private val keyMap = mapOf(
     KeyEvent.VK_A to Key.A,

@@ -48,10 +48,18 @@ On focus loss, all active keys are flushed immediately, on the main thread like 
 
 | Platform | Backend | Gotcha |
 |---|---|---|
-| Desktop (JVM) | AWT `KeyEvent` | Only left-side modifiers detected (left Shift, left Ctrl, etc.); the numpad's Enter reports `Key.Enter`, not `Key.NumPadEnter` as elsewhere |
+| Desktop (JVM) | AWT `KeyEvent` | Right-hand modifiers report the left `Key`; the numpad's Enter reports `Key.Enter`, not `Key.NumPadEnter` as elsewhere |
 | Web (Wasm) | `KeyboardEvent.code` | `KeyboardEvent.code` mapped with Compose's own table (falling back to `KeyboardEvent.key` for virtual keyboards, as Compose does); right-hand modifiers report the left `Key` (as on Desktop); unmapped keys are ignored. Keys held when the window loses focus are reported as released then, since the browser sends no `keyup` for them |
 | Android | `KeyEvent` | Some input sources repeat a held key as a release and a press at the same moment, so a release is only reported once no press followed it for 20 ms (`RepeatedKeyFilter`, by the events' own times), on the main thread like the key listener. Mapped keys are consumed, or Escape would act as Back, but for the D-pad keys of a gamepad: the gamepad-input plugin's listener needs those too, and either of the two may be called first |
 | iOS | GameController `GCKeyboard` (process-wide handler shared by all instances; it replaces any `keyChangedHandler` the app itself installs on the coalesced keyboard) | Hardware keyboards only (the software keyboard sends no key events); keys are heard whatever Compose has focused, like Desktop and Web. Keys held when the keyboard disconnects are reported as released then |
+
+## Modifiers Held on Both Sides
+
+Desktop and Web report both Shifts (Ctrls, Alts, Metas) as the left `Key`, so `HeldKeySides` keeps which sides are held and
+releases the `Key` with the last. Releases go missing (while both Shifts are held, Windows and macOS tell only of the last one),
+so an event saying that the modifier is up always wins, or the `Key` would stay held for good. On Linux (AWT and Chrome alike) a
+modifier's own release says that even while its other side is held, but every release arrives there, so only the events of other
+keys are asked (`isEveryReleaseTold`).
 
 ## Key API Details
 

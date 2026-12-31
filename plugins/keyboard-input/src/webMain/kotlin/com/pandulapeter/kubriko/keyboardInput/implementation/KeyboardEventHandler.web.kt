@@ -24,12 +24,13 @@ internal actual fun createKeyboardEventHandler(
 ): KeyboardEventHandler = object : KeyboardEventHandler {
     private val heldKeys = BrowserHeldKeys(
         areKeyUpsMissingUnderMeta = "Mac" in window.navigator.userAgent,
+        isEveryReleaseTold = "Linux" in window.navigator.userAgent || "CrOS" in window.navigator.userAgent,
         keyOf = ::mapKeyboardEventCodeToKey,
         onKeyPressed = onKeyPressed,
         onKeyReleased = onKeyReleased,
     )
-    private val keyDownListener: (Event) -> Unit = { event -> (event as? KeyboardEvent)?.let { heldKeys.onKeyDown(it.lookupCode) } }
-    private val keyUpListener: (Event) -> Unit = { event -> (event as? KeyboardEvent)?.let { heldKeys.onKeyUp(it.lookupCode) } }
+    private val keyDownListener: (Event) -> Unit = { event -> (event as? KeyboardEvent)?.let { heldKeys.onKeyDown(it.lookupCode, it::isModifierDown) } }
+    private val keyUpListener: (Event) -> Unit = { event -> (event as? KeyboardEvent)?.let { heldKeys.onKeyUp(it.lookupCode, it::isModifierDown) } }
 
     /** The browser sends no keyup for a key released while the window is not focused. */
     private val blurListener: (Event) -> Unit = { heldKeys.releaseAll() }
@@ -54,11 +55,19 @@ internal actual fun createKeyboardEventHandler(
 /** A virtual keyboard's events have an empty `code`, so Compose falls back to `key` for those, and so does this. */
 private val KeyboardEvent.lookupCode get() = code.ifEmpty { key }
 
+private fun KeyboardEvent.isModifierDown(key: Key) = when (key) {
+    Key.ShiftLeft -> shiftKey
+    Key.CtrlLeft -> ctrlKey
+    Key.AltLeft -> altKey
+    Key.MetaLeft -> metaKey
+    else -> false
+}
+
 /**
  * Maps a `KeyboardEvent.code` (such as `"KeyA"` or `"ArrowLeft"`) to the [Key] constant Compose itself uses for it.
  *
  * Right-hand modifiers report their left-hand [Key] ([Key.ShiftLeft], [Key.CtrlLeft], [Key.AltLeft],
- * [Key.MetaLeft]), as on Desktop, where the two sides can't be told apart. Unknown codes give [Key.Unknown].
+ * [Key.MetaLeft]), as on Desktop. Unknown codes give [Key.Unknown].
  */
 fun mapKeyboardEventCodeToKey(code: String): Key = keyboardEventCodeToKey[code] ?: Key.Unknown
 
