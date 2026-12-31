@@ -27,15 +27,13 @@ import kotlin.math.abs
 internal class Arbiter(
     var bodyA: PhysicsBody,
     var bodyB: PhysicsBody,
-    private var penetrationCorrection: Float,
 ) {
     private var staticFriction = (bodyA.staticFriction + bodyB.staticFriction) / 2
     private var dynamicFriction = (bodyA.dynamicFriction + bodyB.dynamicFriction) / 2
 
-    fun reset(newBodyA: PhysicsBody, newBodyB: PhysicsBody, newPenetrationCorrection: Float) {
+    fun reset(newBodyA: PhysicsBody, newBodyB: PhysicsBody) {
         bodyA = newBodyA
         bodyB = newBodyB
-        penetrationCorrection = newPenetrationCorrection
         staticFriction = (bodyA.staticFriction + bodyB.staticFriction) / 2
         dynamicFriction = (bodyA.dynamicFriction + bodyB.dynamicFriction) / 2
         isColliding = false
@@ -64,17 +62,17 @@ internal class Arbiter(
 
     /**
      * Resolves any penetrations that are left overlapping between shapes. This can be cause due to integration errors of the solvers integration method.
-     * Based on linear projection to move the shapes away from each other based on a correction constant and scaled relative to the inverse mass of the objects.
+     * Based on linear projection to move the shapes away from each other based on a [penetrationCorrection] and scaled relative to the inverse mass of the objects.
      */
-    fun penetrationResolution() {
+    fun penetrationResolution(penetrationCorrection: Float) {
         val penetrationTolerance = penetration
         if (penetrationTolerance <= SceneUnit.Zero) {
             return
         }
         val totalMass = bodyA.mass + bodyB.mass
         val correction = penetrationTolerance * penetrationCorrection / totalMass
-        bodyA.position = bodyA.position + contactNormal.scalar(-bodyA.mass.sceneUnit * correction)
-        bodyB.position = bodyB.position + contactNormal.scalar(bodyB.mass.sceneUnit * correction)
+        bodyA.move(contactNormal.scalar(-bodyA.mass.sceneUnit * correction))
+        bodyB.move(contactNormal.scalar(bodyB.mass.sceneUnit * correction))
     }
 
     /**

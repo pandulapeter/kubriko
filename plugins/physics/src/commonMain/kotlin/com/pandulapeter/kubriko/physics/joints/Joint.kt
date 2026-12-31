@@ -44,10 +44,10 @@ sealed class Joint(
     abstract fun applyTension()
 
     /**
-     * [applyTension] for a step of the simulation: a body that isn't in the scene still holds its end of the joint, but gets no
-     * impulse, since it would only gather speed without ever moving.
+     * [applyTension] for a step of the simulation that takes [share] of a usual one's time: a body that isn't in the scene still holds
+     * its end of the joint, but gets no impulse, since it would only gather speed without ever moving.
      */
-    internal abstract fun applyTensionToSteppedBodies()
+    internal abstract fun applyTensionToSteppedBodies(share: Float)
 
     /**
      * Has the joint's ends follow its bodies.

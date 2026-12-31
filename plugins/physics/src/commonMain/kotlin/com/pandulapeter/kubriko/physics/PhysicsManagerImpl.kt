@@ -22,6 +22,9 @@ import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.pow
 
 internal class PhysicsManagerImpl(
     initialGravity: SceneOffset,
@@ -51,9 +54,9 @@ internal class PhysicsManagerImpl(
     override val simulationSpeed = MutableStateFlow(initialSimulationSpeed)
 
     private fun acquireArbiter(bodyA: PhysicsBody, bodyB: PhysicsBody): Arbiter = if (arbiterPool.isEmpty()) {
-        Arbiter(bodyA, bodyB, penetrationCorrection)
+        Arbiter(bodyA, bodyB)
     } else {
-        arbiterPool.removeAt(arbiterPool.lastIndex).also { it.reset(bodyA, bodyB, penetrationCorrection) }
+        arbiterPool.removeAt(arbiterPool.lastIndex).also { it.reset(bodyA, bodyB) }
     }
 
     private val sweepAndPrune = SweepAndPrune()
@@ -71,11 +74,11 @@ internal class PhysicsManagerImpl(
         // Fixed-timestep accumulator: the tick's real time is split into constant FIXED_TIME_STEP_IN_MILLISECONDS
         // sub-steps, each advancing simulationSpeed times that quantum, so integration stays stable at any frame rate.
         accumulatedTimeInMilliseconds += minOf(deltaTimeInMilliseconds, MAXIMUM_ACCUMULATED_DELTA_IN_MILLISECONDS)
-        val subStepDt = FIXED_TIME_STEP_IN_MILLISECONDS * simulationSpeed.value / 100f
+        val speed = simulationSpeed.value
         var stepsRemaining = MAXIMUM_SUB_STEPS_PER_TICK
         var didStep = false
         while (accumulatedTimeInMilliseconds >= FIXED_TIME_STEP_IN_MILLISECONDS && stepsRemaining > 0) {
-            step(bodies, currentJoints, subStepDt)
+            advance(bodies, currentJoints, speed)
             accumulatedTimeInMilliseconds -= FIXED_TIME_STEP_IN_MILLISECONDS
             stepsRemaining--
             didStep = true
@@ -102,6 +105,15 @@ internal class PhysicsManagerImpl(
     }
 
     /**
+     * Advances the simulation by one [FIXED_TIME_STEP_IN_MILLISECONDS] of real time: in several steps at a simulation speed above 1, since joints
+     * and contacts are only stable in steps that aren't longer than at the usual speed.
+     */
+    private fun advance(bodies: List<PhysicsBody>, joints: List<Joint>, speed: Float) {
+        val stepCount = ceil(abs(speed)).toInt().coerceIn(1, MAXIMUM_STEPS_PER_TIME_STEP)
+        repeat(stepCount) { step(bodies, joints, FIXED_TIME_STEP_IN_MILLISECONDS * speed / 100f / stepCount) }
+    }
+
+    /**
      * One full simulation step: recycle last step's arbiters, rebuild the contact set for the bodies'
      * current positions, integrate, then resolve penetration. Collisions are re-detected every sub-step,
      * which is what prevents tunneling when a tick is split into several steps.
@@ -111,14 +123,28 @@ internal class PhysicsManagerImpl(
             arbiterPool.add(arbiters[i])
         }
         arbiters.clear()
+        val share = (dt / USUAL_STEP_DT).coerceIn(-1f, 1f)
+        if (share != 0f) {
+            for (i in bodies.indices) {
+                bodies[i].onStepStarted(share)
+            }
+        }
         // Integration moves the body, not its mask, so the mask is refreshed before every broad phase;
         // do not hoist this out of step(), or sub-steps would detect collisions at stale positions.
         syncCollisionMasksWithBodies(bodies)
         broadPhaseCheck(bodies)
-        semiImplicit(bodies, joints, dt)
+        semiImplicit(bodies, joints, dt, share)
+        val correction = penetrationCorrectionOf(scale = abs(share))
         for (i in arbiters.indices) {
-            arbiters[i].penetrationResolution()
+            arbiters[i].penetrationResolution(correction)
         }
+    }
+
+    /** The part of an overlap to correct in a step that takes [scale] of a usual one's time, so that slow motion corrects it slower. */
+    private fun penetrationCorrectionOf(scale: Float) = when {
+        scale == 1f -> penetrationCorrection
+        penetrationCorrection in 0f..1f -> 1f - (1f - penetrationCorrection).pow(scale)
+        else -> penetrationCorrection * scale
     }
 
     private fun syncCollisionMasksWithBodies(bodies: List<PhysicsBody>) {
@@ -134,9 +160,9 @@ internal class PhysicsManagerImpl(
         }
     }
 
-    private fun semiImplicit(bodies: List<PhysicsBody>, joints: List<Joint>, dt: Float) {
+    private fun semiImplicit(bodies: List<PhysicsBody>, joints: List<Joint>, dt: Float, share: Float) {
         applyForces(bodies, dt)
-        applyTensions(bodies, joints, dt)
+        applyTensions(bodies, joints, share)
         for (i in arbiters.indices) {
             arbiters[i].solve()
         }
@@ -145,7 +171,7 @@ internal class PhysicsManagerImpl(
             if (b.invMass == 0f) {
                 continue
             }
-            b.position += b.velocity.scalar(dt)
+            b.move(b.velocity.scalar(dt))
             b.turn((b.angularVelocity * dt).raw.rad)
             // force/torque are intentionally NOT cleared per sub-step: they must apply across every sub-step
             // of the tick to stay frame-rate independent. They are cleared once per tick in onUpdate.
@@ -168,15 +194,15 @@ internal class PhysicsManagerImpl(
     }
 
     /**
-     * A joint's impulse doesn't depend on [dt], so at a simulation speed of 0, where nothing moves to ease the tension, there must be none.
+     * A joint's constants are those of the impulse that it gives in a usual step, so a shorter one gives only a [share] of it.
      */
-    private fun applyTensions(bodies: List<PhysicsBody>, joints: List<Joint>, dt: Float) {
+    private fun applyTensions(bodies: List<PhysicsBody>, joints: List<Joint>, share: Float) {
         if (joints.isEmpty()) return
         for (i in bodies.indices) {
             bodies[i].isBeingStepped = true
         }
         for (i in joints.indices) {
-            if (dt == 0f) joints[i].updateAttachmentPoints() else joints[i].applyTensionToSteppedBodies()
+            if (share == 0f) joints[i].updateAttachmentPoints() else joints[i].applyTensionToSteppedBodies(share)
         }
         for (i in bodies.indices) {
             bodies[i].isBeingStepped = false
@@ -231,6 +257,12 @@ internal class PhysicsManagerImpl(
          * simulation was tuned against at 60 FPS.
          */
         const val FIXED_TIME_STEP_IN_MILLISECONDS = 16
+
+        /** The dt of a step at the default simulationSpeed, which a joint's constants are meant for. */
+        const val USUAL_STEP_DT = FIXED_TIME_STEP_IN_MILLISECONDS / 100f
+
+        /** Bounds the cost of a high simulationSpeed: above 4, the steps get longer instead of more. */
+        const val MAXIMUM_STEPS_PER_TIME_STEP = 4
 
         /**
          * Upper bound on sub-steps per tick, bounding worst-case cost and preventing the spiral of death.

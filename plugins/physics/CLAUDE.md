@@ -45,7 +45,7 @@ Set `density = 0f` to make a body static — `invMass` and `invInertia` become z
 
 ## Critical: Position Sync Required in `Dynamic.update()`
 
-`PhysicsManager` moves `physicsBody.position` and `physicsBody.rotation` directly (`PhysicsBody.turn` carries over what 32 bits round off a rotation of many turns, so that a wheel spins as fast after hours). The `Visible` `BoxBody` and `collisionMask.position` are **NOT** updated automatically. Every `RigidBody + Dynamic` must copy back:
+`PhysicsManager` moves `physicsBody.position` and `physicsBody.rotation` directly (`PhysicsBody.turn` carries over what 32 bits round off a rotation of many turns, so that a wheel spins as fast after hours). The `Visible` `BoxBody` and `collisionMask.position` are **NOT** updated automatically. In slow motion `PhysicsBody.move` does the same for the position. Every `RigidBody + Dynamic` must copy back:
 
 ```kotlin
 override fun update(deltaTimeInMilliseconds: Int) {
@@ -61,8 +61,8 @@ Forgetting this leaves rendering and collision detection out of sync.
 ## Simulation Parameters
 
 - `gravity: MutableStateFlow<SceneOffset>` — default `(0, 9.81)` scene units/s²; Y positive = downward
-- `simulationSpeed: MutableStateFlow<Float>` — pure time multiplier (scales the sub-step dt, not the sub-step count). At 0 the steps still run and clear the forces: actors go on updating, unlike in a pause, so one pushing on every frame would otherwise save up a blow for the moment the speed is raised
-- `penetrationCorrection: Float` (constructor-only, default 0.2) — fraction of overlap corrected per step; too high causes jitter
+- `simulationSpeed: MutableStateFlow<Float>` — pure time multiplier: it scales the dt of the steps, and above 1 their number too (`advance`, the next whole number, at most 4 per 16 ms), since joints and contacts are only stable in steps of a usual length. What a step changes shrinks with its dt (`share`: the tension of the joints, the correction of overlaps, and `PhysicsBody.stepScale`: the thresholds of the setters), so bodies and joints take the same path at any speed (`PhysicsSpeedRandomTest`); only stacks rest a little higher in shorter steps, where gravity presses them less far into each other before the correction. That is also why no step may get shorter for the sake of one body, such as to have a force count for exactly its frame: every stack and stiff joint of the scene would move with it. At 0 the steps still run and clear the forces: actors go on updating, unlike in a pause, so one pushing on every frame would otherwise save up a blow for the moment the speed is raised
+- `penetrationCorrection: Float` (constructor-only, default 0.2) — fraction of overlap corrected per usual step; too high causes jitter
 
 Simulation pauses when `stateManager.isRunning` is false.
 
@@ -112,7 +112,7 @@ detected), joint blow-up (springs overshoot rest length), and stuck/repeating co
 
 ## Hardcoded Velocity/Force Thresholds (not configurable)
 
-Setters clamp values to zero: velocity/force magnitude < 0.1 → `Zero`; angular velocity absolute < 0.01 → `Zero`; torque absolute < 0.1 → `Zero`.
+Setters clamp values to zero: velocity/force magnitude < 0.1 → `Zero`; angular velocity absolute < 0.01 → `Zero`; torque absolute < 0.1 → `Zero`. Those of the velocities are for a usual step and shrink with a shorter one's dt (`stepScale`), or gravity could never start a fall in slow motion; `stepScale` is kept between the steps, for the velocities that the game sets.
 
 ## Joints (Hooke's Law + Dampening)
 
@@ -129,7 +129,7 @@ object : JointWrapper {
 Add the `JointWrapper` actor to the scene alongside the bodies it connects.
 A body that isn't in the scene holds its end where it is but gets no impulse (`isBeingStepped`): it isn't moved, so it would gather
 speed on every step and be flung away once added. Its velocity counts in the dampening all the same, as a static body's does: a game that
-moves a lift or a drag handle itself sets it to match, and what hangs from it would be dampened against the world otherwise. Tension doesn't scale with the step's dt, so none is applied at a simulation speed of 0.
+moves a lift or a drag handle itself sets it to match, and what hangs from it would be dampened against the world otherwise. A joint's constants are those of the impulse in a usual step of 16 ms at a speed of 1, and a shorter one gives its share of it; the dampening counts the velocities as a usual step would have them (`velocityInUsualStep`), or ropes would hang lower in shorter steps.
 
 ## Explosions
 

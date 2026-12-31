@@ -39,15 +39,17 @@ class JointToPoint(
     offset: SceneOffset
 ) : Joint(b1, jointLength, jointConstant, dampening, canGoSlack, offset) {
 
-    override fun applyTension() {
+    override fun applyTension() = applyTension(share = 1f)
+
+    override fun applyTensionToSteppedBodies(share: Float) = if (physicsBody.isBeingStepped) applyTension(share) else updateAttachmentPoints()
+
+    private fun applyTension(share: Float) {
         updateAttachmentPoints()
         val tension = calculateTension()
         val distance = pointAttachedTo.minus(object1AttachmentPoint).normalized()
-        val impulse = distance.scalar(tension)
+        val impulse = distance.scalar(tension * share)
         physicsBody.applyLinearImpulse(impulse, object1AttachmentPoint.minus(physicsBody.position))
     }
-
-    override fun applyTensionToSteppedBodies() = if (physicsBody.isBeingStepped) applyTension() else updateAttachmentPoints()
 
     override fun updateAttachmentPoints() {
         object1AttachmentPoint = physicsBody.position + physicsBody.rotationMatrix.times(offset)
@@ -64,7 +66,7 @@ class JointToPoint(
         return tensionDueToHooksLaw + tensionDueToMotionDamping
     }
 
-    override fun rateOfChangeOfExtension() = -physicsBody.velocity
-        .plus(object1AttachmentPoint.minus(physicsBody.position).cross(physicsBody.angularVelocity.raw))
+    override fun rateOfChangeOfExtension() = -physicsBody.velocityInUsualStep
+        .plus(object1AttachmentPoint.minus(physicsBody.position).cross(physicsBody.angularVelocityInUsualStep.raw))
         .dot((pointAttachedTo - object1AttachmentPoint).normalized())
 }

@@ -53,7 +53,7 @@ private const val EXACT_ROTATION_LIMIT = 256f
  */
 class PhysicsBody(
     val collisionMask: ComplexCollisionMask,
-    var position: SceneOffset = collisionMask.position,
+    position: SceneOffset = collisionMask.position,
     var dynamicFriction: Float = 0.2f,
     var staticFriction: Float = 0.5f,
     rotation: AngleRadians = AngleRadians.Zero,
@@ -67,6 +67,32 @@ class PhysicsBody(
     var isAffectedByGravity: Boolean = true,
 ) {
     internal val rotationMatrix = RotationMatrix()
+
+    /**
+     * How much of a usual step's time the steps of the simulation take, at most 1. What a body gains in a step shrinks with it, so what is
+     * too slow to count has to as well, or nothing would ever start to move in slow motion. It is kept until the next step, so that a velocity
+     * that the game sets between two steps is measured as those that the steps give.
+     */
+    internal var stepScale = 1f
+        private set
+
+    /**
+     * The position of the body in the scene.
+     */
+    var position = position
+        set(value) {
+            if (value != field) {
+                roundedOffX = 0.0
+                roundedOffY = 0.0
+            }
+            field = value
+        }
+
+    /** What [position] lost to rounding in [move], horizontally. */
+    private var roundedOffX = 0.0
+
+    /** What [position] lost to rounding in [move], vertically. */
+    private var roundedOffY = 0.0
 
     /**
      * The rotation of the body in radians.
@@ -89,7 +115,7 @@ class PhysicsBody(
     var velocity = velocity
         set(value) {
             // TODO: Make the minimum velocity configurable
-            field = if (abs(value.length()) < 0.1f.sceneUnit) SceneOffset.Zero else value
+            field = if (abs(value.length()) < 0.1f.sceneUnit * stepScale) SceneOffset.Zero else value
         }
 
     /**
@@ -116,7 +142,7 @@ class PhysicsBody(
     var angularVelocity = angularVelocity
         set(value) {
             // TODO: Make the minimum angular velocity configurable
-            field = if (abs(value) < 0.01f.sceneUnit) SceneUnit.Zero else value
+            field = if (abs(value) < 0.01f.sceneUnit * stepScale) SceneUnit.Zero else value
         }
 
     /**
@@ -160,6 +186,22 @@ class PhysicsBody(
      * Whether the [PhysicsManager] applying the tension of its joints right now moves this body too, rather than it being out of the scene.
      */
     internal var isBeingStepped = false
+    private var stepShare = 1f
+    private var velocityBeforeStep = SceneOffset.Zero
+    private var angularVelocityBeforeStep = SceneUnit.Zero
+
+    /**
+     * The [velocity] as the dampening of the joints is meant to see it, with what a usual step would have added to it by now. Counting only
+     * what a shorter step did would have every dampened rope hang lower in slow motion.
+     */
+    internal val velocityInUsualStep
+        get() = if (!isBeingStepped || stepShare == 1f) velocity else velocityBeforeStep + (velocity - velocityBeforeStep).scalar(1f / stepShare)
+
+    /**
+     * The [angularVelocity] as [velocityInUsualStep] is the [velocity].
+     */
+    internal val angularVelocityInUsualStep
+        get() = if (!isBeingStepped || stepShare == 1f) angularVelocity else angularVelocityBeforeStep + (angularVelocity - angularVelocityBeforeStep) / stepShare
 
     /**
      * The [ComplexCollisionMask.shapeRevision] the mass was last worked out for.
@@ -245,6 +287,16 @@ class PhysicsBody(
     }
 
     /**
+     * Prepares the body for a step of the simulation that takes [share] of a usual one's time.
+     */
+    internal fun onStepStarted(share: Float) {
+        stepScale = abs(share)
+        stepShare = share
+        velocityBeforeStep = velocity
+        angularVelocityBeforeStep = angularVelocity
+    }
+
+    /**
      * Works the mass out again if the shape of the [collisionMask] changed since it last was: at every step, and before an
      * impulse, which a game may apply right after resizing the body.
      */
@@ -256,11 +308,27 @@ class PhysicsBody(
     }
 
     /**
-     * Adds [angle] to the [rotation]. Far from zero, where a step may be too small for 32 bits to change the sum at all, what
-     * is rounded off is carried over to the next one.
+     * Adds [distance] to the [position]. In slow motion, where a step may be too small for 32 bits to change the sum at all, what is
+     * rounded off is carried over to the next one.
+     */
+    internal fun move(distance: SceneOffset) {
+        if (stepScale == 1f) {
+            position += distance
+        } else {
+            val exactX = position.x.raw + roundedOffX + distance.x.raw
+            val exactY = position.y.raw + roundedOffY + distance.y.raw
+            position = SceneOffset(exactX.toFloat().sceneUnit, exactY.toFloat().sceneUnit)
+            roundedOffX = exactX - position.x.raw
+            roundedOffY = exactY - position.y.raw
+        }
+    }
+
+    /**
+     * Adds [angle] to the [rotation]. Far from zero and in slow motion, where a step may be too small for 32 bits to change the sum at
+     * all, what is rounded off is carried over to the next one.
      */
     internal fun turn(angle: AngleRadians) {
-        if (abs(rotation.raw) < EXACT_ROTATION_LIMIT) {
+        if (stepScale == 1f && abs(rotation.raw) < EXACT_ROTATION_LIMIT) {
             rotation += angle
         } else {
             val exactRotation = rotation.raw + roundedOffRotation + angle.raw

@@ -42,20 +42,24 @@ class JointToBody(
 ) : Joint(physicsBody1, jointLength, jointConstant, dampening, canGoSlack, offset1) {
     private var object2AttachmentPoint = physicsBody2.position + physicsBody2.rotationMatrix.times(offset2)
 
-    override fun applyTension() = applyTension(isFirstPulled = true, isSecondPulled = true)
+    override fun applyTension() = applyTension(share = 1f, isFirstPulled = true, isSecondPulled = true)
 
-    override fun applyTensionToSteppedBodies() = applyTension(isFirstPulled = physicsBody.isBeingStepped, isSecondPulled = physicsBody2.isBeingStepped)
+    override fun applyTensionToSteppedBodies(share: Float) = applyTension(
+        share = share,
+        isFirstPulled = physicsBody.isBeingStepped,
+        isSecondPulled = physicsBody2.isBeingStepped,
+    )
 
     override fun updateAttachmentPoints() {
         object1AttachmentPoint = physicsBody.position + physicsBody.rotationMatrix.times(offset)
         object2AttachmentPoint = physicsBody2.position + physicsBody2.rotationMatrix.times(offset2)
     }
 
-    private fun applyTension(isFirstPulled: Boolean, isSecondPulled: Boolean) {
+    private fun applyTension(share: Float, isFirstPulled: Boolean, isSecondPulled: Boolean) {
         updateAttachmentPoints()
         val tension = calculateTension()
         val distance = object2AttachmentPoint.minus(object1AttachmentPoint).normalized()
-        val impulse = distance.scalar(tension)
+        val impulse = distance.scalar(tension * share)
         if (isFirstPulled) physicsBody.applyLinearImpulse(impulse, object1AttachmentPoint - physicsBody.position)
         if (isSecondPulled) physicsBody2.applyLinearImpulse(-impulse, object2AttachmentPoint - physicsBody2.position)
     }
@@ -71,9 +75,9 @@ class JointToBody(
         return tensionDueToHooksLaw + tensionDueToMotionDamping
     }
 
-    override fun rateOfChangeOfExtension() = physicsBody2.velocity
-        .plus(object2AttachmentPoint.minus(physicsBody2.position).cross(physicsBody2.angularVelocity.raw))
-        .minus(physicsBody.velocity)
-        .minus(object1AttachmentPoint.minus(physicsBody.position).cross(physicsBody.angularVelocity.raw))
+    override fun rateOfChangeOfExtension() = physicsBody2.velocityInUsualStep
+        .plus(object2AttachmentPoint.minus(physicsBody2.position).cross(physicsBody2.angularVelocityInUsualStep.raw))
+        .minus(physicsBody.velocityInUsualStep)
+        .minus(object1AttachmentPoint.minus(physicsBody.position).cross(physicsBody.angularVelocityInUsualStep.raw))
         .dot((object2AttachmentPoint - object1AttachmentPoint).normalized())
 }

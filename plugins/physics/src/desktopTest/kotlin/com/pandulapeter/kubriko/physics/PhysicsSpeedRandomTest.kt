@@ -1,0 +1,244 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubriko.physics
+
+import com.pandulapeter.kubriko.collision.mask.CircleCollisionMask
+import com.pandulapeter.kubriko.helpers.extensions.length
+import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.physics.joints.Joint
+import com.pandulapeter.kubriko.physics.joints.JointToBody
+import com.pandulapeter.kubriko.physics.joints.JointToPoint
+import com.pandulapeter.kubriko.types.SceneOffset
+import org.junit.Assume
+import kotlin.math.round
+import kotlin.math.sqrt
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Plays random ropes, chains, pendulums, and motors at different simulation speeds, for as much simulated time, and expects them to take
+ * the same path. The integration is of the first order, so a path is as far from the exact one as its steps are long. The one at a speed of
+ * 0.02 stands in for the exact one, and every other speed has to stay as near to it as the speed of 1 does, whose steps are the longest.
+ * `KUBRIKO_STRESS=1` tries many more seeds; a failure message starts with the one that reproduces it.
+ */
+class PhysicsSpeedRandomTest {
+
+    /** Bodies on joints that are the same for the same [seed]. The bodies are particles, which pass through each other. */
+    private class Machine(seed: Int) {
+        private val random = Random(seed)
+        private val kind = Kind.entries.random(random)
+        private val spring = 5 + random.nextFloat() * 55
+        private val dampening = random.nextFloat() * 20
+        private val canGoSlack = random.nextBoolean()
+        val bodies = List(if (kind == Kind.CHAIN || kind == Kind.ROPE) 2 + random.nextInt(5) else 1) { index ->
+            newBody(x = 60f * (index + 1), y = random.nextFloat() * 10).apply {
+                velocity = offset(random.nextFloat() * 20 - 10, random.nextFloat() * 20 - 10)
+            }
+        }
+        private val joints = bodies.mapIndexed { index, body ->
+            val attachment = if (kind == Kind.ROPE) SceneOffset.Zero else offset(-10f, 0f)
+            if (index == 0) {
+                JointToPoint(body, SceneOffset.Zero, 40f.sceneUnit, spring, dampening, canGoSlack, attachment)
+            } else {
+                JointToBody(bodies[index - 1], body, 40f.sceneUnit, spring, dampening, canGoSlack, if (kind == Kind.ROPE) SceneOffset.Zero else offset(10f, 0f), attachment)
+            }
+        }
+        private val scene = newPhysicsScene(bodies.map { Crate(it) } + joints.map { RopeActor(it) })
+
+        /** The places of the bodies whenever another [CHECKPOINT_IN_STEPS] steps' time of the speed of 1 has passed, at a speed that [speedOf] tells. */
+        fun path(checkpointCount: Int = CHECKPOINT_COUNT, speedOf: (checkpoint: Int) -> Float): List<List<SceneOffset>> = scene.real.use { kubriko ->
+            scene.awaitLists()
+            List(checkpointCount) { checkpoint ->
+                val speed = speedOf(checkpoint)
+                scene.physicsManager.simulationSpeed.value = speed
+                repeat(round(CHECKPOINT_IN_STEPS / speed).toInt()) {
+                    if (kind == Kind.MOTOR) bodies.first().torque = 40_000f.sceneUnit
+                    kubriko.tick()
+                }
+                bodies.map { it.position }
+            }
+        }
+
+        override fun toString() = "$kind of ${bodies.size}, spring $spring, dampening $dampening, slack $canGoSlack"
+    }
+
+    private enum class Kind { PENDULUM, ROPE, CHAIN, MOTOR }
+
+    private fun check(seed: Int) {
+        val exact = Machine(seed).path { 0.02f }
+        val machine = Machine(seed)
+        val usualError = farthest(exact, machine.path { 1f })
+        val random = Random(seed)
+        // Steps that get longer or shorter in the middle of a swing give it some energy or take some, in proportion to their length, so these are short.
+        val changingSpeeds = List(4) { SPEEDS.random(random) / 20 }
+        val errors = SPEEDS.associate { speed -> "$speed" to farthest(exact, Machine(seed).path { speed }) } +
+            ("changing" to farthest(exact, Machine(seed).path { changingSpeeds[it * changingSpeeds.size / CHECKPOINT_COUNT] }))
+        println("Seed $seed, $machine: $usualError at 1, $errors")
+        // The error at 1 may be small by chance, so it is worked out from those at the lower speeds as well.
+        val expectedError = maxOf(usualError, errors.getValue("0.5") * 2, errors.getValue("0.25") * 4)
+        errors.forEach { (speed, error) ->
+            assertTrue(error <= expectedError * 3f + 2f, "Seed $seed, $machine, at a speed of $speed: $error from the exact path, and $expectedError expected at 1")
+        }
+    }
+
+    private fun farthest(first: List<List<SceneOffset>>, second: List<List<SceneOffset>>) =
+        first.zip(second).maxOf { (one, other) -> one.zip(other).maxOf { (a, b) -> (a - b).length().raw } }
+
+    @Test
+    fun jointsTakeTheSamePathAtAnySpeed() = (0 until 16).forEach(::check)
+
+    @Test
+    fun jointsTakeTheSamePathAtAnySpeedForManySeeds() {
+        Assume.assumeTrue(System.getenv("KUBRIKO_STRESS") == "1")
+        val firstSeed = Random.nextInt(1_000_000)
+        println("Joints are played with the seeds from $firstSeed")
+        repeat(200) { check(firstSeed + it) }
+    }
+
+    @Test
+    fun jointsTakeTheSamePathAThousandTimesSlower() = (0 until 4).forEach { seed ->
+        val usual = Machine(seed).path(checkpointCount = 12) { 1f }
+        val exact = Machine(seed).path(checkpointCount = 12) { 0.02f }
+        val slow = farthest(exact, Machine(seed).path(checkpointCount = 12) { 0.001f })
+        assertTrue(slow <= farthest(exact, usual) + 0.5f, "Seed $seed: $slow from the exact path, and ${farthest(exact, usual)} at 1")
+    }
+
+    /** What a rope does to a weight that falls into it, compared to what the laws of physics say rather than to another speed. */
+    @Test
+    fun aWeightThatFallsIntoARopeIsHeldAsWellAtAnySpeed() = listOf(1f, 4f, 0.1f, 0.01f, 0.001f).forEach { speed ->
+        val body = newBody(x = 0f, y = 50f)
+        val spring = 20f
+        val scene = newPhysicsScene(listOf(Crate(body), RopeActor(JointToPoint(body, SceneOffset.Zero, 50f.sceneUnit, spring, 0f, true, SceneOffset.Zero))))
+        scene.real.use { kubriko ->
+            scene.awaitLists()
+            scene.physicsManager.simulationSpeed.value = speed
+            // The force of the spring is the impulse of a usual step divided by its time.
+            val lowest = 9.81f * body.mass * 0.16f / spring
+            val highestSpeed = lowest * sqrt(spring / 0.16f / body.mass)
+            var farthest = 0f
+            var fastest = 0f
+            repeat(round(200 / speed).toInt()) {
+                kubriko.tick()
+                farthest = maxOf(farthest, body.position.y.raw - 50f)
+                fastest = maxOf(fastest, body.velocity.length().raw)
+            }
+            assertEquals(lowest * 2, farthest, lowest * 0.1f, "How far it falls at a speed of $speed")
+            assertEquals(highestSpeed, fastest, highestSpeed * 0.1f, "How fast it gets at a speed of $speed")
+        }
+    }
+
+    @Test
+    fun aChainAtRestStaysWhereItIsWhenTheSpeedChanges() {
+        val bodies = List(4) { newBody(x = 40f * (it + 1), y = 0f) }
+        val joints = bodies.mapIndexed { index, body ->
+            if (index == 0) {
+                JointToPoint(body, SceneOffset.Zero, 40f.sceneUnit, 60f, 80f, true, offset(3f, -8f))
+            } else {
+                JointToBody(bodies[index - 1], body, 40f.sceneUnit, 60f, 80f, true, offset(3f, 8f), offset(3f, -8f))
+            }
+        }
+        val scene = newPhysicsScene(bodies.map { Crate(it) } + joints.map { RopeActor(it) })
+        scene.real.use { kubriko ->
+            scene.awaitLists()
+            kubriko.tick(count = 60_000)
+            val positions = bodies.map { it.position }
+            listOf(0.5f, 0.01f, 3.3f, 0.1f, 1f).forEach { speed ->
+                scene.physicsManager.simulationSpeed.value = speed
+                kubriko.tick(count = 5_000)
+                val distance = farthest(listOf(positions), listOf(bodies.map { it.position }))
+                assertTrue(distance < 0.1f, "At a speed of $speed, it moved by $distance.")
+            }
+        }
+    }
+
+    @Test
+    fun twoAndFourTimesTheSpeedAreTheSameToTheLastBit() = (0 until 8).forEach { seed ->
+        val usual = Machine(seed).path { 1f }
+        listOf(2f, 4f).forEach { speed -> assertEquals(usual, Machine(seed).path { speed }, "Seed $seed, at a speed of $speed") }
+    }
+
+    @Test
+    fun aPendulumGoesBackTheWayItCameAtANegativeSpeed() {
+        val body = newBody(x = 60f, y = 0f)
+        val rope: Joint = JointToPoint(body, SceneOffset.Zero, 40f.sceneUnit, 20f, 0f, false, SceneOffset.Zero)
+        val scene = newPhysicsScene(listOf(Crate(body), RopeActor(rope)))
+        scene.real.use { kubriko ->
+            scene.awaitLists()
+            scene.physicsManager.simulationSpeed.value = 0.1f
+            val path = List(100) {
+                kubriko.tick(count = 10)
+                body.position
+            }
+            scene.physicsManager.simulationSpeed.value = -0.1f
+            path.reversed().drop(1).forEach { position ->
+                kubriko.tick(count = 10)
+                assertTrue((position - body.position).length().raw < 2f, "The body was at $position, and comes back to ${body.position}.")
+            }
+        }
+    }
+
+    @Test
+    fun aBodyFallsInTheSlowestMotion() = listOf(0.05f, 0.01f, 0.001f).forEach { speed ->
+        val body = newBody(x = 0f, y = 10_000f)
+        val scene = newPhysicsScene(listOf(Crate(body)))
+        scene.real.use { kubriko ->
+            scene.awaitLists()
+            scene.physicsManager.simulationSpeed.value = speed
+            // Ten units of time, of 100 ms each.
+            kubriko.tick(count = round(1_000 / speed / 16).toInt())
+            assertEquals(98.1f, body.velocity.y.raw, 1f, "Velocity at a speed of $speed")
+            assertEquals(10_000f + 490.5f, body.position.y.raw, 8f, "Position at a speed of $speed")
+        }
+    }
+
+    @Test
+    fun slowMotionDoesNotLoseSmallMovementsFarFromTheCenter() {
+        val body = newBody(x = 5_000f, y = -5_000f).apply { velocity = offset(1f, -2f) }
+        val scene = newPhysicsScene(listOf(Crate(body)), hasGravity = false)
+        scene.real.use { kubriko ->
+            scene.awaitLists()
+            scene.physicsManager.simulationSpeed.value = 0.001f
+            kubriko.tick(count = 62_500)
+            assertEquals(5_010f, body.position.x.raw, 0.01f)
+            assertEquals(-5_020f, body.position.y.raw, 0.01f)
+        }
+    }
+
+    @Test
+    fun overlappingBodiesArePushedApartAsFarInSlowMotion() {
+        val distances = listOf(1f, 0.1f, 0.01f).associateWith { speed ->
+            val first = newBody(x = 0f, y = 0f, isParticle = false)
+            val second = newBody(x = 10f, y = 0f, isParticle = false)
+            val scene = newPhysicsScene(listOf(Crate(first), Crate(second)), hasGravity = false)
+            scene.real.use { kubriko ->
+                scene.awaitLists()
+                scene.physicsManager.simulationSpeed.value = speed
+                kubriko.tick(count = round(5 / speed).toInt())
+                (second.position - first.position).length().raw
+            }
+        }
+        distances.values.forEach { assertEquals(distances.getValue(1f), it, 0.05f, "Distances after five steps' time at each speed: $distances") }
+    }
+
+    private companion object {
+        /** Those that a checkpoint is a whole number of ticks at. */
+        val SPEEDS = listOf(0.05f, 0.1f, 0.25f, 0.5f, 0.8f, 2f, 4f)
+        const val CHECKPOINT_IN_STEPS = 4
+        const val CHECKPOINT_COUNT = 40
+
+        fun offset(x: Float, y: Float) = SceneOffset(x.sceneUnit, y.sceneUnit)
+
+        fun newBody(x: Float, y: Float, isParticle: Boolean = true) = PhysicsBody(
+            collisionMask = CircleCollisionMask(initialPosition = offset(x, y), initialRadius = 10f.sceneUnit),
+        ).apply { this.isParticle = isParticle }
+    }
+}
