@@ -35,7 +35,6 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 class EditorControllerTest {
 
@@ -82,7 +81,7 @@ class EditorControllerTest {
         instance.actorManager.awaitProcessed()
 
         assertSame(left, controller.getSelectedActor())
-        assertTrue(sceneActors().none { it === right })
+        assertSame(left, sceneActors().single())
     }
 
     @Test
