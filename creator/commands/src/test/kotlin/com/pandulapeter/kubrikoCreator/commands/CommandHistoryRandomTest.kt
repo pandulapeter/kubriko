@@ -29,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteCustomBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.EditProperty
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.FollowKotlinWords
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RemoveProperty
@@ -55,6 +56,7 @@ import com.pandulapeter.kubrikoCreator.commands.folders.foldersOf
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
 import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
 import com.pandulapeter.kubrikoCreator.commands.resources.DrawPixels
@@ -83,6 +85,9 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.EditPage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
+import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
+import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
@@ -92,12 +97,14 @@ import java.io.File
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.hours
 
 /**
  * Makes, undoes, and redoes long random runs of commands on a small project, whose few names make most of them meet one
  * another. Every step has to put every file back byte for byte, a refused one has to change nothing, none may be
- * refused since nothing changes outside Creator, and reading the project again has to find what is in memory.
+ * refused since nothing changes outside Creator but the name of a Kotlin function, which the Blocks follow, and reading
+ * the project again has to find what is in memory.
  * `KUBRIKO_STRESS=1` runs many more seeds.
  */
 class CommandHistoryRandomTest {
@@ -122,6 +129,12 @@ class CommandHistoryRandomTest {
         var madeCount = 0
         val beginning = ArrayDeque(BEGINNING)
         while (madeCount < COMMAND_COUNT) {
+            if (beginning.isEmpty() && random.nextInt(12) == 0) {
+                context.renameKotlinFunction()
+                steps += "The Kotlin function was renamed."
+                executor.followKotlinFunction()
+                differences(states[position], context.contents())?.let { return "Following the function changed $it\n${steps.joinToString("\n")}" }
+            }
             val choice = if (beginning.isEmpty()) random.nextInt(20) else 0
             val problem = if (choice < 16) {
                 val invocation = beginning.removeFirstOrNull() ?: context.randomInvocation(random)
@@ -143,6 +156,7 @@ class CommandHistoryRandomTest {
                 val isUndo = choice < 19
                 val name = executor.history.value.run { if (isUndo) nextUndoCommandName else nextRedoCommandName }
                 val outcome = executor.step(isUndo)
+                executor.followKotlinFunction()
                 if (outcome != null) steps += "${if (isUndo) "Undo" else "Redo"} $name -> ${if (outcome is CommandOutcome.Success) "made" else outcome}"
                 if (outcome == null) {
                     null
@@ -159,6 +173,7 @@ class CommandHistoryRandomTest {
         while (executor.history.value.undoable.isNotEmpty()) {
             val name = executor.history.value.nextUndoCommandName
             val outcome = executor.step(isUndo = true)
+            executor.followKotlinFunction()
             steps += "Undo $name -> ${if (outcome is CommandOutcome.Success) "made" else outcome}"
             position--
             if (outcome !is CommandOutcome.Success) return "It was refused.\n${steps.joinToString("\n")}"
@@ -167,20 +182,44 @@ class CommandHistoryRandomTest {
         return null
     }
 
+    /**
+     * As someone does in another editor, to a name the function never had.
+     */
+    private suspend fun CommandContext.renameKotlinFunction() {
+        val number = kotlinFunction.substringAfter(FUNCTION).toInt() + 1
+        declareKotlinFunction(project.rootDirectory, number)
+        blockTypes!!.reload()
+    }
+
+    private val CommandContext.kotlinFunction get() = blockTypes!!.model.value.words.single().qualifiedName
+
+    private fun declareKotlinFunction(root: File, number: Int) = File(root, "src/commonMain/kotlin/game/Words.kt").apply { parentFile.mkdirs() }
+        .writeText("package game\n\n@BlockSentence(\"Sing\")\nfun ${FUNCTION.substringAfter('.')}$number() {}\n")
+
+    private suspend fun CommandExecutor.followKotlinFunction() {
+        if (FollowKotlinWords.isNeeded(context)) assertIs<CommandOutcome.Success>(execute(Invocation(FollowKotlinWords, NoInput)))
+    }
+
     private fun differences(expected: Map<String, String>, found: Map<String, String>): String? = (expected.keys + found.keys)
         .filter { expected[it] != found[it] }
         .ifEmpty { null }
         ?.joinToString("\n") { "$it, expected\n${expected[it]}\nbut found\n${found[it]}" }
 
-    private suspend fun CommandContext.contents(): Map<String, String> {
+    /**
+     * Every file, by its path, and what is in memory, whatever the Kotlin function is called now, which the checksums
+     * of the generated files are made with.
+     */
+    private suspend fun CommandContext.contents(): Map<String, String> = writtenContents().mapValues { (_, text) -> text.replace(FUNCTION_NAME, "sing").replace(CHECKSUM, "") }
+
+    private suspend fun CommandContext.writtenContents(): Map<String, String> {
         blockTypes!!.awaitWrites()
         val root = project.rootDirectory
-        return root.walkTopDown().filter { it.isFile }.associate { it.relativeTo(root).invariantSeparatorsPath to it.readBytes().toString(Charsets.ISO_8859_1) } +
+        return root.walkTopDown().onEnter { it != File(root, ".kubriko/local") }.filter { it.isFile }.associate { it.relativeTo(root).invariantSeparatorsPath to it.readBytes().toString(Charsets.ISO_8859_1) } +
             mapOf("the types" to blockTypes.types.value.toString(), "the other definitions" to blockTypes.model.value.definitions.toString()) +
             FolderGroup.entries.associate { "the folders of $it" to foldersOf(it).sorted().toString() }
     }
 
-    private fun TestScope.project(): CommandContext {
+    private suspend fun TestScope.project(): CommandContext {
         val root = testDirectory()
         File(root, BlockTypeStore.SETTINGS_FILE).apply { parentFile.mkdirs() }.writeText("""{ "packageName": "com.example" }""")
         val drawable = File(root, "src/commonMain/composeResources/drawable").apply { mkdirs() }
@@ -188,11 +227,16 @@ class CommandHistoryRandomTest {
         // Laid out as neither Creator nor its formatter would, which an undo has to bring back all the same.
         File(root, "src/commonMain/composeResources/files/scenes").apply { mkdirs() }.resolve("two.json")
             .writeText("[ {\"typeId\": \"Ant\",\r\n   \"state\": \"{ \\\"body\\\": {\\\"position\\\":{\\\"x\\\":1,\\\"y\\\":2.50}} }\"} ,\n\n {\"typeId\":\"Bat\",\"state\":\"{\\\"body\\\":{}}\"}]")
+        File(root, "src/commonMain/composeResources/files/scenes/three.json").writeText(SceneDocument.format(listOf("Ant", "Bat").map { SceneActorEntry(it, "{}", it) }).replace("\n", "\r\n"))
+        declareKotlinFunction(root, number = 0)
+        File(root, SceneDescriptions.FILE).writeText("{\"descriptions\":{ \"two\": \"The cave.\",\r\n \"one\": \"\" }}")
+        File(root, "screenplay").apply { mkdirs() }.resolve("mixed.md").writeText("# Mixed\r\n\nThe [Ant](../.kubriko/actors/Ant.json) waits.\r\nThe [Bat](../.kubriko/actors/Bat.json) flies.\n")
         return commandContext(
             blockTypes = blockTypesController(repository = checkNotNull(BlockTypeStore.open(root))),
             rootDirectory = root,
             scannedSpriteFiles = { SpriteFiles(drawable.listFiles().orEmpty().associateBy { "drawable/${it.name}" }) },
         ).also {
+            it.blockTypes!!.reload()
             it.screenplay.refresh()
             it.spriteFolders.refresh()
         }
@@ -227,7 +271,7 @@ class CommandHistoryRandomTest {
             1 -> PropertyDefinition.ActorType(PROPERTIES.pick(), actorType)
             else -> PropertyDefinition.Text(PROPERTIES.pick(), "Hello {$property}")
         }
-        val block = when (random.nextInt(9)) {
+        val block = when (random.nextInt(11)) {
             0 -> BlockDefinition.AddActor(ActorTypeValue.Fixed(actorType))
             1 -> BlockDefinition.SetNumber(property, NumberValue.Fixed(number))
             2 -> BlockDefinition.SetNumber(property, NumberValue.Property(property))
@@ -235,13 +279,14 @@ class CommandHistoryRandomTest {
             4 -> BlockDefinition.SwitchState(state)
             5 -> BlockDefinition.Log("{$property} of {${GAME_TYPES.first()}.$property}")
             6 -> BlockDefinition.CallBlock(CUSTOM_BLOCKS.pick())
-            7 -> BlockDefinition.If(ConditionDefinition.Number(property, Comparison.LESS_OR_EQUAL, NumberValue.Fixed(number)))
+            7, 8 -> BlockDefinition.CallBlock(kotlinFunction)
+            9 -> BlockDefinition.If(ConditionDefinition.Number(property, Comparison.LESS_OR_EQUAL, NumberValue.Fixed(number)))
             else -> BlockDefinition.SendEvent(customEvent)
         }
         val eventIndex = definition?.events.orEmpty().indices.toList().pickOr(0)
         val blockIndex = definition?.events?.getOrNull(eventIndex)?.blocks.orEmpty().indices.toList().pickOr(0)
         val writing = "# Page\n\nThe [$actorType](${"../".repeat(page.count { it == '/' } + 1)}.kubriko/actors/${types.actorType(actorType)?.folder?.ifEmpty { null }?.let { "$it/" }.orEmpty()}$actorType.json) waits $number times.\n"
-        return when (random.nextInt(58)) {
+        return when (random.nextInt(60)) {
             0, 1, 2 -> Invocation(CreateActorType, ActorTypeDefinition(ACTOR_TYPES.pick(), sprite = sprite.takeIf { random.nextBoolean() }).withFolder(folder))
             3, 4 -> Invocation(RenameActorType, RenameActorType.Input(actorType, ACTOR_TYPES.pick()))
             5 -> Invocation(DeleteActorType, DeleteActorType.Input(actorType))
@@ -263,7 +308,15 @@ class CommandHistoryRandomTest {
             28 -> Invocation(AddState, AddState.Input(actorType, STATES.pick()))
             29 -> Invocation(RenameState, RenameState.Input(actorType, state, STATES.pick()))
             30 -> Invocation(DeleteState, DeleteState.Input(actorType, state))
-            31 -> Invocation(SetAppearance, SetAppearance.Input(actorType, sprite = sprite, width = number))
+            31 -> Invocation(
+                SetAppearance,
+                when (random.nextInt(4)) {
+                    0 -> SetAppearance.Input(actorType, sprite = sprite, width = number)
+                    1 -> SetAppearance.Input(actorType, sprite = "")
+                    2 -> SetAppearance.Input(actorType, color = 0xFF000000 + random.nextInt(4))
+                    else -> SetAppearance.Input(actorType, width = number)
+                },
+            )
             32 -> Invocation(SetDescription, if (random.nextBoolean()) SetDescription.Input(type = type, description = "Is $number.") else SetDescription.Input(scene = scene, description = "Is $number."))
             33, 34 -> Invocation(CreateScene, CreateScene.Input(SCENES.pick()))
             35 -> Invocation(RenameScene, RenameScene.Input(scene, SCENES.pick()))
@@ -310,6 +363,7 @@ class CommandHistoryRandomTest {
                 2 -> Invocation(RestoreActor, RestoreActor.Input(scene, random.nextInt(actors.size + 1), actorType, STATE_BY_HAND))
                 else -> Invocation(MoveCustomEventToFolder, MoveCustomEventToFolder.Input(customEvent, folder))
             }
+            57, 58 -> Invocation(SetKotlinUi, SetKotlinUi.Input(managerType, if (random.nextInt(4) == 0) "" else "Text(\"$number\")"))
             else -> if (random.nextBoolean()) Invocation(RenameFolder, RenameFolder.Input(group, existingFolder, listOf("wild", "tame").pick())) else Invocation(DeleteFolder, DeleteFolder.Input(group, existingFolder))
         }
     }
@@ -318,6 +372,9 @@ class CommandHistoryRandomTest {
         const val SEED_COUNT = 8
         const val STRESS_SEED_COUNT = 200
         const val COMMAND_COUNT = 60
+        const val FUNCTION = "game.sing"
+        val FUNCTION_NAME = Regex("sing\\d+")
+        val CHECKSUM = Regex("Checksum: [0-9a-f]+")
         const val STATE_BY_HAND = """{ "body": {"position": {"x":3, "y":4.50, "z":1}} }"""
 
         /**
@@ -342,7 +399,7 @@ class CommandHistoryRandomTest {
         val PROPERTIES = listOf("speed", "pace", "prey")
         val CUSTOM_BLOCKS = listOf("hop", "spin")
         val STATES = listOf("calm", "angry", "tired")
-        val SCENES = listOf("one", "two", "wild/one", "wild/two", "tame/one")
+        val SCENES = listOf("one", "two", "three", "wild/one", "wild/two", "tame/one")
         val PAGES = listOf("hero", "wild/hero", "tame/villain")
         val MEMBERS = listOf("Smith", "Baker")
         val CUSTOM_EVENTS = listOf("Hit", "Miss")
