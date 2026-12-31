@@ -46,11 +46,14 @@ private suspend fun CommandContext.knownFoldersOf(group: FolderGroup): Set<Strin
 
 /**
  * [removingFoldersMade] for a [change] that puts a file at [path], from `composeResources`: only a sound's or music's
- * folders are real ones.
+ * folders are real ones, and the ones it is put in are known at once, before the next resource scan.
  */
 internal suspend fun CommandContext.removingAudioFoldersMade(path: String, change: suspend () -> Applied): Applied {
     val group = ResourceKind.of(path)?.let(FolderGroup::of)?.takeIf { it.isAudio } ?: return change()
-    return removingFoldersMade(group, ResourceKind.audioFolderOf(path), change)
+    val folder = ResourceKind.audioFolderOf(path)
+    return removingFoldersMade(group, folder) {
+        change().also { applied -> if (applied.inverse != null && folder.isNotEmpty()) audioFolders.onCreated(folder) }
+    }
 }
 
 /**

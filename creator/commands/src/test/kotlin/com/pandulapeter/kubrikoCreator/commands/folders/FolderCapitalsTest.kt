@@ -148,6 +148,17 @@ class FolderCapitalsTest {
         assertEquals(listOf("files/Sounds/boom.wav", "files/Sounds/hit-2.wav", "files/music/theme.mp3"), context.newResourcePathsOf(listOf("boom.wav", "hit.wav", "theme.mp3")))
     }
 
+    @Test
+    fun theFolderMadeForASoundIsThereBeforeTheNextScan() = runTest {
+        write("$FILES/Sounds/hit.wav")
+        write("added/boom.wav", "RIFF\u0000\u0000\u0000\u0000WAVEfmt ")
+        val context = context().apply { refreshKeptFiles() }
+        assertEquals(null, AddResource.apply(context, AddResource.Input(File(root, "added/boom.wav").path, "files/foes/boom.wav")).failure)
+        assertEquals(taken("Foes"), context.rejection(CreateFolder, CreateFolder.Input(FolderGroup.SOUNDS, "Foes")))
+        assertEquals(null, RenameResource.apply(context, RenameResource.Input("files/foes/boom.wav", "files/bosses/boom.wav")).failure)
+        assertEquals(taken("Bosses"), context.rejection(CreateFolder, CreateFolder.Input(FolderGroup.SOUNDS, "Bosses")))
+    }
+
     private companion object {
         const val FILES = "src/commonMain/composeResources/files"
     }
