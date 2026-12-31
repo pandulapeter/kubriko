@@ -37,6 +37,9 @@ import kotlin.reflect.KProperty
  * Managers are responsible for handling specific aspects of the game logic and state.
  * They are added to the Kubriko instance at creation and cannot be removed later on.
  *
+ * A Manager can't be used again once its Kubriko instance was disposed, so create a new one for the next instance: its [manager]
+ * delegates and [autoInitializingLazy] values stay the ones of the first instance.
+ *
  * @param isLoggingEnabled Whether to enable logging for this manager.
  * @param instanceNameForLogging Optional name to use for this instance in log messages.
  * @param classNameForLogging Optional class name to use for this instance in log messages.

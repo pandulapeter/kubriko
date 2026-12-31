@@ -23,6 +23,9 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
  * Produces update ticks for the Kubriko engine.
  *
  * Override this class to provide a custom timing source.
+ *
+ * Create a new [TickSource] for every [Kubriko] instance. It belongs to the one it was given to first for as long as that isn't
+ * disposed: another instance created with it meanwhile is never started or updated by it, but stops it when disposed.
  */
 abstract class TickSource {
     /**
