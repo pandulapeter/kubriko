@@ -85,6 +85,9 @@ class BrokenDrawingInputTest {
         private val x = random.between(-70f, 70f)
         private val y = random.between(-70f, 70f)
         val size = SceneSize(random.between(12f, 40f).sceneUnit, random.between(12f, 40f).sceneUnit)
+
+        /** Null for the center of the size, which is what a body built without one has. */
+        private val customPivot = if (random.nextBoolean()) null else SceneOffset(size.width * random.nextFloat(), size.height * random.nextFloat())
         val scale = if (random.nextBoolean()) Scale.Unit else Scale(random.between(0.6f, 1.5f), random.between(0.6f, 1.5f))
         val rotation = if (random.nextBoolean()) 0f.rad else random.between(-3f, 3f).rad
         val drawingOrder = random.nextInt(3).toFloat()
@@ -93,6 +96,9 @@ class BrokenDrawingInputTest {
         val texture = textures.random(random)
 
         fun positionFrom(origin: Float) = SceneOffset((origin + x).sceneUnit, (origin + y).sceneUnit)
+
+        /** The pivot to build a body of [builtSize] with. */
+        fun pivotFor(builtSize: SceneSize) = customPivot ?: builtSize.center
 
         fun build(origin: Float, builtLength: Float? = null) =
             if (kind == Kind.PLAIN) PlainActor(this, origin, builtLength) else BatchedActor(this, origin, builtLength, buildLook())
@@ -112,9 +118,11 @@ class BrokenDrawingInputTest {
         private val origin: Float,
         builtLength: Float?,
     ) : Actor, Visible, Dynamic {
+        private val builtSize = builtLength?.let { SceneSize(it.sceneUnit, it.sceneUnit) } ?: specification.size
         override val body = BoxBody(
             initialPosition = specification.positionFrom(origin),
-            initialSize = builtLength?.let { SceneSize(it.sceneUnit, it.sceneUnit) } ?: specification.size,
+            initialSize = builtSize,
+            initialPivot = specification.pivotFor(builtSize),
             initialScale = specification.scale,
             initialRotation = specification.rotation,
         )
@@ -124,13 +132,16 @@ class BrokenDrawingInputTest {
         /** The values that are wrong now, for a failure to name. */
         val brokenValues = LinkedHashSet<String>().apply { if (builtLength != null) add("built $builtLength long") }
 
-        /** Whether a size the pivot had to be clamped to moved it, which only the game can undo. A size that is NaN moves none. */
+        /**
+         * Whether the game or a size it had to be clamped to moved the pivot, which only the game can undo. A size that isn't finite
+         * moves none.
+         */
         private var hasMovedPivot = false
 
         fun breakBody(random: Random) {
             val value = random.brokenFloat()
             val other = if (random.nextBoolean()) value else random.between(-50f, 50f)
-            when (random.nextInt(6)) {
+            when (random.nextInt(7)) {
                 0 -> set("position", value, other) { body.position = SceneOffset(value.sceneUnit, other.sceneUnit) }
                 1 -> set("size", value, other) {
                     body.size = SceneSize(value.sceneUnit, other.sceneUnit)
@@ -138,7 +149,11 @@ class BrokenDrawingInputTest {
                 }
                 2 -> set("scale", value, other) { body.scale = Scale(value, other) }
                 3 -> set("rotation", value) { body.rotation = value.rad }
-                4 -> set("size", Float.NaN, Float.NaN) { body.size = SceneSize(Float.NaN.sceneUnit, Float.NaN.sceneUnit) }
+                4 -> lengthsThatAreNotFinite.random(random).let { set("size", it, it) { body.size = SceneSize(it.sceneUnit, it.sceneUnit) } }
+                5 -> set("pivot", value, other) {
+                    body.pivot = SceneOffset(value.sceneUnit, other.sceneUnit)
+                    hasMovedPivot = true
+                }
                 else -> set("drawingOrder", value) { drawingOrder = value }
             }
         }
@@ -156,7 +171,7 @@ class BrokenDrawingInputTest {
             brokenValues.clear()
             body.position = specification.positionFrom(origin)
             body.size = specification.size
-            if (hasMovedPivot) body.pivot = specification.size.center
+            if (hasMovedPivot) body.pivot = specification.pivotFor(specification.size)
             hasMovedPivot = false
             body.scale = specification.scale
             body.rotation = specification.rotation
@@ -373,8 +388,10 @@ class BrokenDrawingInputTest {
                 assertEquals(0, expected.indices.count { expected[it] != picture[it] }, "$name: pixels that differ from a scene that was never broken")
                 if (origin != 0f) {
                     moveCamera(0f, cameraX)
-                    val atOrigin = Stage(isTextureSampledPerVertex).draw(actors.map { it.specification.build(0f) }, banners)
-                    assertEquals(0, countMissing(atOrigin, picture), "$name: pixels covered at the origin only")
+                    val actorsAtOrigin = actors.map { it.specification.build(0f) }
+                    val atOrigin = Stage(isTextureSampledPerVertex).draw(actorsAtOrigin, banners)
+                    val missing = atOrigin.indices.count { isMissing(atOrigin, picture, it) && !isOnAnEdge(it, actorsAtOrigin, cameraX) }
+                    assertEquals(0, missing, "$name: pixels covered at the origin only")
                     moveCamera(origin, cameraX)
                 }
             }
@@ -384,7 +401,34 @@ class BrokenDrawingInputTest {
     private fun moveCamera(origin: Float, x: Float) =
         kubriko.viewportManager.setCameraPosition(SceneOffset((origin + x).sceneUnit, origin.sceneUnit))
 
-    private fun countMissing(expected: IntArray, picture: IntArray) = expected.indices.count { !isBackground(expected[it]) && picture[it] == WHITE }
+    private fun countMissing(expected: IntArray, picture: IntArray) = expected.indices.count { isMissing(expected, picture, it) }
+
+    private fun isMissing(expected: IntArray, picture: IntArray, index: Int) = !isBackground(expected[index]) && picture[index] == WHITE
+
+    /**
+     * Whether a triangle of [actors] has an edge so near the center of the pixel at [index] that it is a matter of rounding which side
+     * the center is on. The coordinates of a vertex are rounded to 1/256 at 64,000, and Skia rounds them to 1/64 of a pixel.
+     */
+    private fun isOnAnEdge(index: Int, actors: List<TestActor>, cameraX: Float): Boolean {
+        val zoom = kubriko.viewportManager.currentScaleFactor().horizontal
+        val x = (index % IMAGE_SIZE + 0.5f - IMAGE_SIZE / 2f) / zoom + cameraX
+        val y = (index / IMAGE_SIZE + 0.5f - IMAGE_SIZE / 2f) / zoom
+        return actors.filterIsInstance<BatchedActor>().any { actor ->
+            val batch = actor.look.geometry.batch
+            fun vertex(position: Int) = (batch.indices[position].toInt() and 0xFFFF).let { Offset(batch.positions[it * 2], batch.positions[it * 2 + 1]) }
+            (0 until batch.indexCount).any { corner ->
+                val nextCorner = if (corner % 3 == 2) corner - 2 else corner + 1
+                distanceToSegment(Offset(x, y), vertex(corner), vertex(nextCorner)) * zoom < EDGE_ROUNDING
+            }
+        }
+    }
+
+    private fun distanceToSegment(point: Offset, start: Offset, end: Offset): Float {
+        val direction = end - start
+        val fromStart = point - start
+        val position = (fromStart.x * direction.x + fromStart.y * direction.y) / direction.getDistanceSquared()
+        return (fromStart - direction * (if (position.isNaN()) 0f else position.coerceIn(0f, 1f))).getDistance()
+    }
 
     private fun isBackground(argb: Int) = (0..16 step 8).all { (argb shr it) and 0xFF > 255 - EDGE_TOLERANCE }
 
@@ -403,14 +447,22 @@ class BrokenDrawingInputTest {
         const val FRAME_COUNT = 12
         const val HALF_WIDTH = 3f
 
-        /** How far from white a pixel still counts as nothing drawn, for the edges that are smoothed away. */
-        const val EDGE_TOLERANCE = 64
+        /**
+         * How far from white a pixel still counts as nothing drawn, for the edges that are smoothed away: just past a quarter, the step
+         * Skia smooths an edge in, which rounding can take away.
+         */
+        const val EDGE_TOLERANCE = 65
         const val WHITE = -1
+
+        /** How far, in pixels, rounding may move an edge at the farthest origin and the largest zoom. */
+        const val EDGE_ROUNDING = 0.1f
+
         val BANNER_COLORS = listOf(Color.Red, Color.Green, Color.Blue)
 
         val brokenFloats = listOf(
             Float.NaN, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, 0f, -0f, -1f, -0.001f, 1e-30f, 1e12f, 1e30f, Float.MAX_VALUE, -Float.MAX_VALUE,
         )
+        val lengthsThatAreNotFinite = listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)
         val brokenInts = listOf(0, -1, -8, 1, 7, 9, 1_000, Int.MAX_VALUE, Int.MIN_VALUE)
 
         fun Random.between(from: Float, until: Float) = from + nextFloat() * (until - from)
@@ -420,7 +472,7 @@ class BrokenDrawingInputTest {
         fun Random.brokenInt() = brokenInts.random(this)
 
         /** The length of the sides a body has until it gets its proper size, null for one built with that. */
-        fun Random.pickBuiltLength() = listOf(null, null, null, null, Float.NaN, Float.POSITIVE_INFINITY).random(this)
+        fun Random.pickBuiltLength() = if (nextInt(3) == 0) lengthsThatAreNotFinite.random(this) else null
 
         fun Random.pickOrigin() = listOf(0f, 0f, 0f, 16_000f, -64_000f).random(this)
 

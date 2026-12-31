@@ -115,7 +115,7 @@ class AttachedViewportsTest {
 
         fun chooseSizeGiver(models: List<ViewportModel>) {
             val sized = models.filter { it.instance === this && it.size != null }
-            sizeGiver = sized.filter { it.size != Size.Zero }.ifEmpty { sized }.maxByOrNull { it.sizeChangedAtStep }
+            sizeGiver = sized.filter { it.size!!.width > 0f && it.size!!.height > 0f }.ifEmpty { sized }.maxByOrNull { it.sizeChangedAtStep }
             sizeGiver?.let { expectedSize = it.size!! }
         }
     }
@@ -153,7 +153,10 @@ class AttachedViewportsTest {
                     }
 
                     else -> {
-                        val size = if (random.nextInt(4) == 0) Size.Zero else Size(1f + random.nextInt(500), 1f + random.nextInt(500))
+                        // Collapsed in one direction or in both now and then.
+                        val width = if (random.nextInt(4) == 0) 0f else 1f + random.nextInt(500)
+                        val height = if (random.nextInt(4) == 0) 0f else 1f + random.nextInt(500)
+                        val size = Size(width, height)
                         subject.onSizeChanged(model.viewport, size.width, size.height)
                         model.size = size
                         model.sizeChangedAtStep = step
