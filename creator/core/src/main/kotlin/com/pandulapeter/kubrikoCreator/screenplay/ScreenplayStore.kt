@@ -16,7 +16,7 @@ import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectRoot
 import com.pandulapeter.kubrikoCreator.project.ProjectTree
-import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
+import com.pandulapeter.kubrikoCreator.project.withEachLineBreakOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -143,16 +143,18 @@ public class ScreenplayStore(
     public fun readBytes(name: String): ByteArray? = fileOf(name).takeIf { it.isFile }?.readBytes()
 
     /**
-     * Writes the page [name] with [text], keeping the line breaks the file has, and creating its folders; refuses a page
-     * that isn't UTF-8 text, which would be replaced rather than edited.
+     * Writes the page [name] with [text], keeping the line break each line of the file has, and creating its folders;
+     * refuses a page that isn't UTF-8 text, which would be replaced rather than edited.
+     *
+     * @param isExact Whether [text] is written with the line breaks it has, as putting back what the page held is.
      */
     @EditorMutation
-    public fun write(name: String, text: String) {
+    public fun write(name: String, text: String, isExact: Boolean = false) {
         ProjectRoot.requirePresent(rootDirectory)
         val file = fileOf(name)
         val previous = if (file.isFile) file.readUtf8Text() ?: throw IOException("${file.path} isn't UTF-8 text.") else null
         file.parentFile.mkdirs()
-        file.writeTextAtomically(previous?.let(text::withLineBreaksOf) ?: text)
+        file.writeTextAtomically(if (previous == null || isExact) text else text.withEachLineBreakOf(previous))
         ownWrites.record(file)
         movedFiles.forget(PageNaming.pathOf(name))
         if (previous == null) refresh() else _revision.update { it + 1 }

@@ -27,11 +27,13 @@ internal fun CommandContext.readMarkdown(path: String): String? = documents.read
 
 /**
  * Writes the page or document at [path], a path from the project's root, through the store it belongs to.
+ *
+ * @param isExact Whether [text] is written with the line breaks it has, as putting back what the file held is.
  */
 @EditorMutation
-internal fun CommandContext.writeMarkdown(path: String, text: String) {
+internal fun CommandContext.writeMarkdown(path: String, text: String, isExact: Boolean = false) {
     val page = pageOf(path)
-    if (page != null) screenplay.write(page, text) else documents.write(path, text)
+    if (page != null) screenplay.write(page, text, isExact) else documents.write(path, text, isExact)
 }
 
 /**

@@ -23,6 +23,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @OptIn(EditorMutation::class)
 public object EditDocument : WriteCommand<EditDocument.Input> {
@@ -53,8 +54,8 @@ public object EditDocument : WriteCommand<EditDocument.Input> {
                 ?: return@withContext Applied.failed(missingSection(input.document, section, previous))
         } ?: input.text
         if (!isRestoring && text.length > previous.length) validateDocumentText(text)?.let { return@withContext Applied.failed(it) }
-        context.documents.write(input.document, text)
-        Applied(inverse = Invocation(EditDocument, Input(input.document, previous)))
+        context.documents.write(input.document, text, isExact = input.isExact)
+        Applied(inverse = Invocation(EditDocument, Input(input.document, previous, isExact = true)))
     }
 
     /**
@@ -64,11 +65,13 @@ public object EditDocument : WriteCommand<EditDocument.Input> {
 
     /**
      * @param section The heading of the section [text] replaces, or null for the whole document.
+     * @param isExact Whether [text] is what the document held, to be put back with its line breaks.
      */
     @Serializable
     public data class Input(
         @SerialName("document") val document: String,
         @SerialName("text") val text: String,
         @SerialName("section") val section: String? = null,
+        @Transient internal val isExact: Boolean = false,
     )
 }

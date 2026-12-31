@@ -24,6 +24,8 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.PlaceActors
 import com.pandulapeter.kubrikoCreator.commands.scenes.RemoveActors
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsValues
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneSettings
+import com.pandulapeter.kubrikoCreator.commands.screenplay.EditDocument
+import com.pandulapeter.kubrikoCreator.commands.screenplay.EditPage
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
@@ -155,6 +157,34 @@ class UndoingToTheByteTest {
             listOf(1, 2, 3).forEach { step ->
                 executor.stepForward()
                 assertEquals(texts[step], file.readText())
+            }
+        }
+    }
+
+    @Test
+    fun pagesAndDocumentsMixingLineBreaksKeepThem() = runTest {
+        val root = testDirectory()
+        val files = listOf("screenplay/hero.md", "docs/hero.md").map { File(root, it) }
+        files.forEach { it.apply { parentFile.mkdirs() }.writeText(MIXED_LINE_BREAKS) }
+        val context = commandContext(rootDirectory = root, documents = listOf("docs/hero.md")).apply { screenplay.refresh() }
+        val executor = CommandExecutor(context, testScope())
+        val edited = MIXED_LINE_BREAKS.replace("Two.", "Second.")
+        listOf(
+            edited.replace("\r\n", "\n") to edited,
+            "# Hero\n\nOne.\nFour.\n" to "# Hero\r\n\nOne.\nFour.\n",
+            "# Hero\n\nOne.\nNew.\nTwo.\nThree.\nFour.\n" to "# Hero\r\n\nOne.\nNew.\nTwo.\r\nThree.\r\nFour.\n",
+            "" to "",
+        ).forEach { (typed, written) ->
+            listOf(Invocation(EditPage, EditPage.Input("hero", typed)), Invocation(EditDocument, EditDocument.Input("docs/hero.md", typed))).zip(files).forEach { (invocation, file) ->
+                executor.make(invocation)
+                assertEquals(written, file.readText(), invocation.commandName)
+                repeat(2) {
+                    executor.stepBack()
+                    assertEquals(MIXED_LINE_BREAKS, file.readText(), "Undoing ${invocation.commandName}")
+                    executor.stepForward()
+                    assertEquals(written, file.readText(), "Redoing ${invocation.commandName}")
+                }
+                executor.stepBack()
             }
         }
     }

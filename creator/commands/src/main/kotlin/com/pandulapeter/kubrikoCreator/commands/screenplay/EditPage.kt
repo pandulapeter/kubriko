@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 @OptIn(EditorMutation::class)
 public object EditPage : WriteCommand<EditPage.Input> {
@@ -47,8 +48,8 @@ public object EditPage : WriteCommand<EditPage.Input> {
             PageText.withSectionReplaced(previous, section, input.text) ?: return@withContext Applied.failed(missingSection(input.page, section, previous))
         } ?: input.text
         if (input.section != null) validatePageText(text)?.let { return@withContext Applied.failed(it) }
-        context.screenplay.write(input.page, text)
-        Applied(inverse = Invocation(EditPage, Input(input.page, previous)))
+        context.screenplay.write(input.page, text, isExact = input.isExact)
+        Applied(inverse = Invocation(EditPage, Input(input.page, previous, isExact = true)))
     }
 
     /**
@@ -58,11 +59,13 @@ public object EditPage : WriteCommand<EditPage.Input> {
 
     /**
      * @param section The heading of the section [text] replaces, or null for the whole page.
+     * @param isExact Whether [text] is what the page held, to be put back with its line breaks.
      */
     @Serializable
     public data class Input(
         @SerialName("page") val page: String,
         @SerialName("text") val text: String,
         @SerialName("section") val section: String? = null,
+        @Transient internal val isExact: Boolean = false,
     )
 }

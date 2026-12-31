@@ -68,7 +68,7 @@ private fun CommandContext.followMentions(moves: List<PathMove>): Map<String, St
             previous[followed.oldPath] = followed.oldText
             written[path] = followed.oldText
         } catch (exception: Exception) {
-            written.forEach { (writtenPath, text) -> runCatching { writeMarkdown(writtenPath, text) } }
+            written.forEach { (writtenPath, text) -> runCatching { writeMarkdown(writtenPath, text, isExact = true) } }
             report(ConsoleEntry.Status(CommandProblem.MENTIONS_NOT_FOLLOWED, isError = true, arguments = listOf(path, exception.message ?: exception.toString())))
             return null
         }

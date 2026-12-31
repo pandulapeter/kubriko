@@ -45,15 +45,15 @@ internal object RestoreMarkdown : WriteCommand<RestoreMarkdown.Input> {
             input.contents.forEach { (path, text) ->
                 val current = context.readMarkdown(path)
                 if (current == null) {
-                    previous.forEach { (written, before) -> context.writeMarkdown(written, before) }
+                    previous.forEach { (written, before) -> context.writeMarkdown(written, before, isExact = true) }
                     val problem = if (context.documents.fileOf(path).isFile) CommandProblem.DOCUMENT_UNREADABLE else CommandProblem.MARKDOWN_MISSING
                     return@withContext Applied.failed(Rejection(problem, path))
                 }
-                context.writeMarkdown(path, text)
+                context.writeMarkdown(path, text, isExact = true)
                 previous[path] = current
             }
         } catch (exception: Exception) {
-            previous.forEach { (written, before) -> runCatching { context.writeMarkdown(written, before) }.exceptionOrNull()?.let(exception::addSuppressed) }
+            previous.forEach { (written, before) -> runCatching { context.writeMarkdown(written, before, isExact = true) }.exceptionOrNull()?.let(exception::addSuppressed) }
             throw exception
         }
         Applied(inverse = Invocation(RestoreMarkdown, Input(previous)))

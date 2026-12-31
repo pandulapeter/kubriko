@@ -67,7 +67,7 @@ internal object KeepPageImages : WriteCommand<KeepPageImages.Input> {
                 previous[pagePath] = text
             }
         } catch (exception: Exception) {
-            previous.forEach { (written, before) -> runCatching { context.writeMarkdown(written, before) }.exceptionOrNull()?.let(exception::addSuppressed) }
+            previous.forEach { (written, before) -> runCatching { context.writeMarkdown(written, before, isExact = true) }.exceptionOrNull()?.let(exception::addSuppressed) }
             copies.forEach { copy -> runCatching { ReplaceFiles.delete(context, copy) }.exceptionOrNull()?.let(exception::addSuppressed) }
             throw exception
         }

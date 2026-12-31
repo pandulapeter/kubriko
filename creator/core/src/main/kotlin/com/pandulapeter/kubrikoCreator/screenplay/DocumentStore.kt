@@ -16,7 +16,7 @@ import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectRoot
 import com.pandulapeter.kubrikoCreator.project.ResourceScanner
-import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
+import com.pandulapeter.kubrikoCreator.project.withEachLineBreakOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -121,15 +121,17 @@ public class DocumentStore(
     }
 
     /**
-     * Writes the document at [path] with [text], keeping the line breaks the file has; refuses a document that isn't
-     * UTF-8 text, which would be replaced rather than edited.
+     * Writes the document at [path] with [text], keeping the line break each line of the file has; refuses a document
+     * that isn't UTF-8 text, which would be replaced rather than edited.
+     *
+     * @param isExact Whether [text] is written with the line breaks it has, as putting back what the document held is.
      */
     @EditorMutation
-    public fun write(path: String, text: String) {
+    public fun write(path: String, text: String, isExact: Boolean = false) {
         ProjectRoot.requirePresent(rootDirectory)
         val file = fileOf(path)
         val previous = if (file.isFile) file.readUtf8Text() ?: throw IOException("${file.path} isn't UTF-8 text.") else null
-        file.writeTextAtomically(previous?.let(text::withLineBreaksOf) ?: text)
+        file.writeTextAtomically(if (previous == null || isExact) text else text.withEachLineBreakOf(previous))
         ownWrites.record(file)
         movedFiles.forget(path)
         _revision.update { it + 1 }

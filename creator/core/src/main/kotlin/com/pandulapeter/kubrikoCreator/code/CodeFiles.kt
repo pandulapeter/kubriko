@@ -13,6 +13,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.FileStamp
 import com.pandulapeter.kubrikoCreator.project.ProjectRoot
+import com.pandulapeter.kubrikoCreator.project.withEachLineBreakOf
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import com.pandulapeter.kubrikoCreator.project.withUnixLineBreaks
 import com.pandulapeter.kubrikoCreator.screenplay.utf8TextOrNull
@@ -87,16 +88,30 @@ public class CodeFiles(
     }.distinctUntilChanged { old, new -> old == new && new !is CodeFile.Text }.flowOn(ioDispatcher)
 
     /**
-     * Writes the file at [path] with [text], keeping the line breaks it has, or creates it and the folders it needs.
+     * What the file at [path] holds if its lines end in both kinds of line breaks, which [read] can't tell, or null.
+     */
+    public fun readMixingLineBreaks(path: String): String? = fileOf(path)?.takeIf { it.isFile }?.readText()?.takeIf { it != it.withLineBreaksOf(it) }
+
+    /**
+     * Writes the file at [path] with [text], keeping the line break each of its lines has, or creates it and the folders it
+     * needs.
      *
      * @param hasWindowsLineBreaks Which line breaks it gets when it is created.
+     * @param isExact Whether [text] is written with the line breaks it has, as putting back what the file held is.
      */
     @EditorMutation
-    public fun write(path: String, text: String, hasWindowsLineBreaks: Boolean = false) {
+    public fun write(path: String, text: String, hasWindowsLineBreaks: Boolean = false, isExact: Boolean = false) {
         ProjectRoot.requirePresent(rootDirectory)
         val file = fileOf(path) ?: throw IOException("$path isn't in the project.")
         file.parentFile.mkdirs()
-        file.writeTextAtomically(if (file.isFile) text.withLineBreaksOf(file.readText()) else if (hasWindowsLineBreaks) text.withLineBreaksOf("\r\n") else text)
+        file.writeTextAtomically(
+            when {
+                isExact -> text
+                file.isFile -> text.withEachLineBreakOf(file.readText())
+                hasWindowsLineBreaks -> text.withLineBreaksOf("\r\n")
+                else -> text
+            },
+        )
     }
 
     @EditorMutation

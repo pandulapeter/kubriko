@@ -36,7 +36,7 @@ public object WriteCode : WriteCommand<WriteCode.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.File(input.path)
 
-    override fun retainedBytes(input: Input): Long = retainedBytesOf(input.text.orEmpty()) + retainedBytesOf(input.known.orEmpty())
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input.text.orEmpty()) + retainedBytesOf(input.known.orEmpty()) + retainedBytesOf(input.mixingLineBreaks.orEmpty())
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         context.codeFiles.fileOf(input.path) == null -> Rejection(CommandProblem.CODE_UNREADABLE, input.path)
@@ -54,10 +54,17 @@ public object WriteCode : WriteCommand<WriteCode.Input> {
             found?.text == input.text -> Applied(inverse = null, isUnchanged = true)
             found?.text != input.known -> Applied.failed(Rejection(CommandProblem.CODE_CHANGED, input.path))
             else -> try {
-                context.editing(listOf(input.path)) { input.text?.let { context.codeFiles.write(input.path, it, input.hasWindowsLineBreaks) } ?: context.codeFiles.delete(input.path) }
+                val mixingLineBreaks = context.codeFiles.readMixingLineBreaks(input.path)
+                context.editing(listOf(input.path)) {
+                    when {
+                        input.text == null -> context.codeFiles.delete(input.path)
+                        input.mixingLineBreaks != null -> context.codeFiles.write(input.path, input.mixingLineBreaks, isExact = true)
+                        else -> context.codeFiles.write(input.path, input.text, input.hasWindowsLineBreaks)
+                    }
+                }
                 if (found == null || input.text == null) context.onFilesChanged()
                 if (found == null) context.movedFiles.forget(input.path)
-                Applied(inverse = Invocation(WriteCode, Input(input.path, input.known, input.text, found?.hasWindowsLineBreaks ?: input.hasWindowsLineBreaks)))
+                Applied(inverse = Invocation(WriteCode, Input(input.path, input.known, input.text, found?.hasWindowsLineBreaks ?: input.hasWindowsLineBreaks, mixingLineBreaks)))
             } catch (exception: IOException) {
                 Applied.failed(exception)
             }
@@ -69,11 +76,13 @@ public object WriteCode : WriteCommand<WriteCode.Input> {
      * @param text What it holds from now on, with `\n` line breaks, or null to delete it, as undoing its creation does.
      * @param known What it held when it was last read, or null if there was none, so that it is created.
      * @param hasWindowsLineBreaks Which line breaks the file gets when it is created; one that is there keeps its own.
+     * @param mixingLineBreaks [text] with the line breaks it had when they were of both kinds, for undo to put back.
      */
     public data class Input(
         val path: String,
         val text: String?,
         val known: String?,
         val hasWindowsLineBreaks: Boolean = false,
+        val mixingLineBreaks: String? = null,
     )
 }

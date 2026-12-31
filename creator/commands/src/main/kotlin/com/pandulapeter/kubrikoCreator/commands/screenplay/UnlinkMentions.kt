@@ -63,7 +63,7 @@ internal object UnlinkMentions : WriteCommand<UnlinkMentions.Input> {
                 }
             }
         } catch (exception: Exception) {
-            previous.forEach { (written, before) -> runCatching { context.writeMarkdown(written, before) }.exceptionOrNull()?.let(exception::addSuppressed) }
+            previous.forEach { (written, before) -> runCatching { context.writeMarkdown(written, before, isExact = true) }.exceptionOrNull()?.let(exception::addSuppressed) }
             throw exception
         }
         Applied(

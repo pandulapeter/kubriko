@@ -11,16 +11,21 @@ package com.pandulapeter.kubrikoCreator.commands.code
 
 import com.pandulapeter.kubrikoCreator.code.CodeFiles
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.testScope
+import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.runTest
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -28,6 +33,30 @@ class WriteCodeTest {
     private val path = "src/desktopMain/kotlin/Main.kt"
 
     private fun CommandContext.file() = File(project.rootDirectory, path).apply { parentFile.mkdirs() }
+
+    @Test
+    fun aFileMixingLineBreaksKeepsThemAndGetsThemBack() = runTest {
+        val root = testDirectory()
+        val mixed = "class A\r\n\nfun a() = 1\r\nfun b() = 2\n"
+        val file = File(root, "src/A.kt").apply { parentFile.mkdirs() }.apply { writeText(mixed) }
+        listOf(
+            "class A\n\nfun a() = 3\nfun b() = 2\n" to "class A\r\n\nfun a() = 3\r\nfun b() = 2\n",
+            "class A\n\nfun b() = 2\n" to "class A\r\n\nfun b() = 2\n",
+            null to null,
+        ).forEach { (text, written) ->
+            val executor = CommandExecutor(commandContext(rootDirectory = root), testScope())
+            fun held() = file.takeIf { it.isFile }?.readText()
+            assertIs<CommandOutcome.Success>(executor.execute(Invocation(WriteCode, WriteCode.Input("src/A.kt", text, known = mixed.replace("\r\n", "\n")))))
+            assertEquals(written, held())
+            repeat(2) {
+                assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+                assertEquals(mixed, held())
+                assertIs<CommandOutcome.Success>(executor.step(isUndo = false))
+                assertEquals(written, held())
+            }
+            assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+        }
+    }
 
     @Test
     fun aFileIsSavedWithItsLineBreaksAndUndone() = runTest {
