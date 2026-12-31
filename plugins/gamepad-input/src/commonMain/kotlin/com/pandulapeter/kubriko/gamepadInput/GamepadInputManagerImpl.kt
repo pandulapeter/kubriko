@@ -39,9 +39,14 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
-import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.concurrent.Volatile
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.math.hypot
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeSource
 
+@OptIn(ExperimentalAtomicApi::class)
 internal class GamepadInputManagerImpl(
     private val deadZone: Float,
     private val triggerThreshold: Float,
@@ -59,6 +64,8 @@ internal class GamepadInputManagerImpl(
     private var virtualGamepadCount = 0
     private val _connectedGamepadCount = MutableStateFlow(0)
     override val connectedGamepadCount = _connectedGamepadCount.asStateFlow()
+
+    @Volatile
     private var gamepadEventHandler: GamepadEventHandler? = null
     private val gamepadInputAwareActors by autoInitializingLazy {
         actorManager.actorsOfType<GamepadInputAware>()
@@ -78,10 +85,11 @@ internal class GamepadInputManagerImpl(
      */
     private val hasFocusNavigationInput = MutableStateFlow(false)
 
-    /** Whether a button could be pressed and let go of between two ticks, and with it between two polls. */
-    private val isTickingSlowly = MutableStateFlow(false)
-    private var ticksSinceSlowOne = TICKS_UNTIL_NOT_SLOW
-    private var pollsSinceTick = 0
+    /** Keeps the polls between ticks from overlapping the ones of the ticks. */
+    private val isPolling = AtomicBoolean(false)
+
+    @Volatile
+    private var lastTickMark = TimeSource.Monotonic.markNow()
     private val focusNavigator = GamepadFocusNavigator(gamepads, this)
     /** Scratch storage for applyDeadZone(), which has to return two values without allocating. */
     private var deadZonedX = 0f
@@ -96,8 +104,8 @@ internal class GamepadInputManagerImpl(
                 forgetTaps()
             }
             .launchIn(scope + Dispatchers.Main)
-        scope.launch(Dispatchers.Main) {
-            combine(isTickingSlowly, stateManager.isFocused) { isTickingSlowly, isFocused -> isTickingSlowly && isFocused }
+        scope.launch(Dispatchers.Default) {
+            combine(_connectedGamepadCount, stateManager.isFocused) { count, isFocused -> count > 0 && isFocused }
                 .distinctUntilChanged()
                 .collectLatest { if (it) pollBetweenTicks() }
         }
@@ -191,7 +199,8 @@ internal class GamepadInputManagerImpl(
         wasFocused = true
         val gamepadEventHandler = gamepadEventHandler
         if (gamepadEventHandler == null && virtualGamepadCount == 0 && _connectedGamepadCount.value == 0) return
-        gamepadEventHandler?.poll()
+        gamepadEventHandler?.pollUnlessPolling()
+        lastTickMark = TimeSource.Monotonic.markNow()
         var connectedCount = 0
         for (index in 0 until MAX_GAMEPAD_COUNT) {
             val rawGamepad = virtualGamepads[index]?.state ?: rawGamepads[index]
@@ -201,15 +210,6 @@ internal class GamepadInputManagerImpl(
             updateGamepad(gamepads[index], rawGamepad)
         }
         _connectedGamepadCount.value = connectedCount
-        pollsSinceTick = 0
-        if (deltaTimeInMilliseconds > SLOW_TICK_IN_MILLISECONDS) {
-            ticksSinceSlowOne = 0
-        } else if (ticksSinceSlowOne < TICKS_UNTIL_NOT_SLOW) {
-            ticksSinceSlowOne++
-        }
-        // The polls in between come on the main thread, and must not overlap the ones above.
-        isTickingSlowly.value = connectedCount > 0 && ticksSinceSlowOne < TICKS_UNTIL_NOT_SLOW &&
-                !Dispatchers.Main.immediate.isDispatchNeeded(EmptyCoroutineContext)
         hasFocusNavigationInput.value = isFocusNavigationEnabled && connectedCount > 0 && (focusNavigator.isAnyFocusDirectionHeld() ||
                 focusNavigator.isAnyGamepadPressing(GamepadButton.SOUTH) || focusNavigator.isAnyGamepadPressing(GamepadButton.EAST))
     }
@@ -234,9 +234,9 @@ internal class GamepadInputManagerImpl(
         gamepad.leftTrigger = rawGamepad.leftTrigger.coerceIn(0f, 1f)
         gamepad.rightTrigger = rawGamepad.rightTrigger.coerceIn(0f, 1f)
         val previousButtons = gamepad.pressedButtons
-        val tappedButtons = rawGamepad.tappedButtons
-        val pressedButtons = rawGamepad.pressedButtons or tappedButtons
-        rawGamepad.forgetTaps()
+        val heldButtons = rawGamepad.pressedButtons
+        val tappedButtons = rawGamepad.takeTaps()
+        val pressedButtons = heldButtons or tappedButtons
         // A button that went down again was let go of in between.
         val stillPressedButtons = previousButtons and tappedButtons.inv()
         if (stillPressedButtons != previousButtons) {
@@ -263,14 +263,27 @@ internal class GamepadInputManagerImpl(
         }
     }
 
-    /** Runs while the ticks are slow, and gives up once they have stopped, until the next slow one. */
+    /** Only polls while no tick does so for long, whether the ticks are rare or one of them takes long. */
     private suspend fun pollBetweenTicks() {
-        while (pollsSinceTick < MAXIMUM_POLLS_BETWEEN_TICKS) {
-            delay(POLLING_INTERVAL_IN_MILLISECONDS)
-            pollsSinceTick++
-            gamepadEventHandler?.poll()
+        while (gamepadEventHandler?.isPolled != false) {
+            val timeSinceTick = lastTickMark.elapsedNow()
+            if (timeSinceTick < LONGEST_TIME_WITHOUT_POLL) {
+                delay(LONGEST_TIME_WITHOUT_POLL - timeSinceTick)
+            } else {
+                gamepadEventHandler?.pollUnlessPolling()
+                delay(POLLING_INTERVAL)
+            }
         }
-        isTickingSlowly.value = false
+    }
+
+    private fun GamepadEventHandler.pollUnlessPolling() {
+        if (isPolling.compareAndSet(expectedValue = false, newValue = true)) {
+            try {
+                poll()
+            } finally {
+                isPolling.store(false)
+            }
+        }
     }
 
     /**
@@ -388,12 +401,8 @@ internal class GamepadInputManagerImpl(
     override fun onDispose() = stopListening(shouldNotifyActors = false)
 
     private companion object {
-        /** Ticks no further apart than this see every tap: the shortest ones of a finger take longer. */
-        const val SLOW_TICK_IN_MILLISECONDS = 40
-
-        /** A rate the display's frames don't divide into evenly has shorter ticks among the slow ones. */
-        const val TICKS_UNTIL_NOT_SLOW = 30
-        const val POLLING_INTERVAL_IN_MILLISECONDS = 16L
-        const val MAXIMUM_POLLS_BETWEEN_TICKS = 200
+        /** Polls no further apart than this see every tap: the shortest ones of a finger take longer. */
+        val LONGEST_TIME_WITHOUT_POLL = 40.milliseconds
+        val POLLING_INTERVAL = 16.milliseconds
     }
 }

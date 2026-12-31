@@ -19,9 +19,9 @@ import kotlinx.coroutines.flow.StateFlow
  * all platforms, so a game only has to be written against [GamepadButton] and [GamepadState].
  *
  * A button pressed and let go of between two ticks counts as pressed on the next one, and as released on the one after it. So
- * does the button of a trigger, though [GamepadState] only has how far a trigger is pulled at the tick. Android always
- * notices such a tap. The other platforms do by reading the gamepads between ticks that are far apart, if the game ticks on
- * the main thread, as a viewport makes it, and doesn't keep that thread busy meanwhile.
+ * does the button of a trigger, though [GamepadState] only has how far a trigger is pulled at the tick. That holds however far
+ * apart the ticks are, a stopped [com.pandulapeter.kubriko.helpers.TickSource] included, but not for what is tapped while the
+ * game is unfocused. Only the web misses a tap during a tick that keeps the page's single thread busy.
  */
 sealed class GamepadInputManager(
     isLoggingEnabled: Boolean,

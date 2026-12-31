@@ -19,6 +19,7 @@ import com.pandulapeter.kubriko.testFixtures.newManualKubriko
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import javax.swing.SwingUtilities
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -140,31 +141,59 @@ class GamepadInputManagerTest {
     }
 
     @Test
-    fun aRateWithShorterTicksAmongTheSlowOnesIsPolledInBetweenToo() = withGamepads { kubriko, _, handler, _ ->
-        val polls = AtomicInteger()
-        handler.connect(0)
-        handler.onPoll = { polls.incrementAndGet() }
-        SwingUtilities.invokeAndWait {
-            kubriko.tick(deltaTimeInMilliseconds = 50)
-            kubriko.tick(deltaTimeInMilliseconds = 33)
-        }
+    fun aButtonTappedBetweenTheTicksOfAnotherThreadIsReported() = withGamepads { kubriko, _, handler, actor ->
+        val pad = PolledButton(handler)
+        kubriko.tick()
+        actor.events.clear()
 
-        val pollsOfTicks = polls.get()
-        awaitCondition { polls.get() > pollsOfTicks + 1 }
+        pad.tap()
+        kubriko.tick(count = 2)
+
+        assertEquals(listOf("pressed 0 SOUTH", "released 0 SOUTH"), actor.events)
     }
 
     @Test
-    fun aGameThatTicksOnAnotherThreadIsOnlyPolledByItsTicks() = withGamepads { kubriko, _, handler, _ ->
-        val polls = AtomicInteger()
-        handler.connect(0)
-        handler.onPoll = { polls.incrementAndGet() }
+    fun aButtonTappedDuringALongTickIsReportedOnTheNextOne() = withGamepads { kubriko, _, handler, actor ->
+        val pad = PolledButton(handler)
+        kubriko.tick()
+        actor.events.clear()
 
-        repeat(5) {
-            kubriko.tick(deltaTimeInMilliseconds = 200)
-            Thread.sleep(40)
+        actor.onNextState = pad::tap
+        SwingUtilities.invokeAndWait {
+            kubriko.tick()
+            assertEquals(emptyList(), actor.events)
+            kubriko.tick(count = 2)
         }
 
-        assertEquals(5, polls.get())
+        assertEquals(listOf("pressed 0 SOUTH", "released 0 SOUTH"), actor.events)
+    }
+
+    /** As Android's window events do in a game with a tick source of its own. */
+    @Test
+    fun everyTapIsReportedOnceWhileTheMainThreadWritesAndAnotherOneTicks() = withGamepads { kubriko, _, handler, actor ->
+        val gamepad = handler.connect(0)
+        kubriko.tick()
+        actor.events.clear()
+        val tapCount = 20_000
+        val reportedPresses = AtomicInteger()
+        actor.onPressed = { reportedPresses.incrementAndGet() }
+        val isDone = AtomicBoolean()
+        val writer = thread {
+            repeat(tapCount) { tap ->
+                gamepad.setButton(GamepadButton.SOUTH, true)
+                gamepad.setButton(GamepadButton.SOUTH, false)
+                val deadline = System.nanoTime() + 1_000_000_000L
+                while (reportedPresses.get() <= tap && System.nanoTime() < deadline) Thread.onSpinWait()
+                if (reportedPresses.get() != tap + 1) return@thread isDone.set(true)
+            }
+            isDone.set(true)
+        }
+
+        while (!isDone.get()) kubriko.tick()
+        writer.join()
+        kubriko.tick(count = 2)
+
+        assertEquals(tapCount, reportedPresses.get())
     }
 
     @Test
@@ -302,18 +331,44 @@ class GamepadInputManagerTest {
         override fun poll() = onPoll()
     }
 
+    /** A button of the gamepad in the first slot that a platform only tells of when polled. */
+    private class PolledButton(handler: FakeGamepadEventHandler) {
+        private val isHeld = AtomicBoolean()
+        private val pollsWhileHeld = AtomicInteger()
+
+        init {
+            val gamepad = handler.connect(0)
+            handler.onPoll = {
+                val isPressed = isHeld.get()
+                gamepad.setButton(GamepadButton.SOUTH, isPressed)
+                if (isPressed) pollsWhileHeld.incrementAndGet()
+            }
+        }
+
+        /** Holds the button until it was polled. */
+        fun tap() {
+            isHeld.set(true)
+            awaitCondition { pollsWhileHeld.get() > 0 }
+            isHeld.set(false)
+        }
+    }
+
     private class RecordingActor : GamepadInputAware {
         var hasReceivedState = false
+        var onNextState: () -> Unit = {}
+        var onPressed: () -> Unit = {}
         val events = mutableListOf<String>()
         val handledSlots = mutableListOf<Int>()
 
         override fun handleGamepadState(gamepad: GamepadState) {
             hasReceivedState = true
             handledSlots.add(gamepad.index)
+            onNextState.also { onNextState = {} }()
         }
 
         override fun onGamepadButtonPressed(gamepad: GamepadState, button: GamepadButton) {
             events.add("pressed ${gamepad.index} $button")
+            onPressed()
         }
 
         override fun onGamepadButtonReleased(gamepad: GamepadState, button: GamepadButton) {

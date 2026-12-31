@@ -14,10 +14,13 @@ import androidx.compose.runtime.Composable
 /**
  * The platform side of the plugin. Implementations keep the array they were handed in [startListening] and fill
  * it with the current values of every gamepad slot, either from platform callbacks as they arrive or during
- * [poll], which is called from the thread that drives the game loop on every tick, and also in between while the ticks are far
- * apart if that is the main thread.
+ * [poll], which is called on every tick, from the thread that drives the game loop, and in between while the ticks are far apart,
+ * from a background thread where there is one, but never twice at once.
  */
 internal interface GamepadEventHandler {
+
+    /** Whether the values only change in [poll]. */
+    val isPolled get() = true
 
     @Composable
     fun isValid(): Boolean

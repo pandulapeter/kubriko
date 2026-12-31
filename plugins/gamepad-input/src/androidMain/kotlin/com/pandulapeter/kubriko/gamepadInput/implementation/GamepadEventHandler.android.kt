@@ -75,6 +75,8 @@ internal actual fun createGamepadEventHandler(): GamepadEventHandler = object : 
         gamepads = null
     }
 
+    override val isPolled = false
+
     override fun poll() = Unit
 
     override fun onFocusLost() {

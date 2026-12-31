@@ -41,9 +41,11 @@ disconnected, and a replaced handler leaves the virtual slots connected.
 A tap shorter than a tick is latched, as the keyboard and pointer plugins do: `RawGamepadState` notes what went down until the
 manager has reported it (`forgetTaps`), so it is pressed for one tick, and a held button pressed again is reported released
 first. Nothing is latched while the game is unfocused, where Android's events go on arriving but no tick may come to report
-them. Those events reach it whenever they come. The other backends only offer the current values, so the manager also
-polls between ticks (`pollBetweenTicks`) while they are more than 40 ms apart, only for a game that ticks on the main thread, so
-that no two polls overlap; a tap within one tick that blocks the main thread for longer is still lost there.
+them. Those events reach it whenever they come, on the main thread, whichever one the game ticks on, so the taps are atomic. The
+other backends only offer the current values, so the manager also polls once no tick has for 40 ms (`pollBetweenTicks`), which
+goes on during a tick that takes long and while the tick source is stopped. It does so on a background thread, as Jamepad drops
+SDL's button events and a `GCController`'s handlers and the queue it calls them on belong to the app, and skips a poll
+while another is running (`isPolling`). A browser keeps no history and has no such thread: a tap during a long tick is lost there.
 
 Slots are sticky in every backend: a controller keeps the index it was first given until it disconnects.
 
