@@ -109,6 +109,9 @@ class ProjectOrderRandomTest {
 
         /** Whether a commit or a discard still waits for the writes before it. */
         private var isWaiting = false
+
+        /** Whether a build still waits for the writes before it, which every command given meanwhile waits for too. */
+        private var isBuildWaiting = false
         private lateinit var controller: WorkspaceController
         private lateinit var store: BlockTypeStore
 
@@ -187,6 +190,7 @@ class ProjectOrderRandomTest {
                 build = object : ProjectBuild {
                     override suspend fun run(taskPath: String, arguments: List<String>, onEvent: (GradleBuildEvent) -> Unit): Boolean {
                         log += "a build starts"
+                        isBuildWaiting = false
                         val missed = unwrittenAtPlay.filter { (name, definition) -> name in unwritten && unwritten[name] == definition }
                         if (missed.isNotEmpty()) missedByBuilds += missed.keys
                         return false
@@ -224,7 +228,10 @@ class ProjectOrderRandomTest {
                 13 -> (controller.git.state.value as? GitState.Ready)?.changes?.randomOrNull(random)?.let { discard(it.paths) }
                 14 -> {
                     unwrittenAtPlay = unwritten.toMap()
-                    changing("play") { controller.playing.play() }
+                    changing("play") {
+                        isBuildWaiting = true
+                        controller.playing.play()
+                    }
                 }
                 15 -> reopen()
                 16 -> {
@@ -277,13 +284,28 @@ class ProjectOrderRandomTest {
             finishWaiting()
             log += name
             val before = shown()
+            val isMadeLater = isBuildWaiting
             change()
+            if (isMadeLater) awaitBuild()
             val after = shown()
-            (before.keys + after.keys).filter { before[it] != after[it] }.forEach { type ->
+            // What was read from the disk meanwhile is no change of the command's.
+            val read = if (isMadeLater) onDisk() else null
+            (before.keys + after.keys).filter { before[it] != after[it] && (read == null || read[it] != after[it]) }.forEach { type ->
                 val definition = after[type]
                 unwritten[type] = definition
                 if (definition == null) expected -= type else expected[type] = definition
             }
+        }
+
+        /**
+         * Goes on until the build starts, in steps too short for what a command waiting for that changes to be written.
+         */
+        private fun awaitBuild() {
+            repeat(50) {
+                if (!isBuildWaiting) return
+                advance(10)
+            }
+            fail("A build never started.")
         }
 
         /**

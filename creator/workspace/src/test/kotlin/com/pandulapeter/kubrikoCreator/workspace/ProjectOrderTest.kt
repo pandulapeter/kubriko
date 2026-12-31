@@ -14,6 +14,9 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
+import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.MoveToFolder
 import com.pandulapeter.kubrikoCreator.commands.git.Commit
 import com.pandulapeter.kubrikoCreator.commands.git.DiscardChanges
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
@@ -125,6 +128,29 @@ class ProjectOrderTest {
         assertFalse(File(root, "$GENERATED/Coin.kt").exists(), "The code of a type that is deleted came back. Shown: ${controller.typeNames}, git status:\n$changes")
         assertEquals(listOf("Wall"), controller.typeNames)
         assertTrue(store.isGeneratedCodeAsLeft(), "Every build would generate the code again.")
+    }
+
+    /**
+     * The build starts from what was shown when it was asked for, and nothing asked for since is lost, even if git puts the files
+     * back before it is written.
+     */
+    @Test
+    fun whatIsChangedWhileABuildWaitsForTheWritesIsMadeOnceItStarts() = runTest {
+        prepare()
+        var builtFrom = emptySet<String>()
+        val controller = open(onBuild = { builtFrom = File(root, ".kubriko/actors").walk().filter { it.isFile }.map { it.name }.toSet() })
+        advance(3_000)
+        controller.commands.dispatch(Invocation(CreateActorType, ActorTypeDefinition(name = "Ghost")))
+        controller.playing.play()
+        controller.commands.dispatch(Invocation(DeleteActorType, DeleteActorType.Input("Ghost")))
+        controller.commands.dispatch(Invocation(CreateFolder, CreateFolder.Input(FolderGroup.ACTOR_TYPES, "foes")))
+        controller.commands.dispatch(Invocation(MoveToFolder, MoveToFolder.Input("Coin", "foes")))
+        while (builtFrom.isEmpty()) advance(10)
+        assertEquals(setOf("Coin.json", "Ghost.json", "Wall.json"), builtFrom)
+        git("reset", "--quiet", "--hard")
+        advance(10_000)
+        assertEquals(listOf("Coin", "Wall"), controller.typeNames)
+        assertEquals(setOf("foes/Coin.json", "Wall.json"), File(root, ".kubriko/actors").walk().filter { it.isFile }.map { it.relativeTo(File(root, ".kubriko/actors")).invariantSeparatorsPath }.toSet())
     }
 
     @Test
