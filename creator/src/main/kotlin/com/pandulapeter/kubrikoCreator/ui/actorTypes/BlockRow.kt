@@ -96,6 +96,7 @@ import org.jetbrains.compose.resources.stringResource
  * @param selection How it shows the selection it is in.
  * @param onClick Called when it is clicked beside what is in it, with whether Shift was held, or null when it can't be selected.
  * @param actions What its menu offers ([blockRowActions]).
+ * @param onCodeLeft Keeps the code typed for a Kotlin Block that can't be saved, for the user to copy.
  * @param endedSection The kind of the Block whose section this one ends, if it is an end Block, which names it.
  */
 @Composable
@@ -114,6 +115,7 @@ internal fun BlockRow(
     actions: List<ContextAction> = emptyList(),
     flashKey: Any? = null,
     endedSection: BlockKind? = null,
+    onCodeLeft: (String) -> Unit = {},
 ) {
     val hover = rememberHoverRevealState()
     val menu = row.menu
@@ -167,7 +169,7 @@ internal fun BlockRow(
                     label = Res.string.action_more_options,
                 )
             }
-            if (block is BlockDefinition.Kotlin) KotlinBlockButton(block, scope, onBlockChange)
+            if (block is BlockDefinition.Kotlin) KotlinBlockButton(block, scope, onBlockChange, onCodeLeft)
             IconActionButton(
                 modifier = Modifier.revealedWhen(isPointedAt),
                 icon = Res.drawable.ic_close,

@@ -15,6 +15,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.commands.AskedAndRefused
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.Rejection
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -43,6 +45,14 @@ internal class RefusedEdits {
         val kept = edits.filter { it.isIn(edit.shown, edit.area) }
         if (kept.size > MAXIMUM_COUNT) edits.remove(kept.firstOrNull { it.typed == null } ?: kept.first())
     }
+
+    /**
+     * Keeps the [code] typed for [thing] in [area] of the type [shown], which [commandName] would have saved had it not been
+     * changed elsewhere meanwhile.
+     */
+    fun addCode(shown: BlockTypeDefinition, area: EditorArea, commandName: String, thing: EditedThing?, code: String) = add(
+        RefusedEdit(area, shown, AskedAndRefused(commandName, Rejection(CommandProblem.CHANGED_MEANWHILE, shown.name), changedBy = null), thing, typed = code.ifBlank { null }),
+    )
 
     /**
      * Forgets what was asked for before about [subject] in [area] of [type], since something else was made of it now.

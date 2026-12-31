@@ -221,6 +221,7 @@ private fun ManagerTypeSections(
         managerTypeName = definition.name,
         code = definition.kotlinUi,
         onCodeChange = actions::setKotlinUi,
+        onCodeLeft = actions::keepKotlinUi,
     )
     HorizontalDivider(modifier = Modifier.padding(top = 8.dp))
     ComposableSection(

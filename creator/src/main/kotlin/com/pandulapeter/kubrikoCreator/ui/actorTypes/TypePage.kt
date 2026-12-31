@@ -164,8 +164,8 @@ internal fun TypePage(
                                 selected = if (isShown) selected.value else null,
                                 isShown = isShown,
                                 dragState = blockDrop.dragState,
-                                rangeActions = remember(actions, row.eventIndex) { actions.rangeActions(row.eventIndex) },
-                                onBlockChange = { actions.editBlock(row.eventIndex, row.blockIndex, it) },
+                                eventIndex = row.eventIndex,
+                                actions = actions,
                                 highlightKey = highlight?.key?.takeIf { highlight.eventIndex == row.eventIndex && highlight.blockIndex == row.blockIndex },
                             )
                         }
@@ -207,7 +207,7 @@ private fun WritingAfterRow(
 }
 
 /**
- * The Block at [blockIndex] of [paged]: its sentence, or while it is worked on, its card.
+ * The Block at [blockIndex] of [paged], the Event at [eventIndex]: its sentence, or while it is worked on, its card.
  */
 @Composable
 private fun PagedBlock(
@@ -219,8 +219,8 @@ private fun PagedBlock(
     selected: IntRange?,
     isShown: Boolean,
     dragState: BlockDragState,
-    rangeActions: BlockRangeActions,
-    onBlockChange: (BlockDefinition) -> Unit,
+    eventIndex: Int,
+    actions: BlockTypeEditorActions,
     highlightKey: Any?,
 ) {
     val list = page.list
@@ -233,7 +233,8 @@ private fun PagedBlock(
         list.onClicked(key, isExtending)
     }
     val run = (if (selection.isSelected) selected else null) ?: paged.nesting.closedRange(blockIndex, blockIndex)
-    val actions = blockRowActions(
+    val rangeActions = remember(actions, eventIndex) { actions.rangeActions(eventIndex) }
+    val rowActions = blockRowActions(
         blocks = paged.event.blocks,
         pasteProblem = list.pasteProblem,
         run = run,
@@ -251,14 +252,15 @@ private fun PagedBlock(
                 scope = paged.scopes[blockIndex],
                 index = blockIndex,
                 dragState = dragState,
-                onBlockChange = onBlockChange,
+                onBlockChange = { actions.editBlock(eventIndex, blockIndex, it) },
                 onRemove = { list.onRemoveOnly(key) },
                 row = row,
                 selection = selection,
                 onClick = onClick,
-                actions = actions,
+                actions = rowActions,
                 flashKey = flashKey,
                 endedSection = paged.endedSections[blockIndex],
+                onCodeLeft = { actions.keepBlockCode(eventIndex, blockIndex, it) },
             )
         } else {
             PageLine(
@@ -276,7 +278,7 @@ private fun PagedBlock(
                 row = row,
                 selection = selection,
                 onClick = onClick,
-                actions = actions,
+                actions = rowActions,
                 flashKey = flashKey,
             )
         }

@@ -79,6 +79,7 @@ internal fun BlockList(
     scope: BlockScope,
     dragState: BlockDragState,
     onBlockChange: (blockIndex: Int, BlockDefinition) -> Unit,
+    onCodeLeft: (blockIndex: Int, String) -> Unit,
     rangeActions: BlockRangeActions,
     highlight: ActorTypeHighlight?,
     addedBlock: AddedBlock?,
@@ -156,6 +157,7 @@ internal fun BlockList(
                     ),
                     flashKey = highlight?.key?.takeIf { highlight.blockIndex == index } ?: key.takeIf(itemKeys::isRecentlyAdded),
                     endedSection = endedSections[index],
+                    onCodeLeft = { onCodeLeft(index, it) },
                 )
             }
         }

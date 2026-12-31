@@ -48,6 +48,7 @@ internal fun KotlinUiSection(
     managerTypeName: String,
     code: String?,
     onCodeChange: (String) -> Unit,
+    onCodeLeft: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) = Column(
     modifier = modifier,
@@ -94,6 +95,7 @@ internal fun KotlinUiSection(
             code = code.orEmpty(),
             onCodeChange = onCodeChange,
             onDismiss = { isEditing = false },
+            onCodeLeft = onCodeLeft,
         )
     }
 }

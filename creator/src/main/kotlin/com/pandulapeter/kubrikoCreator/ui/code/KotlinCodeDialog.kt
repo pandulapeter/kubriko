@@ -18,6 +18,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -39,6 +40,8 @@ import org.jetbrains.compose.resources.stringResource
  * when it is asked for or left ([CodeEditorState]), so that nothing is generated from an unfinished line.
  *
  * @param onCodeChange Saves the code, also once what it belongs to is gone, so what is typed has to be kept then as well.
+ * @param onCodeLeft Keeps what is typed for the user to copy, when the dialog goes without being closed while the code was changed
+ *   elsewhere too: saving would drop that change.
  * @param hint What the code does, and what it can use.
  * @param names What the code can name, each put at the caret by clicking it.
  */
@@ -50,8 +53,10 @@ internal fun KotlinCodeDialog(
     onCodeChange: (String) -> Unit,
     onDismiss: () -> Unit,
     names: List<KotlinBlockNames.Name> = emptyList(),
+    onCodeLeft: (String) -> Unit = {},
 ) {
     val currentOnCodeChange by rememberUpdatedState(onCodeChange)
+    val currentOnCodeLeft by rememberUpdatedState(onCodeLeft)
     val state = remember {
         CodeEditorState(code) { text, _, onResult ->
             currentOnCodeChange(text)
@@ -76,6 +81,9 @@ internal fun KotlinCodeDialog(
         text = {
             // Also when the dialog goes without being closed: what can't be saved then, as its Block is gone, is kept as a refused edit.
             CodeLeaving(state, title)
+            DisposableEffect(state) {
+                onDispose { if (state.theirs != null) currentOnCodeLeft(state.draft.text.toString()) }
+            }
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

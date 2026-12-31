@@ -326,6 +326,7 @@ private fun ShownEventBlocks(
     scope = scope,
     changes = remember(actions, shown?.index) { actions.subjectChangesOf(shown?.index ?: 0) },
     onBlockChange = { blockIndex, block -> shown?.index?.let { actions.editBlock(it, blockIndex, block) } },
+    onCodeLeft = { blockIndex, code -> shown?.index?.let { actions.keepBlockCode(it, blockIndex, code) } },
     dragState = dragState,
     rangeActions = (shown?.index ?: 0).let { index -> remember(actions, index) { actions.rangeActions(index) } },
     highlight = highlight?.takeIf { it.eventIndex == shown?.index },

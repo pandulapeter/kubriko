@@ -27,13 +27,14 @@ import kubriko.creator.generated.resources.kotlin_block_title
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Opens the code of [block] in the code editor, with what it can name in [scope].
+ * Opens the code of [block] in the code editor, with what it can name in [scope]. What can't be saved goes to [onCodeLeft].
  */
 @Composable
 internal fun KotlinBlockButton(
     block: BlockDefinition.Kotlin,
     scope: BlockScope,
     onBlockChange: (BlockDefinition) -> Unit,
+    onCodeLeft: (String) -> Unit,
 ) {
     var isEditing by remember { mutableStateOf(false) }
     IconActionButton(
@@ -49,6 +50,7 @@ internal fun KotlinBlockButton(
             onCodeChange = { onBlockChange(block.copy(code = it)) },
             onDismiss = { isEditing = false },
             names = remember(scope) { KotlinBlockNames.of(scope) },
+            onCodeLeft = onCodeLeft,
         )
     }
 }

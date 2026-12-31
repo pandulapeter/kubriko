@@ -220,6 +220,8 @@ internal class BlockTypeEditorActions(
 
     fun setKotlinUi(code: String) = dispatch(Invocation(SetKotlinUi, SetKotlinUi.Input(name, code)).askedIn(EditorArea.DETAILS, typed = code))
 
+    fun keepKotlinUi(code: String) = refusedEdits.addCode(definition, EditorArea.DETAILS, SetKotlinUi.name, thing = null, code)
+
     fun createComposable() = dispatch(Invocation(CreateComposable, CreateComposable.Input(name)).askedIn(EditorArea.DETAILS))
 
     fun setSaved(isSaved: Boolean) = dispatch(Invocation(SetManagerSaved, SetManagerSaved.Input(name, isSaved)).askedIn(EditorArea.DETAILS))
@@ -464,6 +466,8 @@ internal class BlockTypeEditorActions(
             typed = (block as? BlockDefinition.Kotlin)?.code ?: TypedEdits.current?.text,
         ),
     )
+
+    fun keepBlockCode(eventIndex: Int, blockIndex: Int, code: String) = refusedEdits.addCode(definition, EditorArea.BLOCKS, EditBlock.name, blockAt(eventIndex, blockIndex), code)
 
     private fun blockAt(eventIndex: Int, blockIndex: Int) = definition.events.getOrNull(eventIndex)?.blocks?.getOrNull(blockIndex)?.let {
         EditedThing.Titled(BlockKind.of(it).title, definition.blockKey(eventIndex, blockIndex) ?: (eventIndex to blockIndex))
