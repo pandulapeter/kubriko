@@ -26,10 +26,20 @@ internal object SoundChecks {
     fun of(resources: List<ResourceFile>): List<HealthFinding> = resources.sortedBy { it.path }.flatMap { (path, file) ->
         when (ResourceKind.of(path)) {
             ResourceKind.SOUND -> soundFindings(path, file)
-            ResourceKind.MUSIC -> if (file.extension.lowercase() in ResourceKind.MUSIC.newExtensions) emptyList() else listOf(HealthFinding(HealthFinding.Kind.MUSIC_FORMAT, RelationSubject.Resource(path)))
+            ResourceKind.MUSIC -> listOf(HealthFinding(HealthFinding.Kind.MUSIC_FORMAT, RelationSubject.Resource(path))).filter { file.extension.lowercase() !in ResourceKind.MUSIC.newExtensions && sourceSetOf(path, file) !in sourceSetsOfOtherPlatforms }
             ResourceKind.SPRITE, ResourceKind.FONT, null -> emptyList()
         }
     }
+
+    /**
+     * The source set whose `composeResources` folder [file] is in at [path].
+     */
+    private fun sourceSetOf(path: String, file: File) = generateSequence(file) { it.parentFile }.drop(path.count { it == '/' } + 2).first().name
+
+    /**
+     * Those whose resources the desktop never gets.
+     */
+    private val sourceSetsOfOtherPlatforms = setOf("androidMain", "iosMain", "iosArm64Main", "iosSimulatorArm64Main", "appleMain", "nativeMain", "webMain", "wasmJsMain", "jsMain")
 
     private fun soundFindings(path: String, file: File): List<HealthFinding> {
         val format = SoundFormat.of(file) ?: return emptyList()

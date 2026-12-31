@@ -186,7 +186,7 @@ public data class HealthFinding(
         SOUND_TOO_LONG,
 
         /**
-         * Music in a format the desktop doesn't play ([SoundChecks]).
+         * Music in a format the desktop doesn't play, though it gets the file ([SoundChecks]).
          */
         MUSIC_FORMAT,
 
@@ -389,7 +389,7 @@ public data class HealthFinding(
         Kind.PAGE_IMAGE_MISSING -> "$subject: shows $usage, which is gone."
         Kind.SOUND_SAMPLE_RATE -> "$subject: silent on Android 10, which can't load a sample rate of $detail Hz; save it over itself at ${SoundFormat.MAXIMUM_SAMPLE_RATE} Hz or less."
         Kind.SOUND_TOO_LONG -> "$subject: Android plays only the first $usage of its $detail seconds; save a shorter one over it, or use music (an .mp3 file) instead."
-        Kind.MUSIC_FORMAT -> "$subject: silent on the desktop, which plays only .mp3 music; add it saved as an .mp3 file, and use that instead."
+        Kind.MUSIC_FORMAT -> "$subject: silent on the desktop, which plays only .mp3 music; add it saved as an .mp3 file, use that instead, and delete this one."
         Kind.UNMENTIONED -> "$subject: no page of the screenplay mentions it."
         Kind.MENTION_MISSING -> "$subject: mentions $usage, which is gone."
         Kind.PAGE_WITHOUT_TITLE -> "$subject: has no # title."

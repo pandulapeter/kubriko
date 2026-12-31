@@ -43,4 +43,15 @@ class SoundChecksTest {
             context.healthFindings().filter { it.subject is RelationSubject.Resource },
         )
     }
+
+    @Test
+    fun musicOnlyOtherPlatformsGetIsNotFound() = runTest {
+        val context = commandContext()
+        listOf("androidMain/composeResources/files/theme.ogg", "webMain/composeResources/files/music/theme.ogg", "desktopMain/composeResources/files/music/boss.ogg", "androidMain/composeResources/files/music/boss.ogg")
+            .forEach { File(context.project.rootDirectory, "src/$it").apply { parentFile.mkdirs() }.writeText(it) }
+        assertEquals(
+            listOf(HealthFinding(HealthFinding.Kind.MUSIC_FORMAT, RelationSubject.Resource("files/music/boss.ogg"))),
+            context.healthFindings().filter { it.subject is RelationSubject.Resource },
+        )
+    }
 }

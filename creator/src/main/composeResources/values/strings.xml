@@ -1785,7 +1785,7 @@
     <string name="health_empty_note_left">Something is still to be made here, but its note is empty.</string>
     <string name="health_unused_page_image">No page or document shows it.</string>
     <string name="health_sound_sample_rate">Silent on Android 10, which can't load a sample rate of %1$s Hz. Save it over itself at %2$s Hz or less in an audio editor.</string>
-    <string name="health_music_format">Silent on the desktop, which plays only .mp3 music. Save it as an .mp3 file in an audio editor, add that, and use it instead.</string>
+    <string name="health_music_format">Silent on the desktop, which plays only .mp3 music. Save it as an .mp3 file in an audio editor, add that, use it instead, and delete this one.</string>
     <string name="health_sound_too_long">Android plays only the first %2$s of its %1$s seconds. Save a shorter one over it in an audio editor, or use music (an .mp3 file) instead.</string>
     <string name="health_page_image_missing">Shows %1$s, which is gone.</string>
     <string name="health_unused_actor_type">No Scene places it, and no Block adds it.</string>
