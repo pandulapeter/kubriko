@@ -82,7 +82,8 @@ class PhysicsBody(
     private var roundedOffRotation = 0.0
 
     /**
-     * The current velocity of the body.
+     * The current velocity of the body. One that stops being simulated, because it is made static or taken out of the scene, keeps it, and its
+     * joints and contacts go on counting it, as those of a platform that the game moves itself should: set it to zero if the body stands still.
      */
     var velocity = velocity
         set(value) {
