@@ -10,6 +10,8 @@
 Fails on a WAV file Android can't play whole: SoundPool loads none with a sample rate above 48 kHz on Android 10, and on
 every version keeps only the first megabyte of a sound, decoded to 16 bits, both without the other platforms showing it.
 
+A sound compressed in blocks, such as ADPCM, has only its sample rate judged, not its length.
+
 With paths it checks those files, without them every tracked WAV file; exits 1 on any finding.
 """
 
@@ -39,10 +41,14 @@ def problem(data):
     found = {name: (start, size) for name, start, size in chunks(data)}
     if b"fmt " not in found or b"data" not in found or found[b"fmt "][0] + 16 > len(data):
         return "has no format or no samples"
-    channels, sample_rate, _, frame_size = struct.unpack_from("<HIIH", data, found[b"fmt "][0] + 2)
+    channels, sample_rate, _, frame_size, sample_bits = struct.unpack_from("<HIIHH", data, found[b"fmt "][0] + 2)
     if sample_rate > MAXIMUM_SAMPLE_RATE:
         return f"has a sample rate of {sample_rate} Hz, above {MAXIMUM_SAMPLE_RATE}, which Android 10 can't load"
-    decoded_size = found[b"data"][1] // max(frame_size, 1) * channels * 2
+    if frame_size == 0 or frame_size != channels * ((sample_bits + 7) // 8):
+        return None
+    # One recorded into a pipe has no size, or an endless one.
+    start, size = found[b"data"]
+    decoded_size = min(size or len(data), len(data) - start) // frame_size * channels * 2
     if decoded_size > MAXIMUM_DECODED_SIZE:
         return f"is {decoded_size} bytes decoded, of which Android plays the first {MAXIMUM_DECODED_SIZE}"
     return None

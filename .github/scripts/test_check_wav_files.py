@@ -47,6 +47,20 @@ class CheckWavFilesTest(unittest.TestCase):
         data = wav(96_000)
         self.assertIn("96000 Hz", problem(data[:12] + b"LIST" + struct.pack("<I", 3) + b"abc\0" + data[12:]))
 
+    def test_a_sound_without_a_known_size_is_as_long_as_its_file(self):
+        for size in (0, 0xFFFFFFFF):
+            for frames, passes in ((10, True), (262_145, False)):
+                data = bytearray(wav(frames=frames))
+                struct.pack_into("<I", data, 40, size)
+                self.assertEqual(passes, problem(bytes(data)) is None, (size, frames))
+
+    def test_only_the_sample_rate_of_a_sound_compressed_in_blocks_is_judged(self):
+        for sample_rate, passes in ((44_100, True), (96_000, False)):
+            data = bytearray(wav(sample_rate, channels=1, frames=600_000))
+            struct.pack_into("<H", data, 20, 0x11)
+            struct.pack_into("<HH", data, 32, 1024, 4)
+            self.assertEqual(passes, problem(bytes(data)) is None, sample_rate)
+
     def test_what_is_no_wav_file_fails(self):
         self.assertIn("not a WAV file", problem(b"ID3"))
         self.assertIn("no format", problem(b"RIFF\0\0\0\0WAVE"))
