@@ -15,6 +15,7 @@ import com.pandulapeter.kubriko.manager.MetadataManager
 import kotlinx.browser.window
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlin.js.toJsReference
 
 internal actual fun getDefaultFocusDebounce() = 0L
 
@@ -22,7 +23,30 @@ internal actual fun getPlatform(): MetadataManager.Platform = MetadataManager.Pl
     userAgent = window.navigator.userAgent,
 )
 
-internal actual fun identityHashOf(any: Any) = any.hashCode()
+/** Kotlin/Wasm keeps its own identity hash code to itself, but the browser can tell any two objects apart. */
+internal actual fun identityHashOf(any: Any) = identityHashOf(identityHasher, any.toJsReference())
+
+private val identityHasher by lazy { createIdentityHasher() }
+
+/** Returns the JavaScript function that numbers the objects it is asked about, without keeping them from being collected. */
+@JsFun(
+    """() => {
+    const hashes = new WeakMap();
+    let latest = 0;
+    return (object) => {
+        let hash = hashes.get(object);
+        if (hash === undefined) {
+            hash = latest = (latest + 1) | 0;
+            hashes.set(object, hash);
+        }
+        return hash;
+    };
+}""",
+)
+private external fun createIdentityHasher(): JsAny
+
+@JsFun("(hasher, object) => hasher(object)")
+private external fun identityHashOf(hasher: JsAny, any: JsAny): Int
 
 /**
  * A message between the two ports of a channel is a task of its own, so the browser can take input and draw before it.

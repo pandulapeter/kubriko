@@ -1,0 +1,58 @@
+/*
+ * This file is part of Kubriko.
+ * Copyright (c) Pandula Péter 2025-2026.
+ * https://github.com/pandulapeter/kubriko
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+ * If a copy of the MPL was not distributed with this file, You can obtain one at
+ * https://mozilla.org/MPL/2.0/.
+ */
+package com.pandulapeter.kubriko.lifecycle
+
+import com.pandulapeter.kubriko.KubrikoImpl
+import com.pandulapeter.kubriko.actor.Actor
+import com.pandulapeter.kubriko.helpers.TickSource
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** Actors told apart whatever they equal, on every platform, as each has a way of its own to do so. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class ActorIdentityTest {
+
+    private val scheduler = TestCoroutineScheduler()
+    private val tickSource = TickSource.manual()
+    private val kubriko = KubrikoImpl(
+        tickSource = tickSource,
+        isLoggingEnabled = false,
+        instanceNameForLogging = null,
+        dispatcher = StandardTestDispatcher(scheduler),
+    ).also { tickSource.start() }
+    private val actorManager = kubriko.actorManager
+
+    private fun applyAsOneBatch(operations: () -> Unit) {
+        operations()
+        scheduler.runCurrent()
+    }
+
+    @Test
+    fun anActorWhoseHashCodeAnotherOneChangesWithinTheBatchIsRemoved() {
+        val journal = Journal()
+        val rehashed = List(2) { RehashedActor("rehashed$it", journal) }
+        val group = RehashingGroup("group", journal, rehashed.take(1))
+        applyAsOneBatch { actorManager.add(rehashed + group) }
+        rehashed[1].hash = 5
+
+        applyAsOneBatch {
+            actorManager.remove(RehashingGroup("absent", journal, rehashed.drop(1)))
+            actorManager.add(rehashed)
+            actorManager.remove(rehashed)
+            actorManager.remove(group)
+        }
+
+        assertEquals(emptyList<Actor>(), actorManager.allActors.value.toList())
+        kubriko.dispose()
+    }
+}

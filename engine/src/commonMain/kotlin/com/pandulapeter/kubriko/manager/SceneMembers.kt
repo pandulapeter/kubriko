@@ -32,6 +32,7 @@ internal class SceneMembers {
         inOrder.clear()
         for (actor in actors) {
             val member = SceneMember(actor)
+            member.identityHash = identityHashOf(actor)
             member.hash = actor.hashCode()
             member.index = inOrder.size
             inOrder.add(member)
@@ -66,7 +67,7 @@ internal class SceneMembers {
         filedCount = 0
         for (i in inOrder.indices) {
             val member = inOrder[i] ?: continue
-            fileByIdentity(member, identityHashOf(member.actor))
+            fileByIdentity(member, member.identityHash)
             fileByHash(member)
         }
     }

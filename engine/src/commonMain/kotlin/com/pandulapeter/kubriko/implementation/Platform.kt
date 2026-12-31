@@ -16,8 +16,7 @@ internal expect fun getDefaultFocusDebounce(): Long
 internal expect fun getPlatform(): MetadataManager.Platform
 
 /**
- * A hash code that [any] keeps for as long as it lives, whatever its own `hashCode` tells. The web has none to offer, so there it is its
- * `hashCode`: nothing changes that while other code runs, as the web has one thread.
+ * A hash code that [any] keeps for as long as it lives, whatever its own `hashCode` tells.
  */
 internal expect fun identityHashOf(any: Any): Int
 
