@@ -180,6 +180,23 @@ class OddWindowsTest {
         waitUntil(timeoutMillis = 5_000) { "pace" in repository.stored.getValue("Ball").properties.map { it.name } }
     }
 
+    @Test
+    fun theWorkspacesControlsAreWithinReachInTheSmallestWindow() {
+        val found = mutableListOf<String>()
+        for (window in smallest) for (isConsoleOpen in listOf(false, true)) showingWorkspace("Ball", window) {
+            if (isConsoleOpen) onNodeWithContentDescription("Show the console").performClick()
+            waitForIdle()
+            listOf("Events", "Details", "Blocks").forEach { title ->
+                val tab = onAllNodes(hasText(title) and isSelectable())
+                if (tab.fetchSemanticsNodes().isNotEmpty()) tab.onFirst().performClick()
+                waitForIdle()
+                saveSnapshot("odd-window-workspace-${window.interfaceScale}-$isConsoleOpen-$title")
+                found += controlsOutOfReach().map { "at ${window.interfaceScale}, console open $isConsoleOpen, $title: $it" }
+            }
+        }
+        assertEquals("", found.distinct().joinToString("\n"))
+    }
+
     private fun outOfReachIn(height: Int = 600, content: @Composable () -> Unit): List<String> {
         val found = mutableListOf<String>()
         smallest.forEach { window ->

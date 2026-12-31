@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -93,7 +94,8 @@ import org.jetbrains.compose.resources.stringResource
  * What no title matches is read as a sentence, whose Blocks [sentences] finds, with the values typed.
  * The user's own Blocks have a tab whenever there are any ([hasMyBlocks]), even if none can go into the Event, and
  * [unreadableMyBlocks] are named there, since they aren't offered.
- * How a Block gets into the Event lights up once for each new [hintFlashKey].
+ * How a Block gets into the Event lights up once for each new [hintFlashKey]. Where there is little height, everything but the
+ * search scrolls with the Blocks, which would have no room left otherwise.
  */
 @Composable
 internal fun BlockPalette(
@@ -114,84 +116,98 @@ internal fun BlockPalette(
     sentences: TypedSentences? = null,
     hasMyBlocks: Boolean = false,
     unreadableMyBlocks: List<MyBlocks.Unreadable> = emptyList(),
-) = Column(
+) = BoxWithConstraints(
     modifier = modifier,
+    propagateMinConstraints = true,
 ) {
-    PanelHeader(
-        icon = Res.drawable.ic_block,
-        title = stringResource(Res.string.block_palette),
-    )
-    if (eventType == null) {
-        Text(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            text = stringResource(Res.string.block_palette_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val isShort = maxHeight < SHORT_HEIGHT
+    Column {
+        PanelHeader(
+            icon = Res.drawable.ic_block,
+            title = stringResource(Res.string.block_palette),
         )
-        return@Column
+        if (eventType == null) {
+            Text(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                text = stringResource(Res.string.block_palette_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return@Column
+        }
+        val isMyBlocksShown = hasMyBlocks || unreadableMyBlocks.isNotEmpty()
+        val tabs = remember(eventType, typeKind, customBlocks, takesTimers, hasOther, isMyBlocksShown) { PaletteTab.availableIn(eventType, typeKind, customBlocks, takesTimers, hasOther, isMyBlocksShown) }
+        val entriesOf = { tab: PaletteTab -> paletteEntriesOf(tab, eventType, typeKind, customBlocks, result, hasOther, canWait) }
+        val hint = @Composable {
+            Text(
+                modifier = Modifier.fillMaxWidth().flashBackground(hintFlashKey).padding(12.dp),
+                text = stringResource(Res.string.block_palette_drag_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        PaletteSearchField(state.query, onQueryChange = { state.query = it })
+        if (state.query.isBlank()) {
+            val tab = state.shownOf(tabs, eventType)
+            val category = @Composable {
+                CategoryTabs(
+                    tabs = tabs,
+                    selected = tab,
+                    onSelected = { state.requested = it.key },
+                )
+                Text(
+                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 2.dp),
+                    text = tab.title(),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = tab.accent.color,
+                )
+                if (tab == PaletteTab.MyBlocks) MyBlocksUnreadable(unreadableMyBlocks)
+            }
+            if (!isShort) category()
+            PaletteEntries(
+                blocks = remember(tab, eventType, result, typeKind, customBlocks, hasOther, canWait) { entriesOf(tab).map { PaletteBlock(it, tab) } },
+                shownKey = tab,
+                isCategoryShown = false,
+                category = category.takeIf { isShort },
+                noneText = if (tab == PaletteTab.MyBlocks) Res.string.my_blocks_none_here else Res.string.block_palette_custom_blocks_none,
+                customBlocks = customBlocks,
+                dragState = dragState,
+                onBlockSelected = onBlockSelected,
+                hint = hint.takeIf { isShort },
+            )
+        } else {
+            val blocksElsewhere = elsewhere()
+            val offered = remember(tabs, eventType, result, typeKind, customBlocks, hasOther, canWait) { blocksOfEveryTab(tabs, entriesOf) }
+            val offeredElsewhere = blocksElsewhere.blocks.map { it.found }
+            val titled = matchingBlocks(state.query, offered, customBlocks)
+            val titledElsewhere = matchingBlocks(state.query, offeredElsewhere, blocksElsewhere.customBlocks)
+            val typed = remember(state.query, sentences, titled.isEmpty() && titledElsewhere.isEmpty()) { if (titled.isEmpty() && titledElsewhere.isEmpty()) sentences?.matching(state.query).orEmpty() else emptyList() }
+            PaletteEntries(
+                blocks = titled.ifEmpty { typedAmong(typed, offered) },
+                shownKey = state.query,
+                isCategoryShown = true,
+                noneText = Res.string.block_palette_search_none,
+                customBlocks = customBlocks,
+                dragState = dragState,
+                onBlockSelected = onBlockSelected,
+                hint = hint.takeIf { isShort },
+                elsewhere = BlocksElsewhere(
+                    blocks = titledElsewhere.ifEmpty { typedAmong(typed, offeredElsewhere) }
+                        .map { match -> blocksElsewhere.blocks.first { it.found.isLike(match.block) }.copy(found = match) },
+                    customBlocks = blocksElsewhere.customBlocks,
+                ),
+                writer = sentences?.writer,
+                onElsewhereSelected = onElsewhereSelected,
+            )
+        }
+        if (!isShort) hint()
     }
-    val isMyBlocksShown = hasMyBlocks || unreadableMyBlocks.isNotEmpty()
-    val tabs = remember(eventType, typeKind, customBlocks, takesTimers, hasOther, isMyBlocksShown) { PaletteTab.availableIn(eventType, typeKind, customBlocks, takesTimers, hasOther, isMyBlocksShown) }
-    val entriesOf = { tab: PaletteTab -> paletteEntriesOf(tab, eventType, typeKind, customBlocks, result, hasOther, canWait) }
-    PaletteSearchField(state.query, onQueryChange = { state.query = it })
-    if (state.query.isBlank()) {
-        val tab = state.shownOf(tabs, eventType)
-        CategoryTabs(
-            tabs = tabs,
-            selected = tab,
-            onSelected = { state.requested = it.key },
-        )
-        Text(
-            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 2.dp),
-            text = tab.title(),
-            style = MaterialTheme.typography.labelLarge,
-            color = tab.accent.color,
-        )
-        if (tab == PaletteTab.MyBlocks) MyBlocksUnreadable(unreadableMyBlocks)
-        PaletteEntries(
-            blocks = remember(tab, eventType, result, typeKind, customBlocks, hasOther, canWait) { entriesOf(tab).map { PaletteBlock(it, tab) } },
-            shownKey = tab,
-            isCategoryShown = false,
-            noneText = if (tab == PaletteTab.MyBlocks) Res.string.my_blocks_none_here else Res.string.block_palette_custom_blocks_none,
-            customBlocks = customBlocks,
-            dragState = dragState,
-            onBlockSelected = onBlockSelected,
-        )
-    } else {
-        val blocksElsewhere = elsewhere()
-        val offered = remember(tabs, eventType, result, typeKind, customBlocks, hasOther, canWait) { blocksOfEveryTab(tabs, entriesOf) }
-        val offeredElsewhere = blocksElsewhere.blocks.map { it.found }
-        val titled = matchingBlocks(state.query, offered, customBlocks)
-        val titledElsewhere = matchingBlocks(state.query, offeredElsewhere, blocksElsewhere.customBlocks)
-        val typed = remember(state.query, sentences, titled.isEmpty() && titledElsewhere.isEmpty()) { if (titled.isEmpty() && titledElsewhere.isEmpty()) sentences?.matching(state.query).orEmpty() else emptyList() }
-        PaletteEntries(
-            blocks = titled.ifEmpty { typedAmong(typed, offered) },
-            shownKey = state.query,
-            isCategoryShown = true,
-            noneText = Res.string.block_palette_search_none,
-            customBlocks = customBlocks,
-            dragState = dragState,
-            onBlockSelected = onBlockSelected,
-            elsewhere = BlocksElsewhere(
-                blocks = titledElsewhere.ifEmpty { typedAmong(typed, offeredElsewhere) }
-                    .map { match -> blocksElsewhere.blocks.first { it.found.isLike(match.block) }.copy(found = match) },
-                customBlocks = blocksElsewhere.customBlocks,
-            ),
-            writer = sentences?.writer,
-            onElsewhereSelected = onElsewhereSelected,
-        )
-    }
-    Text(
-        modifier = Modifier.fillMaxWidth().flashBackground(hintFlashKey).padding(12.dp),
-        text = stringResource(Res.string.block_palette_drag_hint),
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 /**
  * The [blocks] under each other, each named by its category when [isCategoryShown], and under them the ones that work only
- * [elsewhere], or [noneText] without any of either; another [shownKey] starts again from the first.
+ * [elsewhere], or [noneText] without any of either; another [shownKey] starts again from the first. The [category] shown and
+ * the [hint] scroll with them, above and under them, when they are given.
  */
 @Composable
 private fun ColumnScope.PaletteEntries(
@@ -205,22 +221,27 @@ private fun ColumnScope.PaletteEntries(
     elsewhere: BlocksElsewhere = BlocksElsewhere(),
     onElsewhereSelected: (BlockElsewhere) -> Unit = {},
     writer: SentenceWriter? = null,
+    category: (@Composable () -> Unit)? = null,
+    hint: (@Composable () -> Unit)? = null,
 ) = key(shownKey) {
     @Composable
     fun titleOf(found: PaletteBlock, callable: List<CallableCustomBlock>) =
         if (found.isTyped && writer != null) AnnotatedString(writer.sentenceOf(found.block).text()) else paletteTitleOf(found.block, callable)
 
-    if (blocks.isEmpty() && elsewhere.blocks.isEmpty()) {
-        Text(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-            text = stringResource(noneText),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
     LazyColumn(
         modifier = Modifier.weight(1f, fill = false),
     ) {
+        category?.let { item { Column { it() } } }
+        if (blocks.isEmpty() && elsewhere.blocks.isEmpty()) {
+            item {
+                Text(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    text = stringResource(noneText),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         items(blocks) { found ->
             val block = found.block
             PaletteEntry(
@@ -247,6 +268,7 @@ private fun ColumnScope.PaletteEntries(
                 onClick = { onElsewhereSelected(match) },
             )
         }
+        hint?.let { item { it() } }
     }
 }
 
@@ -406,6 +428,11 @@ private fun PaletteEntry(
 }
 
 private const val ELSEWHERE_ALPHA = 0.85f
+
+/**
+ * How low the palette is when what is around its Blocks would leave them no more than a few rows.
+ */
+private val SHORT_HEIGHT = 400.dp
 
 /**
  * What [block] is called in the palette: its kind, or for a call, the custom Block it calls as it reads.
