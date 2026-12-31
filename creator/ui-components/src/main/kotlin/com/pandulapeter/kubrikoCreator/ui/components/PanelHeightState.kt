@@ -20,45 +20,80 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidths.Panel
 
 /**
- * The height of a [PanelSide.BOTTOM] [panel] as its splitter is dragged, kept in [layout] once the drag ends.
+ * The height of a [PanelSide.BOTTOM] [panel] as its splitter is dragged, kept in the [PanelLayout] once the drag ends. The panel leaves
+ * the editor above it the room its lists need, unless the user drags it over that: then as much as they left it, for as long as the
+ * panel is remembered.
  */
 @Stable
-public class PanelHeightState(
+public class PanelHeightState internal constructor(
     public val panel: Panel,
-    private val layout: PanelLayout,
+    private var layout: PanelLayout,
 ) {
-    private var draggedHeight by mutableStateOf<Dp?>(null)
+    private var keptHeight by mutableStateOf(layout.sizeOf(panel))
+    private var dragged by mutableStateOf<DraggedHeight?>(null)
+
+    /**
+     * How tall the panel was drawn when the drag going on started, or null when none is.
+     */
+    private var heightBeforeDrag: Dp? = null
 
     /**
      * The height to draw the panel at in a column [availableHeight] tall, within the limits of [clampedPanelHeight].
      */
-    public fun heightIn(availableHeight: Dp): Dp = clampedPanelHeight(draggedHeight ?: layout.sizeOf(panel), availableHeight)
+    public fun heightIn(availableHeight: Dp): Dp = dragged?.let { clampedPanelHeight(it.height, availableHeight, it.heightAbove) } ?: clampedPanelHeight(keptHeight, availableHeight)
 
     /**
      * Follows a drag of the splitter that grows the panel by [growthInDp] in a column [availableHeight] tall.
      */
     public fun onDrag(growthInDp: Float, availableHeight: Dp) {
-        draggedHeight = clampedPanelHeight(heightIn(availableHeight) + growthInDp.dp, availableHeight)
+        val shown = heightIn(availableHeight)
+        if (heightBeforeDrag == null) heightBeforeDrag = shown
+        val height = clampedPanelHeight(shown + growthInDp.dp, availableHeight, heightAbove = 0.dp)
+        dragged = DraggedHeight(height, heightAbove = availableHeight - height, isLargest = height == clampedPanelHeight(Dp.Infinity, availableHeight, heightAbove = 0.dp))
     }
 
     /**
-     * Keeps the dragged height in the [layout] once the drag ends.
+     * Keeps the dragged height in the layout once the drag ends, unless a window too low for the height kept before made it: the one
+     * the panel had already, or the largest there is room for.
      */
     public fun onDragStopped() {
-        draggedHeight?.let { layout.onSizeChange(panel, it) }
+        val before = heightBeforeDrag ?: return
+        heightBeforeDrag = null
+        val dragged = dragged ?: return
+        if (dragged.height != before && !(dragged.isLargest && dragged.height < keptHeight)) layout.onSizeChange(panel, dragged.height)
     }
 
     /**
      * Gives the panel its default height again.
      */
     public fun onReset() {
-        draggedHeight = null
+        dragged = null
         layout.onSizeReset(panel)
     }
+
+    /**
+     * Follows the [newLayout], in which the panel may have been given another height than the one dragged to here.
+     */
+    internal fun onLayout(newLayout: PanelLayout) {
+        val height = newLayout.sizeOf(panel)
+        if (heightBeforeDrag == null && height != keptHeight && height != dragged?.height) dragged = null
+        keptHeight = height
+        layout = newLayout
+    }
+
+    /**
+     * @param heightAbove How much of the column the user left to what is above the panel.
+     * @param isLargest Whether the column has no room for more.
+     */
+    private class DraggedHeight(val height: Dp, val heightAbove: Dp, val isLargest: Boolean)
 }
 
 /**
  * Remembers the [PanelHeightState] of [panel] in [layout].
  */
 @Composable
-public fun rememberPanelHeight(panel: Panel, layout: PanelLayout): PanelHeightState = remember(panel, layout.sizeOf(panel)) { PanelHeightState(panel, layout) }
+public fun rememberPanelHeight(panel: Panel, layout: PanelLayout): PanelHeightState {
+    val state = remember(panel) { PanelHeightState(panel, layout) }
+    state.onLayout(layout)
+    return state
+}

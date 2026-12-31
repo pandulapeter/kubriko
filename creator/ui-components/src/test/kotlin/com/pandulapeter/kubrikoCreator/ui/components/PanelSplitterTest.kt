@@ -178,6 +178,54 @@ class PanelSplitterTest {
     }
 
     @Test
+    fun aBottomPanelInALowColumnIsEnlargedOverTheRoomItLeavesByItselfAndTheHeightKeptIsNeverTheLimits() = uiTest(width = 400, height = 600) {
+        widths = mapOf("console" to 300f)
+        var columnHeight by mutableStateOf(400.dp)
+        showing {
+            val layout = remember(widths) {
+                PanelLayout(
+                    sizes = widths,
+                    onSizeChange = { panel, height -> widths = widths + (panel.id to height.value) },
+                    onSizeReset = { panel -> widths = widths - panel.id },
+                )
+            }
+            val height = rememberPanelHeight(Panel.CONSOLE, layout)
+            Column(Modifier.height(columnHeight)) {
+                Box(Modifier.weight(1f))
+                PanelSplitter(height, columnHeight)
+                Box(Modifier.testTag("panel").fillMaxWidth().height(height.heightIn(columnHeight)))
+            }
+        }
+        val splitter = onNodeWithContentDescription("arrow keys", substring = true)
+        fun press(key: Key, times: Int = 1) {
+            splitter.requestFocus()
+            repeat(times) {
+                splitter.performKeyInput { pressKey(key) }
+                waitForIdle()
+            }
+        }
+        assertAbout(80.dp, panelHeight())
+        press(Key.DirectionDown)
+        assertAbout(80.dp, panelHeight())
+        assertEquals(mapOf("console" to 300f), widths, "The window made it 80 dp, not the user.")
+        press(Key.DirectionUp, times = 4)
+        assertAbout(144.dp, panelHeight())
+        assertEquals(144f, widths.getValue("console"), 0.5f)
+        widths = mapOf("console" to 300f)
+        waitForIdle()
+        assertAbout(80.dp, panelHeight())
+        press(Key.DirectionUp, times = 20)
+        assertAbout(240.dp, panelHeight())
+        assertTrue(widths.getValue("console") >= 224f)
+        columnHeight = 390.dp
+        waitForIdle()
+        assertAbout(230.dp, panelHeight())
+        columnHeight = 600.dp
+        waitForIdle()
+        assertTrue(panelHeight() >= 239.dp, "${panelHeight()}")
+    }
+
+    @Test
     fun aBottomPanelKeepsAFewLinesAndLeavesTheEditorAboveItSomeRoom() {
         assertEquals(80.dp, clampedPanelHeight(10.dp, 600.dp))
         assertEquals(200.dp, clampedPanelHeight(200.dp, 600.dp))

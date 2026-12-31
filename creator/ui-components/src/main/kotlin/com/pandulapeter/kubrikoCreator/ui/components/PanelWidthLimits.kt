@@ -27,11 +27,11 @@ private val MAXIMUM_PANEL_WIDTH = 640.dp
 
 /**
  * Keeps a bottom panel at least tall enough for a few lines, and never taller than most of the column it is in nor than leaves
- * the editor above it the room its lists need under the headers.
+ * the editor above it the room its lists need under the headers, or [heightAbove] if the user left it less.
  */
-internal fun clampedPanelHeight(height: Dp, availableHeight: Dp): Dp = height.coerceIn(
+internal fun clampedPanelHeight(height: Dp, availableHeight: Dp, heightAbove: Dp = MINIMUM_HEIGHT_ABOVE): Dp = height.coerceIn(
     MINIMUM_PANEL_HEIGHT,
-    maxOf(MINIMUM_PANEL_HEIGHT, minOf(availableHeight * 0.6f, availableHeight - MINIMUM_HEIGHT_ABOVE)),
+    maxOf(MINIMUM_PANEL_HEIGHT, minOf(availableHeight * 0.6f, availableHeight - minOf(heightAbove, MINIMUM_HEIGHT_ABOVE))),
 )
 
 private val MINIMUM_PANEL_HEIGHT = 80.dp
