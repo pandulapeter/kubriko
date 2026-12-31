@@ -29,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.actors.ScreenTextDefinition
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.AudioCodeGenerator
+import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFile
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
@@ -413,6 +414,10 @@ class BlockTypeStoreTest {
         store.saveAndRegenerate(ball)
         assertTrue(audio.isFile && wall.isFile)
         assertTrue(store.isGeneratedCodeAsLeft())
+        audio.writeText(GeneratedFile.withHeader("another version", "// Another version.\n"))
+        assertFalse(store.isGeneratedCodeAsLeft())
+        store.regenerateAll()
+        assertTrue(store.isGeneratedCodeAsLeft(), "It would be generated again before every build.")
         assertTrue(wall.delete())
         assertFalse(store.isGeneratedCodeAsLeft())
         store.regenerateAll()

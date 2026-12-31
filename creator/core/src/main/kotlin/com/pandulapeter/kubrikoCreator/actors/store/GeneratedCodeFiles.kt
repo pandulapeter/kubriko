@@ -154,6 +154,7 @@ internal class GeneratedCodeFiles(
         if (text == null) {
             if (current != null && isNamedInCodeChangedByHand(name)) {
                 keep(file)
+                generatedTexts.remove(name)
                 return
             }
             if (file.delete()) record(file)
