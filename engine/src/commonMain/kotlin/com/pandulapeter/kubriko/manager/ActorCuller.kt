@@ -90,10 +90,9 @@ internal class ActorCuller(
     private val updatedRuntimeInMilliseconds
         get() = if (shouldUpdateActorsWhileNotRunning) metadataManager.totalRuntimeInMilliseconds else metadataManager.activeRuntimeInMilliseconds
 
-    private fun updateVisibleActorsWithinViewport(viewportCenter: SceneOffset, scaleFactor: Scale) {
+    private fun updateVisibleActorsWithinViewport(viewportCenter: SceneOffset, viewportSize: Size, scaleFactor: Scale) {
         val actors = visibleActors.value
         lastVisibleActors = actors
-        val viewportSize = viewportManager.size.value
         lastViewportSizeForVisible = viewportSize
         lastVisibleRefreshTime = metadataManager.totalRuntimeInMilliseconds
 
@@ -186,10 +185,9 @@ internal class ActorCuller(
 
     private fun AxisAlignedBoundingBox.hasNaN() = minXRaw.isNaN() || minYRaw.isNaN() || maxXRaw.isNaN() || maxYRaw.isNaN()
 
-    private fun updateActiveDynamicActors(viewportCenter: SceneOffset, scaleFactor: Scale) {
+    private fun updateActiveDynamicActors(viewportCenter: SceneOffset, viewportSize: Size, scaleFactor: Scale) {
         val actors = dynamicActors.value
         lastDynamicActors = actors
-        val viewportSize = viewportManager.size.value
         lastViewportSizeForDynamic = viewportSize
         lastDynamicRefreshTime = updatedRuntimeInMilliseconds
 
@@ -232,12 +230,13 @@ internal class ActorCuller(
     fun refreshActiveDynamicActorsBeforeUpdate(shouldPutFarAwayActorsToSleep: Boolean): Boolean {
         var didCullDynamicActorsBeforeUpdate = false
         val currentDynamicActors = dynamicActors.value
+        val viewportSize = viewportManager.size.value
         if (currentDynamicActors !== lastDynamicActors) {
             if (!shouldPutFarAwayActorsToSleep) {
                 lastDynamicActors = currentDynamicActors
                 _activeDynamicActors.publish(currentDynamicActors)
-            } else if (!viewportManager.size.value.isEmpty()) {
-                updateActiveDynamicActors(viewportManager.cameraPosition.value, viewportManager.currentScaleFactor())
+            } else if (!viewportSize.isEmpty()) {
+                updateActiveDynamicActors(viewportManager.cameraPosition.value, viewportSize, viewportManager.currentScaleFactor())
                 didCullDynamicActorsBeforeUpdate = true
             } else {
                 // Without a measured viewport nothing is far away; the first measured size triggers a real cull.
@@ -253,7 +252,7 @@ internal class ActorCuller(
 
     fun refreshAfterUpdate(shouldPutFarAwayActorsToSleep: Boolean, didCullDynamicActorsBeforeUpdate: Boolean) {
         val viewportSize = viewportManager.size.value
-        // Read camera and scale once per tick; both update functions share the same snapshot
+        // Read camera, size, and scale once per tick; both update functions share the same snapshot
         val cameraPosition = viewportManager.cameraPosition.value
         val scaleFactor = viewportManager.currentScaleFactor()
 
@@ -268,7 +267,7 @@ internal class ActorCuller(
                 viewportSize != lastViewportSizeForVisible ||
                 (totalTime - lastVisibleRefreshTime) >= invisibleActorMinimumRefreshTimeInMillis
             ) {
-                updateVisibleActorsWithinViewport(cameraPosition, scaleFactor)
+                updateVisibleActorsWithinViewport(cameraPosition, viewportSize, scaleFactor)
             }
         }
 
@@ -280,7 +279,7 @@ internal class ActorCuller(
                     viewportSize != lastViewportSizeForDynamic ||
                     (updatedRuntimeInMilliseconds - lastDynamicRefreshTime) >= invisibleActorMinimumRefreshTimeInMillis
                 ) {
-                    updateActiveDynamicActors(cameraPosition, scaleFactor)
+                    updateActiveDynamicActors(cameraPosition, viewportSize, scaleFactor)
                 }
             }
         }

@@ -149,24 +149,35 @@ internal class ViewportManagerImpl(
 
     fun updateSize(size: Size) = _size.update { size }
 
+    /**
+     * The scale changes before the size, so that a tick on another thread that has read the new size reads its scale too.
+     */
     fun onViewportSizeChanged(widthPx: Float, heightPx: Float) {
-        updateSize(Size(widthPx, heightPx))
+        val size = Size(widthPx, heightPx)
+        scaleFactorMultiplier.value = scaleFactorMultiplierOf(size, _aspectRatioMode.value)
+        updateSize(size)
         updateScaleFactorMultiplier()
     }
 
+    /**
+     * Calculated again if the size or the mode changes meanwhile: they may do so at the same time, on different threads.
+     */
     private fun updateScaleFactorMultiplier() {
-        scaleFactorMultiplier.update {
-            val (widthPx, heightPx) = _size.value
-            when (val mode = _aspectRatioMode.value) {
-                AspectRatioMode.Dynamic -> Scale.Unit
-                is AspectRatioMode.FitHorizontal -> (widthPx / mode.width.raw).let { Scale(it, it) }
-                is AspectRatioMode.FitVertical -> (heightPx / mode.height.raw).let { Scale(it, it) }
-                is AspectRatioMode.Fixed -> (widthPx / mode.width.raw).let { Scale(it, it) }
-                is AspectRatioMode.Stretched -> Scale(
-                    horizontal = widthPx / mode.size.width.raw,
-                    vertical = heightPx / mode.size.height.raw,
-                )
-            }
-        }
+        do {
+            val size = _size.value
+            val mode = _aspectRatioMode.value
+            scaleFactorMultiplier.value = scaleFactorMultiplierOf(size, mode)
+        } while (size != _size.value || mode != _aspectRatioMode.value)
+    }
+
+    private fun scaleFactorMultiplierOf(size: Size, mode: AspectRatioMode) = when (mode) {
+        AspectRatioMode.Dynamic -> Scale.Unit
+        is AspectRatioMode.FitHorizontal -> (size.width / mode.width.raw).let { Scale(it, it) }
+        is AspectRatioMode.FitVertical -> (size.height / mode.height.raw).let { Scale(it, it) }
+        is AspectRatioMode.Fixed -> (size.width / mode.width.raw).let { Scale(it, it) }
+        is AspectRatioMode.Stretched -> Scale(
+            horizontal = size.width / mode.size.width.raw,
+            vertical = size.height / mode.size.height.raw,
+        )
     }
 }

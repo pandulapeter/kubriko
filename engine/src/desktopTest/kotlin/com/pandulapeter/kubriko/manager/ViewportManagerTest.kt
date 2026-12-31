@@ -26,6 +26,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import java.util.concurrent.CyclicBarrier
+import kotlin.concurrent.thread
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.test.Test
@@ -303,6 +305,52 @@ class ViewportManagerTest {
 
         assertEquals(Scale.Unit, viewportManager.scaleFactor.value)
         assertClose(offset(800f, 600f), viewportManager.visibleArea())
+    }
+
+    /** The window is resized on the main thread, whichever one the game ticks on. */
+    @Test
+    fun aSizeIsNeverSeenBeforeItsScale() = withViewport(
+        ViewportManager.newInstance(aspectRatioMode = ViewportManager.AspectRatioMode.FitHorizontal(1f.sceneUnit)),
+    ) { viewportManager ->
+        viewportManager.onViewportSizeChanged(1f, 1f)
+        val resizing = thread {
+            for (width in 1..200_000) viewportManager.onViewportSizeChanged(width.toFloat(), 1f)
+        }
+        var staleScaleCount = 0
+        while (resizing.isAlive) {
+            val width = viewportManager.size.value.width
+            if (viewportManager.currentScaleFactor().horizontal < width) staleScaleCount++
+        }
+
+        assertEquals(0, staleScaleCount, "Times the scale was still that of an earlier size.")
+    }
+
+    @Test
+    fun aSizeAndAnAspectRatioModeChangedAtOnceBothCount() = withViewport { viewportManager ->
+        val narrow = ViewportManager.AspectRatioMode.FitHorizontal(100f.sceneUnit)
+        val wide = ViewportManager.AspectRatioMode.FitHorizontal(200f.sceneUnit)
+        val barrier = CyclicBarrier(2)
+        val roundCount = 50_000
+        // Every scale but the one of a new size in the old mode is 1.
+        val resizing = thread {
+            repeat(roundCount) { round ->
+                barrier.await()
+                viewportManager.onViewportSizeChanged(if (round % 2 == 0) 200f else 100f, 1f)
+                barrier.await()
+            }
+        }
+        var wrongScaleCount = 0
+        viewportManager.setAspectRatioMode(narrow)
+        viewportManager.onViewportSizeChanged(100f, 1f)
+        repeat(roundCount) { round ->
+            barrier.await()
+            viewportManager.setAspectRatioMode(if (round % 2 == 0) wide else narrow)
+            barrier.await()
+            if (viewportManager.scaleFactor.value != Scale.Unit) wrongScaleCount++
+        }
+        resizing.join()
+
+        assertEquals(0, wrongScaleCount, "Rounds that ended with the scale of the previous mode or size.")
     }
 
     @Test
