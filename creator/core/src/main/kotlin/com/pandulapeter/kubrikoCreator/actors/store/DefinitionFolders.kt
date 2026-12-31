@@ -27,6 +27,11 @@ internal class DefinitionFolders {
      * them since, so that a reload finds them the same.
      */
     private var known = emptyMap<FolderedKind, Set<String>>()
+
+    /**
+     * Raised by every load and reload, whose reading of the folders is newer than one [find] began before.
+     */
+    private var loadCount = 0
     private val _all = MutableStateFlow(emptyMap<FolderedKind, Set<String>>())
 
     /**
@@ -39,9 +44,10 @@ internal class DefinitionFolders {
      */
     fun setStored(stored: Map<FolderedKind, Set<String>>) {
         known = stored
+        loadCount++
     }
 
-    fun differFrom(stored: Map<FolderedKind, Set<String>>) = stored != known
+    fun differFrom(stored: Map<FolderedKind, Set<String>>) = (stored != known).also { loadCount++ }
 
     /**
      * Notes that [path] is or will be on disk, which stays there when what is in it goes, and shows once [show] is called.
@@ -52,15 +58,18 @@ internal class DefinitionFolders {
 
     /**
      * Notes the folders of [kind] that [read] finds on disk, which show once [show] is called, but those [foldersToDelete] still
-     * has to delete, whether it did before or while they were read. If they can't be read, nothing is noted.
+     * has to delete, whether it did before or while they were read. They are read again if a reload took its
+     * own reading meanwhile. If they can't be read, nothing is noted.
      */
     suspend fun find(kind: FolderedKind, foldersToDelete: (FolderedKind) -> Set<String>, read: suspend () -> Set<String>) {
         val goingBefore = foldersToDelete(kind)
+        val loadCountBefore = loadCount
         val found = try {
             read()
         } catch (_: IOException) {
             return
         }
+        if (loadCount != loadCountBefore) return find(kind, foldersToDelete, read)
         val going = goingBefore + foldersToDelete(kind)
         found.filter { path -> going.none { FolderPaths.isWithin(path, it) } }.forEach { add(kind, it) }
     }

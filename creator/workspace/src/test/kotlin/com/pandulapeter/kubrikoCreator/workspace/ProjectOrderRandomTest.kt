@@ -253,7 +253,7 @@ class ProjectOrderRandomTest {
                 32 -> generatedPath()?.let(::writeCode)
                 33 -> dispatch(AddResource, AddResource.Input(File(root, SOUND_SOURCE).path, "files/sounds/${SOUND_NAMES.random(random)}.wav"))
                 34 -> soundsShown().randomOrNull(random)?.let { dispatch(RenameResource, RenameResource.Input(it.removePrefix("$RESOURCES/"), "files/sounds/${SOUND_NAMES.random(random)}.wav")) }
-                else -> outside(random.nextInt(10))
+                else -> outside(random.nextInt(11))
             }
         }
 
@@ -406,6 +406,10 @@ class ProjectOrderRandomTest {
                     log += "outside: put the generated code back"
                     git("checkout", "--quiet", "HEAD", "--", GENERATED)
                 }
+                10 -> EMPTY_FOLDERS.random(random).let { path ->
+                    log += "outside: ${if (File(root, path).exists()) "delete, if it is empty," else "make"} folder $path"
+                    File(root, path).let { if (!it.delete()) it.mkdirs() }
+                }
                 6 -> {
                     log += "outside: index.lock comes or goes"
                     File(root, INDEX_LOCK).let { if (!it.delete()) it.writeText("") }
@@ -536,6 +540,7 @@ class ProjectOrderRandomTest {
         private val TYPE_FOLDERS = listOf("foes", "Foes")
         private val SCENE_NAMES = listOf("a", "b", "c", "A", "B", "levels/a", "levels/b", "Levels/B", "Levels/c")
         private val SOUND_NAMES = listOf("hit", "Hit", "boom", "foes/hit", "Foes/boom")
+        private val EMPTY_FOLDERS = listOf("$TYPES/foes", "$TYPES/Foes", "$SCENES/levels", "$SCENES/Levels", "$SOUNDS/foes", "$SOUNDS/Foes", "screenplay/notes", "screenplay/Notes", "docs/notes", "docs/Notes")
         private val TEXT_NAMES = listOf("hero", "guide", "HERO", "notes/hero", "Notes/guide")
 
         /**

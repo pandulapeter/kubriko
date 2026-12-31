@@ -22,6 +22,8 @@ import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -48,6 +50,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -215,6 +218,39 @@ class FolderCommandsTest {
         File(actors, "Beasts").mkdirs()
         assertEquals(Rejection(CommandProblem.FOLDER_EXISTS, "Beasts"), CreateFolder.apply(context, CreateFolder.Input(FolderGroup.ACTOR_TYPES, "Beasts")).failure)
         assertNull(RestoreType.apply(context, RestoreType.Input(bat.copy(folder = "foes"), wasNameTakenElsewhere = false)).failure)
+    }
+
+    @Test
+    fun whatWasMadeInAFolderIsRedoneThoughOneInOtherCapitalsWasMadeOutsideMeanwhile() = runTest {
+        val context = storedContext()
+        val root = context.project.rootDirectory
+        val files = "src/commonMain/composeResources/files"
+        val sound = File(root, "hit.wav").apply { writeText("RIFF....WAVE") }
+        val executor = CommandExecutor(context, backgroundScope)
+        listOf(
+            Triple(Invocation(CreatePage, CreatePage.Input("foes/bat", "# Bat\n")), "screenplay", "bat.md"),
+            Triple(Invocation(CreateScene, CreateScene.Input("foes/cave")), "$files/scenes", "cave.json"),
+            Triple(Invocation(AddResource, AddResource.Input(sound.path, "files/foes/hit.wav")), files, "hit.wav"),
+        ).forEach { (making, directory, name) ->
+            listOf(false, true).forEach { isThereBefore ->
+                val message = "${making.commandName}, there before: $isThereBefore"
+                val folder = File(root, "$directory/foes")
+                if (isThereBefore) folder.mkdirs()
+                assertIs<CommandOutcome.Success>(executor.execute(making), message)
+                assertIs<CommandOutcome.Success>(executor.step(isUndo = true), message)
+                folder.delete()
+                File(root, "$directory/Foes").mkdirs()
+                context.scenes.refresh()
+                context.screenplay.refresh()
+                context.refreshKeptFiles()
+                assertIs<CommandOutcome.Success>(executor.step(isUndo = false), message)
+                assertTrue(File(folder, name).isFile, message)
+                listOf("foes", "Foes").forEach { File(root, "$directory/$it").deleteRecursively() }
+                context.scenes.refresh()
+                context.screenplay.refresh()
+                context.refreshKeptFiles()
+            }
+        }
     }
 
     /**

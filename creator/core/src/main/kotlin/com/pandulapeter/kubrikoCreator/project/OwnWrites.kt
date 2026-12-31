@@ -61,7 +61,9 @@ public class OwnWrites {
 
     /**
      * Raised by every [record], so that a [ProjectSnapshot] taken before one of Creator's own writes can be told apart.
+     * Whatever raised it was noted by the time this returns, which a snapshot taken from then on goes by.
      */
+    @get:Synchronized
     public val generation: Long get() = recordCount.get()
 
     /**
@@ -91,7 +93,7 @@ public class OwnWrites {
     public fun record(file: File, writers: Set<String> = currentWriters()) {
         val key = file.absoluteFile
         val stamp = FileStamp.of(file)
-        records[key] = Record(key, stamp, attribute(key, stamp, writers))
+        synchronized(this) { records[key] = Record(key, stamp, attribute(key, stamp, writers)) }
         listeners.forEach { it(key) }
     }
 
@@ -100,6 +102,7 @@ public class OwnWrites {
      * leaves the rest to [ProjectWatcher]: its next look reports [file] whatever it finds, even nothing, since someone else
      * may have removed it by then, when no look has ever seen it.
      */
+    @Synchronized
     public fun recordForWatcher(file: File) {
         recordForWatcher(file.absoluteFile, recordCount.incrementAndGet())
     }
@@ -163,6 +166,7 @@ public class OwnWrites {
      * Notes that [file] holds again what it held before an assistant's turn the user undid, whoever changed it since: the
      * user's own if it [isUsers], or else [UNAPPROVED]. [ProjectWatcher] still reports it ([recordForWatcher]).
      */
+    @Synchronized
     internal fun recordPutBack(file: File, isUsers: Boolean) {
         val key = file.absoluteFile
         left[key] = FileStamp.of(file)

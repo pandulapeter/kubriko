@@ -10,10 +10,12 @@
 package com.pandulapeter.kubrikoCreator.actors.store
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.FolderedKind
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.withoutOpening
@@ -52,9 +54,16 @@ class BlockTypesOnDiskTest {
      */
     private var onRead: () -> Unit = {}
 
+    /**
+     * Called once the folders of a kind were read, before the controller has them.
+     */
+    private var onFoldersRead: () -> Unit = {}
+
     private fun TestScope.controller() = BlockTypesController(
         repository = object : BlockTypeRepository by store {
             override fun read() = store.read().also { onRead() }
+
+            override fun folders(kind: FolderedKind) = store.folders(kind).also { onFoldersRead() }
         },
         scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)),
         ioDispatcher = UnconfinedTestDispatcher(testScheduler),
@@ -103,6 +112,22 @@ class BlockTypesOnDiskTest {
         assertEquals(outside, File(root, overwritten.single().keptPath).readText())
         assertEquals(listOf(ball.copy(width = 5f)), controller.types.value)
         assertEquals(listOf(ball.copy(width = 5f)), store.load().types)
+    }
+
+    @Test
+    fun aFolderDeletedOutsideWhileTheFoldersAreReadStaysGoneOnceAReloadFoundItSo() = runTest {
+        store.save(ball)
+        val controller = controller()
+        val folder = File(root, ".kubriko/actors/foes").apply { mkdirs() }
+        var isReloaded = false
+        onFoldersRead = {
+            onFoldersRead = {}
+            folder.delete()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { isReloaded = controller.reload() }
+        }
+        controller.refreshFolders(BlockTypeKind.ACTOR)
+        assertTrue(isReloaded)
+        assertEquals(emptySet(), controller.folders.value[BlockTypeKind.ACTOR])
     }
 
     @Test

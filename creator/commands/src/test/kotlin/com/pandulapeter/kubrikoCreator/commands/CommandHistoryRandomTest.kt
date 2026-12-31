@@ -120,8 +120,9 @@ import kotlin.time.Duration.Companion.hours
 /**
  * Makes, undoes, and redoes long random runs of commands on a small project, whose few names make most of them meet one
  * another. Every step has to put every file back byte for byte, a refused one has to change nothing, none may be
- * refused since nothing changes outside Creator but the names of Kotlin functions, which the Blocks follow, and reading
- * the project again has to find what is in memory.
+ * refused since nothing changes outside Creator but the names of Kotlin functions, which the Blocks follow, and, in every
+ * other run where the disk tells capitals apart, empty folders, which no undo may delete, and which only a step putting
+ * back or moving a folder may be refused for, and reading the project again has to find what is in memory.
  * `KUBRIKO_STRESS=1` runs many more seeds.
  */
 class CommandHistoryRandomTest {
@@ -135,6 +136,19 @@ class CommandHistoryRandomTest {
      */
     private var scanned = emptyMap<ResourceGroup, List<ProjectResource>>()
     private var scannedBefore = scanned
+
+    /**
+     * Whether folders were made outside in this walk, which are found late, and keep those they are in from going.
+     */
+    private var hasFoldersMadeOutside = false
+
+    /**
+     * Elsewhere what is put back takes the capitals of the folder it finds, so not everything is as it was.
+     */
+    private val hasCaseSensitiveDisk = testDirectory().let { directory ->
+        File(directory, "a").mkdirs()
+        !File(directory, "A").exists()
+    }
     private val triedCommands = HashSet<String>()
     private val madeCommands = HashSet<String>()
 
@@ -168,6 +182,7 @@ class CommandHistoryRandomTest {
         var madeCount = 0
         val beginning = ArrayDeque(BEGINNING)
         var isFollowing = true
+        hasFoldersMadeOutside = false
         while (madeCount < COMMAND_COUNT) {
             if (!isFollowing && random.nextInt(4) == 0) {
                 isFollowing = true
@@ -185,6 +200,7 @@ class CommandHistoryRandomTest {
                     differences(states[position], context.contents())?.let { return "Following them changed $it\n${steps.joinToString("\n")}" }
                 }
             }
+            if (seed % 2 == 1 && hasCaseSensitiveDisk && beginning.isEmpty() && random.nextInt(8) == 0) steps += makeOrDeleteFolderOutside(context.project.rootDirectory, random)
             if (random.nextInt(4) == 0) scanned = scannedBefore
             val choice = if (beginning.isEmpty()) random.nextInt(20) else 0
             val problem = if (choice < 16) {
@@ -208,14 +224,17 @@ class CommandHistoryRandomTest {
             } else {
                 val isUndo = choice < 19
                 val name = executor.history.value.run { if (isUndo) nextUndoCommandName else nextRedoCommandName }
+                val outsideCount = foldersMadeOutside(context.project.rootDirectory).size
                 val outcome = executor.step(isUndo)
                 if (isFollowing) executor.followKotlinFunctions()
                 if (outcome != null) steps += "${if (isUndo) "Undo" else "Redo"} $name -> ${if (outcome is CommandOutcome.Success) "made" else outcome}"
+                if (isFolderOutsideInTheWay(outcome)) return differences(states[position], context.contents())?.let { "Refused, it changed $it\n${steps.joinToString("\n")}" }
                 if (outcome == null) {
                     null
                 } else {
                     position += if (isUndo) -1 else 1
                     if (outcome is CommandOutcome.Rejected) "It was refused." else differences(states[position], context.contents())?.let { "It left other $it" }
+                        ?: "It deleted a folder made outside.".takeIf { isUndo && foldersMadeOutside(context.project.rootDirectory).size < outsideCount }
                 }
             }
             if (problem != null) return "$problem\n${steps.joinToString("\n")}"
@@ -232,6 +251,7 @@ class CommandHistoryRandomTest {
             val outcome = executor.step(isUndo = true)
             executor.followKotlinFunctions()
             steps += "Undo $name -> ${if (outcome is CommandOutcome.Success) "made" else outcome}"
+            if (isFolderOutsideInTheWay(outcome)) return differences(states[position], context.contents())?.let { "Refused, it changed $it\n${steps.joinToString("\n")}" }
             position--
             if (outcome !is CommandOutcome.Success) return "It was refused.\n${steps.joinToString("\n")}"
             differences(states[position], context.contents())?.let { return "It left other $it\n${steps.joinToString("\n")}" }
@@ -255,6 +275,28 @@ class CommandHistoryRandomTest {
     }
 
     /**
+     * Makes an empty folder in one the commands use, in whatever capitals, or deletes one made so.
+     *
+     * @return What it did.
+     */
+    private fun makeOrDeleteFolderOutside(root: File, random: Random): String {
+        hasFoldersMadeOutside = true
+        val deleted = foldersMadeOutside(root).randomOrNull(random)?.takeIf { random.nextInt(3) == 0 }
+        val folder = deleted ?: File(root, listOf(FOLDER_DIRECTORIES.random(random), FOLDERS.random(random), MADE_OUTSIDE).filter { it.isNotEmpty() }.joinToString("/"))
+        if (deleted == null) folder.mkdirs() else folder.delete()
+        return "${folder.relativeTo(root).invariantSeparatorsPath} was ${if (deleted == null) "made" else "deleted"} outside."
+    }
+
+    /**
+     * Whether a step has to wait since a folder made outside, or one that it keeps from going, is where it puts one back,
+     * in whatever capitals, or since one it moves back was deleted outside.
+     */
+    private fun isFolderOutsideInTheWay(outcome: CommandOutcome?) = hasFoldersMadeOutside && outcome is CommandOutcome.Rejected &&
+        outcome.rejection.reason in setOf(CommandProblem.FOLDER_EXISTS, LookupProblem.FOLDER_MISSING, LookupProblem.FOLDER_MISSING_SIMILAR)
+
+    private fun foldersMadeOutside(root: File) = FOLDER_DIRECTORIES.flatMap { directory -> File(root, directory).walk().filter { it.isDirectory && it.name == MADE_OUTSIDE } }.distinct().sorted()
+
+    /**
      * What each hand-written function is called, by its sentence, which stays the same.
      */
     private val CommandContext.kotlinFunctions get() = blockTypes!!.model.value.words.associate { it.sentence to it.qualifiedName }
@@ -267,10 +309,12 @@ class CommandHistoryRandomTest {
     }
 
     /**
-     * Without the generated code when either is from before the Blocks followed a rename, as it calls nothing that is gone.
+     * Without the generated code when either is from before the Blocks followed a rename, as it calls nothing that is gone, and
+     * without folders found on top of those expected once some were made outside ([hasFoldersMadeOutside]).
      */
     private fun differences(expected: Map<String, String>, found: Map<String, String>): String? = (expected.keys + found.keys)
-        .filter { expected[it] != found[it] && (GENERATED !in it || listOf(expected, found).all { contents -> contents.keys.any { path -> GENERATED in path } }) }
+        .filter { path -> expected[path] != found[path] && (!hasFoldersMadeOutside || !path.startsWith(FOLDERS_OF) || (expected.getValue(path).lines() - found.getValue(path).lines().toSet()).any { it.isNotEmpty() && MADE_OUTSIDE !in it }) }
+        .filter { GENERATED !in it || listOf(expected, found).all { contents -> contents.keys.any { path -> GENERATED in path } } }
         .ifEmpty { null }
         ?.joinToString("\n") { "$it, expected\n${expected[it]}\nbut found\n${found[it]}" }
 
@@ -294,7 +338,7 @@ class CommandHistoryRandomTest {
         scanned = scan(root)
         return root.walkTopDown().onEnter { it != File(root, ".kubriko/local") }.filter { it.isFile }.associate { it.relativeTo(root).invariantSeparatorsPath to it.readBytes().toString(Charsets.ISO_8859_1) } +
             mapOf("the types" to blockTypes.types.value.toString(), "the other definitions" to blockTypes.model.value.definitions.toString(), "the documents" to documents.paths().toString()) +
-            FolderGroup.entries.associate { "the folders of $it" to foldersOf(it).sorted().toString() }
+            FolderGroup.entries.associate { "$FOLDERS_OF$it" to foldersOf(it).sorted().joinToString("\n") }
     }
 
     private fun scan(root: File) = ResourceScanner.scan(root, hiddenDirectory = BlockTypeStore.open(root)?.generatedPath)
@@ -509,6 +553,12 @@ class CommandHistoryRandomTest {
         const val SEED_COUNT = 8
         const val STRESS_SEED_COUNT = 200
         const val COMMAND_COUNT = 60
+        const val FOLDERS_OF = "the folders of "
+
+        /**
+         * What every folder made outside is called, which nothing else is.
+         */
+        const val MADE_OUTSIDE = "theirs"
         const val WORDS = "src/commonMain/kotlin/game/Words.kt"
         const val CODE = "src/commonMain/kotlin/game/Loop.kt"
         const val DOCUMENT = "docs/notes.md"
@@ -552,6 +602,7 @@ class CommandHistoryRandomTest {
          * Two of them differ only in capital letters, which Windows and macOS take for one.
          */
         val FOLDERS = listOf("", "wild", "tame", "wild/tame", "Wild")
+        val FOLDER_DIRECTORIES = listOf("src/commonMain/composeResources/files/scenes", "src/commonMain/composeResources/files", "screenplay", ".kubriko/actors", ".kubriko/managers", ".kubriko/events", ".kubriko/sprites")
         val FILES = pathsInFolders("src/commonMain/kotlin/game", "Loop.kt", "loop.kt") + pathsInFolders("docs", "list.json")
         val DOCUMENTS = pathsInFolders("docs", "notes.md", "Notes.md")
         val SOUNDS = pathsInFolders("files", "horn.wav", "Horn.wav") + "files/sounds/horn.wav"

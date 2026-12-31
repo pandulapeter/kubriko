@@ -54,6 +54,28 @@ class OwnWritesTest {
         assertEquals(setOf("early.json", "agents.json", "shared.json", "background.json"), ownWrites.writersSince(0, root).keys)
     }
 
+    /**
+     * A look that begins in between would otherwise never report the file.
+     */
+    @Test
+    fun aRecordIsThereAsSoonAsTheGenerationItMade() {
+        val file = File(root, "written.json")
+        listOf<Pair<String, OwnWrites.() -> Unit>>(
+            "record" to { record(file) },
+            "recordForWatcher" to { recordForWatcher(file) },
+            "recordPutBack" to { recordPutBack(file, isUsers = true) },
+        ).forEach { (name, write) ->
+            val ownWrites = OwnWrites()
+            val writing = thread { repeat(RECORD_COUNT) { ownWrites.write() } }
+            var missedCount = 0
+            while (writing.isAlive) {
+                val generation = ownWrites.generation
+                if (generation > 0 && ownWrites.recordedSince(generation - 1).isEmpty()) missedCount++
+            }
+            assertEquals(0, missedCount, name)
+        }
+    }
+
     @Test
     fun aWriteInsideWritingAsIgnoresTheCurrentWriter() {
         ownWrites.writer = "conversation"
@@ -157,5 +179,9 @@ class OwnWritesTest {
         assertEquals(setOf(OwnWrites.USER), ownWrites.writersSince(before, root).values.single())
         assertTrue(ownWrites.isWrittenByOthersSince(before))
         assertFalse(ownWrites.isWrittenByOthersSince(ownWrites.generation))
+    }
+
+    private companion object {
+        const val RECORD_COUNT = 100_000
     }
 }
