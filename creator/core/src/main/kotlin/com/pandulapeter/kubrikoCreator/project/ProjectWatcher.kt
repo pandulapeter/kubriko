@@ -33,9 +33,11 @@ import java.io.File
  * Notices files changing in a project, so that edits made in IntelliJ, or by git, show up in Kubriko Creator. It
  * compares every file's length and modification time once per [intervalInMilliseconds], which is cheap for a game's
  * files and works the same on every platform (unlike the JDK's file watching, which polls slowly on macOS anyway).
- * Files that are as Kubriko Creator itself left them ([ownWrites]) don't count as changed.
+ * A file Kubriko Creator itself wrote since the last look ([ownWrites]) counts as changed only if it isn't as Creator left it.
  *
  * @param hiddenDirectory Creator's own generated code, relative to [rootDirectory], whose changes are left out.
+ * @param since How the files were before anything was read from them, which the first look is compared with: without it, what
+ *   changes between that reading and the first look is never reported.
  */
 public class ProjectWatcher(
     private val rootDirectory: File,
@@ -44,7 +46,9 @@ public class ProjectWatcher(
     private val ioDispatcher: CoroutineDispatcher,
     private val intervalInMilliseconds: Long = 1_000,
     private val ownWrites: OwnWrites = OwnWrites(),
+    since: ProjectSnapshot? = null,
 ) {
+    private var previous = since
 
     /**
      * Starts watching, calling [onChange] with the areas that changed and the snapshot that found them, and
@@ -57,7 +61,6 @@ public class ProjectWatcher(
         onChange: (changes: Set<ProjectChange>, snapshot: ProjectSnapshot) -> Unit,
     ): AutoCloseable {
         val job = scope.launch {
-            var previous: ProjectSnapshot? = null
             var wasPresent = true
             while (isActive) {
                 try {
@@ -72,7 +75,7 @@ public class ProjectWatcher(
                     val last = previous
                     if (current != null) previous = current
                     if (last != null && current != null) {
-                        val changes = changedAreas(last, current) { path, stamp -> ownWrites.isOwn(File(rootDirectory, path), stamp) }
+                        val changes = changedAreas(last, current, writtenSince(last.ownWriteGeneration)) { path -> FileStamp.of(File(rootDirectory, path)) }
                         if (changes.isNotEmpty()) onChange(changes, current)
                     }
                 } catch (exception: Throwable) {
@@ -83,6 +86,17 @@ public class ProjectWatcher(
             }
         }
         return AutoCloseable { job.cancel() }
+    }
+
+    /**
+     * What Creator wrote since its writes reached [generation], by its path from the project's root.
+     */
+    private fun writtenSince(generation: Long): Map<String, OwnWrites.Record> {
+        val root = rootDirectory.absoluteFile
+        return ownWrites.recordedSince(generation)
+            .filterKeys { it.startsWith(root) }
+            .mapKeys { (file, _) -> file.relativeTo(root).invariantSeparatorsPath }
+            .filterKeys { hiddenDirectory == null || !it.startsWith("$hiddenDirectory/") }
     }
 
     public companion object {
@@ -99,24 +113,31 @@ public class ProjectWatcher(
         }
 
         /**
-         * The areas with a file that was added, removed, resized, or modified between [previous] and [current], other
-         * than those [isOwn] says Kubriko Creator changed itself. Of the files nothing reads ([ProjectChange.OTHER_FILES]) only which
-         * there are counts, since other tools and the game itself may keep writing one.
+         * The areas with a file that was added, removed, resized, or modified between [previous] and [current], or, for one
+         * Kubriko Creator itself wrote since [previous] ([written]), after Creator left it. One it wrote after [current] was begun waits for the
+         * next look, since nothing tells whether this one saw it. Of the files nothing reads ([ProjectChange.OTHER_FILES]) only
+         * which there are counts, since other tools and the game itself may keep writing one.
+         *
+         * @param stampOf The stamp a file has now, asked for what Creator wrote where no walk goes.
          */
         internal fun changedAreas(
             previous: ProjectSnapshot,
             current: ProjectSnapshot,
-            isOwn: (path: String, stamp: FileStamp) -> Boolean = { _, _ -> false },
+            written: Map<String, OwnWrites.Record> = emptyMap(),
+            stampOf: (path: String) -> FileStamp = { FileStamp.MISSING },
         ): Set<ProjectChange> {
             val changes = HashSet<ProjectChange>()
             fun check(path: String) {
+                val own = written[path]
+                if (own != null && own.generation > current.ownWriteGeneration) return
                 val stamp = current.stamps[path] ?: FileStamp.MISSING
-                val before = previous.stamps[path] ?: FileStamp.MISSING
-                if (stamp == before || isOwn(path, stamp)) return
+                val before = own?.stamp ?: previous.stamps[path] ?: FileStamp.MISSING
+                if (stamp == before || (own != null && stamp == FileStamp.MISSING && stampOf(path) == before)) return
                 areaOf(path)?.takeIf { it != ProjectChange.OTHER_FILES || stamp == FileStamp.MISSING || before == FileStamp.MISSING }?.let(changes::add)
             }
             current.stamps.keys.forEach(::check)
             previous.stamps.keys.forEach { if (it !in current.stamps) check(it) }
+            written.keys.forEach { if (it !in current.stamps && it !in previous.stamps) check(it) }
             return changes
         }
 

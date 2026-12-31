@@ -30,6 +30,7 @@ import kotlin.test.assertTrue
 class ProjectWatcherTest {
     private val root = createTempDirectory().toFile()
     private val generated = "src/commonMain/kotlin/game/generated"
+    private val scenes = "src/commonMain/composeResources/files/scenes"
 
     private fun write(path: String, text: String = "") = File(root, path).apply { parentFile.mkdirs(); writeText(text) }
 
@@ -95,18 +96,131 @@ class ProjectWatcherTest {
         assertEquals(setOf(ProjectChange.BLOCK_TYPE_DEFINITIONS), ProjectWatcher.changedAreas(before, ProjectWatcher.snapshot(root, generated)) - ProjectChange.SOURCES)
     }
 
+    /**
+     * What the watcher reports of [changes], each made half a second after a look.
+     */
+    private fun reported(ownWrites: OwnWrites, vararg changes: () -> Unit): List<Set<ProjectChange>> {
+        val reported = mutableListOf<Set<ProjectChange>>()
+        runTest {
+            val dispatcher = UnconfinedTestDispatcher(testScheduler)
+            val watching = ProjectWatcher(root, generated, CoroutineScope(backgroundScope.coroutineContext + dispatcher), dispatcher, intervalInMilliseconds = 1_000, ownWrites = ownWrites)
+                .start { change, _ -> reported += change }
+            advanceTimeBy(500)
+            changes.forEach {
+                it()
+                advanceTimeBy(1_000)
+            }
+            advanceTimeBy(3_000)
+            watching.close()
+        }
+        return reported
+    }
+
     @Test
     fun filesAsCreatorLeftThemDoNotCountAsChanged() {
         val ownWrites = OwnWrites()
-        val scene = write("src/commonMain/composeResources/files/scenes/main.json", "[]")
-        val before = ProjectWatcher.snapshot(root, generated)
+        val scene = write("$scenes/main.json", "[]")
+        assertEquals(
+            listOf(setOf(ProjectChange.SCENES)),
+            reported(
+                ownWrites,
+                { ownWrites.record(write("$scenes/main.json", "[ ]")) },
+                { ownWrites.record(write("$scenes/new.json", "[ ]")) },
+                {
+                    assertTrue(scene.delete())
+                    ownWrites.record(scene)
+                },
+                { write("$scenes/new.json", "[  ]") },
+            ),
+        )
+    }
+
+    @Test
+    fun aFileCreatorDeletedThatComesBackAndIsDeletedAgainIsReportedBothTimes() {
+        val ownWrites = OwnWrites()
+        val ball = write(".kubriko/actors/Ball.json", "{}")
+        val reported = reported(
+            ownWrites,
+            {
+                assertTrue(ball.delete())
+                ownWrites.record(ball)
+            },
+            { ball.writeText("{}") },
+            { assertTrue(ball.delete()) },
+        )
+        assertEquals(List(2) { setOf(ProjectChange.BLOCK_TYPE_DEFINITIONS) }, reported)
+    }
+
+    @Test
+    fun whatCreatorWroteAndSomeoneElseRemovedOrPutBackBeforeTheNextLookIsReported() {
+        val ownWrites = OwnWrites()
+        val main = write("$scenes/main.json", "[]")
+        val modified = main.lastModified()
+        val reported = reported(
+            ownWrites,
+            {
+                val ghost = write(".kubriko/actors/Ghost.json", "{}")
+                ownWrites.record(ghost)
+                assertTrue(ghost.delete())
+            },
+            {
+                ownWrites.record(write("$scenes/main.json", "[ ]"))
+                write("$scenes/main.json", "[]")
+                assertTrue(main.setLastModified(modified))
+            },
+        )
+        assertEquals(listOf(setOf(ProjectChange.BLOCK_TYPE_DEFINITIONS), setOf(ProjectChange.SCENES)), reported)
+    }
+
+    @Test
+    fun whatCreatorWritesWhereTheWatcherDoesNotLookIsNotReported() {
+        val ownWrites = OwnWrites()
+        val reported = reported(
+            ownWrites,
+            { ownWrites.record(write("$generated/Ball.kt", "class Ball")) },
+            { assertTrue(File(root, "$generated/Ball.kt").delete()) },
+            { ownWrites.record(write("build/notes.md", "Notes")) },
+            { ownWrites.record(write(".kubriko/local/window.json", "{}")) },
+        )
+        assertEquals(emptyList(), reported)
+    }
+
+    /**
+     * A walk may pass a file before or after Creator writes it, whatever number the walk began with.
+     */
+    @Test
+    fun aFileCreatorWritesDuringALookWaitsForTheNextOne() {
+        val ownWrites = OwnWrites()
+        fun changed(last: ProjectSnapshot, current: ProjectSnapshot) =
+            ProjectWatcher.changedAreas(last, current, ownWrites.recordedSince(last.ownWriteGeneration).mapKeys { (file, _) -> file.relativeTo(root.absoluteFile).invariantSeparatorsPath })
+        val scene = write("$scenes/main.json", "[]")
+        val before = ProjectWatcher.snapshot(root, generated, ownWrites.generation)
+        val missing = ProjectWatcher.snapshot(root, generated, ownWrites.generation)
         scene.writeText("[ ]")
         ownWrites.record(scene)
-        val isOwn = { path: String, stamp: FileStamp -> ownWrites.isOwn(File(root, path), stamp) }
-        assertEquals(emptySet(), ProjectWatcher.changedAreas(before, ProjectWatcher.snapshot(root, generated), isOwn))
+        val seeing = ProjectWatcher.snapshot(root, generated, before.ownWriteGeneration)
+        val after = ProjectWatcher.snapshot(root, generated, ownWrites.generation)
+        listOf(before to missing, missing to after, before to seeing, seeing to after).forEach { (last, current) -> assertEquals(emptySet(), changed(last, current)) }
         scene.writeText("[  ]")
-        scene.setLastModified(scene.lastModified() + 2_000)
-        assertEquals(setOf(ProjectChange.SCENES), ProjectWatcher.changedAreas(before, ProjectWatcher.snapshot(root, generated), isOwn))
+        val changedMeanwhile = ProjectWatcher.snapshot(root, generated, before.ownWriteGeneration)
+        assertEquals(emptySet(), changed(before, changedMeanwhile))
+        assertEquals(setOf(ProjectChange.SCENES), changed(changedMeanwhile, ProjectWatcher.snapshot(root, generated, ownWrites.generation)))
+    }
+
+    @Test
+    fun whatChangedSinceTheFilesWereReadIsReportedByTheFirstLook() = runTest {
+        val ownWrites = OwnWrites()
+        write(".kubriko/actors/Ball.json", "{}")
+        val before = ProjectWatcher.snapshot(root, generated, ownWrites.generation)
+        write(".kubriko/actors/Wall.json", "{}")
+        ownWrites.record(write("$scenes/main.json", "[]"))
+        val dispatcher = UnconfinedTestDispatcher(testScheduler)
+        val changes = mutableListOf<Set<ProjectChange>>()
+        val watching = ProjectWatcher(root, generated, CoroutineScope(backgroundScope.coroutineContext + dispatcher), dispatcher, ownWrites = ownWrites, since = before)
+            .start { change, _ -> changes += change }
+        advanceTimeBy(5_000)
+        assertEquals(listOf(setOf(ProjectChange.BLOCK_TYPE_DEFINITIONS)), changes)
+        watching.close()
     }
 
     @Test
@@ -124,7 +238,7 @@ class ProjectWatcherTest {
         write("src/commonMain/kotlin/game/Game.kt")
         val before = ProjectWatcher.snapshot(root, generated)
         write("src/commonMain/kotlin/game/out/Foo.kt", "class Foo")
-        assertEquals(setOf(ProjectChange.SOURCES), ProjectWatcher.changedAreas(before, ProjectWatcher.snapshot(root, generated)) { _, _ -> false })
+        assertEquals(setOf(ProjectChange.SOURCES), ProjectWatcher.changedAreas(before, ProjectWatcher.snapshot(root, generated)))
     }
 
     @Test

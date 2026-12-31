@@ -61,8 +61,10 @@ details are.
   size or time changed, when it was written a moment before, or once a time ahead of now has come. What `restore` puts
   back is noted as written then (`OwnWrites.recordPutBack`), so the run gate and the other turns don't take it for an
   agent's.
-- **The watcher** skips generated code and output folders outside `src` (any name inside it). Files as Creator left them
-  (`OwnWrites`) don't count as changed. What follows a change is `ProjectChanges`' table. A project folder that is gone
+- **The watcher** skips generated code and output folders outside `src` (any name inside it). A file Creator
+  wrote since the last look (`OwnWrites`) is compared with how Creator left it, any other with the last look, so nothing
+  someone else did to either goes unreported. The project opens on a look taken before its types are read, but after
+  `.kubriko/project.json` is. What follows a change is `ProjectChanges`' table. A project folder that is gone
   (deleted, or moved while open) is reported as gone rather than as every file deleted.
 - **One Kubriko Creator at a time per project** (`ProjectLock`, a file lock in `.kubriko/local/`, which the system
   releases when the process ends): it is taken before opening writes anything and released once closing wrote

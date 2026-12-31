@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicLong
  * its write then holds what someone else put there.
  */
 public class OwnWrites {
-    private val stamps = ConcurrentHashMap<File, FileStamp>()
+    private val records = ConcurrentHashMap<File, Record>()
 
     /**
      * How Creator last left each file, those the watcher still reports ([recordEdit]) included.
@@ -77,20 +77,24 @@ public class OwnWrites {
 
     /**
      * Notes that Creator just wrote or deleted [file], for [writers] (none: Creator's background work).
+     * What someone else does to it before this returns, microseconds after the write, counts as Creator's.
      */
     public fun record(file: File, writers: Set<String> = currentWriters()) {
         val key = file.absoluteFile
         val stamp = FileStamp.of(file)
-        stamps[key] = stamp
-        attribute(key, stamp, writers)
+        records[key] = Record(stamp, attribute(key, stamp, writers))
         listeners.forEach { it(key) }
     }
 
-    private fun attribute(key: File, stamp: FileStamp, writers: Set<String>) {
+    /**
+     * Notes who left [key] at [stamp], and returns the [generation] that made.
+     */
+    private fun attribute(key: File, stamp: FileStamp, writers: Set<String>): Long {
         left[key] = stamp
         val recorded = recordCount.incrementAndGet()
         if (writers.any { it != USER && it != CREATOR }) lastOthersWrite.accumulateAndGet(recorded) { last, new -> maxOf(last, new) }
         writes.merge(key, writers.ifEmpty { setOf(CREATOR) }.associateWith { recorded }) { old, new -> old + new }
+        return recorded
     }
 
     /**
@@ -183,9 +187,14 @@ public class OwnWrites {
     public fun isAsLastWritten(file: File): Boolean = left[file.absoluteFile] == FileStamp.of(file)
 
     /**
-     * Whether [file] is as Creator left it through [record], judging by [stamp], its state now.
+     * How [record] last left each file it noted since [generation] was the newest.
      */
-    internal fun isOwn(file: File, stamp: FileStamp) = stamps[file.absoluteFile] == stamp
+    internal fun recordedSince(generation: Long): Map<File, Record> = if (this.generation == generation) emptyMap() else records.filterValues { it.generation > generation }
+
+    /**
+     * How [record] found a file, and the [OwnWrites.generation] that made.
+     */
+    internal class Record(val stamp: FileStamp, val generation: Long)
 
     public companion object {
         /**

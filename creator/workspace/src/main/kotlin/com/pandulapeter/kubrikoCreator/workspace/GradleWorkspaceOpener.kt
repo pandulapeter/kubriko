@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.project.ProjectFormatStatus
 import com.pandulapeter.kubrikoCreator.project.ProjectInspector
 import com.pandulapeter.kubrikoCreator.project.ProjectLock
 import com.pandulapeter.kubrikoCreator.project.ProjectProblem
+import com.pandulapeter.kubrikoCreator.project.ProjectSnapshot
 import com.pandulapeter.kubrikoCreator.project.ProjectWatcher
 import com.pandulapeter.kubrikoCreator.project.ResourceScanner
 import com.pandulapeter.kubrikoCreator.project.UnreadableProjectFileException
@@ -89,6 +90,8 @@ public class GradleWorkspaceOpener(
         val blockTypeStore = withContext(Dispatchers.IO) {
             openBlockTypeStore(directory, ownWrites, formatStatus)?.also { if (formatStatus !is ProjectFormatStatus.ReadOnly && lock.isHeld) it.cleanUpInterruptedChanges() }
         }
+        // Let go of once the watcher has it, since what starts the watching is kept for as long as the workspace.
+        var filesBeforeReading: ProjectSnapshot? = withContext(Dispatchers.IO) { ProjectWatcher.snapshot(directory, blockTypeStore?.generatedPath, ownWrites.generation) }
         val gameProcess = GameProcess(directory, SessionInitScript.playDirectoryOf(directory))
         return openWorkspace(scope) { opening ->
             val connection = opening.track(GradleProjectConnection(directory))
@@ -108,7 +111,9 @@ public class GradleWorkspaceOpener(
                     ownWrites = ownWrites,
                     scanResources = { root, snapshot -> ResourceScanner.scan(root, hiddenDirectory = blockTypeStore?.generatedPath, snapshot = snapshot) },
                     startWatching = { onChange, onRootPresence ->
-                        opening.track(ProjectWatcher(directory, blockTypeStore?.generatedPath, opening.scope, Dispatchers.IO, ownWrites = ownWrites).start(onRootPresence, onChange))
+                        val watcher = ProjectWatcher(directory, blockTypeStore?.generatedPath, opening.scope, Dispatchers.IO, ownWrites = ownWrites, since = filesBeforeReading)
+                        filesBeforeReading = null
+                        opening.track(watcher.start(onRootPresence, onChange))
                     },
                     targets = GameTargets(directory, configuration.android),
                 ),

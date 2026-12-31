@@ -64,7 +64,7 @@ class KubrikoBuildFilesTest {
         KubrikoBuildFiles(root, "0.9.0", useMavenLocal = false, ownWrites = ownWrites).sync()
         assertEquals(listOf(build, catalog).associate { it.absoluteFile to setOf(OwnWrites.CREATOR) }, ownWrites.writersSince(0))
         assertTrue(ownWrites.isAsLastWritten(build))
-        assertFalse(ownWrites.isOwn(build, FileStamp.of(build)), "The build is only read again because the watcher reports it.")
+        assertFalse(build.absoluteFile in ownWrites.recordedSince(0), "The build is only read again because the watcher reports it.")
     }
 
     @Test
