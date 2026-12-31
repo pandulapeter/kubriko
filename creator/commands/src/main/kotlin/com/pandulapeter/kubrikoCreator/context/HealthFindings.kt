@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.resources.knownResourcePaths
+import com.pandulapeter.kubrikoCreator.commands.resources.resourceFilesOnDisk
 import com.pandulapeter.kubrikoCreator.commands.scenes.firstSceneSettings
 import kotlinx.coroutines.withContext
 
@@ -25,7 +26,8 @@ public suspend fun CommandContext.healthFindings(): List<HealthFinding> {
     val (firstScene, screenplay) = withContext(ioDispatcher) { firstSceneSettings(this@healthFindings.project.rootDirectory)?.firstScene to screenplayFindings(project) }
     val handWritten = withContext(ioDispatcher) { handWrittenKotlin() }
     val findings = HealthChecks.of(types, ProjectRelations.of(project, sceneCounts.types), scenes.names(), audioFiles(), sceneCounts.music, firstScene, sceneCounts.savedAudio, sceneCounts.actorNames, handWritten.values, spriteAndFontPaths(), this.screenplay.namesOnceKnown()) +
-        withContext(ioDispatcher) { SceneEditorLookupChecks.of(types) { handWritten + generatedKotlinChangedByHand() } } + KotlinSentenceChecks.of(project) + screenplay
+        withContext(ioDispatcher) { SceneEditorLookupChecks.of(types) { handWritten + generatedKotlinChangedByHand() } } + KotlinSentenceChecks.of(project) + screenplay +
+        withContext(ioDispatcher) { SoundChecks.of(resourceFilesOnDisk()) }
     return findings.distinctBy { it.copy(place = null) }
 }
 

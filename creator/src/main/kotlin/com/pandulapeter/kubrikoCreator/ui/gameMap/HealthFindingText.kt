@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.ui.gameMap
 
 import androidx.compose.runtime.Composable
+import com.pandulapeter.kubrikoCreator.actors.SoundFormat
 import com.pandulapeter.kubrikoCreator.context.HealthFinding
 import com.pandulapeter.kubrikoCreator.context.KotlinBlockScopeChecks
 import com.pandulapeter.kubrikoCreator.context.RelationPlace
@@ -54,6 +55,8 @@ import kubriko.creator.generated.resources.health_section_missing
 import kubriko.creator.generated.resources.health_sensing_of_absent_type
 import kubriko.creator.generated.resources.health_sight_of_absent_type
 import kubriko.creator.generated.resources.health_single_choice
+import kubriko.creator.generated.resources.health_sound_sample_rate
+import kubriko.creator.generated.resources.health_sound_too_long
 import kubriko.creator.generated.resources.health_speaker_never_there
 import kubriko.creator.generated.resources.health_state_of_absent_type
 import kubriko.creator.generated.resources.health_states_switch_endlessly
@@ -115,6 +118,8 @@ internal fun HealthFinding.text(): String = when (kind) {
     HealthFinding.Kind.NOTE_LEFT -> usage?.let { stringResource(Res.string.health_note_left, it) } ?: stringResource(Res.string.health_empty_note_left)
     HealthFinding.Kind.UNUSED_PAGE_IMAGE -> stringResource(Res.string.health_unused_page_image)
     HealthFinding.Kind.PAGE_IMAGE_MISSING -> stringResource(Res.string.health_page_image_missing, usage.orEmpty())
+    HealthFinding.Kind.SOUND_SAMPLE_RATE -> stringResource(Res.string.health_sound_sample_rate, detail.orEmpty(), SoundFormat.MAXIMUM_SAMPLE_RATE.toString())
+    HealthFinding.Kind.SOUND_TOO_LONG -> stringResource(Res.string.health_sound_too_long, detail.orEmpty(), usage.orEmpty())
     HealthFinding.Kind.UNMENTIONED -> stringResource(Res.string.health_unmentioned)
     HealthFinding.Kind.MENTION_MISSING -> stringResource(Res.string.health_mention_missing, usage.orEmpty())
     HealthFinding.Kind.PAGE_WITHOUT_TITLE -> stringResource(Res.string.health_page_no_title)
@@ -129,7 +134,7 @@ internal fun HealthFinding.text(): String = when (kind) {
 }
 
 /**
- * What [this] is about: the type, Scene, page, custom Event, or member of the cast it is shown and fixed at, or else the image or function itself.
+ * What [this] is about: the type, Scene, page, custom Event, or member of the cast it is shown and fixed at, or else the image, sound, or function itself.
  */
 @Composable
 internal fun HealthFinding.ownerText(): String = when (val owner = owner) {

@@ -10,12 +10,13 @@
 package com.pandulapeter.kubrikoCreator.context
 
 import com.pandulapeter.kubrikoCreator.actors.EndlessStates
+import com.pandulapeter.kubrikoCreator.actors.SoundFormat
 
 /**
  * Something about the game worth a look, found from Kubriko Creator's model of it ([HealthChecks]): not necessarily a
  * mistake, but often one.
  *
- * @param subject What it is about: an Actor type, a Property, a Scene, a page, an image, or a custom Event.
+ * @param subject What it is about: an Actor type, a Property, a Scene, a page, an image, a sound, or a custom Event.
  * @param detail The Timer or the other Actor type it names, the place of the Block (`Ball#1.2`), or the Scene the game
  *   starts with, for the kinds that name one.
  * @param usage What a Kotlin Block uses that changed (`return`, or the name of a local it no longer has), or what a
@@ -175,6 +176,16 @@ public data class HealthFinding(
         PAGE_IMAGE_MISSING,
 
         /**
+         * A sound whose sample rate, [detail] Hz, is too high for Android 10 to load ([SoundChecks]).
+         */
+        SOUND_SAMPLE_RATE,
+
+        /**
+         * A sound of [detail] seconds, of which Android plays only the first [usage] ([SoundChecks]).
+         */
+        SOUND_TOO_LONG,
+
+        /**
          * An Actor type, Manager type, or Scene no page of the screenplay mentions ([ScreenplayChecks]).
          */
         UNMENTIONED,
@@ -317,6 +328,8 @@ public data class HealthFinding(
             Kind.INTERACTION_NEVER_OFFERED,
             Kind.NOTE_LEFT,
             Kind.UNUSED_PAGE_IMAGE,
+            Kind.SOUND_SAMPLE_RATE,
+            Kind.SOUND_TOO_LONG,
             Kind.UNMENTIONED,
             Kind.PAGE_WITHOUT_TITLE,
             Kind.PAGE_WITHOUT_SUMMARY,
@@ -368,6 +381,8 @@ public data class HealthFinding(
         Kind.NOTE_LEFT -> "$detail: unfinished, as its note Block says${usage?.let { ": \"$it\"" }.orEmpty()}; put the Blocks doing it in its place."
         Kind.UNUSED_PAGE_IMAGE -> "$subject: no page or document shows it."
         Kind.PAGE_IMAGE_MISSING -> "$subject: shows $usage, which is gone."
+        Kind.SOUND_SAMPLE_RATE -> "$subject: silent on Android 10, which can't load a sample rate of $detail Hz; save it over itself at ${SoundFormat.MAXIMUM_SAMPLE_RATE} Hz or less."
+        Kind.SOUND_TOO_LONG -> "$subject: Android plays only the first $usage of its $detail seconds; save a shorter one over it, or use music (an .mp3 file) instead."
         Kind.UNMENTIONED -> "$subject: no page of the screenplay mentions it."
         Kind.MENTION_MISSING -> "$subject: mentions $usage, which is gone."
         Kind.PAGE_WITHOUT_TITLE -> "$subject: has no # title."

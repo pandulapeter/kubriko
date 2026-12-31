@@ -25,6 +25,7 @@ import kubriko.creator.generated.resources.ic_page
 import kubriko.creator.generated.resources.ic_scene
 import kubriko.creator.generated.resources.ic_send
 import kubriko.creator.generated.resources.ic_settings
+import kubriko.creator.generated.resources.ic_sound
 import org.jetbrains.compose.resources.DrawableResource
 
 /**
@@ -39,6 +40,7 @@ internal enum class HealthOwnerKind(val icon: DrawableResource, val accent: Acce
     CUSTOM_EVENT(Res.drawable.ic_send, Accent.EVENT),
     CAST_MEMBER(Res.drawable.ic_cast, Accent.CAST),
     CONVERSATION(Res.drawable.ic_conversation, Accent.EVENT),
+    SOUND(Res.drawable.ic_sound, Accent.AUDIO),
     IMAGE(Res.drawable.ic_page, Accent.CODE),
     KOTLIN(Res.drawable.ic_code, Accent.CODE),
 }
@@ -75,7 +77,11 @@ private fun HealthFinding.ownerKind(managerTypes: Set<String>) = when (val owner
     is HealthFindingPlace.CustomEvent -> HealthOwnerKind.CUSTOM_EVENT
     is HealthFindingPlace.CastMember -> HealthOwnerKind.CAST_MEMBER
     is HealthFindingPlace.Conversation -> HealthOwnerKind.CONVERSATION
-    null -> if (subject is RelationSubject.CustomBlock) HealthOwnerKind.KOTLIN else HealthOwnerKind.IMAGE
+    null -> when (subject) {
+        is RelationSubject.CustomBlock -> HealthOwnerKind.KOTLIN
+        is RelationSubject.Resource -> HealthOwnerKind.SOUND
+        else -> HealthOwnerKind.IMAGE
+    }
 }
 
 private val HealthFinding.ownerName: String
