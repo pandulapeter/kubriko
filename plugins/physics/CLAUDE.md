@@ -97,6 +97,10 @@ detected), joint blow-up (springs overshoot rest length), and stuck/repeating co
   making it weaker at low frame rates.
   Gating the clear on `didStep` matters above the sub-step rate (>~62 FPS), where a tick can add to the
   accumulator without running a step: the force must survive to the tick that steps, not be cleared unapplied.
+  So `applyForce` on every tick counts for a whole step per tick there, and pushes harder. Weighting a force by its
+  tick's share of the step isn't the fix: one applied for a single tick would then depend on where in a step it falls.
+- **A pause leaves the forces alone**: what is applied during it adds up and lands with the first step after it, since a
+  launch given to a body of a level loaded behind a menu, or in the very tick that pauses, has to arrive.
 - **A tick works on one snapshot of the bodies and joints**: a body added meanwhile would otherwise be stepped for
   part of the tick, and lose its force to the clearing.
 - Because `force` persists across sub-steps, **drag is integrated straight into velocity** in

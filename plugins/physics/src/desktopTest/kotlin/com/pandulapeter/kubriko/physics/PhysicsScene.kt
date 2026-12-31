@@ -11,7 +11,9 @@ package com.pandulapeter.kubriko.physics
 
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.actor.body.BoxBody
+import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.manager.ActorManager
+import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.physics.implementation.Arbiter
 import com.pandulapeter.kubriko.physics.joints.Joint
 import com.pandulapeter.kubriko.testFixtures.ManualKubriko
@@ -40,6 +42,22 @@ internal class PhysicsScene(val real: ManualKubriko, val physicsManager: Physics
                 listOfManager("getJoints") == scene.filterIsInstance<JointWrapper>().map { it.physicsJoint }
         }
     }
+
+    fun pause() = setRunning(false)
+
+    fun resume() = setRunning(true)
+
+    private fun setRunning(isRunning: Boolean) {
+        val stateManager = real.kubriko.get<StateManager>()
+        stateManager.updateIsRunning(isRunning)
+        awaitCondition { stateManager.isRunning.value == isRunning }
+    }
+
+    /** The time of the ticks that no step of the manager has covered yet. */
+    var uncoveredTimeInMilliseconds: Int
+        get() = uncoveredTimeField.getInt(physicsManager)
+        set(value) = uncoveredTimeField.setInt(physicsManager, value)
+    private val uncoveredTimeField = physicsManager.javaClass.getDeclaredField("accumulatedTimeInMilliseconds").apply { isAccessible = true }
 
     /** Runs [action] once, as the manager begins the step with that [number] from now on, whatever tick it falls into. */
     fun beforeStep(number: Int, action: () -> Unit) {

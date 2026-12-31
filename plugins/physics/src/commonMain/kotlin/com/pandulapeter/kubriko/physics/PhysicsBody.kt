@@ -92,8 +92,11 @@ class PhysicsBody(
 
     /**
      * The force applied to the body. Forces are accumulated during a frame, integrated over that frame's
-     * full simulated duration (regardless of frame rate), and then cleared. To apply a continuous force,
-     * set it every frame. For an instantaneous change in velocity use [applyLinearImpulse] instead.
+     * full simulated duration, and then cleared. To apply a continuous force, set it every frame.
+     *
+     * Above about 62 frames per second, several frames share a step of the simulation, and a force added on every one of them, as [applyForce]
+     * does, pushes harder, since each counts for the whole step. Forces applied while the game is paused add up too, and take effect together
+     * after it. For a jump use [applyLinearImpulse], and for a constant acceleration [PhysicsManager.gravity] or the [velocity].
      */
     var force = force
         set(value) {
@@ -172,8 +175,10 @@ class PhysicsBody(
 
     /**
      * Applies force to the body. The force is accumulated for the current frame, integrated over the
-     * frame's full simulated duration (frame-rate independent), and then cleared — re-apply it every
-     * frame for a continuous force. For an instantaneous velocity change use [applyLinearImpulse].
+     * frame's full simulated duration, and then cleared — re-apply it every frame for a continuous force.
+     *
+     * Above about 62 frames per second a force applied on every frame pushes harder, and forces applied while the game is paused add up: see
+     * [force]. For a jump use [applyLinearImpulse], and for a constant acceleration [PhysicsManager.gravity] or the [velocity].
      *
      * @param force        Force vector to apply.
      * @param contactPoint The point to apply the force to relative to the body in object space.
@@ -185,6 +190,9 @@ class PhysicsBody(
 
     /**
      * Apply force to the center of mass.
+     *
+     * Above about 62 frames per second a force applied on every frame pushes harder, and forces applied while the game is paused add up: see
+     * [force]. For a jump use [applyLinearImpulse], and for a constant acceleration [PhysicsManager.gravity] or the [velocity].
      *
      * @param force Force vector to apply.
      */

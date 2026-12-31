@@ -23,7 +23,8 @@ import kotlin.test.assertEquals
 
 /**
  * Freezes one of two equal scenes of falling bodies on joints now and then, at a simulation speed of 0, and expects it to go on as the
- * other one, which never was. None of the bodies touch, since contacts are resolved while frozen too.
+ * other one, which never was. Pauses it too, which only delays what pushes its bodies meanwhile. None of the bodies touch, since contacts
+ * are resolved while frozen too.
  * `KUBRIKO_STRESS=1` tries many more seeds; a failure message starts with the one that reproduces it.
  */
 class PhysicsFreezeRandomTest {
@@ -53,6 +54,15 @@ class PhysicsFreezeRandomTest {
         // A negative zero is as good as a positive one.
         val state get() = bodies.map { body -> body.state().map { it + 0f } }
 
+        /** Pushes some of the bodies, the same for the same [seed]. */
+        fun push(seed: Int) {
+            val random = Random(seed)
+            for (body in bodies) {
+                val strength = if (random.nextInt(3) == 0) random.nextFloat() * 9_000 else 0f
+                body.applyForce(SceneOffset(strength.sceneUnit, 0f.sceneUnit), SceneOffset.Down)
+            }
+        }
+
         private fun place() = SceneOffset((random.nextFloat() * 250).sceneUnit, (random.nextFloat() * 250).sceneUnit)
     }
 
@@ -67,15 +77,33 @@ class PhysicsFreezeRandomTest {
                     playground.scene.awaitLists()
                     playground.scene.physicsManager.simulationSpeed.value = speed
                 }
+                var isNothingPending = true
                 repeat(150) { round ->
-                    if (random.nextInt(6) == 0) {
+                    if (isNothingPending && random.nextInt(6) == 0) {
                         val before = frozen.state
                         frozen.scene.physicsManager.simulationSpeed.value = 0f
-                        frozen.scene.real.tick(16 * (1 + random.nextInt(8)), count = 1 + random.nextInt(60))
+                        val frames = List(1 + random.nextInt(60)) { 1 + random.nextInt(40) }
+                        // Ends at the same part of a step as it began, and with a step, which uses up what was pushed.
+                        for (frame in frames + (32 - frames.sum() % 16)) {
+                            frozen.push(random.nextInt())
+                            frozen.scene.real.tick(frame)
+                        }
                         frozen.scene.physicsManager.simulationSpeed.value = speed
                         assertEquals(before, frozen.state, "Seed $seed, round $round: what freezing changed")
                     }
-                    val delta = 16 * (1 + random.nextInt(3))
+                    val delta = 1 + random.nextInt(48)
+                    isNothingPending = frozen.scene.uncoveredTimeInMilliseconds + delta >= 16
+                    val seedOfPush = random.nextInt()
+                    steady.push(seedOfPush)
+                    if (random.nextInt(10) == 0) {
+                        frozen.scene.pause()
+                        frozen.scene.real.tick(1 + random.nextInt(40), count = random.nextInt(20))
+                        frozen.push(seedOfPush)
+                        frozen.scene.real.tick(1 + random.nextInt(40), count = random.nextInt(20))
+                        frozen.scene.resume()
+                    } else {
+                        frozen.push(seedOfPush)
+                    }
                     steady.scene.real.tick(delta)
                     frozen.scene.real.tick(delta)
                     assertEquals(steady.state, frozen.state, "Seed $seed, round $round, speed $speed")

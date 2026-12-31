@@ -24,6 +24,7 @@ import com.pandulapeter.kubriko.testFixtures.ManualKubriko
 import com.pandulapeter.kubriko.testFixtures.applyAsOneBatch
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneSize
+import com.pandulapeter.kubriko.types.SceneUnit
 import org.junit.Assume
 import kotlin.random.Random
 import kotlin.test.Test
@@ -86,7 +87,7 @@ class PhysicsMembershipRandomTest {
                 instances.forEach { instance -> instance.real.actorManager.applyAsOneBatch(name) { repeat(1 + random.nextInt(3)) { instance.real.change() } } }
                 instances.forEach { it.awaitLists() }
                 crates.random(random).physicsBody.let { body ->
-                    when (random.nextInt(5)) {
+                    when (random.nextInt(8)) {
                         0 -> body.applyForce(SceneOffset((random.nextFloat() * 9_000).sceneUnit, 0f.sceneUnit), SceneOffset.Down)
                         1 -> if (body.invMass != 0f) body.applyLinearImpulse(SceneOffset(0f.sceneUnit, (random.nextFloat() * -9_000).sceneUnit))
                         2 -> if (body.invMass != 0f) {
@@ -97,6 +98,12 @@ class PhysicsMembershipRandomTest {
                             is CircleCollisionMask -> mask.radius = radius()
                             is BoxCollisionMask -> mask.size = size()
                             else -> Unit
+                        }
+                        4 -> body.velocity = SceneOffset.Zero
+                        5 -> body.force = SceneOffset.Zero
+                        6 -> {
+                            body.angularVelocity = SceneUnit.Zero
+                            body.torque = SceneUnit.Zero
                         }
                         else -> body.density = if (body.invMass == 0f) 1f else 0f
                     }
@@ -112,15 +119,20 @@ class PhysicsMembershipRandomTest {
                         }
                     }
                     val before = crates.map { it.physicsBody.state() }
-                    val delta = 16 * (1 + random.nextInt(8))
+                    val delta = 1 + random.nextInt(if (random.nextBoolean()) 20 else 128)
+                    val isPaused = random.nextInt(5) == 0
+                    if (isPaused) instance.pause()
                     val reference = newPhysicsScene(copiedScene)
                     try {
                         reference.awaitLists()
+                        reference.uncoveredTimeInMilliseconds = instance.uncoveredTimeInMilliseconds
+                        if (isPaused) reference.pause()
                         reference.real.tick(delta)
                     } finally {
                         reference.real.dispose()
                     }
                     instance.real.tick(delta)
+                    if (isPaused) instance.resume()
                     crates.forEachIndexed { index, crate ->
                         assertEquals(copies[index].physicsBody.state(), crate.physicsBody.state(), "$name: body $index")
                         if (doJointsLeaveBodiesOutsideAlone && instance.scene.none { it is Crate && it.physicsBody === crate.physicsBody }) {
