@@ -38,11 +38,11 @@ internal class SceneRebuild(private val members: SceneMembers) {
     var hasChanged = false
         private set
 
-    /** Adds [newcomers], at most one of which is [Unique] of each class. */
-    fun add(newcomers: List<Actor>) {
+    /** Adds [newcomers], at most one of which is [Unique] of each class, as [SceneMembers.add] does. */
+    fun add(newcomers: List<Actor>, allowsEquals: Boolean) {
         makeRoomFor(newcomers.filter { it is Unique }.associateBy { it::class })
         for (actor in newcomers) {
-            val member = members.add(actor) ?: continue
+            val member = members.add(actor, allowsEquals) ?: continue
             hasChanged = true
             if (removedMembers.remove(member)) moved.add(actor) else addedMembers.add(member)
         }

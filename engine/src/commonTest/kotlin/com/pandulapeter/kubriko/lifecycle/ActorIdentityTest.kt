@@ -88,4 +88,17 @@ class ActorIdentityTest {
         assertEquals(emptyList<Actor>(), actorManager.allActors.value.toList())
         kubriko.dispose()
     }
+
+    @Test
+    fun equalActorsAreAllAddedIfAskedFor() {
+        val journal = Journal()
+        val actors = List(3) { KeyedActor("equal$it", journal, key = 1) }
+
+        applyAsOneBatch { actorManager.addAllowingEquals(actors + actors) }
+        applyAsOneBatch { actorManager.add(KeyedActor("refused", journal, key = 1)) }
+        applyAsOneBatch { actorManager.remove(actors[1]) }
+
+        assertEquals(listOf("equal0", "equal2"), actorManager.allActors.value.map { it.toString() })
+        kubriko.dispose()
+    }
 }

@@ -36,12 +36,14 @@ internal class BatchModelPool(private val random: Random, journal: Journal, isTh
 
     private fun pick() = List(1 + random.nextInt(4)) { if (random.nextInt(8) == 0) groups.random(random) else actors.random(random) }
 
+    private fun add() = if (random.nextInt(4) == 0) BatchOperation.AddAllowingEquals(pick()) else BatchOperation.Add(pick())
+
     fun batch(): List<BatchOperation> = when (random.nextInt(20)) {
-        in 0 until 8 -> List(1 + random.nextInt(4)) { BatchOperation.Add(pick()) }
-        in 8 until 16 -> List(1 + random.nextInt(6)) { if (random.nextBoolean()) BatchOperation.Add(pick()) else BatchOperation.Remove(pick()) }
+        in 0 until 8 -> List(1 + random.nextInt(4)) { add() }
+        in 8 until 16 -> List(1 + random.nextInt(6)) { if (random.nextBoolean()) add() else BatchOperation.Remove(pick()) }
         16, 17 -> pick().let { listOf(BatchOperation.Remove(it), BatchOperation.Add(it.shuffled(random))) }
         18 -> pick().let { listOf(BatchOperation.Add(it), BatchOperation.Remove(it), BatchOperation.Add(it)) }
-        else -> listOf(BatchOperation.Add(pick()), BatchOperation.RemoveAll, BatchOperation.Add(pick()))
+        else -> listOf(add(), BatchOperation.RemoveAll, add())
     }
 
     /** Makes an actor, or all that are equal to it, equal to nobody else, or to another one. */

@@ -31,8 +31,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
@@ -52,12 +55,15 @@ class EditorControllerTest {
         serializationManager,
     )
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val controller = EditorController(
+    private val savedScenes = LinkedBlockingQueue<String>()
+    private val controller = newController(DataActor(id = 1, x = LEFT), DataActor(id = 2, x = RIGHT))
+
+    private fun newController(vararg actors: DataActor) = EditorController(
         scope = scope,
         kubriko = instance.kubriko,
         sceneEditorMode = SceneEditorMode.Connected(
-            sceneJson = serializationManager.serializeActors(listOf(DataActor(id = 1, x = LEFT), DataActor(id = 2, x = RIGHT))),
-            onSceneJsonChanged = {},
+            sceneJson = serializationManager.serializeActors(actors.toList()),
+            onSceneJsonChanged = savedScenes::add,
         ),
         defaultSceneFilename = null,
         defaultSceneFolderPath = "",
@@ -101,6 +107,42 @@ class EditorControllerTest {
         instance.tickUntil { controller.filteredVisibleActorsWithinViewport.value.held.singleOrNull() === rebuilt }
         assertSame(rebuilt, controller.getSelectedActor())
     }
+
+    @Test
+    fun anActorEditedUntilItEqualsAnotherOneStaysInTheSceneAndInTheFile() {
+        val (left, right) = showScene()
+        controller.onLeftClick(onScreen(LEFT))
+        left.id = right.id
+        controller.notifySelectedActorUpdate()
+
+        controller.onActorDragFinished()
+        instance.actorManager.awaitProcessed()
+        controller.syncScene()
+
+        assertNotSame(left, controller.getSelectedActor())
+        assertEquals(setOf(LEFT, RIGHT), sceneActors().map { it.body.position.x.raw }.toSet())
+        assertEquals(listOf(2 to LEFT, 2 to RIGHT), savedActors())
+
+        controller.onUndo()
+        controller.onRedo()
+        instance.actorManager.awaitProcessed()
+        assertEquals(2, sceneActors().size)
+    }
+
+    @Test
+    fun equalActorsOfAFileAreAllLoadedAndSavedAgain() {
+        controller.reset()
+        val controller = newController(DataActor(id = 7, x = LEFT), DataActor(id = 7, x = RIGHT))
+        instance.actorManager.awaitProcessed()
+        controller.syncScene()
+
+        assertEquals(setOf(LEFT, RIGHT), sceneActors().map { it.body.position.x.raw }.toSet())
+        assertEquals(listOf(7 to LEFT, 7 to RIGHT), savedActors())
+    }
+
+    private fun savedActors() = serializationManager.deserializeActors(checkNotNull(savedScenes.poll(5, TimeUnit.SECONDS)))
+        .filterIsInstance<DataActor>()
+        .map { it.id to it.body.position.x.raw }
 
     /** Returns the left and the right actor once both can be clicked. */
     private fun showScene(): List<DataActor> {

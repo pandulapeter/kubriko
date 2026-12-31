@@ -540,6 +540,7 @@ public abstract class com/pandulapeter/kubriko/manager/ActorManager : com/pandul
 	public abstract fun actorsOfType (Lkotlin/reflect/KClass;)Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun add (Ljava/util/Collection;)V
 	public abstract fun add ([Lcom/pandulapeter/kubriko/actor/Actor;)V
+	public abstract fun addAllowingEquals (Ljava/util/Collection;)V
 	public abstract fun getActiveDynamicActors ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun getAllActors ()Lkotlinx/coroutines/flow/StateFlow;
 	public abstract fun getVisibleActorsWithinViewport ()Lkotlinx/coroutines/flow/StateFlow;

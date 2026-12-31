@@ -84,6 +84,14 @@ sealed class ActorManager(
     abstract fun add(actors: Collection<Actor>)
 
     /**
+     * Adds a collection of [Actor]s to the game as [add] does, but also those that equal one in the scene or each other: only an
+     * actor that is itself in the scene already is left out. For tools that have to show every actor of a scene, such as an editor,
+     * where two may well be equal for a while.
+     * A `Unique` actor still replaces the earlier one of its class.
+     */
+    abstract fun addAllowingEquals(actors: Collection<Actor>)
+
+    /**
      * Removes one or more [Actor]s from the game.
      * The actual removal logic will happen in a background thread so the result might not be instantaneous.
      * Multiple calls invoked in the same frame will be batched, and are applied in the order they were made.

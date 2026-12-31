@@ -121,7 +121,7 @@ internal class EditorController(
     private val sceneDocument = SceneDocument(
         serialize = serializationManager::serializeActors,
         deserialize = serializationManager::deserializeActors,
-        addActors = actorManager::add,
+        addActors = actorManager::addAllowingEquals,
         removeActors = actorManager::remove,
     )
     val canUndo = sceneDocument.canUndo

@@ -16,6 +16,7 @@ import com.pandulapeter.kubriko.actor.traits.Unique
 /** What a batch is made of. */
 internal sealed interface BatchOperation {
     class Add(val actors: List<Actor>) : BatchOperation
+    class AddAllowingEquals(val actors: List<Actor>) : BatchOperation
     class Remove(val actors: List<Actor>) : BatchOperation
     data object RemoveAll : BatchOperation
 }
@@ -30,12 +31,14 @@ internal class ActorBatchModel {
         val flattened = batch.map { operation ->
             when (operation) {
                 is BatchOperation.Add -> flatten(operation.actors)
+                is BatchOperation.AddAllowingEquals -> flatten(operation.actors, isSame = { one, other -> one === other })
                 else -> null
             }?.takeUnless(::isNameRefused).orEmpty()
         }
         batch.forEachIndexed { index, operation ->
             when (operation) {
-                is BatchOperation.Add -> add(flattened[index], added, removed)
+                is BatchOperation.Add -> add(flattened[index], allowsEquals = false, added, removed)
+                is BatchOperation.AddAllowingEquals -> add(flattened[index], allowsEquals = true, added, removed)
                 is BatchOperation.Remove -> flatten(operation.actors, isSame = ::isSameToLeave).orEmpty().asReversed().forEach { remove(it, removed) }
                 BatchOperation.RemoveAll -> scene.toList().forEach { remove(it, removed) }
             }
@@ -66,12 +69,12 @@ internal class ActorBatchModel {
     /** Each of several equal ones that are in the scene can leave it. */
     private fun isSameToLeave(actor: Actor, known: Actor) = if (scene.any { it === actor }) known === actor else known == actor
 
-    private fun add(actors: List<Actor>, added: MutableList<Actor>, removed: MutableList<Actor>) {
+    private fun add(actors: List<Actor>, allowsEquals: Boolean, added: MutableList<Actor>, removed: MutableList<Actor>) {
         val uniques = actors.filter { it is Unique }
         val latest = uniques.map { it::class }.distinct().map { type -> uniques.last { it::class == type } }
         scene.filter { member -> latest.any { it::class == member::class && it !== member } }.forEach { remove(it, removed) }
         (actors.filter { it !is Unique } + latest).forEach { actor ->
-            if (actor in scene) return@forEach
+            if (scene.any { it === actor || (!allowsEquals && it == actor) }) return@forEach
             scene += actor
             // One that was only taken out and put back within the batch is told of neither.
             val index = removed.indexOfFirst { it === actor }

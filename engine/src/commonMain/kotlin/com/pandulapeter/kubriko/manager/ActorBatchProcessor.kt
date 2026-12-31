@@ -18,6 +18,7 @@ import com.pandulapeter.kubriko.actor.traits.Identifiable
 import com.pandulapeter.kubriko.actor.traits.Overlay
 import com.pandulapeter.kubriko.actor.traits.Unique
 import com.pandulapeter.kubriko.actor.traits.Visible
+import com.pandulapeter.kubriko.implementation.identityHashOf
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
@@ -144,9 +145,9 @@ internal class ActorBatchProcessor(
 
     /**
      * The [initialActors] and what the groups among them hold, each once: of several equal ones only the first, but for those that
-     * [memberOf] finds in the scene, which are all of them.
+     * [memberOf] finds in the scene, which are all of them, or of [allowsEquals].
      */
-    private inline fun flattenActors(initialActors: List<Actor>, memberOf: (Actor) -> SceneMember?): List<Actor> {
+    private inline fun flattenActors(initialActors: List<Actor>, allowsEquals: Boolean, memberOf: (Actor) -> SceneMember?): List<Actor> {
         val result = ArrayList<Actor>()
         val visit = members.newVisit()
         val visited = HashSet<VisitedActor>()
@@ -155,14 +156,14 @@ internal class ActorBatchProcessor(
         while (queue.isNotEmpty()) {
             val current = checkNotNull(queue.removeFirst()) { "A list of actors changed while it was read." }
             val member = memberOf(current)
-            val isFirstOfEquals = visited.add(VisitedActor(current))
+            val isFirstOfEquals = visited.add(VisitedActor(current, allowsEquals))
             val isKnown = if (member == null) !isFirstOfEquals else member.visit == visit
             if (isKnown) continue
             member?.visit = visit
             result.add(current)
             if (current is Group) {
                 for (child: Actor? in current.actors) {
-                    if (child == null || VisitedActor(child) !in visited || memberOf(child) != null) {
+                    if (child == null || VisitedActor(child, allowsEquals) !in visited || memberOf(child) != null) {
                         queue.addLast(child)
                     }
                 }
@@ -193,13 +194,13 @@ internal class ActorBatchProcessor(
     private fun processBatch(batch: List<Operation>) {
         val additions = batch.map { operation ->
             if (operation is Operation.Add) {
-                actorsOfOperation("Addition") { newcomersOf(flattenActors(operation.actors) { null }).also(::nameIdentifiables) }
+                actorsOfOperation("Addition") { newcomersOf(flattenActors(operation.actors, operation.allowsEquals) { null }).also(::nameIdentifiables) }
             } else {
                 emptyList()
             }
         }
         val onlyAppends = batch.all { it is Operation.Add } && additions.none { actors -> actors.any { it is Unique } }
-        if (onlyAppends) appendActors(additions) else rebuildActors(batch, additions)
+        if (onlyAppends) appendActors(batch, additions) else rebuildActors(batch, additions)
     }
 
     /**
@@ -208,13 +209,13 @@ internal class ActorBatchProcessor(
      * actors belongs in stays as it is.
      */
     @OptIn(ExperimentalAtomicApi::class)
-    private fun appendActors(additions: List<List<Actor>>) {
+    private fun appendActors(batch: List<Operation>, additions: List<List<Actor>>) {
         val publishedList = ownedActors.load() ?: return
         refreshMembers(publishedList)
         val newlyAdded = ArrayList<Actor>()
-        for (actors in additions) {
-            for (actor in actors) {
-                if (members.add(actor) != null) newlyAdded.add(actor)
+        for ((index, operation) in batch.withIndex()) {
+            for (actor in additions[index]) {
+                if (members.add(actor, allowsEquals = (operation as? Operation.Add)?.allowsEquals == true) != null) newlyAdded.add(actor)
             }
         }
         if (newlyAdded.isEmpty()) {
@@ -256,8 +257,8 @@ internal class ActorBatchProcessor(
         val rebuild = SceneRebuild(members)
         for ((index, operation) in batch.withIndex()) {
             when (operation) {
-                is Operation.Add -> rebuild.add(additions[index])
-                is Operation.Remove -> rebuild.remove(actorsOfOperation("Removal") { flattenActors(operation.actors, members::itselfInScene) }.asReversed())
+                is Operation.Add -> rebuild.add(additions[index], operation.allowsEquals)
+                is Operation.Remove -> rebuild.remove(actorsOfOperation("Removal") { flattenActors(operation.actors, allowsEquals = false, members::itselfInScene) }.asReversed())
                 is Operation.RemoveAll -> rebuild.removeAll()
                 is Operation.Track -> Unit
             }
@@ -379,8 +380,8 @@ internal class ActorBatchProcessor(
      * unbounded channel is what allows it - enqueueing never suspends. Only the ordering is the caller's; the
      * processing stays on the processor.
      */
-    fun add(actors: List<Actor>) {
-        operationChannel.trySend(Operation.Add(actors))
+    fun add(actors: List<Actor>, allowsEquals: Boolean = false) {
+        operationChannel.trySend(Operation.Add(actors, allowsEquals))
     }
 
     fun remove(actors: List<Actor>) {
@@ -395,19 +396,20 @@ internal class ActorBatchProcessor(
         typedActorLists.ofType(type, allActors) { operationChannel.trySend(Operation.Track(type)) }
 
     /**
-     * An actor in a hash set. It keeps the hash code [actor] had: that may change at any moment, and the sets of the web and iOS
-     * throw if they find that out as they grow.
+     * An actor in a hash set, told apart from others equal to it if [allowsEquals]. It keeps the hash code [actor] had: that may change
+     * at any moment, and the sets of the web and iOS throw if they find that out as they grow.
      */
-    private class VisitedActor(private val actor: Actor) {
-        private val hash = actor.hashCode()
+    private class VisitedActor(private val actor: Actor, private val allowsEquals: Boolean) {
+        private val hash = if (allowsEquals) identityHashOf(actor) else actor.hashCode()
 
-        override fun equals(other: Any?) = other is VisitedActor && other.hash == hash && other.actor == actor
+        override fun equals(other: Any?) = other is VisitedActor && other.hash == hash &&
+                (other.actor === actor || (!allowsEquals && other.actor == actor))
 
         override fun hashCode() = hash
     }
 
     private sealed class Operation {
-        class Add(val actors: List<Actor>) : Operation()
+        class Add(val actors: List<Actor>, val allowsEquals: Boolean) : Operation()
         class Remove(val actors: List<Actor>) : Operation()
         data object RemoveAll : Operation()
 

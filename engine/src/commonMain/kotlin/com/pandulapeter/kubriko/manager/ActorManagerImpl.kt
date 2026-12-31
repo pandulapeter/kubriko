@@ -155,6 +155,11 @@ internal class ActorManagerImpl(
         batchProcessor.add(actors.toList())
     }
 
+    override fun addAllowingEquals(actors: Collection<Actor>) {
+        if (actors.isEmpty()) return
+        batchProcessor.add(actors.toList(), allowsEquals = true)
+    }
+
     override fun remove(vararg actors: Actor) {
         if (actors.isEmpty()) return
         batchProcessor.remove(actors.toList())

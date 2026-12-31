@@ -91,13 +91,13 @@ internal class SceneMembers {
         return member
     }
 
-    /** Puts [actor] at the end of the scene, unless it or one that equals it is in there. Returns null then. */
-    fun add(actor: Actor): SceneMember? {
+    /** Puts [actor] at the end of the scene, unless it is in there, or, without [allowsEquals], one that equals it. Returns null then. */
+    fun add(actor: Actor, allowsEquals: Boolean): SceneMember? {
         val identityHash = identityHashOf(actor)
         val known = itself(actor, identityHash)
         if (known != null && known.isInScene) return null
         val hash = actor.hashCode()
-        if (equalTo(actor, hash) != null) return null
+        if (!allowsEquals && equalTo(actor, hash) != null) return null
         val member = known ?: SceneMember(actor)
         member.hash = hash
         member.index = inOrder.size

@@ -72,6 +72,7 @@ internal class ActorBatchModelCheck(
 
     private fun issue(operation: BatchOperation) = when (operation) {
         is BatchOperation.Add -> actorManager.add(operation.actors)
+        is BatchOperation.AddAllowingEquals -> actorManager.addAllowingEquals(operation.actors)
         is BatchOperation.Remove -> actorManager.remove(operation.actors)
         BatchOperation.RemoveAll -> actorManager.removeAll()
     }
