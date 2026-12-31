@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.PlayTarget
 import com.pandulapeter.kubrikoCreator.commands.PlayTargets
@@ -71,7 +72,8 @@ internal fun PlayTargetMenu(
     onEntryPointChosen: (EntryPoint) -> Unit = {},
     beats: Map<String, List<String>> = emptyMap(),
     onPlayFromBeat: (String) -> Unit = {},
-) = Box {
+    modifier: Modifier = Modifier,
+) = Box(modifier) {
     val menu = rememberRightClickMenuState()
     val anchor = rememberMenuAnchor(menu)
     WithTooltip(stringResource(Res.string.action_choose_play_target)) {
@@ -84,7 +86,12 @@ internal fun PlayTargetMenu(
             },
         ) {
             Icon(modifier = Modifier.size(16.dp), painter = painterResource(iconOf(targets.chosen.kind)), contentDescription = null)
-            Text(modifier = Modifier.padding(start = 6.dp), text = playTargetText(targets.chosen))
+            Text(
+                modifier = Modifier.weight(1f, fill = false).padding(start = 6.dp),
+                text = playTargetText(targets.chosen),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             Icon(modifier = Modifier.size(16.dp), painter = painterResource(Res.drawable.ic_chevron), contentDescription = null)
         }
     }

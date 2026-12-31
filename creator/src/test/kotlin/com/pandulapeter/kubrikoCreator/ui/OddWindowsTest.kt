@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsSelected
@@ -29,14 +31,24 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
+import com.pandulapeter.kubrikoCreator.commands.CommandHistory
+import com.pandulapeter.kubrikoCreator.commands.PlayTarget
+import com.pandulapeter.kubrikoCreator.commands.PlayTargets
 import com.pandulapeter.kubrikoCreator.context.BreakoutFixture
+import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
+import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.workspace.EntryPoints
+import com.pandulapeter.kubrikoCreator.workspace.SessionState
+import com.pandulapeter.kubrikoCreator.workspace.desktopEntryPoints
+import com.pandulapeter.kubrikoCreator.workspace.entryPointsOf
 import com.pandulapeter.kubrikoCreator.workspace.workspaceController
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -47,6 +59,11 @@ import kotlin.test.assertEquals
 class OddWindowsTest {
     private val repository = FakeBlockTypeRepository(BreakoutFixture.types)
     private val roomy = OddWindow(1600, 1000)
+
+    /**
+     * The smallest window at the default and at the largest interface size.
+     */
+    private val smallest = listOf(OddWindow(960, 600), OddWindow(960, 600, interfaceScale = 1.3f))
 
     private fun showingWorkspace(type: String, window: OddWindow, block: ComposeUiTest.() -> Unit) = uiTest(1600, 1000) {
         val directory = testDirectory()
@@ -130,6 +147,61 @@ class OddWindowsTest {
         waitForIdle()
         waitUntil(timeoutMillis = 5_000) { "pace" in repository.stored.getValue("Ball").properties.map { it.name } }
     }
+
+    private fun outOfReachIn(height: Int = 600, content: @Composable () -> Unit): List<String> {
+        val found = mutableListOf<String>()
+        smallest.forEach { window ->
+            uiTest(960, height) {
+                showing(content = content)
+                resize(window.copy(height = height))
+                waitForIdle()
+                saveSnapshot("odd-window-reach-${++snapshots}")
+                found += controlsOutOfReach().map { "at ${window.interfaceScale}, snapshot $snapshots: $it" }
+            }
+        }
+        return found
+    }
+
+    @Test
+    fun theToolbarsButtonsAreWithinReachWithTheLongestNames() {
+        val branch = "feature/" + "a-very-long-branch-name-".repeat(8)
+        val target = PlayTarget(id = "android-emulator:Tablet", kind = PlayTarget.Kind.ANDROID, name = "A very long name of an emulator someone made for a tablet")
+        val modules = entryPointsOf(desktopEntryPoints(":games:the-first-of-the-games:desktop", ":games:the-second-of-the-games:desktop", ":tools:model-editor"))
+        val short = outOfReachIn(height = 80) { Toolbar(PlayTarget.DESKTOP, null, "main") }.map { "short names $it" }
+        val long = outOfReachIn(height = 80) { Toolbar(target, modules, branch) }.map { "long names $it" }
+        val phone = PlayTarget(id = "android-emulator:Phone", kind = PlayTarget.Kind.ANDROID, name = "Medium Phone")
+        val few = entryPointsOf(desktopEntryPoints(":app:desktop", ":app:demo", ":tools:model-editor"))
+        val ordinary = outOfReachIn(height = 80) { Toolbar(phone, few, "level-editor") }.map { "ordinary names $it" }
+        assertEquals("", (short + ordinary + long).joinToString("\n"))
+    }
+
+    @Composable
+    private fun Toolbar(target: PlayTarget, entryPoints: EntryPoints?, branch: String) = WorkspaceToolbar(
+        sessionState = SessionState.Idle,
+        isBuilding = false,
+        history = MutableStateFlow(CommandHistory()),
+        onUndo = {},
+        onRedo = {},
+        gitState = MutableStateFlow(GitState.Ready(branch = branch, changes = emptyList(), history = emptyList())),
+        isAiConnected = false,
+        openPanel = null,
+        onPanelToggled = {},
+        playTargets = PlayTargets(listOf(target), target),
+        onPlayTargetsOpened = {},
+        onPlayTargetChosen = {},
+        entryPoints = entryPoints,
+        onEntryPointChosen = {},
+        runningTools = emptyList(),
+        onRunTool = {},
+        onStopTool = {},
+        onPlay = {},
+        onStop = {},
+        onOpenProjectSettings = {},
+        onOpenTargets = {},
+        onSetUpMoreDevices = {},
+        statesSetting = StatesSetting(),
+        onOpenSettings = {},
+    )
 
     private companion object {
         const val TYPED = "Text(typedByTheUser)"

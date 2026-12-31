@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -37,9 +36,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layoutId
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
@@ -118,10 +122,8 @@ internal fun WorkspaceToolbar(
     statesSetting: StatesSetting,
     beats: Map<String, List<String>> = emptyMap(),
     onOpenSettings: () -> Unit,
-) = Row(
+) = ToolbarRow(
     modifier = Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp),
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-    verticalAlignment = Alignment.CenterVertically,
 ) {
     if (!LocalAppActions.current.hasSystemMenuBar) AppMenuButton()
     if (sessionState == SessionState.Idle) {
@@ -141,11 +143,13 @@ internal fun WorkspaceToolbar(
         }
         if (entryPoints != null && entryPoints.games.size > 1) {
             GameModuleMenu(
+                modifier = Modifier.layoutId(ToolbarRoom.NAME),
                 entryPoints = entryPoints,
                 onChosen = onEntryPointChosen,
             )
         }
         PlayTargetMenu(
+            modifier = Modifier.layoutId(ToolbarRoom.NAME),
             targets = playTargets,
             onOpened = onPlayTargetsOpened,
             onChosen = onPlayTargetChosen,
@@ -170,7 +174,13 @@ internal fun WorkspaceToolbar(
             onStop = onStopTool,
         )
     }
-    SessionStatus(sessionState)
+    Row(
+        modifier = Modifier.layoutId(ToolbarRoom.REST),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        SessionStatus(sessionState)
+    }
     HistoryButtons(
         history = history,
         editorHistory = editorHistory,
@@ -258,26 +268,47 @@ private fun HistoryButtons(
     )
 }
 
+/**
+ * Opens and closes a side panel: its [icon] and [label], or without room for that ([ToolbarRoom.LABELED]) the icon alone, whose
+ * tooltip reads the label then unless it has something else to say ([description]).
+ */
 @Composable
 private fun PanelToggle(
     isOpen: Boolean,
     onClick: () -> Unit,
-    content: @Composable RowScope.() -> Unit,
-) = Surface(
-    checked = isOpen,
-    onCheckedChange = { onClick() },
-    modifier = ToolbarButtonModifier,
-    shape = ButtonDefaults.shape,
-    color = if (isOpen) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-    contentColor = if (isOpen) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.primary,
+    label: String,
+    description: String? = null,
+    icon: @Composable () -> Unit,
 ) {
-    ProvideTextStyle(MaterialTheme.typography.labelLarge) {
-        Row(
-            modifier = Modifier.padding(ToolbarButtonPadding),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
+    var isLabelShown by remember { mutableStateOf(true) }
+    WithTooltip(
+        modifier = Modifier.layoutId(ToolbarRoom.LABELED),
+        label = description ?: label.takeUnless { isLabelShown },
+    ) {
+        Surface(
+            checked = isOpen,
+            onCheckedChange = { onClick() },
+            modifier = ToolbarButtonModifier,
+            shape = ButtonDefaults.shape,
+            color = if (isOpen) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+            contentColor = if (isOpen) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.primary,
+        ) {
+            ProvideTextStyle(MaterialTheme.typography.labelLarge) {
+                Row(
+                    modifier = Modifier.padding(ToolbarButtonPadding),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    icon()
+                    Text(
+                        modifier = Modifier.weight(1f, fill = false).onSizeChanged { isLabelShown = it.width > 0 }.padding(start = 6.dp).widthIn(max = LABEL_MAXIMUM_WIDTH),
+                        text = label,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -297,26 +328,22 @@ private fun AiToggle(
         AssistantAttention.WORKING -> stringResource(Res.string.assistant_attention_working)
         AssistantAttention.NEEDS_ANSWER -> stringResource(Res.string.assistant_attention_needs_answer)
     }
-    WithTooltip(label = description) {
-        PanelToggle(
-            isOpen = isOpen,
-            onClick = onClick,
-        ) {
-            Box {
-                Icon(
-                    modifier = Modifier.size(16.dp).pulsing(attention == AssistantAttention.WORKING, minimumAlpha = 0.4f, halfPeriodInMilliseconds = WORKING_PULSE_IN_MILLISECONDS),
-                    painter = painterResource(Res.drawable.ic_ai),
-                    contentDescription = description,
-                    tint = if (isAiConnected) MaterialTheme.colorScheme.primary else LocalContentColor.current,
-                )
-                AttentionDot(
-                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp),
-                    isShown = attention == AssistantAttention.NEEDS_ANSWER,
-                )
-            }
-            Text(
-                modifier = Modifier.padding(start = 6.dp),
-                text = stringResource(Res.string.action_toggle_ai),
+    PanelToggle(
+        isOpen = isOpen,
+        onClick = onClick,
+        label = stringResource(Res.string.action_toggle_ai),
+        description = description,
+    ) {
+        Box {
+            Icon(
+                modifier = Modifier.size(16.dp).pulsing(attention == AssistantAttention.WORKING, minimumAlpha = 0.4f, halfPeriodInMilliseconds = WORKING_PULSE_IN_MILLISECONDS),
+                painter = painterResource(Res.drawable.ic_ai),
+                contentDescription = description,
+                tint = if (isAiConnected) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+            )
+            AttentionDot(
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp),
+                isShown = attention == AssistantAttention.NEEDS_ANSWER,
             )
         }
     }
@@ -347,23 +374,17 @@ private fun VersionControlToggle(
 ) {
     val branch = (gitState.collectAsState().value as? GitState.Ready)?.branch
     val description = branch?.let { stringResource(Res.string.version_control_on_branch, it) }
-    WithTooltip(label = description) {
-        PanelToggle(
-            isOpen = isOpen,
-            onClick = onClick,
-        ) {
-            Icon(
-                modifier = Modifier.size(16.dp),
-                painter = painterResource(Res.drawable.ic_branch),
-                contentDescription = description,
-            )
-            Text(
-                modifier = Modifier.padding(start = 6.dp).widthIn(max = BRANCH_NAME_MAXIMUM_WIDTH),
-                text = branch ?: stringResource(Res.string.action_toggle_version_control),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+    PanelToggle(
+        isOpen = isOpen,
+        onClick = onClick,
+        label = branch ?: stringResource(Res.string.action_toggle_version_control),
+        description = description,
+    ) {
+        Icon(
+            modifier = Modifier.size(16.dp),
+            painter = painterResource(Res.drawable.ic_branch),
+            contentDescription = description,
+        )
     }
 }
 
@@ -397,9 +418,9 @@ private fun ButtonContent(
 private const val WORKING_PULSE_IN_MILLISECONDS = 1_200
 
 /**
- * How wide the toolbar shows a branch's name before cutting it short, so a long one leaves the buttons after it their room.
+ * How wide a toggle's label is before it is cut short, so that a branch's long name leaves the buttons after it their room.
  */
-private val BRANCH_NAME_MAXIMUM_WIDTH = 160.dp
+private val LABEL_MAXIMUM_WIDTH = 160.dp
 
 /**
  * Shorter than Material's 40dp, so that a filled button (Play, Stop) keeps clear of the divider under the toolbar.
@@ -429,15 +450,12 @@ private fun PanelToggles(
     PanelToggle(
         isOpen = openPanel == SidePanel.SEARCH,
         onClick = { onPanelToggled(SidePanel.SEARCH) },
+        label = stringResource(Res.string.action_toggle_search),
     ) {
         Icon(
             modifier = Modifier.size(16.dp),
             painter = painterResource(Res.drawable.ic_search),
             contentDescription = null,
-        )
-        Text(
-            modifier = Modifier.padding(start = 6.dp),
-            text = stringResource(Res.string.action_toggle_search),
         )
     }
     VersionControlToggle(
