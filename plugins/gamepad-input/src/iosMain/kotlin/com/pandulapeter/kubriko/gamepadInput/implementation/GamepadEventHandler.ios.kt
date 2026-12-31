@@ -12,7 +12,10 @@ package com.pandulapeter.kubriko.gamepadInput.implementation
 import androidx.compose.runtime.Composable
 import com.pandulapeter.kubriko.gamepadInput.GamepadButton
 import com.pandulapeter.kubriko.gamepadInput.GamepadInputManager.Companion.MAX_GAMEPAD_COUNT
+import kotlinx.coroutines.Dispatchers
 import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSOperationQueue
+import platform.Foundation.NSThread
 import platform.GameController.GCController
 import platform.GameController.GCControllerDidConnectNotification
 import platform.GameController.GCControllerDidDisconnectNotification
@@ -32,6 +35,11 @@ internal actual fun createGamepadEventHandler(): GamepadEventHandler = object : 
     private var connectObserver: NSObjectProtocol? = null
     private var disconnectObserver: NSObjectProtocol? = null
 
+    // The GameController framework updates the elements on the main thread, and only vouches for reading them on another one
+    // when no two threads use them at once.
+    override val pollingDispatcher get() = Dispatchers.Main
+    override val isPollableHere get() = NSThread.isMainThread
+
     @Composable
     override fun isValid() = true
 
@@ -41,12 +49,12 @@ internal actual fun createGamepadEventHandler(): GamepadEventHandler = object : 
             connectObserver = notificationCenter.addObserverForName(
                 name = GCControllerDidConnectNotification,
                 `object` = null,
-                queue = null,
+                queue = NSOperationQueue.mainQueue,
             ) { refreshControllers() }
             disconnectObserver = notificationCenter.addObserverForName(
                 name = GCControllerDidDisconnectNotification,
                 `object` = null,
-                queue = null,
+                queue = NSOperationQueue.mainQueue,
             ) { refreshControllers() }
         }
         refreshControllers()

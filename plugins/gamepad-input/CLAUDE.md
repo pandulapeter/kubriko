@@ -43,9 +43,13 @@ manager has reported it (`forgetTaps`), so it is pressed for one tick, and a hel
 first. Nothing is latched while the game is unfocused, where Android's events go on arriving but no tick may come to report
 them. Those events reach it whenever they come, on the main thread, whichever one the game ticks on, so the taps are atomic. The
 other backends only offer the current values, so the manager also polls once no tick has for 40 ms (`pollBetweenTicks`), which
-goes on during a tick that takes long and while the tick source is stopped. It does so on a background thread, as Jamepad drops
-SDL's button events and a `GCController`'s handlers and the queue it calls them on belong to the app, and skips a poll
-while another is running (`isPolling`). A browser keeps no history and has no such thread: a tap during a long tick is lost there.
+goes on during a tick that takes long and while the tick source is stopped, since only a timer notices a tick that doesn't come.
+It polls as Jamepad drops SDL's button events and a `GCController`'s handlers and the queue it calls them on belong to the app,
+and skips a poll while another is running (`isPolling`). A browser and iOS only update the values on the main thread, without a
+history: a tap during a long tick on that thread is lost there.
+
+Each backend is read on one thread only, whichever one the game ticks on. The desktop's tick waits for it (`JamepadRuntime`),
+while iOS leaves a tick on another thread than the main one to the polls in between, which then come every 16 ms (`isPollableHere`).
 
 Slots are sticky in every backend: a controller keeps the index it was first given until it disconnects.
 
@@ -120,7 +124,7 @@ reported disconnected. Either way an Actor can't be left acting on an input that
 | Platform | Backend | Gotcha |
 |---|---|---|
 | Android | `OnGenericMotionListener` and `OnUnhandledKeyEventListener` on the decorView, one pair per window (`WindowGamepadEvents`), shared by every handler | Consuming the joystick motion events suppresses the system's synthetic `KEYCODE_DPAD_*` events for the left stick. The D-pad's key events are left unconsumed, so that the keyboard-input plugin hears them as arrow keys, whose listener does the same for this one |
-| Desktop (JVM) | Jamepad (SDL2) | One SDL instance per process, reference counted across `Kubriko` instances, and polled under its lock (a hot-plug closes and reopens every shared handle); a native library that fails to load leaves the plugin inert. Slots are keyed by the SDL joystick instance ID, since SDL renumbers device indices when a device is removed; Jamepad's `maxNumControllers` is a window of device indices (every joystick counts, gamepad or not), not a pad count. Each `GamepadInputManager` assigns its own slots, so two instances started at different times can give the same pad different slots, as on Android |
+| Desktop (JVM) | Jamepad (SDL2) | One SDL instance per process, reference counted across `Kubriko` instances, and initialized, polled, and closed on one thread of its own (`JamepadRuntime`), since SDL hears of a gamepad plugged in or out on macOS in the run loop of the thread that initialized it; a native library that fails to load leaves the plugin inert. Slots are keyed by the SDL joystick instance ID, since SDL renumbers device indices when a device is removed; Jamepad's `maxNumControllers` is a window of device indices (every joystick counts, gamepad or not), not a pad count. Each `GamepadInputManager` assigns its own slots, so two instances started at different times can give the same pad different slots, as on Android |
 | iOS | `GameController` framework | Vertical axes point upwards there and are negated; controllers without an extended profile are ignored. Each slot's element objects are resolved once when its controller connects, since every Objective-C object read off the profile is a fresh Kotlin wrapper and a poll would otherwise allocate one per element |
 | Web (Wasm) | Gamepad API | Gamepads stay invisible until the player presses a button; pads whose `mapping` is not `"standard"` are treated as not connected. When the page's permissions policy blocks the Gamepad API (a cross-origin iframe without `allow="gamepad"`), the plugin stays inert |
 

@@ -11,11 +11,14 @@ package com.pandulapeter.kubriko.keyboardInput
 
 import androidx.compose.ui.input.key.Key
 import com.pandulapeter.kubriko.manager.ActorManager
+import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.testFixtures.ManualKubriko
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
 import kotlinx.collections.immutable.ImmutableSet
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.locks.LockSupport
+import javax.swing.SwingUtilities
 import kotlin.concurrent.thread
 import kotlin.random.Random
 import kotlin.test.Test
@@ -68,8 +71,8 @@ class KeyboardThreadingTest {
     }
 
     /**
-     * Every tick has to report what a single thread would have, had it ticked somewhere between the same presses and
-     * releases.
+     * Every tick has to report what a single thread would have, had it ticked somewhere between the same presses, releases,
+     * and changes of the focus.
      */
     @Test
     fun ticksReportWhatTheyWouldBetweenThePressesAndReleases() = withKeyboard { kubriko, manager, actor ->
@@ -79,12 +82,17 @@ class KeyboardThreadingTest {
         repeat(ROUND_COUNT) { round ->
             val steps = randomSteps(random)
             val pauses = IntArray(steps.size) { random.nextInt(MAXIMUM_PAUSE) }
+            // A change of the focus takes long enough for a tick to come between any two steps, unless the ticks are far apart too.
+            val tickPause = if (steps.any { it is Step.LoseFocus }) random.nextLong(MAXIMUM_TICK_PAUSE_IN_NANOSECONDS) else 0L
             val reports = mutableListOf<Set<Key>?>()
             actor.pressedKeys.clear()
             actor.releasedKeys.clear()
 
             kubriko.tickDuring(
-                beforeTick = { actor.latestActiveKeys = null },
+                beforeTick = {
+                    LockSupport.parkNanos(tickPause)
+                    actor.latestActiveKeys = null
+                },
                 afterTick = { reports += actor.latestActiveKeys },
             ) {
                 steps.forEachIndexed { index, step ->
@@ -93,7 +101,10 @@ class KeyboardThreadingTest {
                         is Step.Press -> manager.pressKey(step.key)
                         is Step.Release -> manager.releaseKey(step.key)
                         is Step.ReleaseAll -> manager.releaseAllActiveKeys()
-                        is Step.ForgetTaps -> Unit
+                        is Step.LoseFocus -> kubriko.setFocusedAndWait(false)
+                        is Step.RegainFocus -> kubriko.setFocusedAndWait(true)
+                        is Step.PressUnfocused -> manager.pressKey(step.key)
+                        is Step.Unfocus, is Step.ForgetTaps -> Unit
                     }
                 }
             }
@@ -113,23 +124,41 @@ class KeyboardThreadingTest {
         data class Press(val key: Key) : Step
         data class Release(val key: Key) : Step
         data object ForgetTaps : Step
+        data object Unfocus : Step
+        data object RegainFocus : Step
+
+        /** Not to be heard of. */
+        data class PressUnfocused(val key: Key) : Step {
+            override val changes get() = emptyList<Step>()
+        }
+        data class LoseFocus(val keys: List<Key>) : Step {
+            override val changes get() = listOf(Unfocus) + keys.map(::Release) + ForgetTaps
+        }
         data class ReleaseAll(val keys: List<Key>) : Step {
             override val changes get() = keys.map(::Release) + ForgetTaps
         }
     }
 
-    /** Ends with every key released. */
+    /** Ends with every key released and the game focused. */
     private fun randomSteps(random: Random): List<Step> {
         val held = LinkedHashSet<Key>()
+        var isFocused = true
         val steps = MutableList(random.nextInt(1, MAXIMUM_STEP_COUNT)) {
             val key = KEYS.random(random)
             when {
+                !isFocused && random.nextInt(3) == 0 -> Step.RegainFocus.also { isFocused = true }
+                !isFocused -> Step.PressUnfocused(key)
+                random.nextInt(FOCUS_LOSS_RARITY) == 0 -> Step.LoseFocus(held.toList()).also {
+                    held.clear()
+                    isFocused = false
+                }
+
                 random.nextInt(12) == 0 -> Step.ReleaseAll(held.toList()).also { held.clear() }
                 held.add(key) -> Step.Press(key)
                 else -> Step.Release(key).also { held.remove(key) }
             }
         }
-        return steps + held.map(Step::Release)
+        return steps + if (isFocused) held.map(Step::Release) else listOf(Step.RegainFocus)
     }
 
     /** Whether there is a place among [changes] for each of the ticks, in order, that explains what it reported. */
@@ -140,6 +169,9 @@ class KeyboardThreadingTest {
                 is Step.Release -> held - change.key
                 else -> held
             }
+        }
+        val isFocusedAfter = changes.runningFold(true) { isFocused, change ->
+            if (change is Step.Unfocus) false else isFocused || change is Step.RegainFocus
         }
         var places = setOf(0)
         reports.forEach { report ->
@@ -154,12 +186,19 @@ class KeyboardThreadingTest {
                             else -> Unit
                         }
                     }
-                    if (heldAfter[place] + tapped == report.orEmpty()) nextPlaces += place
+                    val expected = if (isFocusedAfter[place]) heldAfter[place] + tapped else emptySet()
+                    if (expected == report.orEmpty()) nextPlaces += place
                 }
             }
             places = nextPlaces
         }
         return changes.size in places
+    }
+
+    /** Returns once the manager has heard of it, which it does in events of the main thread that follow. */
+    private fun ManualKubriko.setFocusedAndWait(isFocused: Boolean) {
+        setFocused(isFocused)
+        repeat(3) { SwingUtilities.invokeAndWait {} }
     }
 
     /** Ticks on this thread for as long as [write] runs on another one, and once more after. */
@@ -183,7 +222,7 @@ class KeyboardThreadingTest {
 
     private fun withKeyboard(block: (ManualKubriko, KeyboardInputManagerImpl, RecordingActor) -> Unit) {
         val manager = KeyboardInputManager.newInstance() as KeyboardInputManagerImpl
-        newManualKubriko(ActorManager.newInstance(shouldComposeLayers = false), manager).use { kubriko ->
+        newManualKubriko(ActorManager.newInstance(shouldComposeLayers = false), StateManager.newInstance(focusDebounce = 0), manager).use { kubriko ->
             val actor = RecordingActor()
             kubriko.actorManager.add(actor)
             kubriko.tickUntil {
@@ -221,7 +260,9 @@ class KeyboardThreadingTest {
         const val FIRST_TAPPED_KEY_CODE = 1_000_000L
         const val ROUND_COUNT = 2_000
         const val MAXIMUM_STEP_COUNT = 24
+        const val FOCUS_LOSS_RARITY = 60
         const val MAXIMUM_PAUSE = 60
+        const val MAXIMUM_TICK_PAUSE_IN_NANOSECONDS = 3_000_000L
         val KEYS = listOf(Key.A, Key.B, Key.C, Key.D)
     }
 }

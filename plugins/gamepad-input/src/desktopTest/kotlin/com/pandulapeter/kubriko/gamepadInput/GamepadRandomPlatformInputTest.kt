@@ -16,11 +16,13 @@ import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.testFixtures.awaitCondition
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
+import kotlinx.coroutines.Dispatchers
 import java.util.concurrent.atomic.AtomicInteger
 import javax.swing.SwingUtilities
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -29,7 +31,7 @@ import kotlin.test.assertTrue
  */
 class GamepadRandomPlatformInputTest {
 
-    private enum class Source { EVENTS, POLLED, VIRTUAL }
+    private enum class Source { EVENTS, POLLED, POLLED_ON_THE_MAIN_THREAD, VIRTUAL }
 
     private val buttons = listOf(GamepadButton.SOUTH, GamepadButton.DPAD_LEFT, GamepadButton.LEFT_TRIGGER)
 
@@ -49,6 +51,7 @@ class GamepadRandomPlatformInputTest {
 
     /** The gamepad and what is to be heard of it. Only touched while holding its monitor but for [pollCount]. */
     private inner class Pad(val source: Source, private val isFocused: () -> Boolean) : GamepadEventHandler {
+        val isOnlyPolled = source == Source.POLLED || source == Source.POLLED_ON_THE_MAIN_THREAD
         val heldButtons = mutableSetOf<GamepadButton>()
         val tappedButtons = mutableSetOf<GamepadButton>()
         val pollCount = AtomicInteger()
@@ -57,6 +60,13 @@ class GamepadRandomPlatformInputTest {
         val polledButtons = mutableSetOf<GamepadButton>()
         private lateinit var gamepads: Array<RawGamepadState>
         private var virtualGamepad: VirtualGamepad? = null
+
+        @Volatile
+        var isPolledOnAnotherThread = false
+            private set
+
+        override val pollingDispatcher get() = if (source == Source.POLLED_ON_THE_MAIN_THREAD) Dispatchers.Main else Dispatchers.Default
+        override val isPollableHere get() = source != Source.POLLED_ON_THE_MAIN_THREAD || SwingUtilities.isEventDispatchThread()
 
         @Composable
         override fun isValid() = true
@@ -88,7 +98,7 @@ class GamepadRandomPlatformInputTest {
         fun change(button: GamepadButton, isPressed: Boolean) {
             val hasGoneDown = isPressed && heldButtons.add(button)
             if (!isPressed) heldButtons.remove(button)
-            if (source == Source.POLLED) return
+            if (isOnlyPolled) return
             if (hasGoneDown && isFocused()) tappedButtons += button
             if (source == Source.VIRTUAL) {
                 virtualGamepad!!.run { if (isPressed) press(button) else release(button) }
@@ -99,7 +109,8 @@ class GamepadRandomPlatformInputTest {
 
         @Synchronized
         override fun poll() {
-            if (source == Source.POLLED && isConnected) {
+            if (!isPollableHere) isPolledOnAnotherThread = true
+            if (isOnlyPolled && isConnected) {
                 if (isFocused()) tappedButtons += heldButtons - polledButtons
                 polledButtons.clear()
                 polledButtons += heldButtons
@@ -132,7 +143,7 @@ class GamepadRandomPlatformInputTest {
     }
 
     @Test
-    fun theGameHearsOfEveryTapWhileItIsFocusedAndOfNoOther() = repeat(90) { seed ->
+    fun theGameHearsOfEveryTapWhileItIsFocusedAndOfNoOther() = repeat(120) { seed ->
         val random = Random(seed)
         val source = Source.entries[seed % Source.entries.size]
         val message = "Seed $seed, $source"
@@ -182,7 +193,7 @@ class GamepadRandomPlatformInputTest {
                                 player.pressedButtons.clear()
                                 kubriko.tick(random.nextInt(1, 200))
                                 // A poll that was about to begin on another thread stands in for the one of the tick.
-                                val padButtons = if (pad.source == Source.POLLED) pad.polledButtons else pad.heldButtons
+                                val padButtons = if (pad.isOnlyPolled) pad.polledButtons else pad.heldButtons
                                 val heldButtons = if (isFocused) padButtons + pad.tappedButtons else emptySet()
                                 val pressedButtons = if (isFocused) heldButtons - reportedButtons + pad.tappedButtons else emptySet()
                                 pad.tappedButtons.clear()
@@ -195,6 +206,7 @@ class GamepadRandomPlatformInputTest {
                     }
                 }
             }
+            assertFalse(pad.isPolledOnAnotherThread, message)
         }
     }
 }

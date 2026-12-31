@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlinx.coroutines.withContext
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
@@ -92,7 +93,7 @@ internal class GamepadInputManagerImpl(
     private val isPolling = AtomicBoolean(false)
 
     @Volatile
-    private var lastTickMark = TimeSource.Monotonic.markNow()
+    private var lastPollingTickMark = TimeSource.Monotonic.markNow()
     private val focusNavigator = GamepadFocusNavigator(gamepads, this)
     /** Scratch storage for applyDeadZone(), which has to return two values without allocating. */
     private var deadZonedX = 0f
@@ -205,8 +206,10 @@ internal class GamepadInputManagerImpl(
         wasFocused = true
         val gamepadEventHandler = gamepadEventHandler
         if (gamepadEventHandler == null && virtualGamepadCount == 0 && _connectedGamepadCount.value == 0) return
-        gamepadEventHandler?.pollUnlessPolling()
-        lastTickMark = TimeSource.Monotonic.markNow()
+        if (gamepadEventHandler?.isPollableHere != false) {
+            gamepadEventHandler?.pollUnlessPolling()
+            lastPollingTickMark = TimeSource.Monotonic.markNow()
+        }
         var connectedCount = 0
         for (index in 0 until MAX_GAMEPAD_COUNT) {
             val rawGamepad = virtualGamepads[index]?.state ?: rawGamepads[index]
@@ -272,11 +275,11 @@ internal class GamepadInputManagerImpl(
     /** Only polls while no tick does so for long, whether the ticks are rare or one of them takes long. */
     private suspend fun pollBetweenTicks() {
         while (gamepadEventHandler?.isPolled != false) {
-            val timeSinceTick = lastTickMark.elapsedNow()
+            val timeSinceTick = lastPollingTickMark.elapsedNow()
             if (timeSinceTick < LONGEST_TIME_WITHOUT_POLL) {
                 delay(LONGEST_TIME_WITHOUT_POLL - timeSinceTick)
             } else {
-                gamepadEventHandler?.pollUnlessPolling()
+                gamepadEventHandler?.run { withContext(pollingDispatcher) { pollUnlessPolling() } }
                 delay(POLLING_INTERVAL)
             }
         }
