@@ -32,62 +32,47 @@ internal fun ActivityFocusEffect(
 
     // Multi-window mode may come only after the focus went to the other app, and the configuration is what tells.
     DisposableEffect(activity, lifecycle, LocalConfiguration.current) {
-        val observer = ActivityFocusObserver(activity, lifecycle) { currentOnFocusChanged(it) }
+        val observer = WindowFocusObserver(activity, lifecycle) { currentOnFocusChanged(it) }
         observer.start()
         onDispose(observer::stop)
     }
 }
 
-/**
- * Follows the focus of every window of the process: the Activity's, and those of its dialogs, popups, and menus. The system
- * tells a window only about its own focus, and nobody about a new window, but one that takes the focus is listed before the
- * other loses it. So whatever is listed at a change is listened to from then on.
- */
-private class ActivityFocusObserver(
+private class WindowFocusObserver(
     private val activity: Activity,
     private val lifecycle: Lifecycle,
-    private val onFocusChanged: (Boolean) -> Unit,
-) {
-    private val lifecycleObserver = LifecycleEventObserver { _, _ -> onChanged() }
-    private val windowFocusListener = ViewTreeObserver.OnWindowFocusChangeListener { onChanged() }
-    private val lateWindowCheck = Runnable { updateFocus() }
-    private var windows = emptyList<View>()
+    onFocusChanged: (Boolean) -> Unit,
+) : ActivityFocusObserver<View>(onFocusChanged) {
+    private val lifecycleObserver = LifecycleEventObserver { _, _ -> update() }
+    private val windowFocusListener = ViewTreeObserver.OnWindowFocusChangeListener { update() }
+    private val check = Runnable { update() }
 
-    fun start() {
+    override val isResumed get() = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+    override val isInMultiWindowMode get() = activity.isInMultiWindowMode
+
+    override fun start() {
         lifecycle.addObserver(lifecycleObserver)
-        onChanged()
+        super.start()
     }
 
-    fun stop() {
+    override fun stop() {
         lifecycle.removeObserver(lifecycleObserver)
-        windows.forEach { it.viewTreeObserver.removeOnWindowFocusChangeListener(windowFocusListener) }
-        activity.window.decorView.removeCallbacks(lateWindowCheck)
+        super.stop()
     }
 
-    private fun onChanged() {
-        val decorView = activity.window.decorView
-        decorView.removeCallbacks(lateWindowCheck)
-        if (!updateFocus()) {
-            decorView.postDelayed(lateWindowCheck, LATE_WINDOW_CHECK_DELAY_IN_MILLISECONDS)
-        }
+    override fun getWindows(): List<View> = WindowInspector.getGlobalWindowViews()
+
+    override fun hasFocus(window: View) = window.hasWindowFocus()
+
+    override fun listenTo(window: View) = window.viewTreeObserver.addOnWindowFocusChangeListener(windowFocusListener)
+
+    override fun stopListeningTo(window: View) = window.viewTreeObserver.removeOnWindowFocusChangeListener(windowFocusListener)
+
+    override fun scheduleCheck(delayInMilliseconds: Long) {
+        activity.window.decorView.postDelayed(check, delayInMilliseconds)
     }
 
-    private fun updateFocus(): Boolean {
-        val currentWindows = WindowInspector.getGlobalWindowViews()
-        currentWindows.forEach { if (it !in windows) it.viewTreeObserver.addOnWindowFocusChangeListener(windowFocusListener) }
-        windows = currentWindows
-        val isFocused = isActivityActive(
-            isResumed = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED),
-            isInMultiWindowMode = activity.isInMultiWindowMode,
-            hasWindowFocus = currentWindows.any(View::hasWindowFocus),
-        )
-        onFocusChanged(isFocused)
-        return isFocused
+    override fun cancelCheck() {
+        activity.window.decorView.removeCallbacks(check)
     }
 }
-
-/**
- * When to look for a dialog that the game opened because it lost the focus, which no window tells about, as none has any focus
- * to lose: once, after the default debounce of the focus and the time a dialog takes to open.
- */
-private const val LATE_WINDOW_CHECK_DELAY_IN_MILLISECONDS = 1000L
