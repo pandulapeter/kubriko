@@ -390,7 +390,9 @@ class BrokenDrawingInputTest {
                     moveCamera(0f, cameraX)
                     val actorsAtOrigin = actors.map { it.specification.build(0f) }
                     val atOrigin = Stage(isTextureSampledPerVertex).draw(actorsAtOrigin, banners)
-                    val missing = atOrigin.indices.count { isMissing(atOrigin, picture, it) && !isOnAnEdge(it, actorsAtOrigin, cameraX) }
+                    val missing = atOrigin.indices.count {
+                        isMissing(atOrigin, picture, it, SNAPPED_EDGE_TOLERANCE) && !isOnAnEdge(it, actorsAtOrigin, cameraX)
+                    }
                     assertEquals(0, missing, "$name: pixels covered at the origin only")
                     moveCamera(origin, cameraX)
                 }
@@ -401,9 +403,10 @@ class BrokenDrawingInputTest {
     private fun moveCamera(origin: Float, x: Float) =
         kubriko.viewportManager.setCameraPosition(SceneOffset((origin + x).sceneUnit, origin.sceneUnit))
 
-    private fun countMissing(expected: IntArray, picture: IntArray) = expected.indices.count { isMissing(expected, picture, it) }
+    private fun countMissing(expected: IntArray, picture: IntArray) = expected.indices.count { isMissing(expected, picture, it, EDGE_TOLERANCE) }
 
-    private fun isMissing(expected: IntArray, picture: IntArray, index: Int) = !isBackground(expected[index]) && picture[index] == WHITE
+    private fun isMissing(expected: IntArray, picture: IntArray, index: Int, tolerance: Int) =
+        !isBackground(expected[index], tolerance) && picture[index] == WHITE
 
     /**
      * Whether a triangle of [actors] has an edge so near the center of the pixel at [index] that it is a matter of rounding which side
@@ -430,7 +433,7 @@ class BrokenDrawingInputTest {
         return (fromStart - direction * (if (position.isNaN()) 0f else position.coerceIn(0f, 1f))).getDistance()
     }
 
-    private fun isBackground(argb: Int) = (0..16 step 8).all { (argb shr it) and 0xFF > 255 - EDGE_TOLERANCE }
+    private fun isBackground(argb: Int, tolerance: Int) = (0..16 step 8).all { (argb shr it) and 0xFF > 255 - tolerance }
 
     @Test
     fun brokenActorsHideNoOthersAndDrawAgainOnceHealed() = (0 until 60).forEach(::check)
@@ -447,11 +450,14 @@ class BrokenDrawingInputTest {
         const val FRAME_COUNT = 12
         const val HALF_WIDTH = 3f
 
+        /** How far from white a pixel still counts as nothing drawn, for the edges that are smoothed away. */
+        const val EDGE_TOLERANCE = 64
+
         /**
-         * How far from white a pixel still counts as nothing drawn, for the edges that are smoothed away: just past a quarter, the step
-         * Skia smooths an edge in, which rounding can take away.
+         * The [EDGE_TOLERANCE] between two origins: less than half covered. Skia snaps the corners of a shape it smooths to quarters of a
+         * pixel, so where rounding decides which one, a pixel can lose a quarter of its coverage, and what little is left with it.
          */
-        const val EDGE_TOLERANCE = 65
+        const val SNAPPED_EDGE_TOLERANCE = 127
         const val WHITE = -1
 
         /** How far, in pixels, rounding may move an edge at the farthest origin and the largest zoom. */
