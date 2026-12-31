@@ -19,9 +19,11 @@ import com.pandulapeter.kubriko.types.TargetFrameRate
  * Every viewport's loop has a scheduler, which knows that viewport's own display frames and sleep.
  *
  * @param timeline The time ticked so far, shared by all viewports of the instance.
+ * @param display Whatever gives the viewport its display frames, the same for viewports in one window.
  */
 internal class FrameTickScheduler(
     private val timeline: TickTimeline = TickTimeline(),
+    val display: Any = Any(),
 ) {
     /** Timestamp of this viewport's previous display frame, -1 if there is none. */
     private var lastFrameTime = -1L
@@ -31,7 +33,12 @@ internal class FrameTickScheduler(
      * measured. Frames slept through (see below) are never observed, so the loop stays awake at least once a second to
      * re-measure it, and it is cleared whenever the timeline restarts.
      */
-    private var displayFrameInterval = 0f
+    var displayFrameInterval = 0f
+        private set
+
+    /** When the next display frame may come at the earliest: right after the last one, or once the loop has slept. */
+    var awaitsFrameFrom = -1L
+        private set
 
     /** Frame time of the last back-to-back measurement of [displayFrameInterval], -1 if there is none. */
     private var intervalMeasuredAtInMilliseconds = -1L
@@ -41,6 +48,9 @@ internal class FrameTickScheduler(
      * it only counts once the next gap, after a frame without a tick, confirms it. 0 if there is none to confirm.
      */
     private var unconfirmedInterval = 0L
+
+    /** [displayFrameInterval], or the last gap while every frame ticks, which leaves none to confirm it. 0 if there is neither. */
+    val likelyDisplayFrameInterval get() = if (displayFrameInterval > 0f) displayFrameInterval else unconfirmedInterval.toFloat()
 
     /** Whether the previous display frame ticked or restarted the timeline. */
     private var hasLastFrameWorked = false
@@ -65,6 +75,7 @@ internal class FrameTickScheduler(
         targetFrameRate: TargetFrameRate,
     ): Int {
         lastFrameProcessedAtInMilliseconds = processedAtInMilliseconds
+        timeline.attach(this)
         if (timeline.isRestartedBy(frameTimeInMilliseconds)) {
             forgetDisplayFrameInterval()
         } else if (lastFrameTime != -1L && !hasSkippedDisplayFrames) {
@@ -73,6 +84,7 @@ internal class FrameTickScheduler(
             unconfirmedInterval = 0L
         }
         lastFrameTime = frameTimeInMilliseconds
+        awaitsFrameFrom = frameTimeInMilliseconds
         val result = timeline.onFrame(
             loop = this,
             frameTimeInMilliseconds = frameTimeInMilliseconds,
@@ -126,6 +138,7 @@ internal class FrameTickScheduler(
     /** Records that the loop slept [sleepInMilliseconds] before awaiting the next display frame. */
     fun onSlept(sleepInMilliseconds: Long) {
         hasSkippedDisplayFrames = true
+        awaitsFrameFrom = lastFrameTime + sleepInMilliseconds
         timeline.onSlept(loop = this, sleepInMilliseconds = sleepInMilliseconds)
     }
 
@@ -138,6 +151,9 @@ internal class FrameTickScheduler(
         lastFrameTime = -1L
         forgetDisplayFrameInterval()
     }
+
+    /** The viewport left. */
+    fun onStopped() = timeline.detach(this)
 
     private fun forgetDisplayFrameInterval() {
         displayFrameInterval = 0f

@@ -58,6 +58,60 @@ class TickTimelineTest {
         for (target in TARGETS) checkRandomly(seed, target)
     }
 
+    @Test
+    fun aDividerCountsTheFramesOfEveryDisplayAndTicksEvenly() {
+        for (divisor in 2..12) {
+            val timeline = TickTimeline()
+            val tickTimes = tickTimes(
+                loops = listOf(Loop(timeline, offset = 0.0, periodAt = { 1000.0 / 60 }), Loop(timeline, offset = 5.0, periodAt = { 1000.0 / 120 })),
+                divisor = divisor,
+            )
+            val rate = tickTimes.size * 1000 / DURATION
+            assertTrue(rate in 0.93 * 180 / divisor..1.07 * 180 / divisor, "$rate ticks a second with a divisor of $divisor")
+            val longestGap = tickTimes.zipWithNext { one, other -> other - one }.drop(10).max()
+            assertTrue(longestGap <= 1000.0 * divisor / 180 + LONGEST_MEASURED_PERIOD, "$longestGap ms between two ticks with a divisor of $divisor")
+        }
+    }
+
+    /** The frames of these displays come in turns, so that one of them may well carry every tick from the start. */
+    @Test
+    fun aDisplayWhoseEveryFrameTicksIsCountedToo() {
+        val timeline = TickTimeline()
+        val tickTimes = tickTimes(
+            loops = listOf(0.0, 5.0, 11.0).map { offset -> Loop(timeline, offset = offset, periodAt = { 1000.0 / 60 }, display = Any()) },
+            divisor = 2,
+        )
+        val rate = tickTimes.size * 1000 / DURATION
+        assertTrue(rate in 85.0..95.0, "$rate ticks a second in three windows at 60 Hz")
+    }
+
+    @Test
+    fun aWindowThatGetsNoMoreFramesIsNotCountedByADivider() {
+        val timeline = TickTimeline()
+        val tickTimes = tickTimes(
+            loops = listOf(
+                Loop(timeline, offset = 0.0, periodAt = { 1000.0 / 60 }),
+                Loop(timeline, offset = 5.0, periodAt = { time -> if (time < 1_000) 1000.0 / 60 else 1_000_000.0 }),
+            ),
+            divisor = 4,
+        )
+        val rateAtTheEnd = tickTimes.count { it > DURATION / 2 } * 2_000 / DURATION
+        assertTrue(rateAtTheEnd in 14.0..16.0, "$rateAtTheEnd ticks a second in the only window left")
+    }
+
+    private fun tickTimes(loops: List<Loop>, divisor: Int): List<Double> {
+        val target = TargetFrameRate.DisplayDivider(divisor)
+        val tickTimes = ArrayList<Double>()
+        loops.forEach { it.awaitFrame(now = 0.0, target) }
+        while (true) {
+            val loop = loops.minBy { it.nextFrameTime }
+            val now = loop.nextFrameTime
+            if (now > DURATION) return tickTimes
+            if (loop.scheduler.frame(now.roundToLong(), target) >= 0) tickTimes += now
+            loop.awaitFrame(now, target)
+        }
+    }
+
     /** A frame loop as `InternalViewport` runs it, against a vsync grid whose rate changes on the way. */
     private class Loop(
         timeline: TickTimeline,
@@ -65,14 +119,12 @@ class TickTimelineTest {
         val periodAt: (Double) -> Double,
         val startsAt: Double = 0.0,
         val stopsAt: Double = Double.MAX_VALUE,
+        /** Viewports of one window share its frames, and so their function of the period. */
+        display: Any = periodAt,
     ) {
-        val scheduler = FrameTickScheduler(timeline)
+        val scheduler = FrameTickScheduler(timeline, display)
         var isWaitingAtGate = false
         var nextFrameTime = 0.0
-
-        /** The display frames that passed while the loop ran, slept through or not. */
-        var displayFrames = 0.0
-            private set
 
         fun awaitFrame(now: Double, targetFrameRate: TargetFrameRate) {
             val sleep = scheduler.sleepBeforeNextFrame(now.roundToLong(), targetFrameRate)
@@ -80,7 +132,6 @@ class TickTimelineTest {
             val wokenAt = now + sleep
             val period = periodAt(wokenAt)
             nextFrameTime = (floor((wokenAt - offset) / period + 1e-6) + 1) * period + offset
-            displayFrames += (nextFrameTime - now) / period
         }
     }
 
@@ -114,6 +165,7 @@ class TickTimelineTest {
         while (true) {
             val loop = loops.filter { it.nextFrameTime < it.stopsAt }.minBy { it.nextFrameTime }
             val now = loop.nextFrameTime
+            loops.forEach { if (it.stopsAt < now) it.scheduler.onStopped() }
             if (now > DURATION) break
             if (loop.isWaitingAtGate) {
                 loop.isWaitingAtGate = false
@@ -155,19 +207,24 @@ class TickTimelineTest {
             assertTrue(ticks >= expectedTicks - 3 * stretches, "$name: $ticks ticks, of $expectedTicks")
         } else {
             val divisor = if (target is TargetFrameRate.DisplayDivider) target.divisor else 1
-            // Alone, the window always shown sleeps until the frame that is due. Another window's frame during that sleep keeps the
-            // ones slept through before it from being counted, so that each sleep may bring the tick only one frame nearer.
-            val isOneWindow = loops.all { it.periodAt === shownPeriod }
-            val framesBetweenTicks = if (isOneWindow) divisor.toDouble() else divisor * (divisor + 1) / 2 + divisor / 2.0
-            val longestInterval = framesBetweenTicks * LONGEST_MEASURED_PERIOD + 2 * SLOWEST_PERIOD
+            val longestInterval = divisor * LONGEST_MEASURED_PERIOD + 2 * SLOWEST_PERIOD
             assertTrue(gameTime >= openTime - stretches * (longestInterval + 2 * SLOWEST_PERIOD), "$name: $gameTime ms of game time in $openTime ms")
+            // A window joins the count once its period is known, which takes two of its frames.
             val fewestTicks = openTime / longestInterval - 2 * stretches
             assertTrue(ticks >= fewestTicks, "$name: $ticks ticks, of $fewestTicks at least")
             if (isSteady) {
-                // A period measured in whole milliseconds can be short by a seventh, at 144 Hz, which counts four frames slept through
-                // as five. Viewports of one window share its frames, and so their function of the period.
-                val mostTicks = 1.25 * loops.distinctBy { it.periodAt }.sumOf { it.displayFrames } / divisor + 1
+                val displayFrames = loops.distinctBy { it.periodAt }.sumOf { loop ->
+                    val end = minOf(loop.stopsAt, DURATION)
+                    val closed = if (closures == 0) 0.0 else (minOf(gateOpensAt, end) - maxOf(gateClosesAt, loop.startsAt)).coerceAtLeast(0.0)
+                    (end - loop.startsAt - closed) / loop.periodAt(0.0)
+                }
+                // Periods are measured in whole milliseconds, so that of 144 Hz can be off by a seventh.
+                val mostTicks = 1.2 * displayFrames / divisor + 2
                 assertTrue(ticks <= mostTicks, "$name: $ticks ticks, of $mostTicks at most")
+                if (divisor > 1) {
+                    val leastTicks = 0.8 * displayFrames / divisor - 3 * stretches - loops.size
+                    assertTrue(ticks >= leastTicks, "$name: $ticks ticks, of $leastTicks for all displays")
+                }
             }
         }
     }

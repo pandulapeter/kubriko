@@ -44,6 +44,20 @@ internal class TickTimeline {
     /** Display-frame counter for TargetFrameRate.DisplayDivider; emits on every divisor-th frame. */
     private var displayFramesSinceTick = 0
 
+    /** The loops of the viewports being shown. */
+    private val loops = ArrayList<FrameTickScheduler>(2)
+
+    /** Whether a TargetFrameRate.DisplayDivider last counted the frames of several displays, in [phaseInMilliseconds]. */
+    private var isOnSeveralDisplays = false
+
+    fun attach(loop: FrameTickScheduler) {
+        if (loop !in loops) loops.add(loop)
+    }
+
+    fun detach(loop: FrameTickScheduler) {
+        loops.remove(loop)
+    }
+
     /** Anchors the timeline to the next frame, so that the time until then is never emitted. */
     fun restart() {
         lastFrameTime = -1L
@@ -72,9 +86,45 @@ internal class TickTimeline {
     /** The number of display frames, [displayFrameInterval] apart, until the one that carries the next tick. */
     fun displayFramesUntilTick(targetFrameRate: TargetFrameRate, displayFrameInterval: Float) = when (targetFrameRate) {
         TargetFrameRate.DisplayDefault -> 1
-        is TargetFrameRate.Limit -> ((1000f / targetFrameRate.framesPerSecond - phaseInMilliseconds) / displayFrameInterval).roundToInt()
-        is TargetFrameRate.DisplayDivider -> targetFrameRate.divisor - displayFramesSinceTick
+        is TargetFrameRate.Limit -> displayFramesUntil(1000f / targetFrameRate.framesPerSecond, displayFrameInterval)
+        is TargetFrameRate.DisplayDivider -> {
+            val sharedInterval = sharedInterval(targetFrameRate.divisor)
+            if (sharedInterval > 0f) displayFramesUntil(sharedInterval, displayFrameInterval) else targetFrameRate.divisor - displayFramesSinceTick
+        }
     }
+
+    private fun displayFramesUntil(tickInterval: Float, displayFrameInterval: Float) =
+        ((tickInterval - phaseInMilliseconds) / displayFrameInterval).roundToInt()
+
+    /**
+     * The time in which the displays showing the game have [divisor] frames together, or 0 if there is only one, whose frames can be
+     * counted one by one. Those of several can't, as each loop sleeps through frames that no other one sees, and ticks on the
+     * [divisor]th one would come in bursts wherever the displays' frames nearly coincide.
+     */
+    private fun sharedInterval(divisor: Int): Float {
+        if (divisor == 1 || loops.size < 2) return 0f
+        var framesPerMillisecond = 0f
+        var displayCount = 0
+        for (i in loops.indices) {
+            if (isFirstOfItsDisplay(i)) {
+                framesPerMillisecond += 1f / loops[i].likelyDisplayFrameInterval
+                displayCount++
+            }
+        }
+        return if (displayCount > 1) divisor / framesPerMillisecond else 0f
+    }
+
+    private fun isFirstOfItsDisplay(index: Int): Boolean {
+        if (!hasKnownFrames(loops[index])) return false
+        for (i in 0 until index) {
+            if (loops[i].display === loops[index].display && hasKnownFrames(loops[i])) return false
+        }
+        return true
+    }
+
+    /** A window may stop getting frames without leaving, such as a minimized one. */
+    private fun hasKnownFrames(loop: FrameTickScheduler) = loop.likelyDisplayFrameInterval > 0f &&
+            lastFrameTime - loop.awaitsFrameFrom <= MAXIMUM_FRAME_GAP_IN_MILLISECONDS
 
     /**
      * Moves on to a display frame of [loop], whose panel's frames are [displayFrameInterval] apart, answering as
@@ -118,20 +168,33 @@ internal class TickTimeline {
                 interval = 1000f / targetFrameRate.framesPerSecond,
                 displayFrame = if (hasSkippedDisplayFrames) displayFrameInterval else frameDelta.toFloat(),
             )
-            is TargetFrameRate.DisplayDivider -> {
-                displayFramesSinceTick += if (hasSkippedDisplayFrames) {
-                    (frameDelta / displayFrameInterval).roundToInt().coerceAtLeast(1)
-                } else {
-                    1
-                }
-                (displayFramesSinceTick >= targetFrameRate.divisor).also { isDue -> if (isDue) displayFramesSinceTick = 0 }
-            }
+            is TargetFrameRate.DisplayDivider -> isDividerDue(targetFrameRate.divisor, frameDelta, displayFrameInterval, hasSkippedDisplayFrames)
         }
         if (!isTickDue) return FrameTickScheduler.NO_TICK
         return (frameTimeInMilliseconds - lastProcessedFrameTime).toInt().also { lastProcessedFrameTime = frameTimeInMilliseconds }
     }
 
-    private fun isLimitDue(frameDelta: Int, interval: Float, displayFrame: Float): Boolean {
+    private fun isDividerDue(divisor: Int, frameDelta: Int, displayFrameInterval: Float, hasSkippedDisplayFrames: Boolean): Boolean {
+        val sharedInterval = sharedInterval(divisor)
+        if (isOnSeveralDisplays != sharedInterval > 0f) {
+            isOnSeveralDisplays = sharedInterval > 0f
+            phaseInMilliseconds = 0f
+            displayFramesSinceTick = 0
+        }
+        if (isOnSeveralDisplays) {
+            return isLimitDue(
+                frameDelta = frameDelta,
+                interval = sharedInterval,
+                displayFrame = if (hasSkippedDisplayFrames) displayFrameInterval else frameDelta.toFloat(),
+                // The frames of several displays may come close together and then leave a gap longer than an interval.
+                maximumBacklog = 2 * sharedInterval,
+            )
+        }
+        displayFramesSinceTick += if (hasSkippedDisplayFrames) (frameDelta / displayFrameInterval).roundToInt().coerceAtLeast(1) else 1
+        return (displayFramesSinceTick >= divisor).also { isDue -> if (isDue) displayFramesSinceTick = 0 }
+    }
+
+    private fun isLimitDue(frameDelta: Int, interval: Float, displayFrame: Float, maximumBacklog: Float = interval): Boolean {
         phaseInMilliseconds += frameDelta
         // Tick on whichever display frame lands closest to the deadline instead of on the
         // first one past it: display frames arrive on a grid the target rarely divides, so
@@ -144,7 +207,7 @@ internal class TickTimeline {
         phaseInMilliseconds -= interval
         // Catch-up guard: after a long stall (e.g. backgrounding) collapse the
         // backlog instead of bursting many ticks to catch up.
-        if (phaseInMilliseconds >= interval) {
+        if (phaseInMilliseconds >= maximumBacklog) {
             phaseInMilliseconds = 0f
         }
         return true

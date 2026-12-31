@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -36,6 +37,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.job
 import kotlin.time.TimeSource
 
 /**
@@ -92,7 +94,8 @@ fun InternalViewport(
             val tickSource = kubrikoImpl.tickSource
             val viewportTickSource = tickSource as? ViewportFrameTickSource
             viewportTickSource?.start()
-            val scheduler = FrameTickScheduler(attachedViewports.timeline)
+            val scheduler = FrameTickScheduler(attachedViewports.timeline, display = coroutineContext[MonotonicFrameClock] ?: viewport)
+            coroutineContext.job.invokeOnCompletion { scheduler.onStopped() }
             val loopStartTimeMark = TimeSource.Monotonic.markNow()
             // Hoisted out of the loop: a lambda declared inline in the frame call would be re-allocated on every frame.
             // Nanoseconds rather than withFrameMillis, which wraps whatever it is given in a lambda of its own on every

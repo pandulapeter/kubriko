@@ -54,7 +54,7 @@ sealed interface TargetFrameRate {
      * panel step down, since it names an absolute rate the panel can settle on directly.
      *
      * Viewports in different windows have display frames of their own. While several of them show one instance, the frames of
-     * all of them are counted, so the game usually ticks more often than it would in one window. A [Limit] keeps its rate.
+     * all of them are counted: a divisor of 2 yields 90 fps in two windows on a 60 Hz and a 120 Hz panel. A [Limit] keeps its rate.
      *
      * @param divisor The number of display frames per update. Must be greater than 0.
      */
