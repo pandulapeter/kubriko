@@ -29,7 +29,7 @@ import kotlin.math.sqrt
  * Pre-allocated marker returned by the narrow-phase checks instead of a real result in the [RESULT_NONE] and
  * [RESULT_SCRATCH] modes. Never escapes this plugin: callers using those modes only null-check it.
  */
-private val COLLISION_DETECTED = CollisionResult(
+internal val COLLISION_DETECTED = CollisionResult(
     contact = SceneOffset.Zero,
     contactNormal = SceneOffset.Zero,
     penetration = SceneUnit.Zero,
@@ -47,7 +47,7 @@ internal const val RESULT_SCRATCH = 2
 internal var scratchContactNormal = SceneOffset.Zero
 internal var scratchPenetration = SceneUnit.Zero
 
-private fun collisionResult(
+internal fun collisionResult(
     resultMode: Int,
     reusableResult: CollisionResult?,
     contact: SceneOffset,
@@ -201,79 +201,6 @@ private fun checkCircleToCircleCollision(
     )
 }
 
-/**
- * The contact normal points from the point towards the circle's center, or the other way around when
- * [shouldFlipContactNormal] is set (the circle is mask A).
- */
-private fun checkPointToCircleCollision(
-    point: SceneOffset,
-    circle: CircleCollisionMask,
-    shouldFlipContactNormal: Boolean,
-    resultMode: Int,
-    reusableResult: CollisionResult?,
-): CollisionResult? {
-    val normalX = circle.position.x.raw - point.x.raw
-    val normalY = circle.position.y.raw - point.y.raw
-    val radius = circle.radius.raw
-    val distanceSquared = normalX * normalX + normalY * normalY
-    if (distanceSquared >= radius * radius) {
-        return null
-    }
-    if (resultMode == RESULT_NONE) {
-        return COLLISION_DETECTED
-    }
-    val distance = sqrt(distanceSquared)
-    val contactNormal = if (distance == 0f) {
-        SceneOffset.Down
-    } else {
-        SceneOffset((normalX / distance).sceneUnit, (normalY / distance).sceneUnit)
-    }
-    return collisionResult(
-        resultMode = resultMode,
-        reusableResult = reusableResult,
-        contact = point,
-        contactNormal = if (shouldFlipContactNormal) -contactNormal else contactNormal,
-        penetration = (radius - distance).sceneUnit,
-    )
-}
-
-/**
- * The contact normal is the inward normal of the polygon face closest to the point, or the outward one when
- * [shouldFlipContactNormal] is set (the polygon is mask A).
- */
-private fun checkPointToPolygonCollision(
-    point: SceneOffset,
-    polygon: PolygonCollisionMask,
-    shouldFlipContactNormal: Boolean,
-    resultMode: Int,
-    reusableResult: CollisionResult?,
-): CollisionResult? {
-    if (!polygon.isSceneOffsetInside(point)) {
-        return null
-    }
-    if (resultMode == RESULT_NONE) {
-        return COLLISION_DETECTED
-    }
-    val pointInPolygonSpace = polygon.transposedRotationMatrix.times(point - polygon.position)
-    var separation = (-Float.MAX_VALUE).sceneUnit
-    var faceNormalIndex = 0
-    for (i in 0 until polygon.vertexCount) {
-        val distance = polygon.normalAt(i).dot(pointInPolygonSpace - polygon.vertexAt(i))
-        if (distance > separation) {
-            separation = distance
-            faceNormalIndex = i
-        }
-    }
-    val outwardNormal = polygon.rotationMatrix.times(polygon.normalAt(faceNormalIndex))
-    return collisionResult(
-        resultMode = resultMode,
-        reusableResult = reusableResult,
-        contact = point,
-        contactNormal = if (shouldFlipContactNormal) outwardNormal else -outwardNormal,
-        penetration = -separation,
-    )
-}
-
 private fun checkCircleToPolygonCollision(
     circle: CircleCollisionMask,
     polygon: PolygonCollisionMask,
@@ -363,11 +290,6 @@ private fun checkCircleToPolygonCollision(
         }
     }
 }
-
-private data class AxisData(
-    var penetration: SceneUnit = (-Float.MAX_VALUE).sceneUnit,
-    var referenceFaceIndex: Int = 0,
-)
 
 private fun checkPolygonToPolygonCollision(
     polygonA: PolygonCollisionMask,
@@ -484,54 +406,6 @@ private fun checkPolygonToPolygonCollision(
     )
 }
 
-private fun findAxisOfMinPenetration(
-    data: AxisData,
-    polygonA: PolygonCollisionMask,
-    polygonB: PolygonCollisionMask,
-) {
-    var distance = (-Float.MAX_VALUE).sceneUnit
-    var bestIndex = 0
-    for (i in 0 until polygonA.vertexCount) {
-        // Applies polygon A's orientation to its normals for calculation.
-        val polyANormal = polygonA.rotationMatrix.times(polygonA.normalAt(i))
-
-        // Rotates the normal by the clock wise rotation matrix of B to put the normal relative to the object space of polygon B
-        // Polygon b is axis aligned and the normal is located according to this in the correct position in object space
-        val objectPolyANormal = polygonB.transposedRotationMatrix.times(polyANormal)
-        var bestProjection = Float.MAX_VALUE.sceneUnit
-        var bestVertex = polygonB.vertexAt(0)
-
-        // Finds the index of the most negative vertex relative to the normal of polygon A
-        for (x in 0 until polygonB.vertexCount) {
-            val vertex = polygonB.vertexAt(x)
-            val projection = vertex.dot(objectPolyANormal)
-            if (projection < bestProjection) {
-                bestVertex = vertex
-                bestProjection = projection
-            }
-        }
-
-        // Distance of B to A in world space space
-        val distanceOfBA = polygonA.position.minus(polygonB.position)
-
-        // Best vertex relative to polygon B in object space
-        val polyANormalVertex = polygonB.transposedRotationMatrix.times(polygonA.rotationMatrix.times(polygonA.vertexAt(i)) + distanceOfBA)
-
-        // Distance between best vertex and polygon A's plane in object space
-        val d = objectPolyANormal.dot(bestVertex.minus(polyANormalVertex))
-
-        // Records penetration and vertex
-        if (d > distance) {
-            distance = d
-            bestIndex = i
-        }
-    }
-    data.penetration = distance
-    data.referenceFaceIndex = bestIndex
-}
-
-private fun selectionBias(a: SceneUnit, b: SceneUnit) = a >= b * BIAS_RELATIVE + a * BIAS_ABSOLUTE
-
 private fun incidentFaceVertexAt(index: Int) = SceneOffset(incidentFaceVertexXs[index].sceneUnit, incidentFaceVertexYs[index].sceneUnit)
 
 private fun clip(planeTangent: SceneOffset, offset: SceneUnit): Int {
@@ -569,6 +443,3 @@ private fun clip(planeTangent: SceneOffset, offset: SceneUnit): Int {
     incidentFaceVertexYs[1] = clipOutYs[1]
     return num
 }
-
-private const val BIAS_RELATIVE = 0.95f
-private const val BIAS_ABSOLUTE = 0.01f

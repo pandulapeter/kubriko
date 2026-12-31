@@ -20,6 +20,8 @@ Broad-phase AABB + narrow-phase SAT collision detection dispatched to `Collision
 - `src/commonMain/.../mask/PolygonCollisionMask.kt` — convex hull; base for `BoxCollisionMask`
 - `src/commonMain/.../extensions/CollisionMaskExtensions.kt` — the public collision queries
 - `src/commonMain/.../implementation/NarrowPhase.kt` — the narrow phase (SAT, clipping, the three result modes and their file-level scratch state)
+- `src/commonMain/.../implementation/PointNarrowPhase.kt` — the same for a point and a circle or a polygon
+- `src/commonMain/.../implementation/PolygonSeparation.kt` — the axis along which two polygons overlap the least (SAT)
 - `src/commonMain/.../implementation/RotationMatrix.kt` — mutable 2×2 matrix, no-alloc `transposeInto`
 
 ## Detection Loop (each tick)
