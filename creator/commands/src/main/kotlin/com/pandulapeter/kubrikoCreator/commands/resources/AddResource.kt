@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands.resources
 
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.actors.SoundFormat
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -20,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.folders.removingAudioFoldersMade
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -54,11 +56,23 @@ public object AddResource : WriteCommand<AddResource.Input> {
                 context.resourceFilesOnDisk().isTaken(input.path) -> Rejection(CommandProblem.RESOURCE_TAKEN, input.path)
                 else -> {
                     ReplaceFiles.writeNew(context, context.projectPathOf(File(context.scenes.resourcesDirectory, input.path)), checkNotNull(bytes))
+                    context.reportSampleRate(input.path, bytes)
                     null
                 }
             }
         }
         return if (failure == null) Applied(inverse = Invocation(DeleteResource, DeleteResource.Input(input.path, keepsUsages = true))) else Applied.failed(failure)
+    }
+
+    /**
+     * Says so in the console when the sound added at [path] is one Android 10 can't load: the game still plays it elsewhere.
+     */
+    private fun CommandContext.reportSampleRate(path: String, bytes: ByteArray) {
+        if (ResourceKind.of(path) != ResourceKind.SOUND) return
+        val sampleRate = SoundFormat.sampleRateOf(bytes) ?: return
+        if (sampleRate > SoundFormat.MAXIMUM_SAMPLE_RATE) {
+            report(ConsoleEntry.Status(CommandProblem.RESOURCE_SAMPLE_RATE, isError = true, arguments = listOf(path, sampleRate.toString(), SoundFormat.MAXIMUM_SAMPLE_RATE.toString())))
+        }
     }
 
     /**

@@ -32,6 +32,8 @@ import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -108,6 +110,18 @@ class ResourceCommandsTest {
         val missing = File(testDirectory(), "gone.wav").path
         assertEquals(Rejection(CommandProblem.RESOURCE_SOURCE_UNREADABLE, missing), AddResource.apply(context, AddResource.Input(missing, "files/sounds/gone.wav")).failure)
         assertFalse(context.resource("drawable/notes.png").exists())
+    }
+
+    @Test
+    fun addingASoundAndroid10CanNotLoadSaysSo() = runTest {
+        val reported = mutableListOf<ConsoleEntry>()
+        val context = context(report = { reported += it })
+        fun soundOf(sampleRate: Int) = sourceFile("hit.wav", ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).put("RIFF".toByteArray()).putInt(36).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(1).putInt(sampleRate).array())
+        assertNull(AddResource.apply(context, AddResource.Input(soundOf(48_000).path, "files/sounds/fine.wav")).failure)
+        assertEquals(emptyList(), reported)
+        assertNull(AddResource.apply(context, AddResource.Input(soundOf(96_000).path, "files/sounds/hit.wav")).failure)
+        assertTrue(context.resource("files/sounds/hit.wav").isFile)
+        assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(CommandProblem.RESOURCE_SAMPLE_RATE, isError = true, arguments = listOf("files/sounds/hit.wav", "96000", "48000"))), reported)
     }
 
     @Test

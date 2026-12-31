@@ -182,6 +182,7 @@ import kubriko.creator.generated.resources.error_game_unsupported
 import kubriko.creator.generated.resources.error_mcp_internal
 import kubriko.creator.generated.resources.warning_resource_audio_not_followed
 import kubriko.creator.generated.resources.warning_resource_named_in_code
+import kubriko.creator.generated.resources.warning_resource_sample_rate
 import org.jetbrains.compose.resources.StringResource
 
 /**
@@ -270,6 +271,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.PROPERTY_VALUE_INVALID -> Res.string.error_command_property_value_invalid
     CommandProblem.RELATIONS_SUBJECT -> Res.string.error_command_relations_subject
     CommandProblem.RESOURCE_CONTENT_MISMATCH -> Res.string.error_command_resource_content_mismatch
+    CommandProblem.RESOURCE_SAMPLE_RATE -> Res.string.warning_resource_sample_rate
     CommandProblem.RESOURCE_KIND_CHANGED -> Res.string.error_command_resource_kind_changed
     CommandProblem.RESOURCE_AUDIO_NOT_FOLLOWED -> Res.string.warning_resource_audio_not_followed
     CommandProblem.RESOURCE_NAMED_IN_CODE -> Res.string.warning_resource_named_in_code
