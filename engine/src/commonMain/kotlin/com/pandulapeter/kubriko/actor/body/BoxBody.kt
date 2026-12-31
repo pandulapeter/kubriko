@@ -45,7 +45,7 @@ class BoxBody(
 ) {
     /**
      * The dimensions of the box. Changing it keeps the [pivot] where it is (clamped to the new size), so a box that has to
-     * stay centered on its [position] needs its [pivot] set to the new center too.
+     * stay centered on its [position] needs its [pivot] set to the new center too. A size that is NaN leaves the [pivot] as it is.
      */
     var size = initialSize
         set(value) {
@@ -186,9 +186,12 @@ class BoxBody(
 
 /**
  * The offset held inside a box of [size], as `clamp(min = SceneOffset.Zero, max = size.bottomRight)` does, without the
- * two boxed bounds that its nullable parameters cost on every write to a size or a pivot.
+ * two boxed bounds that its nullable parameters cost on every write to a size or a pivot. A size that is NaN sets no
+ * upper bound.
  */
 private fun SceneOffset.clampedWithin(size: SceneSize) = SceneOffset(
-    x = max(0f, min(size.width.raw, x.raw)).sceneUnit,
-    y = max(0f, min(size.height.raw, y.raw)).sceneUnit,
+    x = x.raw.clampedWithin(size.width.raw).sceneUnit,
+    y = y.raw.clampedWithin(size.height.raw).sceneUnit,
 )
+
+private fun Float.clampedWithin(length: Float) = max(0f, if (length.isNaN()) this else min(length, this))

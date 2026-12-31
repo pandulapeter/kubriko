@@ -184,6 +184,8 @@ internal class ActorCuller(
         bottomBound: Float,
     ) = left.raw <= rightBound && top.raw <= bottomBound && right.raw >= leftBound && bottom.raw >= topBound
 
+    private fun AxisAlignedBoundingBox.hasNaN() = minXRaw.isNaN() || minYRaw.isNaN() || maxXRaw.isNaN() || maxYRaw.isNaN()
+
     private fun updateActiveDynamicActors(viewportCenter: SceneOffset, scaleFactor: Scale) {
         val actors = dynamicActors.value
         lastDynamicActors = actors
@@ -208,7 +210,9 @@ internal class ActorCuller(
         for (i in actorsToCull.indices) {
             val actor = actorsToCull[i]
             val isActive = if (!actor.isAlwaysActive && actor is Positionable) {
-                actor.body.axisAlignedBoundingBox.touchesBounds(leftBound, topBound, rightBound, bottomBound)
+                val bounds = actor.body.axisAlignedBoundingBox
+                // Asleep, an actor whose bounds are NaN could never put them right again.
+                bounds.touchesBounds(leftBound, topBound, rightBound, bottomBound) || bounds.hasNaN()
             } else {
                 true
             }

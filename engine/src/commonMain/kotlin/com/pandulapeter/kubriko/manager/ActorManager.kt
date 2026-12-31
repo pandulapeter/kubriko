@@ -130,6 +130,7 @@ sealed class ActorManager(
          * actors also keep updating after `StateManager.updateIsRunning(false)`.
          * @param shouldPutFarAwayActorsToSleep Whether [Dynamic] actors far outside the viewport should stop receiving updates.
          * Has no effect while the viewport has no size (e.g. no `KubrikoViewport` is mounted): every Dynamic actor is updated then.
+         * An actor whose bounds are NaN is never put to sleep.
          * @param farAwayActorSleepMargin How far outside the viewport's scene-space bounds a [Dynamic] actor may stray before it is
          * put to sleep. `null` falls back to half the viewport's smaller scaled dimension. Only relevant when
          * [shouldPutFarAwayActorsToSleep] is enabled. Size it to comfortably cover the distance the camera and the actors can travel

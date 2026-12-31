@@ -21,14 +21,17 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.actor.body.BoxBody
+import com.pandulapeter.kubriko.actor.body.PointBody
 import com.pandulapeter.kubriko.actor.looks.EllipseLook
 import com.pandulapeter.kubriko.actor.looks.RectangleLook
 import com.pandulapeter.kubriko.actor.traits.Dynamic
 import com.pandulapeter.kubriko.actor.traits.Overlay
+import com.pandulapeter.kubriko.actor.traits.Positionable
 import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.helpers.extensions.rad
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.newTestKubriko
+import com.pandulapeter.kubriko.testFixtures.awaitProcessed
 import com.pandulapeter.kubriko.testFixtures.measureAllocatedBytesPerRun
 import com.pandulapeter.kubriko.testFixtures.registerSkiaGraphics
 import com.pandulapeter.kubriko.types.SceneOffset
@@ -60,6 +63,71 @@ class BrokenDrawingInputCasesTest {
     }
 
     private fun at(x: Float, y: Float) = SceneOffset(x.sceneUnit, y.sceneUnit)
+
+    @Test
+    fun aBodyWhoseSizeWasNaNForAFrameHasItsBoundsBack() {
+        val body = BoxBody(initialPosition = at(5f, 5f), initialSize = SceneSize(10f.sceneUnit, 10f.sceneUnit))
+
+        body.size = SceneSize(Float.NaN.sceneUnit, Float.NaN.sceneUnit)
+        body.size = SceneSize(10f.sceneUnit, 10f.sceneUnit)
+
+        assertTrue(body.axisAlignedBoundingBox.maxXRaw.isFinite(), "The pivot is ${body.pivot}")
+    }
+
+    private class Follower : Actor, Visible, Dynamic {
+        override val body = BoxBody(initialSize = SceneSize(10f.sceneUnit, 10f.sceneUnit))
+        var divisor = 1f
+
+        override fun update(deltaTimeInMilliseconds: Int) {
+            body.position = SceneOffset((0f / divisor).sceneUnit, 0f.sceneUnit)
+        }
+
+        override fun DrawScope.draw() = Unit
+    }
+
+    /** Broken for a single frame at every place in the culling interval, so that one of them is the cull. */
+    @Test
+    fun anActorThatComputesItsPositionAnewIsBackAfterOneBrokenFrame() {
+        val stuck = (0 until 10).filter { brokenFrame ->
+            val (kubriko, tickSource) = newTestKubriko()
+            val actor = Follower()
+            kubriko.actorManager.add(actor)
+            kubriko.actorManager.awaitProcessed()
+            repeat(20 + brokenFrame) { tickSource.tick(16) }
+            actor.divisor = 0f
+            tickSource.tick(16)
+            actor.divisor = 1f
+            repeat(100) { tickSource.tick(16) }
+            val isStuck = actor !in kubriko.actorManager.visibleActorsWithinViewport.value
+            kubriko.dispose()
+            isStuck
+        }
+
+        assertEquals(emptyList(), stuck, "The broken frames after which the actor never came back")
+    }
+
+    private class ParkedActor(x: Float) : Actor, Positionable, Dynamic {
+        override val body = PointBody(SceneOffset(x.sceneUnit, 0f.sceneUnit))
+        var updateCount = 0
+
+        override fun update(deltaTimeInMilliseconds: Int) {
+            updateCount++
+        }
+    }
+
+    @Test
+    fun anActorParkedAtInfinitySleeps() {
+        val (kubriko, tickSource) = newTestKubriko()
+        kubriko.viewportManager.updateSize(Size(100f, 100f))
+        val actors = listOf(Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY).map(::ParkedActor)
+        kubriko.actorManager.add(actors)
+        kubriko.actorManager.awaitProcessed()
+
+        repeat(20) { tickSource.tick(16) }
+
+        assertEquals(listOf(0, 0), actors.map { it.updateCount })
+        kubriko.dispose()
+    }
 
     @Test
     fun smallBatchedActorsFarFromTheOriginAreDrawn() {
