@@ -12,7 +12,7 @@ package com.pandulapeter.kubriko.helpers.extensions
 import androidx.compose.ui.input.pointer.PointerIcon
 
 /**
- * Returns a [PointerIcon] that is invisible.
+ * Returns a [PointerIcon] that is invisible. On iOS it is the default one, since Compose offers no other there.
  */
 val PointerIcon.Companion.Invisible get() = pointerIconInvisible
 

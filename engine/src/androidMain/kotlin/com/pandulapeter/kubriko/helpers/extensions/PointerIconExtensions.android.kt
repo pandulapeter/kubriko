@@ -11,5 +11,4 @@ package com.pandulapeter.kubriko.helpers.extensions
 
 import androidx.compose.ui.input.pointer.PointerIcon
 
-/** Can't implement invisible cursor because AndroidPointerIconType is internal to Compose */
-internal actual val pointerIconInvisible: PointerIcon = PointerIcon.Default
+internal actual val pointerIconInvisible: PointerIcon = PointerIcon(android.view.PointerIcon.TYPE_NULL)
