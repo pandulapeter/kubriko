@@ -72,6 +72,9 @@ internal class GamepadInputManagerImpl(
     }
     private var wasFocused = true
 
+    /** Whether the handler was dropped since the last tick, which then resets what it reported. */
+    private val hasLostHandler = AtomicBoolean(false)
+
     /**
      * Read from the composition, so that turning it on and off starts and stops the frame loop below rather
      * than leaving one running to do nothing on every frame of a game that never navigates anything.
@@ -117,7 +120,7 @@ internal class GamepadInputManagerImpl(
     @Composable
     override fun Composable(windowInsets: WindowInsets) {
         if (gamepadEventHandler?.isValid() == false) {
-            stopListening(shouldNotifyActors = true)
+            replaceHandler()
         }
         if (gamepadEventHandler == null && isInitialized.value) {
             gamepadEventHandler = createGamepadEventHandler().also { it.startListening(rawGamepads) }
@@ -186,6 +189,9 @@ internal class GamepadInputManagerImpl(
     }
 
     override fun onUpdate(deltaTimeInMilliseconds: Int) {
+        if (hasLostHandler.exchange(false)) {
+            disconnectPlatformGamepads()
+        }
         val isFocused = stateManager.isFocused.value
         if (!isFocused) {
             if (wasFocused) {
@@ -370,35 +376,51 @@ internal class GamepadInputManagerImpl(
     }
 
     /**
-     * Drops the platform handler and resets the slots. With [shouldNotifyActors] (a replaced handler), only the slots the
-     * platform fills are reset, every controller that was connected is reported disconnected, so that the connection the
-     * next handler reports is paired with it, and virtual gamepads stay connected. Without it (disposal), every slot is
-     * reset, held buttons reported released, virtual ones too, and nothing reported disconnected.
+     * Drops the platform handler, whose window is gone. The slots are left to the next tick, which may come on another
+     * thread than the composition calling this.
      */
-    private fun stopListening(shouldNotifyActors: Boolean) {
+    internal fun replaceHandler() {
+        stopListening()
+        hasLostHandler.store(true)
+    }
+
+    private fun stopListening() {
         gamepadEventHandler?.stopListening()
         gamepadEventHandler = null
-        var connectedCount = 0
         for (index in 0 until MAX_GAMEPAD_COUNT) {
             rawGamepads[index].reset()
+        }
+    }
+
+    /**
+     * Resets the slots the platform fills and reports every controller that was connected as disconnected, so that the
+     * connection the next handler reports is paired with it. Virtual gamepads stay connected.
+     */
+    private fun disconnectPlatformGamepads() {
+        var connectedCount = 0
+        for (index in 0 until MAX_GAMEPAD_COUNT) {
             val gamepad = gamepads[index]
-            if (shouldNotifyActors && virtualGamepads[index] != null) {
-                if (gamepad.isConnected) {
-                    connectedCount++
-                }
-                continue
-            }
-            val wasConnected = gamepad.isConnected
-            releaseGamepad(gamepad)
-            if (shouldNotifyActors && wasConnected) {
+            if (!gamepad.isConnected) continue
+            if (virtualGamepads[index] == null) {
+                releaseGamepad(gamepad)
                 notifyDisconnected(gamepad)
+            } else {
+                connectedCount++
             }
         }
         _connectedGamepadCount.value = connectedCount
         hasFocusNavigationInput.value = false
     }
 
-    override fun onDispose() = stopListening(shouldNotifyActors = false)
+    /** Resets every slot, virtual gamepads included, and reports held buttons as released, but nothing as disconnected. */
+    override fun onDispose() {
+        stopListening()
+        for (index in 0 until MAX_GAMEPAD_COUNT) {
+            releaseGamepad(gamepads[index])
+        }
+        _connectedGamepadCount.value = 0
+        hasFocusNavigationInput.value = false
+    }
 
     private companion object {
         /** Polls no further apart than this see every tap: the shortest ones of a finger take longer. */

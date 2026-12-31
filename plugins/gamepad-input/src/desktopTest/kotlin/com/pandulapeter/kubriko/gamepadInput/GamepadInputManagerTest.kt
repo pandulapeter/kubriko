@@ -241,6 +241,21 @@ class GamepadInputManagerTest {
         assertEquals(listOf("released 0 SOUTH", "disconnected 0"), actor.events)
     }
 
+    /** The composition replaces a handler, on the main thread, whichever one the game ticks on. */
+    @Test
+    fun aReplacedHandlersPadIsReportedDisconnectedByTheNextTick() = withGamepads { kubriko, manager, handler, actor ->
+        handler.connect(0).setButton(GamepadButton.SOUTH, true)
+        kubriko.tick()
+        actor.events.clear()
+
+        manager.replaceHandler()
+
+        assertEquals(emptyList(), actor.events)
+        kubriko.tick(count = 2)
+        assertEquals(listOf("released 0 SOUTH", "disconnected 0"), actor.events)
+        assertEquals(0, manager.connectedGamepadCount.value)
+    }
+
     @Test
     fun disconnectedPadReadsNeutralValues() = withGamepads { kubriko, manager, handler, _ ->
         handler.connect(0).apply {

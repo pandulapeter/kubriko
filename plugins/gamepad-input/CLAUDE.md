@@ -36,7 +36,7 @@ Two arrays of `MAX_GAMEPAD_COUNT` entries, both allocated once and mutated in pl
 `virtualGamepads` holds what `connectVirtualGamepad` connected: a slot that has one reads its `RawGamepadState` instead
 of the platform's, so it goes through the same dead zone, trigger, and diffing code. With no platform handler (nothing
 composed the manager) the per-tick loop still runs while a virtual pad is connected or a slot has yet to be reported
-disconnected, and a replaced handler leaves the virtual slots connected.
+disconnected, and a replaced handler leaves the virtual slots connected. The composition replaces it, so the next tick resets its slots.
 
 A tap shorter than a tick is latched, as the keyboard and pointer plugins do: `RawGamepadState` notes what went down until the
 manager has reported it (`forgetTaps`), so it is pressed for one tick, and a held button pressed again is reported released
