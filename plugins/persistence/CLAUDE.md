@@ -35,12 +35,15 @@ Every `MutableStateFlow.value` change triggers a coroutine write on `Dispatchers
 |---|---|---|
 | Android | `SharedPreferences` (MODE_PRIVATE) | `fileName` = prefs file name; bare key names safe |
 | Desktop | `java.util.prefs.Preferences.userRoot().node(fileName)` | bare key names safe within the node; the node is shared by every JVM program of the user |
-| iOS | `NSUserDefaults.standardUserDefaults` | every type stored under `${fileName}_key` |
-| Web | `localStorage` | keys prefixed with `${fileName}_`; shared by every page of the same origin |
+| iOS | `NSUserDefaults.standardUserDefaults` | one storage for every file; names from `SharedStorageNames.kt` |
+| Web | `localStorage` | the same names; shared by every page of the same origin |
 
 On desktop and the web, `fileName` is the whole namespace outside the app, so it has to be unique per game (a reverse-domain name); two games keeping the default `"kubrikoPreferences"` overwrite each other's values. Changing `fileName` silently loses all previously saved data on every platform (Android selects another `SharedPreferences` file, desktop another node, iOS and the web another key prefix).
 
-Older iOS builds wrote strings (and so `generic` values) under the bare key. When the prefixed key does not exist yet, `getString` falls back to the bare key once; the immediate save then moves the value under the prefixed key. The bare key is never deleted (the shared defaults domain may belong to the host app). Caveats, both limited to the first launch after the update: the bare key is shared by every `fileName`, so two managers with the same string key both import whichever wrote last; and a host-app key with the same name as a Kubriko key is imported once.
+iOS and the web name an entry `kubriko/<length of fileName>/<fileName>/<key>`, so no two files share one, whatever characters the names hold. While that entry is missing, the `${fileName}_$key` of versions before 0.10.1 is read, and for iOS strings (and so `generic` values) the bare key of the oldest ones; the save that follows every load then stores the value under the current name. So this matters only the first time a key is loaded after the update:
+
+- An older name can be another file's ("game" + "level_score" is also "game_level" + "score") or, if bare, the host app's. They can't be told apart: both files import whichever wrote last, as they always read it, and are apart from then on.
+- Older entries stay, since they may be another file's: a game going back to an older version finds its save as it was at the update. On the web they cost quota, so a write that doesn't fit removes its own value's older entry and tries again.
 
 ## `generic` Type
 
@@ -66,7 +69,7 @@ class PrefsManager(private val persistenceManager: PersistenceManager) : Manager
 
 ## Gotchas
 
-- `fileName` must not contain `/` (a path separator for `java.util.prefs` and Android's `getSharedPreferences`, both throw) and should be at most 80 characters (`Preferences.MAX_NAME_LENGTH`)
+- `fileName` must not contain `/` (Android's `getSharedPreferences` throws, `java.util.prefs` makes nested nodes of it, or throws if one is at the end or doubled) and should be at most 80 characters: with a longer one desktop persists nothing, and only the log tells
 - Multiple `Kubriko` instances sharing one `PersistenceManager` share the same key namespace — use distinct key prefixes per game area
 - Desktop's `java.util.prefs` rejects keys over 80 characters and values over 8192 characters, and the browser's `localStorage` has a quota — such values are silently not persisted (the in-memory flow still holds them)
 - Do not call `persistenceManager.boolean(...)` inside `onUpdate` — each call allocates a wrapper if the key is new

@@ -11,15 +11,12 @@
 
 package com.pandulapeter.kubriko.persistence.implementation
 
-import androidx.compose.runtime.AbstractApplier
-import androidx.compose.runtime.Composition
-import androidx.compose.runtime.Recomposer
 import kotlinx.browser.localStorage
-import kotlinx.coroutines.Dispatchers
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -35,8 +32,8 @@ class LocalStoragePersistenceTest {
         val special = listOf(0f, -0f, Float.NaN, Float.MIN_VALUE, Float.MAX_VALUE, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)
         val floats = special + List(5_000) { Float.fromBits(random.nextInt()) }
         val ints = listOf(0, Int.MIN_VALUE, Int.MAX_VALUE) + List(5_000) { random.nextInt() }
-        val saved = managerOf("numbers")
-        val loaded = managerOf("numbers")
+        val saved = composedKeyValuePersistenceManager("numbers")
+        val loaded = composedKeyValuePersistenceManager("numbers")
 
         floats.forEach { value ->
             saved.putFloat("float", value)
@@ -51,8 +48,8 @@ class LocalStoragePersistenceTest {
 
     @Test
     fun textsAndBooleansComeBackExactly() {
-        val saved = managerOf("texts")
-        val loaded = managerOf("texts")
+        val saved = composedKeyValuePersistenceManager("texts")
+        val loaded = composedKeyValuePersistenceManager("texts")
 
         listOf("", "true", "0", "Árvíztűrő 😀\u0000\n\r\t\"\\", "\uD83D", "x".repeat(1_000_000)).forEach { value ->
             saved.putString("text", value)
@@ -66,7 +63,7 @@ class LocalStoragePersistenceTest {
 
     @Test
     fun whatWasNeverSavedIsTheDefault() {
-        val manager = managerOf("empty")
+        val manager = composedKeyValuePersistenceManager("empty")
 
         assertEquals(4, manager.getInt("missing", 4))
         assertEquals(0.5f, manager.getFloat("missing", 0.5f))
@@ -75,23 +72,54 @@ class LocalStoragePersistenceTest {
         assertNull(manager.getStringOrNull("missing"))
     }
 
-    private fun managerOf(fileName: String): KeyValuePersistenceManager {
-        var manager: KeyValuePersistenceManager? = null
-        val composition = Composition(NodelessApplier(), Recomposer(Dispatchers.Default))
-        composition.setContent { manager = createKeyValuePersistenceManager(fileName) }
-        composition.dispose()
-        return checkNotNull(manager)
+    @Test
+    fun filesWhoseNamesOverlapAreApart() {
+        composedKeyValuePersistenceManager("game").putInt("level_score", 1)
+        composedKeyValuePersistenceManager("game_level").putInt("score", 2)
+
+        assertEquals(1, composedKeyValuePersistenceManager("game").getInt("level_score", 0))
+        assertEquals(2, composedKeyValuePersistenceManager("game_level").getInt("score", 0))
     }
 
-    private class NodelessApplier : AbstractApplier<Unit>(Unit) {
-        override fun insertBottomUp(index: Int, instance: Unit) = Unit
+    @Test
+    fun filesAreApart() = repeat(20) { seed ->
+        checkFilesAreApart(seed)
+        localStorage.clear()
+    }
 
-        override fun insertTopDown(index: Int, instance: Unit) = Unit
+    @Test
+    fun whatAnOlderVersionSavedIsReadUntilItIsSavedAgain() {
+        val olderEntries = mapOf(
+            "game_boolean" to "true",
+            "game_int" to "7",
+            "game_float" to "0.1",
+            "game_string" to "saved",
+            "game_generic" to "3,4",
+        )
+        olderEntries.forEach { (name, value) -> localStorage.setItem(name, value) }
 
-        override fun move(from: Int, to: Int, count: Int) = Unit
+        checkOlderVersionIsUpgraded("game")
 
-        override fun remove(index: Int, count: Int) = Unit
+        olderEntries.forEach { (name, value) -> assertEquals(value, localStorage.getItem(name)) }
+    }
 
-        override fun onClear() = Unit
+    @Test
+    fun anOlderEntryTheQuotaHasNoRoomBesideMakesWay() {
+        localStorage.setItem("game_world", "a".repeat(3_000_000))
+        val changed = "b".repeat(3_000_000)
+
+        composedKeyValuePersistenceManager("game").putString("world", changed)
+
+        assertTrue(composedKeyValuePersistenceManager("game").getStringOrNull("world") == changed, "The new value was not saved.")
+        assertTrue(localStorage.getItem("game_world") == null, "The older entry is still there.")
+    }
+
+    @Test
+    fun anOlderEntryIsKeptIfTheNewValueNeverFits() {
+        localStorage.setItem("game_world", "saved")
+
+        assertFails { composedKeyValuePersistenceManager("game").putString("world", "b".repeat(20_000_000)) }
+
+        assertEquals("saved", composedKeyValuePersistenceManager("game").getStringOrNull("world"))
     }
 }

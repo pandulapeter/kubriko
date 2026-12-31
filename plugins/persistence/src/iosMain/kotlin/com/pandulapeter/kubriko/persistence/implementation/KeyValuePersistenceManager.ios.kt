@@ -17,34 +17,31 @@ internal actual fun createKeyValuePersistenceManager(fileName: String) = object 
 
     private val preferences by lazy { NSUserDefaults.standardUserDefaults }
 
-    override fun getBoolean(key: String, defaultValue: Boolean): Boolean {
-        preferences.registerDefaults(mapOf(key.prefixed() to defaultValue))
-        return preferences.boolForKey(key.prefixed())
-    }
+    override fun getBoolean(key: String, defaultValue: Boolean) = storedNameOf(key)?.let { preferences.boolForKey(it) } ?: defaultValue
 
-    override fun putBoolean(key: String, value: Boolean) = preferences.setBool(value, key.prefixed())
+    override fun putBoolean(key: String, value: Boolean) = preferences.setBool(value, sharedStorageName(fileName, key))
 
-    override fun getInt(key: String, defaultValue: Int): Int {
-        preferences.registerDefaults(mapOf(key.prefixed() to defaultValue))
-        return preferences.integerForKey(key.prefixed()).toInt()
-    }
+    override fun getInt(key: String, defaultValue: Int) = storedNameOf(key)?.let { preferences.integerForKey(it).toInt() } ?: defaultValue
 
-    override fun putInt(key: String, value: Int) = preferences.setInteger(value.toLong(), key.prefixed())
+    override fun putInt(key: String, value: Int) = preferences.setInteger(value.toLong(), sharedStorageName(fileName, key))
 
-    override fun getFloat(key: String, defaultValue: Float): Float {
-        preferences.registerDefaults(mapOf(key.prefixed() to defaultValue))
-        return preferences.floatForKey(key.prefixed())
-    }
+    override fun getFloat(key: String, defaultValue: Float) = storedNameOf(key)?.let { preferences.floatForKey(it) } ?: defaultValue
 
-    override fun putFloat(key: String, value: Float) = preferences.setFloat(value, key.prefixed())
+    override fun putFloat(key: String, value: Float) = preferences.setFloat(value, sharedStorageName(fileName, key))
 
     override fun getString(key: String, defaultValue: String) = getStringOrNull(key) ?: defaultValue
 
-    // Earlier versions saved strings under the bare key, so it is read once as a fallback (and never deleted, since the
-    // shared defaults domain may belong to the host app).
-    override fun getStringOrNull(key: String) = preferences.stringForKey(key.prefixed()) ?: preferences.stringForKey(key)
+    /**
+     * The oldest versions saved strings under the bare key. No older entry is ever deleted, since it may be another file's or the host
+     * app's.
+     */
+    override fun getStringOrNull(key: String) = preferences.stringForKey(sharedStorageName(fileName, key))
+        ?: legacySharedStorageName(fileName, key)?.let { preferences.stringForKey(it) }
+        ?: key.unlessSharedStorageName()?.let { preferences.stringForKey(it) }
 
-    override fun putString(key: String, value: String) = preferences.setObject(value, forKey = key.prefixed())
+    override fun putString(key: String, value: String) = preferences.setObject(value, forKey = sharedStorageName(fileName, key))
 
-    private fun String.prefixed() = "${fileName}_$this"
+    /** The name [key] has a value under, the older version's if there is no current one yet. */
+    private fun storedNameOf(key: String) = sharedStorageName(fileName, key).takeIf { preferences.objectForKey(it) != null }
+        ?: legacySharedStorageName(fileName, key)?.takeIf { preferences.objectForKey(it) != null }
 }
