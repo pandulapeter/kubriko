@@ -74,7 +74,10 @@ internal class Star private constructor(
         }
     }
 
-    override fun onCollisionDetected(collidables: List<Collidable>) {
+    override fun onCollisionDetected(collidables: List<Collidable>) = collect()
+
+    /** Only the first of the hits of one star counts. */
+    fun collect() {
         if (!isAnimating) {
             isAnimating = true
             gameplayManager.onStarCollected()

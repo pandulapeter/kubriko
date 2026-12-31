@@ -31,5 +31,10 @@ kotlin {
             implementation(libs.compose.resources)
             implementation(libs.kotlinx.serialization)
         }
+        getByName("desktopTest").dependencies {
+            implementation(projects.tools.gameTesting)
+            // Playing the game creates a Paint, which needs Skia's native library.
+            implementation(compose.desktop.currentOs)
+        }
     }
 }

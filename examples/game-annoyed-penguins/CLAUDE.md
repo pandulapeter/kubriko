@@ -38,7 +38,7 @@ Angry-Birds-style physics launcher. The player pulls back a slingshot to launch 
 | `Penguin` | `BlinkingPenguin`, `RigidBody`, `CollisionDetector` | The physics projectile. On first `update()` it applies the launch impulse and sets `simulationSpeed = 1f`. `shouldBeFollowedByCamera` causes the camera to track it; resets to false after 2 s of no collision. |
 | `DestructiblePhysicsObject` / `DestructibleBlock` | `Visible`, `Dynamic`, `RigidBody`, `CollisionDetector`, `Editable` | Physics rigid bodies that play a crash SFX on high-velocity impact. Removed when they fall off the bottom of the scene. |
 | `Ground` | Static `RigidBody`, `Editable` | Zero-density physics body; acts as the floor. |
-| `Star` | `Visible`, `Dynamic`, `CollisionDetector`, `Editable` | Collectible; when a penguin or a destructible block hits it, it calls `GameplayManager.onStarCollected()`, shrinks and removes itself. `GameplayManager.onUpdate` ends the level once `collectedStarCount` reaches `totalStarCount`. |
+| `Star` | `Visible`, `Dynamic`, `CollisionDetector`, `Editable` | Collectible; when a penguin (anywhere on the way it flew in the frame, which `Penguin` tests) or a destructible block hits it, it calls `GameplayManager.onStarCollected()`, shrinks and removes itself. `GameplayManager.onUpdate` ends the level once `collectedStarCount` reaches `totalStarCount`. |
 
 ## Game state management
 

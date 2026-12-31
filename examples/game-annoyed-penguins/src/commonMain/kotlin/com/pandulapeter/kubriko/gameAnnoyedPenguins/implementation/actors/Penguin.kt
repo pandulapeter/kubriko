@@ -23,10 +23,13 @@ import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.helpers.extensions.toSceneSize
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.ViewportManager
+import com.pandulapeter.kubriko.manager.actorsOfType
 import com.pandulapeter.kubriko.physics.PhysicsBody
 import com.pandulapeter.kubriko.physics.PhysicsManager
 import com.pandulapeter.kubriko.physics.RigidBody
 import com.pandulapeter.kubriko.types.SceneOffset
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.flow.StateFlow
 import kotlin.reflect.KClass
 
 internal class Penguin(
@@ -37,6 +40,7 @@ internal class Penguin(
     private lateinit var actorManager: ActorManager
     private lateinit var audioManager: AudioManager
     private lateinit var physicsManager: PhysicsManager
+    private lateinit var stars: StateFlow<ImmutableList<Star>>
     private lateinit var viewportManager: ViewportManager
     private var isLaunched = false
     val radius = body.size.width * 0.4f
@@ -61,6 +65,7 @@ internal class Penguin(
         actorManager = kubriko.get()
         audioManager = kubriko.get()
         physicsManager = kubriko.get()
+        stars = actorManager.actorsOfType<Star>()
         viewportManager = kubriko.get()
     }
 
@@ -80,7 +85,9 @@ internal class Penguin(
             isLaunched = true
         }
         super.update(deltaTimeInMilliseconds)
+        val previousPosition = body.position
         body.position = SceneOffset(physicsBody.position.x, physicsBody.position.y)
+        collectStarsPassed(previousPosition)
         body.rotation = physicsBody.rotation
         if (body.position.y > viewportManager.bottomRight.value.y + viewportManager.size.value.toSceneSize(viewportManager).height / 2 && !shouldBeFollowedByCamera) {
             actorManager.remove(this)
@@ -91,6 +98,17 @@ internal class Penguin(
             timeSinceLastCollision += deltaTimeInMilliseconds
             if (timeSinceLastCollision >= 2000) {
                 shouldBeFollowedByCamera = false
+            }
+        }
+    }
+
+    /** Tests the whole way flown in the frame, on which a launched penguin can pass a star between two of its positions. */
+    private fun collectStarsPassed(previousPosition: SceneOffset) {
+        val stars = stars.value
+        for (index in stars.indices) {
+            val star = stars[index]
+            if (isWithinReachOfPath(star.body.position, previousPosition, body.position, reach = radius + star.collisionMask.radius)) {
+                star.collect()
             }
         }
     }
