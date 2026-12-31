@@ -29,8 +29,9 @@ sealed class StateManager(
     /**
      * Whether the game window or viewport currently has focus.
      * The value is automatically updated by the engine.
-     * Becomes false when the last `KubrikoViewport` showing this instance leaves composition, and follows the platform's
-     * focus again once one is shown. An instance that has never been shown in a viewport (headless use) stays focused.
+     * With several `KubrikoViewport`s showing this instance, or others sharing this Manager, it is true while any of them
+     * has focus. Becomes false when the last of them leaves composition, and follows the platform's focus again once one
+     * is shown. An instance that has never been shown in a viewport (headless use) stays focused.
      */
     abstract val isFocused: StateFlow<Boolean>
 

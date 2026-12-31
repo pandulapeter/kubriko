@@ -10,6 +10,7 @@
 package com.pandulapeter.kubriko
 
 import com.pandulapeter.kubriko.helpers.TickSource
+import com.pandulapeter.kubriko.implementation.AttachedViewports
 import com.pandulapeter.kubriko.logger.Logger
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.ActorManagerImpl
@@ -81,6 +82,7 @@ internal class KubrikoImpl(
     val metadataManager = requireAndVerify<MetadataManager, MetadataManagerImpl>("MetadataManager")
     val stateManager = requireAndVerify<StateManager, StateManagerImpl>("StateManager")
     val viewportManager = requireAndVerify<ViewportManager, ViewportManagerImpl>("ViewportManager")
+    val attachedViewports = AttachedViewports(focus = stateManager.viewportFocus, updateSize = viewportManager::onViewportSizeChanged)
 
     init {
         // Internal Managers must be initialized first so that custom ones could get a stable state

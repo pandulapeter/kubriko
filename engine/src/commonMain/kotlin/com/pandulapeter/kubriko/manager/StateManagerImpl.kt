@@ -10,6 +10,7 @@
 package com.pandulapeter.kubriko.manager
 
 import com.pandulapeter.kubriko.implementation.SyncStateFlow
+import com.pandulapeter.kubriko.implementation.ViewportFocus
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -39,11 +40,7 @@ internal class StateManagerImpl(
         }
     }
 
-    /**
-     * The number of `KubrikoViewport`s currently showing this instance. Only touched from composition, i.e. the UI
-     * thread, on every platform.
-     */
-    internal var attachedViewportCount = 0
+    val viewportFocus = ViewportFocus(::updateFocus)
 
     fun updateFocus(isFocused: Boolean) = _isFocused.update { isFocused }
 

@@ -63,21 +63,17 @@ fun InternalViewport(
 
     // A different instance gets a fresh composition: its effects start for it, and the previous one's are disposed.
     key(kubrikoImpl) {
-        // One instance can be shown by several viewports at once, so only the last one leaving reports it unfocused.
-        DisposableEffect(kubrikoImpl) {
-            val stateManager = kubrikoImpl.stateManager
-            stateManager.attachedViewportCount++
-            onDispose {
-                stateManager.attachedViewportCount--
-                if (stateManager.attachedViewportCount == 0) {
-                    stateManager.updateFocus(false)
-                }
-            }
+        // One instance can be shown by several viewports at once.
+        val attachedViewports = kubrikoImpl.attachedViewports
+        val viewport = remember { AttachedViewports.Viewport() }
+        DisposableEffect(Unit) {
+            attachedViewports.attach(viewport)
+            onDispose { attachedViewports.detach(viewport) }
         }
 
         // Focus handling
         PlatformFocusEffect { isFocused ->
-            kubrikoImpl.stateManager.updateFocus(isFocused)
+            attachedViewports.onFocusChanged(viewport, isFocused)
         }
 
         // Align the display's actual refresh rate with the game loop's throttle where the platform allows.
@@ -96,7 +92,7 @@ fun InternalViewport(
             val tickSource = kubrikoImpl.tickSource
             val viewportTickSource = tickSource as? ViewportFrameTickSource
             viewportTickSource?.start()
-            val scheduler = FrameTickScheduler()
+            val scheduler = FrameTickScheduler(attachedViewports.timeline)
             val loopStartTimeMark = TimeSource.Monotonic.markNow()
             // Hoisted out of the loop: a lambda declared inline in the frame call would be re-allocated on every frame.
             // Nanoseconds rather than withFrameMillis, which wraps whatever it is given in a lambda of its own on every
@@ -121,6 +117,8 @@ fun InternalViewport(
                         // No viewport-driven ticking is configured; this loop has nothing left to do.
                         awaitCancellation()
                     }
+                    // Called before the wait: once the gate opens, another viewport's frame may have anchored the timeline.
+                    scheduler.onResumed()
                     // Suspend on the gate instead of waking at vsync while there is nothing to tick.
                     combine(
                         kubrikoImpl.viewportManager.size,
@@ -129,7 +127,6 @@ fun InternalViewport(
                     ) { size, isFocused, isTickSourceRunning ->
                         isTickSourceRunning && !size.isEmpty() && (!viewportTickSource.shouldPauseOnFocusLoss || isFocused)
                     }.first { it }
-                    scheduler.onResumed()
                     continue
                 }
                 // Awaiting a display frame is what schedules one: on every Skia-backed platform the whole window is
@@ -157,7 +154,7 @@ fun InternalViewport(
             Box(
                 modifier = viewportModifier(aspectRatioMode, modifier)
                     .clipToBounds()
-                    .onSizeChanged { intSize -> kubrikoImpl.viewportManager.onViewportSizeChanged(intSize.width.toFloat(), intSize.height.toFloat()) }
+                    .onSizeChanged { intSize -> attachedViewports.onSizeChanged(viewport, intSize.width.toFloat(), intSize.height.toFloat()) }
             ) {
                 // Allow Managers to provide their own Composable functions
                 kubrikoImpl.managers.forEach { it.ComposableInternal(windowInsets) }
