@@ -10,10 +10,12 @@
 package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import androidx.compose.ui.input.key.Key
+import com.example.playable.generated.Beacon
 import com.example.playable.generated.Dozer
 import com.example.playable.generated.Dreamer
 import com.example.playable.generated.Rouser
 import com.example.playable.generated.Stone
+import com.example.playable.generated.Swallow
 import com.example.playable.generated.Visitor
 import com.example.playable.generated.Watchman
 import com.pandulapeter.kubriko.gameTesting.GameTest
@@ -112,6 +114,28 @@ class SleepingTest {
         lookBack()
         assertEquals("Wake", visitor.offer)
         assertEquals(2f to 1f, dreamer.arrivals to dreamer.departures)
+    }
+
+    @Test
+    fun oneThatComesNearTheScreenAsItStartsIsAwakeFromThen() = playableGameTest {
+        advanceFrames()
+        val swallow = place(Swallow.metadata, x = AWAY)
+        press(Key.Spacebar)
+        advanceFrames()
+        assertEquals(1f to 1f, swallow.frames to swallow.presses)
+        val dreamer = unplaced(Dreamer.metadata, x = AWAY)
+        placeTogether(dreamer, unplaced(Beacon.metadata))
+        advanceFrames()
+        assertEquals(1f, dreamer.frames, "The camera came to it.")
+    }
+
+    @Test
+    fun oneThatStartsFarOffScreenFallsAsleep() = playableGameTest {
+        val dreamer = place(Dreamer.metadata, x = AWAY)
+        advanceFrames(10)
+        val frames = dreamer.frames
+        advanceFrames(50)
+        assertEquals(frames, dreamer.frames)
     }
 
     @Test

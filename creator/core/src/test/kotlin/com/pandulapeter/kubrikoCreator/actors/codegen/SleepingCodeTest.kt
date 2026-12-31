@@ -37,7 +37,8 @@ class SleepingCodeTest {
     fun oneThatSleepsIsLeftToKubriko() {
         assertContains(generate(bat.copy(sleepsFarAway = null)), "    override val isAlwaysActive = true\n")
         val code = generate(bat)
-        assertFalse("isAlwaysActive" in code || "_isAwake" in code, code)
+        assertContains(code, "    override val isAlwaysActive get() = !_isStarted\n")
+        assertFalse("_isAwake" in code, code)
     }
 
     @Test
@@ -57,6 +58,11 @@ class SleepingCodeTest {
         val heir = ActorTypeDefinition(name = "Lunar", parent = "Moth")
         val codes = listOf(awake, asleep, heir).map { type -> generate(type, *(listOf(awake, asleep, heir) - type).toTypedArray()) }
         assertContains(codes[0], "    override val isAlwaysActive = true\n")
-        assertEquals(listOf(false, true, true), codes.map { "    override val isAlwaysActive = false\n" in it })
+        assertEquals(listOf(false, true, true), codes.map { "    override val isAlwaysActive get() = !_isStarted\n" in it })
+    }
+
+    @Test
+    fun oneWhoseFamilyStartsAsItIsAddedSleepsFromThen() {
+        assertEquals("    override val isAlwaysActive = false", SleepingCode.sleepsLine(startsOnFrame = false))
     }
 }

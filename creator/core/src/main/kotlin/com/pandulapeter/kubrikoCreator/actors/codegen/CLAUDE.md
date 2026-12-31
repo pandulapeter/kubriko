@@ -40,7 +40,7 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   `isRemoved` at once, which everything skips until Kubriko removes the Actor, so a Brick can't score twice; it also reads
   true once the Actor left in any other way (`_hasLeft`, which adding it again clears), so nothing keeps carrying or
   following one Kotlin removed, and never sets off the removed Event. Dynamic
-  types are `isAlwaysActive`, since a Scene can be larger than the screen, but those that sleep (`SleepingCode`), whose
+  types are `isAlwaysActive`, since a Scene can be larger than the screen, but those that sleep (`SleepingCode`) once they started, whose
   dispatchers of what comes from outside the update ask first; only a custom Event reaches one asleep. Collision branches put descendants first.
 - Staying inside the Scene is the type's setting (`staysInsideScene`), not what the edge Event does: that runs when an
   edge starts being reached past, and every frame only for one pushed back. The leaving Event runs once the Actor is

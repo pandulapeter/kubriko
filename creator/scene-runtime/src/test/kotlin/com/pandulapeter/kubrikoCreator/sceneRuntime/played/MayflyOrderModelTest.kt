@@ -15,6 +15,7 @@ import com.example.playable.generated.Hatchling
 import com.example.playable.generated.HatchlingBase
 import com.example.playable.generated.Mayfly
 import com.example.playable.generated.Registrar
+import com.example.playable.generated.Swallow
 import com.example.playable.generated.Swift
 import com.pandulapeter.kubriko.gameTesting.GameTest
 import com.pandulapeter.kubriko.manager.ActorManager
@@ -47,6 +48,7 @@ class MayflyOrderModelTest {
         val model = Model()
         val registrar = manager<Registrar>()
         model.eggs = registrar.eggs.toInt()
+        var swallow: Swallow? = null
         repeat(STEP_COUNT) { step ->
             if (random.nextInt(4) == 0) {
                 val seconds = SECONDS[random.nextInt(SECONDS.size)]
@@ -58,6 +60,7 @@ class MayflyOrderModelTest {
             }
             if (random.nextInt(SCENE_CHANGE_ODDS) == 0) {
                 changeScene(model, registrar, isAskedTwice = random.nextBoolean())
+                swallow = null
             }
             val mayflies = actors<Mayfly>()
             // One that hasn't started would follow its order later.
@@ -68,6 +71,7 @@ class MayflyOrderModelTest {
                 0, 1 -> unplaced(Swift.metadata, x = FAR_AWAY)
                 2 -> unplaced(Hatchling.metadata)
                 3 -> unplaced(Fledgling.metadata)
+                4, 5 -> unplaced(Swallow.metadata, x = FAR_AWAY)
                 else -> null
             }
             if (visitor != null) add(visitor)
@@ -78,7 +82,12 @@ class MayflyOrderModelTest {
                 visitor.chirp()
                 assertEquals(listOf(1f, 0f, 0f, 1f), with(visitor) { listOf(chirps, presses, frames, starts) }, "Step $step, one with a hand-written parent")
             }
-            visitor?.let { remove(it) }
+            swallow?.let {
+                assertEquals(1f, it.frames, "Step $step, one that sleeps far away, on the frame after it came near as it started")
+                remove(it)
+            }
+            swallow = visitor as? Swallow
+            if (visitor != null && swallow == null) remove(visitor)
             assertSame(model, registrar, "Step $step, $frame ms, orders $orders")
         }
     }

@@ -23,9 +23,11 @@ internal object SleepingCode {
     const val DYNAMIC_IMPORT = "com.pandulapeter.kubriko.actor.traits.Dynamic"
 
     /**
-     * What makes the final class of a type that sleeps differ from its family's base class, or from its hand-written parent.
+     * What lets the Actors of the final class of a type sleep, whatever its family's base class or its hand-written parent says. One that
+     * hasn't started is awake, since what it does then may bring it near the screen, and Kubriko only looks for that now and then. The base
+     * class may have been changed by hand before Actors started on the frame, which [startsOnFrame] tells.
      */
-    const val SLEEPS_LINE = "    override val $ACTIVE_FIELD = false"
+    fun sleepsLine(startsOnFrame: Boolean) = "    override val $ACTIVE_FIELD ${if (startsOnFrame) "get() = !${StartsCode.STARTED_FIELD}" else "= false"}"
 
     /**
      * Keeps a Dynamic Actor updating while it is far outside the screen, as GameMaker's instances do: a Scene can be

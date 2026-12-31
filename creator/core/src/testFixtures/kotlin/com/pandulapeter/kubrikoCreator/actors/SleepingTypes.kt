@@ -69,7 +69,21 @@ object SleepingTypes {
     val watchman = ActorTypeDefinition(name = "Watchman", properties = numbers("frames"), events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = counting("frames"))))
     val dozer = ActorTypeDefinition(name = "Dozer", parent = "Watchman", sleepsFarAway = true)
 
-    val all = listOf(dreamer, stone, rouser, watchman, dozer)
+    /**
+     * Comes to the middle of the Scene as it starts, wherever it was placed, and counts its `frames` and the times it hears Space.
+     */
+    val swallow = ActorTypeDefinition(
+        name = "Swallow",
+        sleepsFarAway = true,
+        properties = numbers("frames", "presses"),
+        events = listOf(
+            EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.JumpTo(NumberValue.Fixed(0f), NumberValue.Fixed(0f)))),
+            EventDefinition(EventType.EVERY_FRAME, blocks = counting("frames")),
+            EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE, blocks = counting("presses")),
+        ),
+    )
+
+    val all = listOf(dreamer, stone, rouser, watchman, dozer, swallow)
 
     val customEvents = listOf(CustomEventDefinition(CALL))
 

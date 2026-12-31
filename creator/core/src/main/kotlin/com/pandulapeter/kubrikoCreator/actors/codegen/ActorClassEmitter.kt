@@ -157,10 +157,7 @@ internal class ActorClassEmitter(
         if (features.isDynamic) {
             imports += SCENE_OFFSET_IMPORT
             appendVelocityField(overrides, isWalked = features.walks || features.keepsDistance)
-            when {
-                role.isFamily || !features.allSleep -> appendSetting(SleepingCode.ALWAYS_ACTIVE_LINE)
-                features.kotlinParent != null -> appendSetting(SleepingCode.SLEEPS_LINE)
-            }
+            appendSetting(if (role.isFamily || !features.allSleep) SleepingCode.ALWAYS_ACTIVE_LINE else SleepingCode.sleepsLine(startsOnFrame = true))
             if (features.asksWhetherAwake) with(SleepingCode) {
                 imports += DYNAMIC_IMPORT
                 appendAwakeMembers()
