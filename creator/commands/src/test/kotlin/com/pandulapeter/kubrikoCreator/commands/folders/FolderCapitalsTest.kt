@@ -111,6 +111,18 @@ class FolderCapitalsTest {
     }
 
     @Test
+    fun aFolderNoDocumentOrOtherFileIsKnownInIsThereToo() = runTest {
+        write("screenplay/hero.md", "# Hero\n")
+        File(root, "empty").mkdirs()
+        val context = context()
+        assertEquals(taken("screenplay"), context.rejection(CreateDocument, CreateDocument.Input("Screenplay/notes.md", "")))
+        assertEquals(taken("empty"), context.rejection(CreateDocument, CreateDocument.Input("Empty/notes.md", "")))
+        assertEquals(null, CreateFile.apply(context, CreateFile.Input("lists/first.txt", "")).failure)
+        assertEquals(taken("lists"), context.rejection(CreateFile, CreateFile.Input("Lists/second.txt", "")))
+        assertEquals(null, context.rejection(CreateFile, CreateFile.Input("lists/second.txt", "")))
+    }
+
+    @Test
     fun aSoundGoesToTheFolderThatIsThereAndOneAddedByItsNameTakesItsSpelling() = runTest {
         write("$FILES/Sounds/hit.wav")
         val context = context()

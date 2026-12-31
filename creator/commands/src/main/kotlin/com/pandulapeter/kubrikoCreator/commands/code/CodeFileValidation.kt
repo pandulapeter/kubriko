@@ -18,6 +18,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.folders.folderSpelledOtherwise
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.project.ResourceScanner
+import java.io.File
 
 /**
  * Why there is nothing at [path] to rename or delete as far as the last resource scan knows, or null if there is, or it isn't
@@ -44,12 +45,17 @@ internal fun CommandContext.validateFreeFilePath(path: String, moved: String? = 
 internal fun CommandContext.validateNewFilePath(path: String, moved: String? = null): Rejection? = validateFreeFilePath(path, moved) ?: validateProjectFolderToMake(path)
 
 /**
- * Why the folder of the new file or document at [path] can't be made, if it isn't there, by those the last resource scan found
- * something in: [folderSpelledOtherwise].
+ * Why the folder of the new file or document at [path] can't be made, if it isn't there: [folderSpelledOtherwise], by the folders
+ * on the disk, of which it lists those [path] leads through. A file isn't moved there either when it is all its folder holds,
+ * since macOS and Windows would leave the folder's name as it is.
  */
 internal fun CommandContext.validateProjectFolderToMake(path: String): Rejection? {
-    val paths = scannedResources().orEmpty().values.flatMap { resources -> resources.map { it.relativePath } } + documents.paths()
-    return folderSpelledOtherwise(FolderPaths.parentOf(path), paths.mapTo(HashSet(), FolderPaths::parentOf).withParents())
+    val folder = FolderPaths.parentOf(path).ifEmpty { return null }
+    val beside = setOf(folder).withParents().flatMapTo(HashSet()) { wanted ->
+        val parent = FolderPaths.parentOf(wanted)
+        File(project.rootDirectory, parent).listFiles().orEmpty().filter { it.isDirectory }.map { FolderPaths.child(parent, it.name) }
+    }
+    return folderSpelledOtherwise(folder, beside)
 }
 
 /**
