@@ -21,7 +21,7 @@ sealed interface TargetFrameRate {
     /**
      * Updates occur on every display frame, so the game loop runs at the device's maximum refresh
      * rate. Pass it to `ViewportManager.newInstance` or `setTargetFrameRate` for uncapped updates; the default is
-     * `Limit(60)`.
+     * `Limit(60)`. While viewports in several windows show one instance, updates occur on the display frames of all of them.
      */
     data object DisplayDefault : TargetFrameRate
 
@@ -52,6 +52,9 @@ sealed interface TargetFrameRate {
      * and drops the result a second time (a divisor of 2 while the panel is hinted from 120 Hz to
      * 60 Hz yields 30 fps, not the expected 60). Use [Limit] for a target that should also let the
      * panel step down, since it names an absolute rate the panel can settle on directly.
+     *
+     * Viewports in different windows have display frames of their own. While several of them show one instance, the frames of
+     * all of them are counted, so the game usually ticks more often than it would in one window. A [Limit] keeps its rate.
      *
      * @param divisor The number of display frames per update. Must be greater than 0.
      */

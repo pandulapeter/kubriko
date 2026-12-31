@@ -141,7 +141,7 @@ class BrokenDrawingInputCasesTest {
         assertEquals(0, look.emitCount)
     }
 
-    /** Skia and Android take a mesh without indices for one whose every three vertices are a triangle. */
+    /** Android and the web's bridge, told that there are no indices, would take every three vertices for a triangle. */
     @Test
     fun aBatchOfVerticesWithoutTrianglesDrawsNothing() {
         val batch = TriangleBatch().apply { repeat(3) { addVertex(it * 10f, it * it * 10f, argb = -1) } }
