@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.project
 
 import com.pandulapeter.kubrikoCreator.foundation.ATOMIC_WRITE_SUFFIX
+import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -183,6 +184,41 @@ class ProjectWatcherTest {
             { ownWrites.record(write(".kubriko/local/window.json", "{}")) },
         )
         assertEquals(emptyList(), reported)
+    }
+
+    /**
+     * On a disk that ignores case, as Windows' and macOS's do, both names are one file, and on Windows both [File]s are equal.
+     */
+    @Test
+    fun aFileCreatorNamesDifferentlyOnlyInCapitalLettersStaysItsOwn() {
+        val ownWrites = OwnWrites()
+        write("$scenes/level.json", "[]")
+        write(".kubriko/actors/ball.json", "{}")
+        fun save(path: String, text: String) = ownWrites.record(write(path, text))
+        fun rename(from: String, to: String) {
+            assertTrue(File(root, from).moveWithoutReplacing(File(root, to)))
+            ownWrites.record(File(root, from))
+            ownWrites.record(File(root, to))
+        }
+        val reported = reported(
+            ownWrites,
+            { rename("$scenes/level.json", "$scenes/Level.json") },
+            { save("$scenes/Level.json", "[ ]") },
+            { save("$scenes/Level.json", "[  ]") },
+            {
+                rename(".kubriko/actors/ball.json", ".kubriko/actors/Ball.json")
+                save(".kubriko/actors/Ball.json", "{ }")
+            },
+            { save(".kubriko/actors/Ball.json", "{  }") },
+            {
+                assertTrue(File(root, ".kubriko/actors/Ball.json").delete())
+                ownWrites.record(File(root, ".kubriko/actors/Ball.json"))
+                save(".kubriko/actors/ball.json", "{   }")
+            },
+            { save(".kubriko/actors/ball.json", "{    }") },
+            { write("$scenes/Level.json", "[   ]") },
+        )
+        assertEquals(listOf(setOf(ProjectChange.SCENES)), reported)
     }
 
     /**

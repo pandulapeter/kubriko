@@ -82,7 +82,7 @@ public class OwnWrites {
     public fun record(file: File, writers: Set<String> = currentWriters()) {
         val key = file.absoluteFile
         val stamp = FileStamp.of(file)
-        records[key] = Record(stamp, attribute(key, stamp, writers))
+        records[key] = Record(key, stamp, attribute(key, stamp, writers))
         listeners.forEach { it(key) }
     }
 
@@ -187,14 +187,16 @@ public class OwnWrites {
     public fun isAsLastWritten(file: File): Boolean = left[file.absoluteFile] == FileStamp.of(file)
 
     /**
-     * How [record] last left each file it noted since [generation] was the newest.
+     * How [record] last left each file it noted since [generation] was the newest, by the file as it was named then: where a
+     * [File] ignores case, [records] goes on with the name it first had.
      */
-    internal fun recordedSince(generation: Long): Map<File, Record> = if (this.generation == generation) emptyMap() else records.filterValues { it.generation > generation }
+    internal fun recordedSince(generation: Long): Map<File, Record> =
+        if (this.generation == generation) emptyMap() else records.values.filter { it.generation > generation }.associateBy { it.file }
 
     /**
-     * How [record] found a file, and the [OwnWrites.generation] that made.
+     * How [record] found [file], and the [OwnWrites.generation] that made.
      */
-    internal class Record(val stamp: FileStamp, val generation: Long)
+    internal class Record(val file: File, val stamp: FileStamp, val generation: Long)
 
     public companion object {
         /**

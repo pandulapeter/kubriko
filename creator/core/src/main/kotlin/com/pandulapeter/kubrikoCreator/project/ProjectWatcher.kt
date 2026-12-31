@@ -64,20 +64,20 @@ public class ProjectWatcher(
             var wasPresent = true
             while (isActive) {
                 try {
-                    // A folder that went away during the walk would leave a snapshot missing files that are only elsewhere.
+                    val last = previous
+                    var changes = emptySet<ProjectChange>()
                     val current = withContext(ioDispatcher) {
-                        if (ProjectRoot.isPresent(rootDirectory)) snapshot(rootDirectory, hiddenDirectory, ownWrites.generation).takeIf { ProjectRoot.isPresent(rootDirectory) } else null
+                        // A folder that went away during the walk would leave a snapshot missing files that are only elsewhere.
+                        val walked = if (ProjectRoot.isPresent(rootDirectory)) snapshot(rootDirectory, hiddenDirectory, ownWrites.generation).takeIf { ProjectRoot.isPresent(rootDirectory) } else null
+                        if (walked != null) previous = walked
+                        if (last != null && walked != null) changes = changedAreas(last, walked, writtenSince(last.ownWriteGeneration)) { File(rootDirectory, it).isFile }
+                        walked
                     }
                     if ((current != null) != wasPresent) {
                         wasPresent = current != null
                         onRootPresence(wasPresent)
                     }
-                    val last = previous
-                    if (current != null) previous = current
-                    if (last != null && current != null) {
-                        val changes = changedAreas(last, current, writtenSince(last.ownWriteGeneration)) { path -> FileStamp.of(File(rootDirectory, path)) }
-                        if (changes.isNotEmpty()) onChange(changes, current)
-                    }
+                    if (current != null && changes.isNotEmpty()) onChange(changes, current)
                 } catch (exception: Throwable) {
                     if (exception is CancellationException) throw exception
                     coroutineContext[CoroutineExceptionHandler]?.handleException(coroutineContext, exception)
@@ -114,25 +114,26 @@ public class ProjectWatcher(
 
         /**
          * The areas with a file that was added, removed, resized, or modified between [previous] and [current], or, for one
-         * Kubriko Creator itself wrote since [previous] ([written]), after Creator left it. One it wrote after [current] was begun waits for the
-         * next look, since nothing tells whether this one saw it. Of the files nothing reads ([ProjectChange.OTHER_FILES]) only
-         * which there are counts, since other tools and the game itself may keep writing one.
+         * Kubriko Creator itself wrote since [previous] ([written]), after Creator left it. One it wrote after [current] was begun
+         * waits for the next look, since nothing tells whether this one saw it. Of the files nothing reads ([ProjectChange.OTHER_FILES])
+         * only which there are counts, since other tools and the game itself may keep writing one.
          *
-         * @param stampOf The stamp a file has now, asked for what Creator wrote where no walk goes.
+         * @param exists Whether there is a file at a path no walk found, which then isn't gone: on a disk that ignores case it is
+         *   the one found by its new name, no walk goes there, or it is back and new to the next look.
          */
         internal fun changedAreas(
             previous: ProjectSnapshot,
             current: ProjectSnapshot,
             written: Map<String, OwnWrites.Record> = emptyMap(),
-            stampOf: (path: String) -> FileStamp = { FileStamp.MISSING },
+            exists: (path: String) -> Boolean = { false },
         ): Set<ProjectChange> {
             val changes = HashSet<ProjectChange>()
             fun check(path: String) {
                 val own = written[path]
                 if (own != null && own.generation > current.ownWriteGeneration) return
-                val stamp = current.stamps[path] ?: FileStamp.MISSING
+                val stamp = current.stamps[path] ?: if (exists(path)) return else FileStamp.MISSING
                 val before = own?.stamp ?: previous.stamps[path] ?: FileStamp.MISSING
-                if (stamp == before || (own != null && stamp == FileStamp.MISSING && stampOf(path) == before)) return
+                if (stamp == before) return
                 areaOf(path)?.takeIf { it != ProjectChange.OTHER_FILES || stamp == FileStamp.MISSING || before == FileStamp.MISSING }?.let(changes::add)
             }
             current.stamps.keys.forEach(::check)
