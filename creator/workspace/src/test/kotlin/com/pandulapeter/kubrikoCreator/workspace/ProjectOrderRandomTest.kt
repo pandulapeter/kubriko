@@ -19,6 +19,9 @@ import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
+import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.MoveToFolder
 import com.pandulapeter.kubrikoCreator.commands.git.Commit
 import com.pandulapeter.kubrikoCreator.commands.git.DiscardChanges
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
@@ -128,7 +131,8 @@ class ProjectOrderRandomTest {
             write("$SCENES/a.json", "[]")
             BlockTypeStore.open(root)!!.regenerateAll()
             git("init", "--quiet", "--initial-branch=main")
-            listOf("user.name" to "Test", "user.email" to "test@example.com", "commit.gpgsign" to "false", "core.hooksPath" to "/dev/null").forEach { (key, value) -> git("config", key, value) }
+            // Creator reads this computer's own git configuration too, which on Windows changes the line breaks.
+            listOf("user.name" to "Test", "user.email" to "test@example.com", "commit.gpgsign" to "false", "core.hooksPath" to "/dev/null", "core.autocrlf" to "false").forEach { (key, value) -> git("config", key, value) }
             git("add", "-A")
             git("commit", "--quiet", "-m", "Start.")
             git("branch", "feature")
@@ -143,7 +147,7 @@ class ProjectOrderRandomTest {
                     interrupt()
                     store.save(definition, isReplacing)
                     log += "  Creator saves ${definition.name}"
-                    tidy(kept = definition.name)
+                    tidy(kept = File(root, listOf(TYPES, definition.folder, "${definition.name}.json").filter { it.isNotEmpty() }.joinToString("/")))
                     if (unwritten[definition.name] == definition) unwritten -= definition.name
                 }
 
@@ -196,7 +200,7 @@ class ProjectOrderRandomTest {
         }
 
         private fun step() {
-            when (random.nextInt(25)) {
+            when (random.nextInt(27)) {
                 in 0..2 -> dispatch(CreateActorType, ActorTypeDefinition(name = NAMES.random(random), description = "Creator ${version++}"))
                 in 3..4 -> shownName()?.let { dispatch(DeleteActorType, DeleteActorType.Input(it)) }
                 5 -> shownName()?.let { dispatch(RenameActorType, RenameActorType.Input(it, NAMES.random(random))) }
@@ -221,6 +225,8 @@ class ProjectOrderRandomTest {
                 19 -> controller.commands.context.screenplay.names().randomOrNull(random)?.let { dispatch(DeletePage, DeletePage.Input(it)) }
                 20 -> controller.commands.context.documents.paths().randomOrNull(random)?.let { dispatch(DeleteDocument, DeleteDocument.Input(it)) }
                 21 -> controller.scenes.names().randomOrNull(random)?.let { dispatch(RenameScene, RenameScene.Input(it, SCENE_NAMES.random(random))) }
+                25 -> dispatch(CreateFolder, CreateFolder.Input(FolderGroup.ACTOR_TYPES, TYPE_FOLDERS.random(random)))
+                26 -> shown().values.randomOrNull(random)?.let { dispatch(MoveToFolder, MoveToFolder.Input(it.name, (TYPE_FOLDERS + "" - it.folder).random(random))) }
                 else -> outside(random.nextInt(9))
             }
         }
@@ -263,7 +269,7 @@ class ProjectOrderRandomTest {
             log += "discard $paths"
             isWaiting = true
             val onEnd = {
-                paths.filter { it.startsWith("$TYPES/") }.forEach { unwritten -= it.removePrefix("$TYPES/").removeSuffix(".json") }
+                paths.filter { it.startsWith("$TYPES/") }.forEach { unwritten -= File(it).nameWithoutExtension }
                 tidy()
                 expectWhatIsOnTheDisk()
                 isWaiting = false
@@ -320,20 +326,20 @@ class ProjectOrderRandomTest {
                     log += "outside: reset"
                     git("reset", "--quiet", "--hard")
                 }
-                3 -> NAMES.random(random).let { nameOnDisk(TYPES, it) }.let { name ->
-                    log += "outside: delete type $name"
-                    File(root, "$TYPES/$name.json").delete()
+                3 -> nameOnDisk(TYPES, typePathOnDisk(NAMES.random(random))).let { path ->
+                    log += "outside: delete type $path"
+                    File(root, "$TYPES/$path.json").delete()
                 }
-                4 -> NAMES.random(random).let { nameOnDisk(TYPES, it) }.let { name ->
-                    log += "outside: write type $name"
-                    writeType(name)
+                4 -> nameOnDisk(TYPES, typePathOnDisk(NAMES.random(random))).let { path ->
+                    log += "outside: write type $path"
+                    writeType(path)
                 }
                 5 -> SCENE_NAMES.random(random).let { nameOnDisk(SCENES, it) }.let { name ->
                     val file = File(root, "$SCENES/$name.json")
                     log += "outside: ${if (file.exists()) "delete" else "write"} Scene $name"
                     if (!file.delete()) write("$SCENES/$name.json", "[]")
                 }
-                8 -> "${listOf("screenplay", "docs").random(random)}/${TEXT_NAMES.random(random)}.md".let { path ->
+                8 -> listOf("screenplay", "docs").random(random).let { "$it/${nameOnDisk(it, TEXT_NAMES.random(random))}.md" }.let { path ->
                     log += "outside: ${if (File(root, path).exists()) "delete" else "write"} $path"
                     if (!File(root, path).delete()) write(path, "# Outside ${version++}\n")
                 }
@@ -359,23 +365,36 @@ class ProjectOrderRandomTest {
             unwritten.forEach { (name, definition) -> if (definition == null) expected -= name else expected[name] = definition }
         }
 
-        private fun namesOnDisk(directory: String) = File(root, directory).listFiles().orEmpty().filter { it.isFile && !it.name.startsWith(".") }.map { it.nameWithoutExtension }.sorted()
+        private fun filesIn(directory: String) = File(root, directory).walkTopDown().filter { it.isFile && it.extension in setOf("json", "md") }.sortedBy { it.path }.toList()
 
-        private fun nameOnDisk(directory: String, name: String) = namesOnDisk(directory).firstOrNull { it.equals(name, ignoreCase = true) } ?: name
+        private fun namesOnDisk(directory: String) = filesIn(directory).map { it.relativeTo(File(root, directory)).invariantSeparatorsPath.substringBeforeLast('.') }.sorted()
+
+        /**
+         * [name] as it is on the disk, or in the folder that is there, in whatever capitals.
+         */
+        private fun nameOnDisk(directory: String, name: String): String = namesOnDisk(directory).firstOrNull { it.equals(name, ignoreCase = true) } ?: run {
+            val folders = File(root, directory).listFiles().orEmpty().filter { it.isDirectory }.map { it.name }
+            val folder = name.substringBeforeLast('/', "").let { wanted -> if (wanted in folders) wanted else folders.firstOrNull { it.equals(wanted, ignoreCase = true) } ?: wanted }
+            if (folder.isEmpty()) name else "$folder/${name.substringAfterLast('/')}"
+        }
+
+        private fun typePathOnDisk(name: String) = namesOnDisk(TYPES).firstOrNull { File(it).name.equals(name, ignoreCase = true) }
+            ?: listOf((TYPE_FOLDERS + "").random(random), name).filter { it.isNotEmpty() }.joinToString("/")
 
         /**
          * Deletes what no one could go on with, as whoever made it would: files whose names differ only in capital letters, all but
-         * [kept] or the first, and a type in a file of another name, which git leaves behind where the disk ignores case.
+         * [kept] or the first, a type's whatever folder they are in, and a type in a file of another name, which git leaves behind
+         * where the disk ignores case.
          */
-        private fun tidy(kept: String? = null) = listOf(TYPES, SCENES).forEach { directory ->
-            if (directory == TYPES) {
-                namesOnDisk(TYPES).filter { "\"name\":\"$it\"" !in File(root, "$TYPES/$it.json").readText().replace(" ", "") }.forEach { File(root, "$TYPES/$it.json").delete() }
-            }
-            namesOnDisk(directory).groupBy { it.lowercase() }.values.forEach { names ->
-                (names - (names.firstOrNull { it == kept } ?: names.first())).forEach { name ->
-                    log += "  $directory/$name.json is deleted, having the name of another"
-                    File(root, "$directory/$name.json").delete()
-                    expected -= name
+        private fun tidy(kept: File? = null) {
+            filesIn(TYPES).filter { "\"name\":\"${it.nameWithoutExtension}\"" !in it.readText().replace(" ", "") }.forEach { it.delete() }
+            val twins = filesIn(TYPES).groupBy { it.name.lowercase() }.values + filesIn(SCENES).groupBy { it.path.lowercase() }.values
+            twins.forEach { files ->
+                val left = files.firstOrNull { it == kept } ?: files.first()
+                (files - left).forEach { file ->
+                    log += "  ${file.relativeTo(root)} is deleted, having the name of another"
+                    file.delete()
+                    if (file.name != left.name) expected -= file.nameWithoutExtension
                 }
             }
         }
@@ -395,8 +414,7 @@ class ProjectOrderRandomTest {
             assertEquals(emptyMap(), unwritten.toMap(), "Shown, but never written.")
             assertEquals(expected.toMap(), onDisk(), "The disk holds other types than were changed last.")
             assertEquals(onDisk(), shown(), "Other types are shown than are on the disk.")
-            val sceneFiles = File(root, SCENES).listFiles().orEmpty().filter { it.extension == "json" }.map { it.nameWithoutExtension }.sorted()
-            assertEquals(sceneFiles, controller.scenes.names().sorted(), "Other Scenes are shown than are on the disk.")
+            assertEquals(namesOnDisk(SCENES), controller.scenes.names().sorted(), "Other Scenes are shown than are on the disk.")
             assertEquals(namesOnDisk("screenplay"), controller.commands.context.screenplay.names().sorted(), "Other pages are shown than are on the disk.")
             assertEquals(namesOnDisk("docs").map { "docs/$it.md" }, controller.commands.context.documents.paths().sorted(), "Other documents are shown than are on the disk.")
             val repository = checkNotNull(JGitRepository.open(root)).status()
@@ -416,7 +434,7 @@ class ProjectOrderRandomTest {
 
         private fun generatedCode() = File(root, GENERATED).walkTopDown().filter { it.isFile }.associate { it.name to it.readText() }
 
-        private fun writeType(name: String) = write("$TYPES/$name.json", """{"name":"$name","description":"Outside ${version++}"}""")
+        private fun writeType(path: String) = write("$TYPES/$path.json", """{"name":"${File(path).name}","description":"Outside ${version++}"}""")
 
         private fun write(path: String, text: String) = File(root, path).apply { parentFile.mkdirs() }.writeText(text)
 
@@ -446,8 +464,9 @@ class ProjectOrderRandomTest {
         private const val GENERATED = "src/commonMain/kotlin/com/example/game/generated"
         private val TYPES = BlockTypeKind.ACTOR.directory
         private val NAMES = listOf("Coin", "Wall", "Door", "Ghost", "coin", "GHOST")
-        private val SCENE_NAMES = listOf("a", "b", "c", "A", "B")
-        private val TEXT_NAMES = listOf("hero", "guide")
+        private val TYPE_FOLDERS = listOf("foes", "Foes")
+        private val SCENE_NAMES = listOf("a", "b", "c", "A", "B", "levels/a", "levels/b", "Levels/B", "Levels/c")
+        private val TEXT_NAMES = listOf("hero", "guide", "notes/hero", "Notes/guide")
 
         /**
          * What the git program prints for [arguments] in [directory], with none of this computer's own git configuration.
