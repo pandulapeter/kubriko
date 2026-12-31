@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
+import androidx.compose.ui.input.key.Key
 import com.example.playable.generated.Angler
 import com.example.playable.generated.Banner
 import com.example.playable.generated.Beacon
@@ -19,10 +20,12 @@ import com.example.playable.generated.Bugler
 import com.example.playable.generated.Cashier
 import com.example.playable.generated.Coin
 import com.example.playable.generated.Eavesdropper
+import com.example.playable.generated.Fledgling
 import com.example.playable.generated.GeneratedActorTypes
 import com.example.playable.generated.GeneratedProgress
 import com.example.playable.generated.GeneratedScenes
 import com.example.playable.generated.GeneratedStarts
+import com.example.playable.generated.Hatchling
 import com.example.playable.generated.Klutz
 import com.example.playable.generated.KubrikoWiring
 import com.example.playable.generated.Mayfly
@@ -254,6 +257,26 @@ class OrderTest {
         }
         goToScene(POND)
         assertEquals(2, actors<Mayfly>().size)
+    }
+
+    @Test
+    fun aHandWrittenParentMayCallWhatItsActorsHearWhileItIsConstructed() = playableGameTest {
+        val hatchling = unplaced(Hatchling.metadata)
+        val fledgling = unplaced(Fledgling.metadata)
+        hatchling.chirp()
+        add(hatchling, fledgling)
+        hatchling.chirp()
+        assertEquals(List(6) { 0f }, with(hatchling) { listOf(chirps, presses, releases, holds, frames, starts) }, "It hears nothing before it started.")
+        advanceFrames()
+        listOf(hatchling::chirp, fledgling::chirp).forEach { it() }
+        press(Key.Spacebar)
+        advanceFrames()
+        release(Key.Spacebar)
+        advanceFrames()
+        listOf(hatchling, fledgling).forEach {
+            assertEquals(listOf(0f, 1f, 1f, 1f, 1f), with(it) { listOf(volume, chirps, presses, releases, starts) })
+            assertEquals(2f, it.frames)
+        }
     }
 
     @Test

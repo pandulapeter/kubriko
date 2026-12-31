@@ -327,7 +327,7 @@ internal object SceneLoadingCode {
             |    private inner class _SceneEnd(private val number: Int) : ${StartsCode.LAST_INTERFACE}, com.pandulapeter.kubriko.actor.traits.Visible, com.pandulapeter.kubriko.actor.traits.Dynamic {
             |        override val body = com.pandulapeter.kubriko.actor.body.BoxBody(initialPosition = SceneOffset(Float.MAX_VALUE.sceneUnit, Float.MAX_VALUE.sceneUnit))
             |        private lateinit var kubriko: Kubriko
-            |        override var ${StartsCode.WAITING_FIELD} = true
+            |        override var ${StartsCode.STARTED_FIELD} = false
             |        override var ${StartsCode.ADDED_AT_FIELD} = 0L
             |
             |        override fun onAdded(kubriko: Kubriko) {
@@ -336,7 +336,7 @@ internal object SceneLoadingCode {
             |        }
             |
             |        override fun ${StartsCode.BEGIN_FUNCTION}(kubriko: Kubriko) {
-            |            ${StartsCode.WAITING_FIELD} = false
+            |            ${StartsCode.STARTED_FIELD} = true
             |            actorManager.remove(this)
             |        }
             |

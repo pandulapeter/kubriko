@@ -126,13 +126,13 @@ class ActorTypeCodeGeneratorTest {
             EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.BounceOffEdge)),
         )
         assertContains(code, "        generatedScenes = kubriko.get()\n        GeneratedStarts.start(this, kubriko)\n    }\n")
-        assertContains(code, "    final override fun _begin(kubriko: Kubriko) {\n        if (!_isWaiting || isRemoved) return\n        _isWaiting = false\n        onAddedToScene(kubriko)\n    }\n")
+        assertContains(code, "    final override fun _begin(kubriko: Kubriko) {\n        if (_isStarted || isRemoved) return\n        _isStarted = true\n        onAddedToScene(kubriko)\n    }\n")
         assertEquals("        velocity = SceneOffset(240f.sceneUnit, 180f.sceneUnit)", functionBody(code, "onAddedToScene(kubriko: Kubriko)"))
     }
 
     @Test
     fun addedToSceneBlocksDontRunInTheSceneEditorWhichAddsAChangedActorAgain() {
-        assertContains(StartsCode.generate("com.example.game"), "                scenes?.isInSceneEditor == true -> actor._isWaiting = false\n")
+        assertContains(StartsCode.generate("com.example.game"), "                scenes?.isInSceneEditor == true -> actor._isStarted = true\n")
         // Nor does a type look up the Scenes for that, which a game wired by hand may lack.
         val code = generate(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.AddActor(actorType = ActorTypeValue.Fixed("Player")))))
         assertFalse("GeneratedScenes" in code)
@@ -150,7 +150,7 @@ class ActorTypeCodeGeneratorTest {
         val code = generate(EventDefinition(EventType.ADDED_TO_SCENE))
         assertContains(code, "    private var _hasLeft = false\n")
         assertContains(code, "    var isRemoved = false\n        get() = field || _hasLeft\n")
-        assertContains(code, "    override fun onAdded(kubriko: Kubriko) {\n        _isWaiting = true\n        _hasLeft = false\n        GeneratedStarts.start(this, kubriko)\n    }\n")
+        assertContains(code, "    override fun onAdded(kubriko: Kubriko) {\n        _isStarted = false\n        _hasLeft = false\n        GeneratedStarts.start(this, kubriko)\n    }\n")
         assertContains(code, "    override fun onRemoved() {\n        _hasLeft = true\n    }\n")
     }
 

@@ -33,7 +33,14 @@ object SavingTypes {
 
     val weather = ManagerTypeDefinition(name = "Weather", properties = numbers("rain"))
 
-    val wanderer = ActorTypeDefinition(name = "Wanderer", properties = numbers("miles"))
+    /**
+     * Has 1 `luck` as it starts.
+     */
+    val wanderer = ActorTypeDefinition(
+        name = "Wanderer",
+        properties = numbers("miles", "luck"),
+        events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.SetNumber("luck", NumberValue.Fixed(1f))))),
+    )
 
     /**
      * Saves on order 1, loads on 2, starts over in [SHRINE] on 3, adds the wanderer on 4, and removes them for good on 5, noting on every

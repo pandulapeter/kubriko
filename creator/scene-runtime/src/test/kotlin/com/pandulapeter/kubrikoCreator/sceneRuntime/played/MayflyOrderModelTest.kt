@@ -9,7 +9,10 @@
  */
 package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
+import com.example.playable.generated.Fledgling
 import com.example.playable.generated.GeneratedScenes
+import com.example.playable.generated.Hatchling
+import com.example.playable.generated.HatchlingBase
 import com.example.playable.generated.Mayfly
 import com.example.playable.generated.Registrar
 import com.example.playable.generated.Swift
@@ -61,13 +64,21 @@ class MayflyOrderModelTest {
             val orders = model.flies.map { if (random.nextInt(3) == 0 && !it.isWaiting) 1 + random.nextInt(ORDER_COUNT) else 0 }
             mayflies.forEachIndexed { index, mayfly -> mayfly.order = orders[index].toFloat() }
             val frame = 1 + random.nextInt(LONGEST_FRAME)
-            val swift = if (random.nextInt(4) == 0) unplaced(Swift.metadata, x = FAR_AWAY).also { add(it) } else null
+            val visitor = when (random.nextInt(8)) {
+                0, 1 -> unplaced(Swift.metadata, x = FAR_AWAY)
+                2 -> unplaced(Hatchling.metadata)
+                3 -> unplaced(Fledgling.metadata)
+                else -> null
+            }
+            if (visitor != null) add(visitor)
             advanceBy(frame.toLong())
             model.advance(frame, orders)
-            if (swift != null) {
-                assertContains(manager<ActorManager>().visibleActorsWithinViewport.value, swift, "Step $step, one that came into the view as it started")
-                remove(swift)
+            if (visitor is Swift) assertContains(manager<ActorManager>().visibleActorsWithinViewport.value, visitor, "Step $step, one that came into the view as it started")
+            if (visitor is HatchlingBase) {
+                visitor.chirp()
+                assertEquals(listOf(1f, 0f, 0f, 1f), with(visitor) { listOf(chirps, presses, frames, starts) }, "Step $step, one with a hand-written parent")
             }
+            visitor?.let { remove(it) }
             assertSame(model, registrar, "Step $step, $frame ms, orders $orders")
         }
     }

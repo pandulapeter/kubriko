@@ -170,19 +170,20 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
 - An Actor's removed Event runs on the thread of the Block that first sets `isRemoved`, so its Blocks can still use
   where it is, and never for a Scene change's `removeAll`, nor for an Actor that never started.
 - **Nothing built in Creator runs off the frame** (`GeneratedStarts`, `StartsCode`): Kubriko adds Actors on its own
-  thread, so `onAdded` only looks things up, counts, and has the Actor wait (`_isWaiting`). Only an out-of-reach Event
-  still does, where Kotlin removes the Actor that interacts. The Manager, the first of the wiring's, starts those that
-  wait on the next frame, in their order (`_begin`): a Scene's values for the Manager types, then each Actor's added
-  Event and first state. Kubriko updates Actors before any Manager, so an Actor's first update is on the frame after it
-  started: its added Event has one frame to itself. Until it started it isn't drawn (where it does anything as it
-  starts), hears nothing, and is no other Actor's `other`. Every way into an Actor's Events asks one property,
-  `_isIdle`, so a new one does too; whether an Actor is still there (a target, a solid) asks `isRemoved`. One added
-  within a frame starts on the next even if Kubriko was quick, so that a test's frames go the same way each time, and
-  none of a Scene's before its last can. What added Events send waits for all of them, and for a paused game to go on.
-  The Manager types hear of an added Actor as it starts too, so that their Blocks find it. Kubriko looks for who is in
-  the view before Actors start, so one that waits counts as in it. In a game wired by hand without the Manager,
-  `GeneratedScenes` runs it, and without that each starts as it is added. A child of a base class changed by hand before
-  this asks `isRemoved` (`BlockScope.startsOnFrame`).
+  thread, so `onAdded` only looks things up, counts, and has the Actor wait (`_isStarted`, whose default, false, is what
+  a hand-written parent finds that calls an override as it is constructed). Only an out-of-reach Event still does, where
+  Kotlin removes the Actor that interacts. The Manager, the first of the wiring's, starts those that wait on the next
+  frame, in their order (`_begin`): a Scene's values for the Manager types, then each Actor's added Event and first
+  state. Kubriko updates Actors before any Manager, so an Actor's first update is on the frame after it started: its
+  added Event has one frame to itself. Until it started it isn't drawn (where it does anything as it starts), hears
+  nothing, and is no other Actor's `other`. Every way into an Actor's Events asks one property, `_isIdle`, so a new one
+  does too; whether an Actor is still there (a target, a solid) asks `isRemoved`. One added within a frame starts on the
+  next even if Kubriko was quick, so that a test's frames go the same way each time, and none of a Scene's before its
+  last can. What added Events send waits for all of them, and for a paused game to go on. The Manager types hear of an
+  added Actor as it starts too, so that their Blocks find it. Kubriko looks for who is in the view before Actors start,
+  so one that waits counts as in it. In a game wired by hand without the Manager, `GeneratedScenes` runs it, and without
+  that each starts as it is added. A child of a base class changed by hand before this asks `isRemoved`
+  (`BlockScope.startsOnFrame`).
 - Neither Managers' Events nor an Actor's added Event runs in the Scene editor, which adds a changed Actor again. A
   Manager with key Events is an Actor too, which `GeneratedScenes` adds back after each `removeAll`. A request for the
   Scene shown or loading is ignored, so goToScene every frame doesn't restart it; only restartScene loads it again. A

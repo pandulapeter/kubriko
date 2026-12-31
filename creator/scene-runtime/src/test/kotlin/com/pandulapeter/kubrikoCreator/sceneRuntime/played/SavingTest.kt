@@ -11,9 +11,11 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import androidx.compose.ui.graphics.Color
 import com.example.playable.generated.Chronicle
+import com.example.playable.generated.GeneratedActorTypes
 import com.example.playable.generated.GeneratedCast
 import com.example.playable.generated.GeneratedProgress
 import com.example.playable.generated.GeneratedScenes
+import com.example.playable.generated.KubrikoWiring
 import com.example.playable.generated.Ledger
 import com.example.playable.generated.Scribe
 import com.example.playable.generated.Wanderer
@@ -21,14 +23,19 @@ import com.example.playable.generated.Weather
 import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.actor.traits.Dynamic
 import com.pandulapeter.kubriko.gameTesting.GameTest
+import com.pandulapeter.kubriko.helpers.TickSource
 import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.manager.ActorManager
+import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * Plays the saving of `SavingTypes` in a game no viewport shows, which never opens its storage, so what it saved is there while it
@@ -208,6 +215,49 @@ class SavingTest {
         load()
         assertEquals(6f, ledger.coins)
         assertTrue(chronicle.storyline.isAt(Chronicle.Beats.Listening), "The one that follows is what it was saved at.")
+    }
+
+    /**
+     * A display may show two frames within a millisecond, which take no time then.
+     */
+    @Test
+    fun aMemberComingInFramesThatTakeNoTimeIsGivenWhatItHadOnceItStarted() {
+        val managers = KubrikoWiring.createManagers()
+        managers.filterIsInstance<GeneratedProgress>().single().startWithoutStorage()
+        val ticks = TickSource.manual()
+        val kubriko = Kubriko.newInstance(EditableMetadata.newSerializationManagerInstance(*GeneratedActorTypes.metadata.toTypedArray()), *managers.toTypedArray(), tickSource = ticks)
+        try {
+            ticks.start()
+            val actorManager = kubriko.get<ActorManager>()
+            val scribe = unplaced(Scribe.metadata)
+            fun wanderers() = actorManager.allActors.value.filterIsInstance<Wanderer>()
+            fun play(order: Float, isReady: () -> Boolean = { true }) {
+                scribe.order = order
+                ticks.tick(16)
+                val giveUp = TimeSource.Monotonic.markNow() + 5.seconds
+                while (!isReady()) {
+                    assertTrue(giveUp.hasNotPassedNow(), "Order $order did nothing.")
+                    Thread.sleep(1)
+                }
+            }
+            actorManager.add(scribe)
+            play(0f) { scribe in actorManager.allActors.value }
+            play(0f)
+            play(4f) { wanderers().size == 1 }
+            repeat(3) { play(0f) }
+            wanderers().single().luck = 7f
+            play(1f)
+            play(0f)
+            play(5f) { wanderers().isEmpty() }
+            play(2f)
+            repeat(3) { play(0f) }
+            play(4f) { wanderers().size == 1 }
+            repeat(3) { ticks.tick(0) }
+            repeat(3) { play(0f) }
+            assertEquals(7f, wanderers().single().luck)
+        } finally {
+            kubriko.dispose()
+        }
     }
 
     private val GameTest.ledger get() = manager<Ledger>()

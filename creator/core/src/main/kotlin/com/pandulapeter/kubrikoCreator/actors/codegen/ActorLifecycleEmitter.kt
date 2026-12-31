@@ -82,7 +82,7 @@ internal class ActorLifecycleEmitter(
             appendLine("        $SCENES_FIELD.${CameraCode.UNFOLLOW_FUNCTION}(this)")
         }
         if (watches.isNotEmpty()) {
-            appendLine("        if (${StartsCode.WAITING_FIELD} || ${if (features.usesCamera) "hasLeftWithScene" else leftWithScene}) return")
+            appendLine("        if (!${StartsCode.STARTED_FIELD} || ${if (features.usesCamera) "hasLeftWithScene" else leftWithScene}) return")
             appendNotifications(name, watches)
         }
         appendLine("    }")
@@ -107,7 +107,7 @@ internal class ActorLifecycleEmitter(
         val removedCalls = listOfNotNull(
             // Before its removed Event, whose Blocks may ask whether it is gone.
             CastCode.REMOVED_CALL.takeIf { features.mayBeCast },
-            if (features.firesRemovedEvent) callOf(features.removedEvents)?.let { "if (!${StartsCode.WAITING_FIELD}) $it" } else null,
+            if (features.firesRemovedEvent) callOf(features.removedEvents)?.let { "if (${StartsCode.STARTED_FIELD}) $it" } else null,
             features.interactor?.let { InteractionCode.endLineOf(interactorGuard) },
         )
         if (features.countedTypes.isEmpty() && removedCalls.isEmpty()) return

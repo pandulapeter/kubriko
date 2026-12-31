@@ -46,10 +46,15 @@ internal object StartsCode {
      */
     const val LAST_INTERFACE = "$NAME.LastOfScene"
     const val OWNER_INTERFACE = "Owner"
-    const val WAITING_FIELD = "_isWaiting"
 
     /**
-     * The game's time as the Actor was added.
+     * Whether the Actor started. False is also what it reads as while a hand-written parent is constructed, which may call what the class
+     * overrides before its own fields are set.
+     */
+    const val STARTED_FIELD = "_isStarted"
+
+    /**
+     * The game's time as the Actor was added, so a frame that takes none counts as part of the one before.
      */
     const val ADDED_AT_FIELD = "_addedAt"
 
@@ -64,7 +69,7 @@ internal object StartsCode {
      * What a class changed by hand before Actors waited hasn't got in it, which runs their Events as they are added.
      */
     const val MEMBER = "fun $BEGIN_FUNCTION("
-    const val WAIT_LINE = "        $WAITING_FIELD = true"
+    const val WAIT_LINE = "        $STARTED_FIELD = false"
     const val START_LINE = "        $NAME.start(this, kubriko)"
     const val IDLE_GUARD = "        if ($IDLE_FIELD) return"
 
@@ -89,19 +94,19 @@ internal object StartsCode {
     fun StringBuilder.appendMembers(isHiding: Boolean, isShown: Boolean) {
         appendLine()
         appendLine("    /**")
-        appendLine("     * Whether the Actor waits for the next frame to start ([$NAME]), and whether it hears nothing, as it does then and")
+        appendLine("     * Whether the Actor started, on the frame after it was added ([$NAME]), and whether it hears nothing, as until then and")
         appendLine("     * once it was removed.")
         appendLine("     */")
-        appendLine("    final override var $WAITING_FIELD = true")
+        appendLine("    final override var $STARTED_FIELD = false")
         appendLine("    final override var $ADDED_AT_FIELD = 0L")
-        appendLine("    final override val $IDLE_FIELD get() = $REMOVED_FIELD || $WAITING_FIELD")
-        if (isHiding) appendLine("    override val isVisible get() = !$WAITING_FIELD")
+        appendLine("    final override val $IDLE_FIELD get() = $REMOVED_FIELD || !$STARTED_FIELD")
+        if (isHiding) appendLine("    override val isVisible get() = $STARTED_FIELD")
         if (isShown) {
             appendLine()
             appendLine("    /**")
             appendLine("     * Kubriko looks for who is in the view before the Actors start on a frame, and what they do then may move them or the camera.")
             appendLine("     */")
-            appendLine("    override val isAlwaysVisible get() = $WAITING_FIELD")
+            appendLine("    override val isAlwaysVisible get() = !$STARTED_FIELD")
         }
     }
 
@@ -112,8 +117,8 @@ internal object StartsCode {
     fun StringBuilder.appendBegin(calls: List<String>, appendNotifications: StringBuilder.() -> Unit) {
         appendLine()
         appendLine("    final override fun $BEGIN_FUNCTION(kubriko: Kubriko) {")
-        appendLine("        if (!$WAITING_FIELD || $REMOVED_FIELD) return")
-        appendLine("        $WAITING_FIELD = false")
+        appendLine("        if ($STARTED_FIELD || $REMOVED_FIELD) return")
+        appendLine("        $STARTED_FIELD = true")
         appendNotifications()
         calls.forEachIndexed { index, call -> appendLine(if (index == 0) "        $call" else "        if (!$IDLE_FIELD) $call") }
         appendLine("    }")
@@ -167,6 +172,11 @@ internal object StartsCode {
         |     * What waits for that, which a class changed by hand adds to on Kubriko's thread, so only [withWaiting] reaches it.
         |     */
         |    private var waiting = ArrayList<() -> Unit>()
+        |
+        |    /**
+        |     * What is being sent, and what is next to collect what waits.
+        |     */
+        |    private var sent = ArrayList<() -> Unit>()
         |    private val waitingLock = ${AtomicsCode.PACKAGE}.AtomicInt(0)
         |
         |    override fun onInitialize(kubriko: Kubriko) = attach(kubriko)
@@ -186,9 +196,9 @@ internal object StartsCode {
         |    fun startWaiting() {
         |        if (isAsked || actorManager.allActors.value !== lookedThrough) lookThrough()
         |        if (stateManager.isRunning.value) {
-        |            withWaiting { if (waiting.isEmpty()) null else waiting.also { waiting = ArrayList() } }?.let { sent ->
-        |                for (index in sent.indices) trying(sent[index])
-        |            }
+        |            withWaiting { waiting = sent.also { sent = waiting } }
+        |            for (index in sent.indices) trying(sent[index])
+        |            sent.clear()
         |        }
         |        failure?.let {
         |            failure = null
@@ -205,7 +215,7 @@ internal object StartsCode {
         |        var areValuesWaiting = false
         |        for (index in actors.indices) {
         |            val actor = actors[index] as? Startable ?: continue
-        |            if (!actor.$WAITING_FIELD) continue
+        |            if (actor.$STARTED_FIELD) continue
         |            if (actor.$ADDED_AT_FIELD == now) {
         |                isAsked = true
         |                if (actor is LastOfScene) return
@@ -234,7 +244,7 @@ internal object StartsCode {
         |    }
         |
         |    private fun start(actor: Startable, now: Long) {
-        |        if (actor.$WAITING_FIELD && actor.$ADDED_AT_FIELD != now) trying { actor.$BEGIN_FUNCTION(kubriko) }
+        |        if (!actor.$STARTED_FIELD && actor.$ADDED_AT_FIELD != now) trying { actor.$BEGIN_FUNCTION(kubriko) }
         |    }
         |
         |    /**
@@ -275,9 +285,9 @@ internal object StartsCode {
         |    interface Startable : Actor {
         |
         |        /**
-        |         * Whether it hasn't started since it was added, and the game's time as it was.
+        |         * Whether it started since it was added, and the game's time as it was.
         |         */
-        |        var $WAITING_FIELD: Boolean
+        |        var $STARTED_FIELD: Boolean
         |        var $ADDED_AT_FIELD: Long
         |
         |        /**
@@ -334,7 +344,7 @@ internal object StartsCode {
         |            val scenes = scenesOf(kubriko)
         |            val starts = (scenes as? $OWNER_INTERFACE)?.${CustomEventDelivery.STARTS} ?: wiredOf(kubriko)
         |            when {
-        |                scenes?.isInSceneEditor == true -> actor.$WAITING_FIELD = false
+        |                scenes?.isInSceneEditor == true -> actor.$STARTED_FIELD = true
         |                starts == null -> actor.$BEGIN_FUNCTION(kubriko)
         |                else -> {
         |                    actor.$ADDED_AT_FIELD = starts.metadataManager.totalRuntimeInMilliseconds

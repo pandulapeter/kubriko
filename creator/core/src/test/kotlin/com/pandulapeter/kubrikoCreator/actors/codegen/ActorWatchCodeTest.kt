@@ -112,22 +112,22 @@ class ActorWatchCodeTest {
         assertContains(
             code,
             "    override fun onAdded(kubriko: Kubriko) {\n" +
-                "        _isWaiting = true\n        _hasLeft = false\n" +
+                "        _isStarted = false\n        _hasLeft = false\n" +
                 "        generatedScenes = kubriko.get()\n" +
                 "        gameManager = kubriko.get()\n" +
                 "        sceneChangesWhenAdded = generatedScenes.sceneStarted\n" +
                 "        GeneratedStarts.start(this, kubriko)\n" +
                 "    }\n",
         )
-        assertContains(code, "        _isWaiting = false\n        gameManager.notifyBrickAdded()\n")
-        assertContains(code, "    override fun onRemoved() {\n        _hasLeft = true\n        if (_isWaiting || sceneChangesWhenAdded != generatedScenes.sceneChanges) return\n        gameManager.notifyBrickRemoved()\n    }\n")
+        assertContains(code, "        _isStarted = true\n        gameManager.notifyBrickAdded()\n")
+        assertContains(code, "    override fun onRemoved() {\n        _hasLeft = true\n        if (!_isStarted || sceneChangesWhenAdded != generatedScenes.sceneChanges) return\n        gameManager.notifyBrickRemoved()\n    }\n")
         assertFalse("notifyBrickRemoved" in actor(brick, managers = emptyList()))
     }
 
     @Test
     fun aFamilysBaseClassTellsOnlyAboutTheMembersTheEventIsAbout() {
         val code = actor(parent)
-        assertContains(code, "    override fun onRemoved() {\n        _hasLeft = true\n        if (_isWaiting || sceneChangesWhenAdded != generatedScenes.sceneChanges) return\n        if (this is Alien) gameManager.notifyAlienRemoved()\n    }\n")
+        assertContains(code, "    override fun onRemoved() {\n        _hasLeft = true\n        if (!_isStarted || sceneChangesWhenAdded != generatedScenes.sceneChanges) return\n        if (this is Alien) gameManager.notifyAlienRemoved()\n    }\n")
         assertFalse("notifyEnemy" in code)
     }
 }

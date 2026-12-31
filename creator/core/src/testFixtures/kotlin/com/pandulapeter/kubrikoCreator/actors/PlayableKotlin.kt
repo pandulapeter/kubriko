@@ -11,7 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors
 
 /**
  * The hand-written file of [PlayableProject]: Managers with functions the Blocks of [PlayableTypes] call, each counting its
- * calls.
+ * calls, and the parent of some of its Actor types.
  */
 object PlayableKotlin {
     const val PACKAGE = "${PlayableProject.PACKAGE_NAME}.words"
@@ -23,13 +23,20 @@ object PlayableKotlin {
 
     /**
      * `Clockwork` has a function that takes time, as many frames as it is told, and `Horizon` an expensive one, which
-     * Blocks check only every so often.
+     * Blocks check only every so often. A `Nestling` calls everything its types override as it is constructed.
      */
     val text = """
         package $PACKAGE
 
+        import androidx.compose.ui.input.key.Key
+        import com.pandulapeter.kubriko.actor.traits.Dynamic
+        import com.pandulapeter.kubriko.actor.traits.Positionable
         import com.pandulapeter.kubriko.creator.BlockSentence
+        import com.pandulapeter.kubriko.creator.EventSentence
+        import com.pandulapeter.kubriko.keyboardInput.KeyboardInputAware
         import com.pandulapeter.kubriko.manager.Manager
+        import kotlinx.collections.immutable.ImmutableSet
+        import kotlinx.collections.immutable.persistentSetOf
 
         class Clockwork : Manager() {
             private var turnsLeft = 0f
@@ -61,6 +68,32 @@ object PlayableKotlin {
                 looks++
                 return hasShip
             }
+        }
+
+        abstract class Nestling : Positionable, Dynamic, KeyboardInputAware {
+            abstract var volume: Float
+
+            init {
+                volume = 2f
+                chirp()
+                update(16)
+                onKeyPressed(Key.Spacebar)
+                handleActiveKeys(persistentSetOf(Key.Spacebar))
+                onKeyReleased(Key.Spacebar)
+            }
+
+            fun chirp() = onChirped(1f)
+
+            @EventSentence("When it chirps {times} times")
+            protected open fun onChirped(times: Float) = Unit
+
+            override fun update(deltaTimeInMilliseconds: Int) = Unit
+
+            override fun onKeyPressed(key: Key) = Unit
+
+            override fun handleActiveKeys(activeKeys: ImmutableSet<Key>) = Unit
+
+            override fun onKeyReleased(key: Key) = Unit
         }
     """.trimIndent() + "\n"
 }

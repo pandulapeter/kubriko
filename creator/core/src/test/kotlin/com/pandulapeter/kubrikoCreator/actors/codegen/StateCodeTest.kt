@@ -65,7 +65,7 @@ class StateCodeTest {
                 ),
             ),
         )
-        assertContains(code, "        _isWaiting = false\n        onAddedToScene(kubriko)\n        if (!_isIdle) _startState()\n")
+        assertContains(code, "        _isStarted = true\n        onAddedToScene(kubriko)\n        if (!_isIdle) _startState()\n")
         assertContains(code, "        if (_isEndingState) {\n            _nextState = state\n            return\n        }\n")
         assertContains(code, "        when (currentState) {\n            STATE_IDLE -> onIdleEnded()\n        }\n        _isEndingState = false\n        if (_nextState == currentState) return\n        currentState = _nextState\n        if (!_isIdle) _startState()\n")
         assertContains(code, "    private fun _startState() {\n        when (currentState) {\n            STATE_IDLE -> onIdleStarted()\n        }\n    }\n")
@@ -201,7 +201,7 @@ class StateCodeTest {
     @Test
     fun theFirstStateStartsAsTheActorDoesUnlessItWasRemovedBefore() {
         val code = generate(ActorTypeDefinition("Dog", states = listOf("idle"), events = listOf(EventDefinition(EventType.STATE_STARTED, state = "idle", blocks = listOf(log)))))
-        assertContains(code, "        if (!_isWaiting || isRemoved) return\n        _isWaiting = false\n        _startState()\n")
+        assertContains(code, "        if (_isStarted || isRemoved) return\n        _isStarted = true\n        _startState()\n")
     }
 
     /**

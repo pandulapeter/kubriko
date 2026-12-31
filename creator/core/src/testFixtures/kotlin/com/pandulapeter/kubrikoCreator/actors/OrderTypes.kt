@@ -218,7 +218,37 @@ object OrderTypes {
         ),
     )
 
-    val all: List<BlockTypeDefinition> = listOf(bellringer, bugler, bellman, eavesdropper, belfry, till, coin, cashier, tent, banner, swift, beacon, klutz, mirage, angler, mayfly, registrar)
+    /**
+     * Extends the hand-written `Nestling`, counting what it hears, its `frames`, and the times it started.
+     */
+    val hatchling = ActorTypeDefinition(
+        name = "Hatchling",
+        parent = "${PlayableKotlin.PACKAGE}.Nestling",
+        states = listOf("nesting"),
+        properties = numbers("volume", "chirps", "presses", "releases", "holds", "frames", "starts"),
+        events = listOf(
+            EventDefinition(EventType.CUSTOM_EVENT, customEvent = "${PlayableKotlin.PACKAGE}.Nestling.onChirped", blocks = listOf(BlockDefinition.ChangeNumber("chirps"))),
+            EventDefinition(EventType.STATE_STARTED, state = "nesting", blocks = listOf(BlockDefinition.ChangeNumber("starts"))),
+            EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE, blocks = listOf(BlockDefinition.ChangeNumber("presses"))),
+            EventDefinition(EventType.KEY_RELEASED, key = KeyChoice.SPACE, blocks = listOf(BlockDefinition.ChangeNumber("releases"))),
+            EventDefinition(EventType.KEY_HELD, key = KeyChoice.SPACE, blocks = listOf(BlockDefinition.ChangeNumber("holds"))),
+            EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.ChangeNumber("frames"))),
+        ),
+    )
+
+    /**
+     * A [hatchling] whose own Events run too.
+     */
+    val fledgling = ActorTypeDefinition(
+        name = "Fledgling",
+        parent = "Hatchling",
+        events = listOf(
+            EventDefinition(EventType.CUSTOM_EVENT, customEvent = "${PlayableKotlin.PACKAGE}.Nestling.onChirped", blocks = listOf(BlockDefinition.RunParentEvent)),
+            EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent)),
+        ),
+    )
+
+    val all: List<BlockTypeDefinition> = listOf(bellringer, bugler, bellman, eavesdropper, belfry, till, coin, cashier, tent, banner, swift, beacon, klutz, mirage, angler, mayfly, registrar, hatchling, fledgling)
 
     val customEvents: List<CustomEventDefinition> = listOf(CustomEventDefinition(RUNG), CustomEventDefinition(BLOWN), CustomEventDefinition(HATCHED))
 

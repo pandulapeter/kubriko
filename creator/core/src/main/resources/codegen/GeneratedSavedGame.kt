@@ -269,6 +269,8 @@ abstract class GeneratedSavedGame(protected val isInSceneEditor: Boolean) : Mana
             Phase.PLAYING -> answer(isOpening = false)
             Phase.STARTING -> arrive(deltaTimeInMilliseconds)
         }
+        // No Actor starts on a frame that takes no time.
+        if (phase == Phase.PLAYING && owed.isNotEmpty() && deltaTimeInMilliseconds > 0) giveOwed()
     }
 
     private fun begin() {
@@ -311,7 +313,6 @@ abstract class GeneratedSavedGame(protected val isInSceneEditor: Boolean) : Mana
             if (!isRead) isSavedUnread = true
             write()
         }
-        if (owed.isNotEmpty()) giveOwed()
     }
 
     private fun onRead() {
@@ -376,7 +377,6 @@ abstract class GeneratedSavedGame(protected val isInSceneEditor: Boolean) : Mana
         }
         phase = Phase.PLAYING
         holdStorylines(false)
-        if (owed.isNotEmpty()) giveOwed()
     }
 
     /**
