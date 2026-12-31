@@ -117,16 +117,16 @@ internal class CachedSound(
     }
 
     /**
-     * Gives up on every clip that should have ended and has not moved since the last look. The idle ones were opened
+     * Gives up on every clip that has not moved between two looks after the time it should have ended by. The idle ones were opened
      * on the same device, and would hang the same way once played, so they go too. Returns whether there was any.
      */
     private fun abandonHungClips(): Boolean {
         // Read outside the lock: a hung device may keep a call to its line waiting, which must not hold up play().
-        val framePositions = synchronized(lock) { runningPlays.toList() }.map { it to it.clip.longFramePosition }
+        val framePositions = synchronized(lock) { runningPlays.filter { it.end.hasPassedNow() } }.map { it to it.clip.longFramePosition }
         val abandonedClips = synchronized(lock) {
             if (isDisposed) return false
             val hungPlays = framePositions.filter { (play, framePosition) ->
-                val isHung = play.end.hasPassedNow() && play.lastFramePosition == framePosition
+                val isHung = play.lastFramePosition == framePosition
                 play.lastFramePosition = framePosition
                 isHung && runningPlays.any { it === play }
             }.map { (play, _) -> play }
@@ -162,6 +162,7 @@ internal class CachedSound(
 
     /** @param end When the sound is over at the latest, on a device that works. */
     private class Play(val clip: Clip, val end: TimeMark) {
+        /** Where it was at the last look since [end]. */
         var lastFramePosition = -1L
     }
 

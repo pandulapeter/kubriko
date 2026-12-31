@@ -127,6 +127,18 @@ class CachedSoundTest {
     }
 
     @Test
+    fun aSoundThatGoesOnAfterTheClockPassedItsEndIsNotCut() = runTest {
+        // As after the sleep of a computer whose clock runs on meanwhile.
+        val clip = FakeClip(readFramePosition = { if (testScheduler.currentTime < 5_000) 500L else testScheduler.currentTime })
+        val sound = cachedSound(listOf(clip), openClip = { fail("Opened another clip") })
+        assertTrue(sound.play(volume = 1f))
+
+        advanceTimeBy(1.minutes)
+
+        assertFalse(clip.isClosed)
+    }
+
+    @Test
     fun aSoundWithoutASingleFrameIsNeverPlayed() {
         val sound = CachedSound.create(ByteArray(0), AudioFormat(44_100f, 16, 1, true, false), maxSimultaneousStreams = 1)
 
