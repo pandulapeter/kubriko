@@ -20,14 +20,14 @@ class RippleShaderTest {
 
     @Test
     fun theWavesMoveEvenlyHoweverLongTheyHaveBeenMoving() {
-        val step = RippleShader.wavePhase(time = 16f, speed = SPEED).toDouble()
-        for (start in listOf(0f, 300_000f, 3_600_000f)) {
+        val step = RippleShader.wavePhase(time = 16.0, speed = SPEED).toDouble()
+        for (start in listOf(0.0, 300_000.0, 3_600_000.0)) {
             var previous = RippleShader.wavePhase(start, SPEED).toDouble()
             repeat(100) { index ->
-                val phase = RippleShader.wavePhase(start + (index + 1) * 16f, SPEED).toDouble()
+                val phase = RippleShader.wavePhase(start + (index + 1) * 16, SPEED).toDouble()
                 assertTrue(phase in 0.0..2 * PI + 1e-6)
                 val advance = (phase - previous + 4 * PI).mod(2 * PI)
-                assertEquals(0.0, minOf(abs(advance - step), 2 * PI - abs(advance - step)), 1e-3, "At ${start + index * 16f} ms")
+                assertEquals(0.0, minOf(abs(advance - step), 2 * PI - abs(advance - step)), 1e-3, "At ${start + index * 16} ms")
                 previous = phase
             }
         }

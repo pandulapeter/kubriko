@@ -36,12 +36,16 @@ class RippleShader(
     override val shaderCode = CODE
     private lateinit var metadataManager: MetadataManager
 
+    /** The time of [shaderState] in full: in 32 bits, a frame's few milliseconds are rounded once they are added to hours. */
+    private var timeInMilliseconds = initialState.time.toDouble()
+
     override fun onAdded(kubriko: Kubriko) {
         metadataManager = kubriko.get()
     }
 
     override fun update(deltaTimeInMilliseconds: Int) {
-        shaderState = shaderState.copy(time = shaderState.time + deltaTimeInMilliseconds)
+        timeInMilliseconds += deltaTimeInMilliseconds
+        shaderState = State(exactTime = timeInMilliseconds, speed = shaderState.speed)
     }
 
     /**
@@ -55,8 +59,20 @@ class RippleShader(
         val speed: Float = 6.28f,
     ) : Shader.State {
 
+        /** What [time] stands for, whose 32 bits only move on in steps of whole milliseconds after some hours. */
+        private var exactTime = time.toDouble()
+
+        internal constructor(exactTime: Double, speed: Float) : this(exactTime.toFloat(), speed) {
+            this.exactTime = exactTime
+        }
+
+        // Equal states are drawn alike, so the waves would stand still if only the rounded time was compared.
+        override fun equals(other: Any?) = other is State && exactTime.compareTo(other.exactTime) == 0 && speed.compareTo(other.speed) == 0
+
+        override fun hashCode() = 31 * exactTime.hashCode() + speed.hashCode()
+
         override fun ShaderUniformProvider.applyUniforms() {
-            uniform(PHASE, wavePhase(time, speed))
+            uniform(PHASE, wavePhase(exactTime, speed))
         }
     }
 
@@ -67,7 +83,7 @@ class RippleShader(
          * How far the waves have traveled, wrapped to one period. In the shader's 32 bits the product would lose the
          * precision the waves need to move evenly within minutes.
          */
-        internal fun wavePhase(time: Float, speed: Float) = (time.toDouble() * speed).mod(2 * PI).toFloat()
+        internal fun wavePhase(time: Double, speed: Float) = (time * speed).mod(2 * PI).toFloat()
 
         private const val CODE = """
 uniform float2 ${Shader.RESOLUTION};
