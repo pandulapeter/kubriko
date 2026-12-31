@@ -35,8 +35,7 @@ private val replaceTrianglePaint = Paint().apply {
 
 /**
  * The right filter for a plane seen at a grazing angle, which a square filter kernel has to blur or alias through. It
- * brings no mipmaps: a BitmapShader samples only those its image already has, and a Bitmap's image has none, whatever
- * `setHasMipMap` says.
+ * brings no mipmaps: a BitmapShader never samples any, and nothing that draws reads what `Bitmap.setHasMipMap` sets.
  */
 private const val MAX_ANISOTROPY = 4
 
@@ -58,16 +57,15 @@ private fun texturePaintFor(texture: ImageBitmap, replace: Boolean, tileMode: Ti
 }
 
 private fun createTexturePaint(texture: ImageBitmap, tileMode: TileMode, filterQuality: FilterQuality): Paint {
-    val isMipmapped = filterQuality != FilterQuality.None && filterQuality != FilterQuality.Low
-    val bitmap = texture.asAndroidBitmap().apply { if (isMipmapped) setHasMipMap(true) }
+    val isAnisotropic = filterQuality != FilterQuality.None && filterQuality != FilterQuality.Low
     val androidTileMode = tileMode.toAndroidTileMode()
     return Paint().apply {
         color = android.graphics.Color.WHITE
         // The fallback sampling wherever the shader's own filter mode is unavailable or not honoured; a shader
         // built with FILTER_MODE_DEFAULT takes its filter from the paint.
         isFilterBitmap = filterQuality != FilterQuality.None
-        shader = BitmapShader(bitmap, androidTileMode, androidTileMode).apply {
-            if (isMipmapped && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        shader = BitmapShader(texture.asAndroidBitmap(), androidTileMode, androidTileMode).apply {
+            if (isAnisotropic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 maxAnisotropy = MAX_ANISOTROPY
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 filterMode = if (filterQuality == FilterQuality.None) BitmapShader.FILTER_MODE_NEAREST else BitmapShader.FILTER_MODE_LINEAR
