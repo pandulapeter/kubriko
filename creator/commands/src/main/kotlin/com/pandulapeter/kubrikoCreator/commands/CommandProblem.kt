@@ -131,6 +131,7 @@ public enum class CommandProblem(override val english: String) : DomainText {
     RESOURCE_CONTENT_MISMATCH("%1\$s doesn't hold what a .%2\$s file holds, so the game couldn't read it."),
     RESOURCE_SAMPLE_RATE("%1\$s has a sample rate of %2\$s Hz, and Android 10 can't load a sound above %3\$s Hz, so it's silent there. Save it over itself at %3\$s Hz or less in an audio editor."),
     RESOURCE_SOUND_LENGTH("%1\$s is %2\$s seconds long, and Android plays only the first %3\$s of them. Save a shorter one over it in an audio editor, or use music (an .mp3 file) instead."),
+    RESOURCE_NOT_ADDED("%1\$s can't be added. Kubriko Creator adds .png, .jpg, and .webp images, .ttf and .otf fonts, .wav sounds, and .mp3 music."),
     RESOURCE_KIND_CHANGED("A file stays what it is when it's renamed: keep the .%1\$s at the end, and a sprite right in drawable, or a sound or music in files."),
     RESOURCE_AUDIO_NOT_FOLLOWED("%1\$s still name %2\$s, as their music or a sound or music Property's value, since they couldn't be written: %3\$s"),
     RESOURCE_NAMED_IN_CODE("%1\$s still names %2\$s, which is now %3\$s. Change it there by hand."),

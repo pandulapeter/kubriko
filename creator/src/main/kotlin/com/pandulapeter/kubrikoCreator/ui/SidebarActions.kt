@@ -37,7 +37,6 @@ import com.pandulapeter.kubrikoCreator.commands.folders.MoveToFolder
 import com.pandulapeter.kubrikoCreator.commands.folders.RenameFolder
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
-import com.pandulapeter.kubrikoCreator.commands.resources.AddResource
 import com.pandulapeter.kubrikoCreator.commands.resources.CreateSprite
 import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
 import com.pandulapeter.kubrikoCreator.commands.resources.ImportSpriteFrames
@@ -210,7 +209,7 @@ internal fun rememberFileActions(creation: WorkspaceCreation, commands: CommandE
 
 /**
  * What the sidebar's sprites, sounds, and music groups do, each through the command for it: files chosen, dropped, or
- * pasted are added under their own names ([newResourcePathsOf]). The clipboard is read off the main thread, in a scope
+ * pasted are added under their own names ([addResources]). The clipboard is read off the main thread, in a scope
  * that outlives the sidebar.
  */
 @Composable
@@ -220,10 +219,7 @@ internal fun rememberResourceActions(commands: CommandExecutor, selection: Selec
     val chooseTitles = ResourceKind.entries.associateWith { stringResource(it.addLabel) }
     val framesTitle = stringResource(Res.string.sprite_from_frames_choose)
     return remember(commands, selection, spriteEditor, scope, fileChoosing, chooseTitles, framesTitle) {
-        val add = { sources: List<ResourceSource> ->
-            val paths = commands.context.newResourcePathsOf(sources.map { it.name })
-            sources.zip(paths).forEach { (source, path) -> if (path != null) commands.dispatch(Invocation(AddResource, AddResource.Input(source.file.path, path))) }
-        }
+        val add = commands::addResources
         ResourceActions(
             onChoose = { kind -> add(fileChoosing.resourceFiles(kind, chooseTitles.getValue(kind))) },
             onAdd = add,

@@ -123,6 +123,7 @@ import kubriko.creator.generated.resources.error_command_relations_subject
 import kubriko.creator.generated.resources.error_command_resource_content_mismatch
 import kubriko.creator.generated.resources.error_command_resource_folder_not_moved
 import kubriko.creator.generated.resources.error_command_resource_kind_changed
+import kubriko.creator.generated.resources.error_command_resource_not_added
 import kubriko.creator.generated.resources.error_command_resource_not_deleted
 import kubriko.creator.generated.resources.error_command_resource_not_moved
 import kubriko.creator.generated.resources.error_command_resource_not_moved_back
@@ -274,6 +275,7 @@ internal fun CommandProblem.toResource(): StringResource = when (this) {
     CommandProblem.RESOURCE_CONTENT_MISMATCH -> Res.string.error_command_resource_content_mismatch
     CommandProblem.RESOURCE_SAMPLE_RATE -> Res.string.warning_resource_sample_rate
     CommandProblem.RESOURCE_SOUND_LENGTH -> Res.string.warning_resource_sound_length
+    CommandProblem.RESOURCE_NOT_ADDED -> Res.string.error_command_resource_not_added
     CommandProblem.RESOURCE_KIND_CHANGED -> Res.string.error_command_resource_kind_changed
     CommandProblem.RESOURCE_AUDIO_NOT_FOLLOWED -> Res.string.warning_resource_audio_not_followed
     CommandProblem.RESOURCE_NAMED_IN_CODE -> Res.string.warning_resource_named_in_code

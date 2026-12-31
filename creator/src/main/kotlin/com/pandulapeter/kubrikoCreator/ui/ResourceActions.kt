@@ -10,7 +10,13 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.CommandProblem
+import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.resources.AddResource
+import com.pandulapeter.kubrikoCreator.commands.resources.newResourcePathsOf
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.ui.screenplay.PastedImages
@@ -66,12 +72,22 @@ internal fun resourcePathOf(resource: ProjectResource): String? =
     resource.relativePath.substringAfterLast("${ResourceKind.COMPOSE_RESOURCES}/", "").takeIf { ResourceKind.of(it) != null }
 
 /**
- * The files among [files] that can be added as a sprite, sound, or music.
+ * The files and folders among [files] that exist, for [addResources] to add or to say that it can't.
  */
-internal fun resourceFilesAmong(files: List<File>): List<ResourceSource> = files.filter { it.isFile && ResourceKind.ofExtension(it.extension) != null }.map(::ResourceSource)
+internal fun resourceFilesAmong(files: List<File>): List<ResourceSource> = files.filter { it.exists() }.map(::ResourceSource)
 
 /**
- * What the clipboard (the system's by default) holds that can be added: copied files, or a copied image, saved as a
+ * Adds [sources] under their own names ([newResourcePathsOf]), naming in one line of the console those that can't be a sprite,
+ * font, sound, or music.
+ */
+internal fun CommandExecutor.addResources(sources: List<ResourceSource>) {
+    val (added, refused) = sources.zip(context.newResourcePathsOf(sources.map { it.name })).partition { (_, path) -> path != null }
+    added.forEach { (source, path) -> dispatch(Invocation(AddResource, AddResource.Input(source.file.path, checkNotNull(path)))) }
+    if (refused.isNotEmpty()) context.report(ConsoleEntry.Status(CommandProblem.RESOURCE_NOT_ADDED, isError = true, arguments = listOf(refused.joinToString { (source, _) -> source.name })))
+}
+
+/**
+ * What the clipboard (the system's by default) holds to add: copied files, or a copied image, saved as a
  * PNG named [PASTED_IMAGE_NAME]; nothing when it holds text, since many apps offer the text they copy as an image too
  * (as [com.pandulapeter.kubrikoCreator.ui.screenplay.pastedImagesOf] reads it). Blocks, so it runs off the main thread.
  */

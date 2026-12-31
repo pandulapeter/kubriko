@@ -27,8 +27,12 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.testScope
+import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.project.ProjectModule
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
@@ -37,6 +41,7 @@ import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.workspace.ProjectLayout
+import kotlinx.coroutines.test.runTest
 import java.awt.datatransfer.Clipboard
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
@@ -46,6 +51,7 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class SidebarResourcesTest {
@@ -67,13 +73,19 @@ class SidebarResourcesTest {
     }
 
     @Test
-    fun onlySpritesSoundsAndMusicAreTakenFromDroppedOrPastedFiles() {
+    fun onlySpritesSoundsAndMusicAreAddedOfDroppedOrPastedFilesAndTheConsoleNamesTheRest() = runTest {
         val folder = testDirectory()
         val files = listOf("ball.png", "hit.WAV", "notes.txt", "theme.mp3", "theme.ogg").map { File(folder, it).apply { writeText("x") } } + File(folder, "missing.png")
-        assertEquals(listOf("ball.png", "hit.WAV", "theme.mp3"), resourceFilesAmong(files).map { it.name })
+        File(folder, "ball.png").writeBytes(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47))
+        val reported = mutableListOf<ConsoleEntry>()
+        val context = commandContext(report = { reported += it })
+        CommandExecutor(context, testScope()).addResources(resourceFilesAmong(files.filter { it.extension !in setOf("WAV", "mp3") }))
+        testScheduler.advanceUntilIdle()
+        assertTrue(File(context.scenes.resourcesDirectory, "drawable/ball.png").isFile)
+        assertEquals(listOf<ConsoleEntry>(ConsoleEntry.Status(CommandProblem.RESOURCE_NOT_ADDED, isError = true, arguments = listOf("notes.txt, theme.ogg"))), reported)
         val clipboard = Clipboard("files")
         clipboard.setContents(FileList(files), null)
-        assertEquals(listOf("ball.png", "hit.WAV", "theme.mp3"), pastedResources(clipboard).map { it.name })
+        assertEquals(listOf("ball.png", "hit.WAV", "notes.txt", "theme.mp3", "theme.ogg"), pastedResources(clipboard).map { it.name })
         clipboard.setContents(StringSelection("just text"), null)
         assertEquals(emptyList(), pastedResources(clipboard))
     }
