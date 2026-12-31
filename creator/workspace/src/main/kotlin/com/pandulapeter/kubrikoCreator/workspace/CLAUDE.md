@@ -25,7 +25,8 @@ The open project: `WorkspaceController` wires its collaborators, each of which i
 - While the project's folder is gone (`ProjectFolderPresence`), every change is refused and nothing regenerates;
   closing doesn't wait for the writes, which can't land, and a folder that comes back gets them at once.
 - Builds, git commands, and a turn's Undo wait for the writes too (`awaitWrites`): while one fails, builds go ahead with a
-  console warning naming what isn't saved, and the others are refused.
+  console warning naming what isn't saved, and the others are refused. A build waits for the change being made first
+  (`CommandExecutor.betweenChanges`), or it would compile a rename that reached the types but not every Scene.
 - `ProjectChanges` is the one table routing changes, Creator's own and the watcher's. The watcher's walk is the only
   periodic one: after Creator's own writes, and for a snapshot taken before one (`OwnWrites.generation`), the project is
   walked, since the watcher never reports that write.

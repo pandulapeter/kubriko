@@ -15,21 +15,31 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.Invocation
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.testScope
+import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
+import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import java.io.IOException
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-@OptIn(ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class, EditorMutation::class)
 class KotlinWordFollowerTest {
     private val sing = KotlinWord("game.sing", null, "Words.kt", emptyList(), "Sing")
     private val hum = sing.copy(qualifiedName = "game.hum")
@@ -113,5 +123,69 @@ class KotlinWordFollowerTest {
         assertNull(follower.awaitWritesForBuild())
         assertEquals(ballCalling("game.hum"), repository.stored["Ball"])
         assertEquals(0, testScheduler.currentTime)
+    }
+
+    /**
+     * Runs what it is given at once, but for what comes while [isHolding], which waits for [release].
+     */
+    private class HeldDispatcher(private val isHolding: () -> Boolean) : CoroutineDispatcher() {
+        private val held = ArrayDeque<Runnable>()
+        private var isReleased = false
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            if (!isReleased && isHolding()) held += block else block.run()
+        }
+
+        fun release() {
+            isReleased = true
+            while (true) (held.removeFirstOrNull() ?: break).run()
+        }
+    }
+
+    @Test
+    fun aBuildWaitsForARenameThatReachedTheTypesButNotTheScenes() = runTest {
+        val blockTypes = blockTypesController(ActorTypeDefinition("Enemy"))
+        blockTypes.reload()
+        val disk = HeldDispatcher { blockTypes.actorType("Foe") != null }
+        val context = commandContext(blockTypes = blockTypes, ioDispatcher = disk)
+        context.scenes.write("main", SceneDocument.format(listOf(SceneActorEntry("Enemy", "{}", "a"))))
+        val commands = CommandExecutor(context, testScope())
+        val follower = KotlinWordFollower(commands, testScope())
+        commands.dispatch(Invocation(RenameActorType, RenameActorType.Input("Enemy", "Foe")))
+        assertEquals("Foe", blockTypes.types.value.single().name)
+        assertEquals("Enemy", context.scenes.actors("main")?.single()?.typeId)
+        val stopped = testScope().launch { follower.awaitWritesForBuild() }
+        val build = testScope().async {
+            follower.awaitWritesForBuild()
+            context.scenes.actors("main")?.single()?.typeId
+        }
+        runCurrent()
+        assertFalse(build.isCompleted, "The build started with the rename half made.")
+        stopped.cancel()
+        assertTrue(stopped.isCompleted, "A build that is stopped goes on waiting.")
+        disk.release()
+        assertEquals("Foe", build.await())
+    }
+
+    @Test
+    fun aRenameAskedForWhileABuildAwaitsTheWritesIsNotWrittenHalfMade() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ActorTypeDefinition("Enemy")))
+        val blockTypes = blockTypesController(repository = repository, writeDelayInMilliseconds = 100)
+        blockTypes.reload()
+        val disk = HeldDispatcher { blockTypes.actorType("Foe") != null }
+        val context = commandContext(blockTypes = blockTypes, ioDispatcher = disk)
+        context.scenes.write("main", SceneDocument.format(listOf(SceneActorEntry("Enemy", "{}", "a"))))
+        val commands = CommandExecutor(context, testScope())
+        val follower = KotlinWordFollower(commands, testScope())
+        blockTypes.put(ActorTypeDefinition("Enemy", width = 7f))
+        val built = testScope().async {
+            follower.awaitWritesForBuild()
+            repository.stored.keys.toList() to context.scenes.actors("main")?.single()?.typeId
+        }
+        commands.dispatch(Invocation(RenameActorType, RenameActorType.Input("Enemy", "Foe")))
+        assertEquals(listOf("Enemy") to "Enemy", built.await())
+        disk.release()
+        runCurrent()
+        assertEquals("Foe", context.scenes.actors("main")?.single()?.typeId)
     }
 }

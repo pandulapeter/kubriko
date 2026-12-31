@@ -46,21 +46,24 @@ internal class KotlinWordFollower(private val commands: CommandExecutor, scope: 
     }
 
     /**
-     * Follows at once, since a build compiles the files as they are, and returns once every change made so far is written, or
-     * writing them failed, and the generated code is as it was left; what isn't on disk then.
+     * Follows at once, since a build compiles the files as they are, and returns once every change being made or
+     * waiting for its turn is made and written, or writing them failed, and the generated code is as it was left; what
+     * isn't on disk then.
      */
     suspend fun awaitWritesForBuild(): UnsavedWrites? {
-        if (blockTypes == null) return null
-        if (FollowKotlinWords.isNeeded(commands.context)) {
+        if (blockTypes != null && FollowKotlinWords.isNeeded(commands.context)) {
             blockTypes.awaitWrites {
                 // Reading them again says so too.
             }
             if (blockTypes.reload()) follow()
         }
-        blockTypes.awaitWrites { return it }
-        blockTypes.regenerateIfReplaced()
-        blockTypes.awaitWrites { return it }
-        return null
+        // No change is made while the writes are awaited, or it would be written half made with them.
+        return commands.betweenChanges {
+            blockTypes?.awaitWrites { return@betweenChanges it }
+            blockTypes?.regenerateIfReplaced()
+            blockTypes?.awaitWrites { return@betweenChanges it }
+            null
+        }
     }
 
     /**

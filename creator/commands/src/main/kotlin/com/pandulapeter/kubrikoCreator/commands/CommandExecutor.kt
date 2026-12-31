@@ -122,6 +122,12 @@ public class CommandExecutor(
     public suspend fun closeAndAwaitIdle(): Unit = inFlight.closeAndAwaitIdle()
 
     /**
+     * Runs [action] once the change being made and those waiting for their turn are made, and before any other is, so that it
+     * finds none half made. Nothing a change waits for may call it.
+     */
+    public suspend fun <T> betweenChanges(action: suspend () -> T): T = changes.withLock { action() }
+
+    /**
      * Applies [invocation] unless it is rejected, calling [onSuccess] once it was applied.
      *
      * @return Why it was rejected, or null if it is being applied.
@@ -262,17 +268,6 @@ public class CommandExecutor(
         val mentionedIn = mentionedBefore + mentionPathsOrNone { context.pagesMentioning(context.mentionPathsOf(targets)) }
         return AppliedChange(CommandOutcome.Success(JsonObject(context.writeSummary(revision, invocation.commandName, target, mentionedIn.distinct()) + applied.details.orEmpty())), target)
     }
-
-    /**
-     * What applying a change came to, and what it turned out to be about, if it was made.
-     *
-     * @param complete Finishes a change that isn't made yet, once the change lock is released, and returns what it came to.
-     */
-    private class AppliedChange(
-        val outcome: CommandOutcome,
-        val target: CommandTarget? = null,
-        val complete: (suspend () -> AppliedChange)? = null,
-    )
 
     /**
      * Runs the command called [name] with [arguments] decoded into its input: what an AI tool call does. Changes enter
