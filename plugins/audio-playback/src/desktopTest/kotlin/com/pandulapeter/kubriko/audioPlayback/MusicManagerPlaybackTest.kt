@@ -159,6 +159,18 @@ class MusicManagerPlaybackTest {
     }
 
     @Test
+    fun aVolumeThatIsNotANumberPlaysSilently() {
+        musicManager.setDefaultVolume(Float.NaN, 0.5f)
+        musicManager.play(URI)
+        kubriko.tickUntil { musicPlayer.playCount(URI) == 1 }
+        assertEquals(0f to 0.5f, musicPlayer.volume(URI))
+
+        musicManager.setVolume(URI, 0.5f, Float.NaN)
+
+        assertEquals(0.5f to 0f, musicPlayer.volume(URI))
+    }
+
+    @Test
     fun anUnloadedTrackIsDisposedEvenIfTheGameIsDisposedRightAfter() = assertDisposedAfter { musicManager.unload(URI) }
 
     @Test

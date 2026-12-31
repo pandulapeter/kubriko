@@ -153,9 +153,16 @@ internal class MusicManagerImpl(
     private fun applyVolume(musicPlayer: MusicPlayer, uri: String, music: Any) {
         do {
             val volume = getVolume(uri)
-            musicPlayer.setVolume(music, volume.first, volume.second)
+            musicPlayer.setPlayableVolume(music, volume.first, volume.second)
         } while (getVolume(uri) != volume)
     }
+
+    /** NaN, which no player takes, plays silently, as in [SoundManager.play]. */
+    private fun MusicPlayer.setPlayableVolume(music: Any, leftVolume: Float, rightVolume: Float) = setVolume(
+        cachedMusic = music,
+        leftVolume = if (leftVolume.isNaN()) 0f else leftVolume,
+        rightVolume = if (rightVolume.isNaN()) 0f else rightVolume,
+    )
 
     private fun issue(uri: String, command: Command) = lastCommands.update { it.putting(uri, command) }
 
@@ -187,7 +194,7 @@ internal class MusicManagerImpl(
 
     override fun setVolume(uri: String, leftVolume: Float, rightVolume: Float) {
         volumeConfig.update { it.putting(uri, Pair(leftVolume, rightVolume)) }
-        audioCache.loaded(uri)?.let { music -> musicPlayer?.setVolume(music, leftVolume, rightVolume) }
+        audioCache.loaded(uri)?.let { music -> musicPlayer?.setPlayableVolume(music, leftVolume, rightVolume) }
     }
 
     override fun setDefaultVolume(leftVolume: Float, rightVolume: Float) {
