@@ -73,9 +73,9 @@ class ActorFamilyCodeGeneratorTest {
     @Test
     fun theTopmostTypeOfAFamilyGetsABaseClassWithItsEventsAsHooks() {
         val code = generate(enemy)
-        assertContains(code, "abstract class EnemyBase(\n    final override val body: BoxBody,\n    color: Color,\n    hp: Float,\n    final override val collisionMask: CollisionMask,\n) : Batched, Dynamic, CollisionDetector {")
-        assertContains(code, "    override fun update(deltaTimeInMilliseconds: Int) {\n        if (isRemoved) return\n        onEveryFrame(deltaTimeInMilliseconds)\n")
-        assertContains(code, "                is Wall -> if (!other.isRemoved) onCollisionWithWall(other)\n")
+        assertContains(code, "abstract class EnemyBase(\n    final override val body: BoxBody,\n    color: Color,\n    hp: Float,\n    final override val collisionMask: CollisionMask,\n) : Batched, Dynamic, CollisionDetector, GeneratedStarts.Startable {")
+        assertContains(code, "    override fun update(deltaTimeInMilliseconds: Int) {\n        if (_isIdle) return\n        onEveryFrame(deltaTimeInMilliseconds)\n")
+        assertContains(code, "                is Wall -> if (!(other.isRemoved || GeneratedStarts.isIdle(other))) onCollisionWithWall(other)\n")
         assertContains(code, "    protected open fun onEveryFrame(deltaTimeInMilliseconds: Int) {\n        hp += -1f\n    }\n")
         assertContains(code, "class Enemy private constructor(state: State) : EnemyBase(\n    body = state.body,\n    color = state.color,\n    hp = state.hp,\n")
         assertContains(code, "), Editable<Enemy>, GeneratedNamedActor {")
@@ -127,7 +127,7 @@ class ActorFamilyCodeGeneratorTest {
     fun aParentStandsForItsChildrenInOtherTypesCollisions() {
         val code = generate(wall)
         assertContains(code, "listOf(EnemyBase::class)")
-        assertContains(code, "is EnemyBase -> if (!other.isRemoved) onCollisionWithEnemy(other)\n")
+        assertContains(code, "is EnemyBase -> if (!(other.isRemoved || GeneratedStarts.isIdle(other))) onCollisionWithEnemy(other)\n")
         assertContains(code, "    private fun onCollisionWithEnemy(other: EnemyBase) {\n")
     }
 
@@ -146,7 +146,7 @@ class ActorFamilyCodeGeneratorTest {
             knownActorTypeNames = (actorTypes + hunter).map { it.name },
             actorTypes = actorTypes + hunter,
         )
-        assertTrue(code.indexOf("is Bat -> if (!other.isRemoved) onCollisionWithBat(other)") < code.indexOf("is EnemyBase -> if (!other.isRemoved) onCollisionWithEnemy(other)"), code)
+        assertTrue(code.indexOf("is Bat -> if (!(other.isRemoved || GeneratedStarts.isIdle(other))) onCollisionWithBat(other)") < code.indexOf("is EnemyBase -> if (!(other.isRemoved || GeneratedStarts.isIdle(other))) onCollisionWithEnemy(other)"), code)
         assertContains(code, "    private fun onCollisionWithBat(other: Bat) {\n        other.isRemoved = true\n        actorManager.remove(other)\n    }\n")
     }
 

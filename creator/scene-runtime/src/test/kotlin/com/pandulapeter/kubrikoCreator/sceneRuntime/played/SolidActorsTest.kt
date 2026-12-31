@@ -82,9 +82,9 @@ class SolidActorsTest {
     fun whatIsNotSolidPassesThroughAndStillHits() = playableGameTest {
         val boulder = place(Boulder.metadata, x = 100f)
         val arrow = place(Arrow.metadata)
+        val phantom = place(Phantom.metadata, y = 5f)
         arrow.pushX = 500f
         arrow.order = 1f
-        val phantom = place(Phantom.metadata, y = 5f)
         phantom.pushX = 500f
         phantom.order = 1f
         advanceFrames(30)
@@ -112,16 +112,17 @@ class SolidActorsTest {
 
     @Test
     fun solidActorsPlacedOnEachOtherArePushedApartButOnlyThoseThatMove() = playableGameTest {
-        val boulder = place(Boulder.metadata)
-        val pilgrim = place(Pilgrim.metadata, x = 10f)
-        val first = place(Pilgrim.metadata, x = 500f)
-        val second = place(Pilgrim.metadata, x = 500f)
-        val firstBear = place(Bear.metadata, x = -500f)
-        val secondBear = place(Bear.metadata, x = -500f)
-        val stacked = listOf(place(Boulder.metadata, y = 300f), place(Boulder.metadata, y = 310f))
+        val boulder = unplaced(Boulder.metadata)
+        val pilgrim = unplaced(Pilgrim.metadata, x = 10f)
+        val first = unplaced(Pilgrim.metadata, x = 500f)
+        val second = unplaced(Pilgrim.metadata, x = 500f)
+        val firstBear = unplaced(Bear.metadata, x = -500f)
+        val secondBear = unplaced(Bear.metadata, x = -500f)
+        val stacked = listOf(unplaced(Boulder.metadata, y = 300f), unplaced(Boulder.metadata, y = 310f))
+        placeTogether(boulder, pilgrim, first, second, firstBear, secondBear, *stacked.toTypedArray())
+        assertEquals(1f, pilgrim.boulders, "They overlap.")
         advanceFrames()
         assertTrue(pilgrim.x in 10f..20f, "It is pushed out over several frames, now at ${pilgrim.x}.")
-        assertEquals(1f, pilgrim.boulders, "They overlap.")
         advanceFrames(60)
         assertEquals(0f, boulder.x)
         assertEquals(SIZE, pilgrim.x, 0.1f)

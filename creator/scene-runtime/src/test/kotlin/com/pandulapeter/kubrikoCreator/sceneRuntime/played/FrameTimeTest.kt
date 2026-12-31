@@ -24,8 +24,9 @@ class FrameTimeTest {
 
     @Test
     fun aSlowFrameRateMovesActorsAsFarAsTheirTime() = playableGameTest(frameDurationInMilliseconds = SLOW_FRAME) {
-        val runner = place(Runner.metadata)
-        val walker = place(Walker.metadata)
+        val runner = unplaced(Runner.metadata)
+        val walker = unplaced(Walker.metadata)
+        placeTogether(runner, walker)
         advanceBy(500)
         assertEquals(50f, runner.body.position.x.raw, TOLERANCE, "Ten frames of 50 ms at 100 a second.")
         assertEquals(50f, walker.body.position.x.raw, TOLERANCE)
@@ -38,8 +39,9 @@ class FrameTimeTest {
 
     @Test
     fun aHitchMovesActorsNoFurtherThanATenthOfASecond() = playableGameTest(frameDurationInMilliseconds = HITCH) {
-        val runner = place(Runner.metadata)
-        val walker = place(Walker.metadata)
+        val runner = unplaced(Runner.metadata)
+        val walker = unplaced(Walker.metadata)
+        placeTogether(runner, walker)
         advanceFrames()
         assertEquals(10f, runner.body.position.x.raw, TOLERANCE)
         assertEquals(10f, walker.body.position.x.raw, TOLERANCE)

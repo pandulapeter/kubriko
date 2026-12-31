@@ -80,7 +80,7 @@ class ActorListsCodeTest {
         val code = ManagerTypeCodeGenerator.generateManagerType(game, packageName, listOf("Enemy"), listOf(game))
         assertContains(code, "    private lateinit var _actorLists: GeneratedActorLists\n")
         assertContains(code, "    override fun onInitialize(kubriko: Kubriko) {\n        _actorLists = GeneratedActorLists.of(kubriko)\n        if (isInSceneEditor) return\n")
-        assertContains(code, "GeneratedActorTypes.withEvery<Enemy>(_actorLists.of<Enemy>(\"Enemy\"), null, { it.isRemoved }) { other ->")
+        assertContains(code, "GeneratedActorTypes.withEvery<Enemy>(_actorLists.of<Enemy>(\"Enemy\"), null, { it.isRemoved || GeneratedStarts.isIdle(it) }) { other ->")
         assertFalse("manager<GeneratedActorLists>" in code, code)
     }
 }

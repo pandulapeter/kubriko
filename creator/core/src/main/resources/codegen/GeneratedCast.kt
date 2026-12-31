@@ -68,7 +68,7 @@ class GeneratedCast : Manager() {
     private var staying: List<Actor> = emptyList()
 
     /**
-     * An Actor's added Event runs its Blocks on Kubriko's own thread while the game ticks on another. Held only for as long as
+     * A Scene is started on another thread than the one the game ticks on, and so are Actors in a game wired by hand. Held only for as long as
      * looking through the cast in the game takes, which is as few Actors as there are members.
      */
     private val lock = kotlin.concurrent.atomics.AtomicInt(0)

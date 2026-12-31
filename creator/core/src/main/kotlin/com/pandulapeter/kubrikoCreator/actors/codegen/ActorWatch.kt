@@ -15,8 +15,9 @@ import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 
 /**
  * A Manager type reacting to Actors of [actorType] (or of a type inheriting from it) being added or removed: its
- * actorAdded or actorRemoved Events. The Actors tell the Manager through [notifyFunction] from `onAdded` and `onRemoved`,
- * which Kubriko calls on a thread of its own, so the Manager only counts them there and runs the Events on its next frame.
+ * actorAdded or actorRemoved Events. The Actors tell the Manager through [notifyFunction] as they start
+ * ([StartsCode]), so that its Blocks find them among the others, and from `onRemoved`, which Kubriko calls on a thread of its own, so the
+ * Manager only counts them there and runs the Events on its next frame. One that never started is told of neither way.
  * Both classes are generated from the same list ([of]), so a Manager counts exactly what its Actors tell it.
  *
  * @param isBesideParent Whether the Manager type extends a hand-written class.

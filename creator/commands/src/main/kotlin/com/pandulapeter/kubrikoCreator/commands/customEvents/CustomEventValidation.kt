@@ -15,10 +15,8 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
-import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
-import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PlacementProblem
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.customBlockCalls
@@ -114,11 +112,11 @@ internal fun validateReceivingEvent(event: EventDefinition, scope: BlockScope): 
 }
 
 /**
- * Why [block] can't send what it does from an Event of [eventType] whose Blocks run in [scope] (the Event's own,
+ * Why [block] can't send what it does from an Event whose Blocks run in [scope] (the Event's own,
  * [BlockScope.forEvent]): a custom Event that doesn't exist, receivers the Event has none of, an Actor type where it
  * sends to none, arguments its parameters don't take, or a loop.
  */
-internal fun validateSend(block: BlockDefinition.SendEvent, eventType: EventType, scope: BlockScope): Rejection? {
+internal fun validateSend(block: BlockDefinition.SendEvent, scope: BlockScope): Rejection? {
     if (block.actorType != null && block.to != EventReceivers.ACTORS_OF_TYPE) return Rejection(PlacementProblem.SEND_ACTOR_TYPE_NOT_ALLOWED)
     if (block.event.isEmpty()) return null
     val event = scope.customEvents[block.event] ?: return unknownCustomEvent(block.event, scope.customEvents.keys)
@@ -127,7 +125,7 @@ internal fun validateSend(block: BlockDefinition.SendEvent, eventType: EventType
         block.to == EventReceivers.THIS && scope.kind != BlockTypeKind.ACTOR -> Rejection(PlacementProblem.SEND_TO_THIS_FROM_MANAGER)
         block.to == EventReceivers.OTHER && scope.otherActor == null -> Rejection(PlacementProblem.SEND_TO_OTHER_NOT_ALLOWED)
         else -> validateArguments(block, event) ?: Rejection(CommandProblem.CUSTOM_EVENT_LOOP, event.name).takeIf {
-            !CustomEvents.isSentNextFrame(eventType, scope.kind) && scope.wouldLoop(setOf(event.name))
+            scope.wouldLoop(setOf(event.name))
         }
     }
 }
@@ -143,21 +141,6 @@ internal fun validateCallAgainstLoops(block: BlockDefinition, scope: BlockScope)
         val key = calls.calledBy(scope.typeName, call) ?: return@firstNotNullOfOrNull null
         graph.sendsOf(key).firstOrNull { scope.wouldLoop(setOf(it)) }?.let { Rejection(CommandProblem.CUSTOM_EVENT_LOOP, it) }
     }
-}
-
-/**
- * Why [block], in an Event of [eventType] whose Blocks run in [scope], would send a custom Event at once off the game's
- * frame: through a custom Block it calls from an Actor's added Event (whose own Sends wait for the next frame), or from a
- * custom Block such an Event runs, which can't wait, since it is one function for every caller.
- */
-internal fun validateSendsOffTheFrame(block: BlockDefinition, eventType: EventType, scope: BlockScope): Rejection? {
-    val graph = scope.customEventGraph ?: return null
-    val sent = when {
-        CustomEvents.isSentNextFrame(eventType, scope.kind) -> if (block is BlockDefinition.SendEvent) return null else graph.sendsOf(scope.typeName, listOf(block))
-        scope.customBlock?.let(graph::isRunOffTheFrame) == true -> graph.sendsOf(scope.typeName, listOf(block))
-        else -> return null
-    }
-    return sent.minOrNull()?.let { Rejection(CommandProblem.CUSTOM_EVENT_SENT_OFF_THE_FRAME, it) }
 }
 
 private fun validateArguments(block: BlockDefinition.SendEvent, event: CustomEventDefinition) =

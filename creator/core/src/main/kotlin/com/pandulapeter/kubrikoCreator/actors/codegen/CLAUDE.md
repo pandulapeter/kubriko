@@ -155,8 +155,8 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   calls both for every `SceneMember` still in another Scene.
 - **Frames go on in the middle of a Scene change**, since Kubriko replaces the Actors on its own thread, so nothing may
   take an empty or half filled Scene for the game's. A `_SceneEnd` is added as the last of a Scene's Actors: each
-  Scene counts in an array of its own, read only from then on. Its removal, the first time the engine's lists surely hold
-  them, settles the Scene (`isSceneSettled`), and what a Manager type watches becomes true only in a settled one. While the first Scene is loading, a Manager type's counts compare as false
+  Scene counts in an array of its own, read only from then on. It removes itself as it starts, after all of them have, which
+  settles the Scene (`isSceneSettled`), and what a Manager type watches becomes true only in a settled one. While the first Scene is loading, a Manager type's counts compare as false
   (`isSceneThere`), or "none are left" would skip it.
 - **An Actor that stays when the Scene changes** (`SceneStayingCode`) is added again after the `removeAll`, which Kubriko may or may not
   tell it, so it ignores both, and the `_SceneStart` moves it into the new Scene and its counts. Whatever else a Scene change resets
@@ -168,7 +168,21 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
 - A text's `shownWhen` takes only conditions on Properties, since the `Composable` follows Compose state and nothing
   else; any other a file edited by hand has is never true.
 - An Actor's removed Event runs on the thread of the Block that first sets `isRemoved`, so its Blocks can still use
-  where it is, and never for a Scene change's `removeAll`.
+  where it is, and never for a Scene change's `removeAll`, nor for an Actor that never started.
+- **Nothing built in Creator runs off the frame** (`GeneratedStarts`, `StartsCode`): Kubriko adds Actors on its own
+  thread, so `onAdded` only looks things up, counts, and has the Actor wait (`_isWaiting`). Only an out-of-reach Event
+  still does, where Kotlin removes the Actor that interacts. The Manager, the first of the wiring's, starts those that
+  wait on the next frame, in their order (`_begin`): a Scene's values for the Manager types, then each Actor's added
+  Event and first state. Kubriko updates Actors before any Manager, so an Actor's first update is on the frame after it
+  started: its added Event has one frame to itself. Until it started it isn't drawn (where it does anything as it
+  starts), hears nothing, and is no other Actor's `other`. Every way into an Actor's Events asks one property,
+  `_isIdle`, so a new one does too; whether an Actor is still there (a target, a solid) asks `isRemoved`. One added
+  within a frame starts on the next even if Kubriko was quick, so that a test's frames go the same way each time, and
+  none of a Scene's before its last can. What added Events send waits for all of them, and for a paused game to go on.
+  The Manager types hear of an added Actor as it starts too, so that their Blocks find it. Kubriko looks for who is in
+  the view before Actors start, so one that waits counts as in it. In a game wired by hand without the Manager,
+  `GeneratedScenes` runs it, and without that each starts as it is added. A child of a base class changed by hand before
+  this asks `isRemoved` (`BlockScope.startsOnFrame`).
 - Neither Managers' Events nor an Actor's added Event runs in the Scene editor, which adds a changed Actor again. A
   Manager with key Events is an Actor too, which `GeneratedScenes` adds back after each `removeAll`. A request for the
   Scene shown or loading is ignored, so goToScene every frame doesn't restart it; only restartScene loads it again. A
@@ -200,9 +214,11 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   sense it is endlessly far (`Float.MAX_VALUE`), towards 0 degrees, or none. Sight goes through `GeneratedSight`, which,
   like `GeneratedActorLists`, lives word for word among core's resources, so scene-runtime's tests run its geometry
   against the engine; the generated class only names the lists it reads.
-- **Custom Events** are sent at once, since a game ticks on the thread its input events arrive on; only an Actor's added
-  Event, which runs on Kubriko's, queues its send for the next frame, sent only while the game runs and stamped with
-  the Scene its Actor was added in, so one from a Scene that ended meanwhile is dropped.
+- **Custom Events** are sent at once, since a game ticks on the thread its input events arrive on. What is sent while
+  Actors start waits until every Actor starting then has, so that the first of a Scene reaches the last. An added
+  Event's Send goes through the custom Event's queue function, stamped with the Scene its Actor was added in, so one
+  from a Scene that ended meanwhile is dropped. Every custom Event has one, and any thread may call it, since a class
+  changed by hand before Actors started on the frame does so from Kubriko's.
 - A list Property is a read-only list that a Block replaces with a changed copy, so texts follow it. Its fields leave
   out `@Exposed`, since Kubriko's own Scene editor has no field for one, and numbers are looked for by the registry's
   functions, since the list's would box.

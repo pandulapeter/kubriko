@@ -56,6 +56,7 @@ class SleepingTest {
         val rouser = place(Rouser.metadata)
         val other = place(Rouser.metadata, x = 500f)
         val before = stone.bumps
+        val rousersBefore = rouser.bumps
         press(Key.Spacebar)
         advanceFrames()
         release(Key.Spacebar)
@@ -63,7 +64,7 @@ class SleepingTest {
         advanceFrames(5)
         assertEquals(listOf(0f, 0f, 1f), listOf(dreamer.bumps, dreamer.presses, dreamer.calls))
         assertEquals(before, stone.bumps)
-        assertEquals(5f, rouser.bumps, 1f, "The one that is awake still hits it.")
+        assertEquals(6f, rouser.bumps - rousersBefore, 1f, "The one that is awake still hits it.")
         assertEquals(1f, rouser.dreamers, "It is still counted.")
         assertNoFrameAllocates()
         lookBack()

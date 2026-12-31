@@ -18,19 +18,19 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator.SCENE_
  * How `GeneratedScenes` ([ScenesCodeGenerator]) loads Scenes: the first one, the ones Blocks go to, and the current one
  * again.
  *
- * Blocks go to Scenes from the frame's thread and, in an Actor's added Event, from Kubriko's, so the bookkeeping of a load
+ * Blocks go to Scenes from the frame's thread, and a file is read on another, so the bookkeeping of a load
  * and the step that applies a read Scene hold one short lock, and only the last load started applies its Scene. That step
- * takes the camera's and the queues' locks inside this one, never the other way round: neither runs a Block, so nothing
- * holding them goes to a Scene. Reading the file happens outside it.
+ * takes the camera's lock inside this one, never the other way round: it runs no Block, so nothing holding it goes to a Scene.
+ * Reading the file happens outside it.
  *
  * After a Scene change's `removeAll` it adds a `_SceneStart`, which sets [SCENE_STARTED_FIELD] as Kubriko adds it: Actors are
  * added in the order they were queued, so one queued before the change, even if added after it, keeps the Scene before.
- * With a Scene's Actors, as the last of them, it adds a `_SceneEnd`, whose removal settles the Scene ([SCENE_SETTLED_FIELD]):
- * Kubriko runs every added Event of a batch before the lists of Actors have any of them, so only then do they surely hold
- * the Scene's. Kotlin adding one of its Actors again right after the change may get it into the batch that removes it, which
- * Kubriko takes for keeping it, telling it neither; the `_SceneEnd` then tells it both.
+ * With a Scene's Actors, as the last of them, it adds a `_SceneEnd`, which removes itself once it starts, after every one of them
+ * has ([StartsCode]), and settles the Scene as it goes ([SCENE_SETTLED_FIELD]). Kotlin adding one of its Actors again right after the
+ * change may get it into the batch that removes it, which Kubriko takes for keeping it, telling it neither; the `_SceneEnd` then
+ * tells it both.
  *
- * For the same reason the last Scene's Actors are still ticked while the new one's added Events run. A saved game's values wouldn't
+ * Kubriko adds the new Scene's Actors on a thread of its own, while the last Scene's are still ticked. A saved game's values wouldn't
  * survive that, so its Scene comes in two steps ([savingMembers]): the last one's Actors go first, and once the `_SceneStart` is
  * removed, which is after Kubriko's lists lost them, the next frame gives the values and adds the new one's. The screen is empty for
  * that frame or two.
@@ -91,7 +91,14 @@ internal object SceneLoadingCode {
      */
     fun members(delivery: CustomEventDelivery, countedTypes: List<String>, hasCast: Boolean, isSaving: Boolean, hasStaying: Boolean) = lockMembers(countedTypes, hasCast, isSaving, hasStaying) + """
             |
-            |    override fun onInitialize(kubriko: Kubriko) {${if (hasCast) "\n        ${CastCode.FIELD} = ${CastCode.lookup("kubriko")}" else ""}${if (isSaving) "\n        ${SavingCode.FIELD} = ${SavingCode.lookup("kubriko")}" else ""}${delivery.lookups}
+            |    /**
+            |     * What starts the Actors: the wiring's, or one of its own in a game wired by hand without it.
+            |     */
+            |    override lateinit var ${CustomEventDelivery.STARTS}: ${StartsCode.NAME}
+            |        private set
+            |
+            |    override fun onInitialize(kubriko: Kubriko) {
+            |        ${CustomEventDelivery.STARTS} = ${StartsCode.NAME}.of(kubriko)${if (hasCast) "\n        ${CastCode.FIELD} = ${CastCode.lookup("kubriko")}" else ""}${if (isSaving) "\n        ${SavingCode.FIELD} = ${SavingCode.lookup("kubriko")}" else ""}${delivery.lookups}
             |        if (isInSceneEditor) return
             |        // The game may have told of its instance itself.
             |        if (kubriko !in KubrikoWiring.${ManagerTypeCodeGenerator.RUNNING_INSTANCES}) {
@@ -145,7 +152,7 @@ internal object SceneLoadingCode {
             |        loading?.cancel()
             |        loading = scope.launch {${if (isSaving) "\n            // A saved game may start in another Scene.\n            if (isFirst) ${SavingCode.AWAIT_FIRST_SCENE}" else ""}
             |            val actors = try {
-            |                // The settings fit the view, so they come first, before an Actor's added Event can zoom the camera.
+            |                // The settings fit the view, so they come first, for the camera to be there before the Actors.
             |                serializationManager.deserializeActors(Res.readBytes("$SCENE_DIRECTORY/${'$'}scene.json").decodeToString())
             |                    .sortedBy { it !is ${SceneSettingsCodeGenerator.SETTINGS_NAME} }
             |            } catch (exception: CancellationException) {
@@ -171,7 +178,7 @@ internal object SceneLoadingCode {
             |                _failedScenes.clear()
             |                // The first Scene keeps what the Managers added when the game started.
             |                if (!isFirst) {${if (hasStaying) "\n                    ${SceneStayingCode.startCode(isSaving)}" else ""}
-            |                    ${CameraCode.START_SCENE_FUNCTION}()${delivery.clearingQueued}${if (hasCast) "\n                    ${CastCode.FIELD}.onSceneChange($SCENE_CHANGES_FIELD, isRestart${if (hasStaying) ", staying" else ""})" else ""}
+            |                    ${CameraCode.START_SCENE_FUNCTION}()${if (hasCast) "\n                    ${CastCode.FIELD}.onSceneChange($SCENE_CHANGES_FIELD, isRestart${if (hasStaying) ", staying" else ""})" else ""}
             |                    actorManager.removeAll()
             |                    actorManager.add(_SceneStart($SCENE_CHANGES_FIELD))
             |                    actorManager.add(managerActors)${if (hasStaying) "\n                    ${SceneStayingCode.ADD_CODE}" else ""}
@@ -313,16 +320,29 @@ internal object SceneLoadingCode {
             |    }
             |
             |    /**
-            |     * Added as the last of the Actors of the Scene [number]; it removes itself again, which is when the Scene is
-            |     * settled, since Kubriko's lists have its Actors only after it added them all.
+            |     * Added as the last of the Actors of the Scene [number]; it removes itself again as it starts, after they all did,
+            |     * and the Scene is settled once it is gone. Never in the view, it is there for Kubriko to look again for who is, or is near,
+            |     * once it goes.
             |     */
-            |    private inner class _SceneEnd(private val number: Int) : Actor {
+            |    private inner class _SceneEnd(private val number: Int) : ${StartsCode.LAST_INTERFACE}, com.pandulapeter.kubriko.actor.traits.Visible, com.pandulapeter.kubriko.actor.traits.Dynamic {
+            |        override val body = com.pandulapeter.kubriko.actor.body.BoxBody(initialPosition = SceneOffset(Float.MAX_VALUE.sceneUnit, Float.MAX_VALUE.sceneUnit))
             |        private lateinit var kubriko: Kubriko
+            |        override var ${StartsCode.WAITING_FIELD} = true
+            |        override var ${StartsCode.ADDED_AT_FIELD} = 0L
             |
             |        override fun onAdded(kubriko: Kubriko) {
             |            this.kubriko = kubriko${linesOf(ActorCountCode.endLinesOf(countedTypes))}
+            |            ${StartsCode.NAME}.start(this, kubriko)
+            |        }
+            |
+            |        override fun ${StartsCode.BEGIN_FUNCTION}(kubriko: Kubriko) {
+            |            ${StartsCode.WAITING_FIELD} = false
             |            actorManager.remove(this)
             |        }
+            |
+            |        override fun update(deltaTimeInMilliseconds: Int) = Unit
+            |
+            |        override fun androidx.compose.ui.graphics.drawscope.DrawScope.draw() = Unit
             |
             |        override fun onRemoved() {
             |            try {

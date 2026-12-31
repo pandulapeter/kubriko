@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.EventType
-import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENE_OFFSET_IMPORT
 
@@ -141,7 +140,7 @@ internal object SceneBoundsCode {
             appendLine("            $WAS_INSIDE_FIELD = true")
             appendLine("        } else if ($WAS_INSIDE_FIELD) {")
             appendLine("            $WAS_INSIDE_FIELD = false")
-            appendLine("            if (!$REMOVED_FIELD) $leftSceneCall")
+            appendLine("            if (!${StartsCode.IDLE_FIELD}) $leftSceneCall")
             appendLine("        }")
         }
     }

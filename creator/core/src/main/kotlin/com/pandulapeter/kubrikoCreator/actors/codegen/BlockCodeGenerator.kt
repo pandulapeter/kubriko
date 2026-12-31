@@ -133,7 +133,7 @@ public object BlockCodeGenerator {
                         ).withValuesOf(switch, scopes[index])
                     }.indented(depth)
                 } ?: positions.parentRules[index]?.let { position ->
-                    BlockCode(RuleGroupCode.parentRulesLinesOf(checkNotNull(scope.parentEventCall), position)).indented(depth)
+                    BlockCode(RuleGroupCode.parentRulesLinesOf(checkNotNull(scope.parentEventCall), position, scope)).indented(depth)
                 } ?: blockCode(blocks[index], eventType, scopes[index]).let { blockCode ->
                     checks[index]?.let { blockCode.copy(lines = CheckCadenceCode.linesOf(blocks[index] as BlockDefinition.If, it, scopes[index])) } ?: blockCode
                 }.indented(depth)

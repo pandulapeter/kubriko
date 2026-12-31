@@ -30,9 +30,9 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.OtherActorCode.OTHER
 /**
  * How custom Events are sent and received: a type receiving one has a public function for it ([handlerOf]), and a Send
  * Block calls the one `GeneratedScenes` declares for it ([CustomEventDelivery]), which calls every receiver's directly,
- * so a send allocates nothing and runs its receivers before the Block after it. A Send from an Actor's added Event, which
- * runs on Kubriko's own thread, is queued and sent at the start of the next frame instead, stamped with the Scene the Actor
- * was added in, so that one of a Scene that ended meanwhile is dropped.
+ * so a send allocates nothing and runs its receivers before the Block after it. A Send from an Actor's added Event is
+ * queued until all those starting with it have ([StartsCode]), stamped with the Scene the Actor was added in, so that one
+ * of a Scene that ended meanwhile is dropped.
  */
 internal object CustomEventCode {
 
@@ -118,7 +118,7 @@ internal object CustomEventCode {
             EventReceivers.OTHER -> if (scope.otherActor != null) OTHER else return comment("// There is no other Actor to send to here.")
             EventReceivers.THIS -> if (scope.kind == BlockTypeKind.ACTOR) "this" else return comment("// Only an Actor type can send a custom Event to itself.")
         }
-        val isQueued = CustomEvents.isSentNextFrame(eventType, scope.kind)
+        val isQueued = CustomEvents.isSentLater(eventType, scope.kind)
         val function = if (isQueued) queueFunction(event.name) else sendFunction(event.name)
         val arguments = listOfNotNull(ScenesCodeGenerator.SCENE_CHANGES_WHEN_ADDED_FIELD.takeIf { isQueued }, "${ScenesCodeGenerator.SCENES_NAME}.$receivers", actor) + listOfNotNull("this".takeIf { event.hasSender }) +
             CustomBlockCallCode.argumentsOf(event.parameters, block.arguments, scope)

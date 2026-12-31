@@ -444,7 +444,7 @@ public sealed interface BlockDefinition {
 
     @Serializable
     @SerialName("sendEvent")
-    @Description("Sends one of the project's custom Events, giving its parameters values, to whoever it names: every type with a customEvent Event for it reacts at once, before the next Block runs (from an addedToScene Event, at the start of the next frame). A parameter left out gets its initialValue.")
+    @Description("Sends one of the project's custom Events, giving its parameters values, to whoever it names: every type with a customEvent Event for it reacts at once, before the next Block runs (from an addedToScene Event, once every Actor added with it ran its own and the game isn't paused). A parameter left out gets its initialValue.")
     @FieldsTogether("to actorType")
     public data class SendEvent(
         @Description("The name of the custom Event.")

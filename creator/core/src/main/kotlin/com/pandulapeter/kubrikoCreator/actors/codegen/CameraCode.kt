@@ -14,7 +14,7 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
  * follows and the shake. The zoom is the viewport's own, kept across Scenes until another Zoom the camera Block sets it or a
  * Scene fits the view, which it does before its Actors' added Events, since its settings are added first.
  *
- * Blocks run on the game's thread and, in an Actor's added Event, on Kubriko's, and a removed Actor stops the camera
+ * Blocks run on the game's thread, while Kubriko adds and removes Actors on its own, and a removed Actor stops the camera
  * following it on Kubriko's too, so every change of the camera's state happens under one short lock. An Actor's camera
  * Blocks pass the Actor itself (a `CameraFollower`, knowing the Scene it was added in), so one that is still updating after
  * a new Scene was asked for, or was removed, can't move the camera: only the Actor writes the Scene it knows, which it clears

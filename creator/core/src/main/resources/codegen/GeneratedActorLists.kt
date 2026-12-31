@@ -32,7 +32,7 @@ class GeneratedActorLists : Manager() {
     private var owner: Kubriko? = null
 
     /**
-     * An Actor's added Event runs its Blocks on Kubriko's own thread while the game ticks on another, so the lists are
+     * Blocks run on the game's thread, but in a game wired by hand an Actor's added Event runs them on Kubriko's own, so the lists are
      * read and written under this, which never allocates, and which a lookup never waits for: one that finds it taken
      * does without the lists that once.
      */

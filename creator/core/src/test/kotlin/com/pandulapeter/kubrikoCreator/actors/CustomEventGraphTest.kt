@@ -56,7 +56,7 @@ class CustomEventGraphTest {
 
     @Test
     fun aLoopOnlyAFileEditedByHandCanMakeIsFoundAndTheAddedEventsSendIsNone() {
-        assertNull(graph.firstLoop(), "The added Event's Send of Ping waits for the next frame, so it is no loop.")
+        assertNull(graph.firstLoop(), "The added Event's Send of Ping runs in no Event receiving one, so it is no loop.")
         val looping = echo.withEvents(echo.events + EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Done", blocks = listOf(BlockDefinition.SendEvent("Ping"))))
         assertEquals("Done", CustomEventGraph(listOf(looping), CustomBlockCalls(listOf(looping))).firstLoop())
     }

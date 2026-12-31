@@ -235,7 +235,7 @@ internal object EventFunctions {
         generated.firstOrNull()?.takeIf { it.type == EventType.CONVERSATION }?.let { appendPartner(it, scope) }
         var firstRule = 0
         generated.forEachIndexed { index, event ->
-            if (index > 0 && scope.kind == BlockTypeKind.ACTOR && !event.type.isCustomBlock && event.type != EventType.REMOVED_FROM_SCENE) appendLine(ActorClassCode.REMOVED_GUARD)
+            if (index > 0 && !event.type.isCustomBlock && event.type != EventType.REMOVED_FROM_SCENE) StartsCode.idleIn(scope)?.let { appendLine("        if ($it) return") }
             val numbering = RuleCode.Numbering(firstRule, isGrouped = event.type == EventType.DECIDE_STATE && scope.isInFamily, parentRules)
             val eventScope = scope.forEvent(event)
             firstRule += RuleCode.positionsOf(event.blocks, eventScope.scopesOf(event.blocks), event.type, numbering, eventScope.parentEventCall).count

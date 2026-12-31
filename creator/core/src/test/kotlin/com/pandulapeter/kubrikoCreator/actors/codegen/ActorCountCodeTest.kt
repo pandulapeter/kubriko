@@ -83,7 +83,7 @@ class ActorCountCodeTest {
         assertContains(code, "@OptIn(kotlin.concurrent.atomics.ExperimentalAtomicApi::class)\nclass GeneratedScenes(")
         assertContains(code, "    @Volatile\n    private var actorCounts = kotlin.concurrent.atomics.AtomicIntArray(2)\n\n    @Volatile\n    private var _startedActorCounts = actorCounts\n")
         assertContains(code, "            sceneStarted = number\n            _startedActorCounts = kotlin.concurrent.atomics.AtomicIntArray(2)\n            actorManager.remove(this)\n")
-        assertContains(code, "        override fun onAdded(kubriko: Kubriko) {\n            this.kubriko = kubriko\n            actorCounts = _startedActorCounts\n            actorManager.remove(this)\n")
+        assertContains(code, "        override fun onAdded(kubriko: Kubriko) {\n            this.kubriko = kubriko\n            actorCounts = _startedActorCounts\n            GeneratedStarts.start(this, kubriko)\n")
         assertContains(code, "    fun actorCount(type: Int): Int = actorCounts.loadAt(type)\n")
         assertContains(code, "        fun stop() = isCounted.compareAndSet(true, false) && scene == scenes?.sceneChanges\n")
         assertContains(code, "        const val ACTORS_BIG_ALIEN = 0\n        const val ACTORS_BRICK = 1\n    }\n}\n")

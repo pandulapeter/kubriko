@@ -59,7 +59,7 @@ class ScenesCodeGeneratorTest {
     @Test
     fun theSceneShownIsPublicAndNamesALoadedSceneFromTheFrameAfterItsActorsWereQueued() {
         assertContains(code, "    @Volatile\n    var shownScene: String? = null\n        private set\n")
-        assertContains(code, "    override fun onUpdate(deltaTimeInMilliseconds: Int) {\n        if (isInSceneEditor) return\n        shownScene = loadedScene\n")
+        assertContains(code, "    override fun onUpdate(deltaTimeInMilliseconds: Int) {\n        if (isInSceneEditor) return\n        _starts.startWaiting()\n        shownScene = loadedScene\n")
         assertContains(code, "                actorManager.add(actors + _SceneEnd(sceneChanges))\n                // Only now, so that a frame that shows it comes after its Actors were handed to Kubriko.\n                loadedScene = scene\n            }\n")
     }
 
@@ -87,7 +87,7 @@ class ScenesCodeGeneratorTest {
         assertContains(code, "    @Volatile\n    private var _settledScene = if (firstScene == null) 0 else -1\n")
         assertContains(code, "    val isSceneSettled get() = _settledScene == sceneChanges\n")
         assertContains(code, "    val isSceneThere get() = _settledScene >= 0\n")
-        assertContains(code, "            this.kubriko = kubriko\n            actorManager.remove(this)\n        }\n\n        override fun onRemoved() {\n            try {\n")
+        assertContains(code, "            this.kubriko = kubriko\n            GeneratedStarts.start(this, kubriko)\n        }\n\n        override fun _begin(kubriko: Kubriko) {\n            _isWaiting = false\n            actorManager.remove(this)\n        }\n\n        override fun update(deltaTimeInMilliseconds: Int) = Unit\n\n        override fun androidx.compose.ui.graphics.drawscope.DrawScope.draw() = Unit\n\n        override fun onRemoved() {\n            try {\n")
     }
 
     @Test

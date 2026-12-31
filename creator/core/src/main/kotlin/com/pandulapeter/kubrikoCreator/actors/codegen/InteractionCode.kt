@@ -16,7 +16,6 @@ import com.pandulapeter.kubrikoCreator.actors.GamepadButtonChoice
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
 import com.pandulapeter.kubrikoCreator.actors.OfferInteraction
 import com.pandulapeter.kubrikoCreator.actors.OtherActor
-import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 
 /**
  * Interacting, through `GeneratedInteraction` (`codegen/GeneratedInteraction.kt` among the resources, which Creator's own
@@ -103,17 +102,17 @@ internal object InteractionCode {
         appendLine("    $visibility var $OFFERED_FIELD = false")
         appendLine()
         appendLine("    ${overrides}fun _offer($INTERACTOR_PARAMETER: Actor): Boolean {")
-        appendLine("        if ($REMOVED_FIELD) return false")
+        appendLine("        if (${StartsCode.IDLE_FIELD}) return false")
         if (asksWhetherAwake) appendLine("${SleepingCode.GUARD} false")
         appendLine("        $OFFERED_FIELD = false")
         callLinesOf(EventType.OFFER_INTERACTION, guard = null).forEach { appendLine("        $it") }
         appendLine("        return $OFFERED_FIELD")
         appendLine("    }")
         listOf(
-            "_onInReach" to callLinesOf(EventType.IN_REACH, "if ($REMOVED_FIELD) return"),
+            "_onInReach" to callLinesOf(EventType.IN_REACH, "if (${StartsCode.IDLE_FIELD}) return"),
             // Told even once the Actor was removed, which is one way of leaving reach.
             "_onOutOfReach" to callLinesOf(EventType.OUT_OF_REACH, guard = null),
-            "_onInteractedWith" to callLinesOf(EventType.INTERACTED_WITH, "if ($REMOVED_FIELD) return"),
+            "_onInteractedWith" to callLinesOf(EventType.INTERACTED_WITH, "if (${StartsCode.IDLE_FIELD}) return"),
         ).forEach { (function, lines) ->
             appendLine()
             if (lines.isEmpty()) {

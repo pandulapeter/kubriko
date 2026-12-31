@@ -12,7 +12,6 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
-import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 
 /**
  * What the class of an Actor type with Events about the conversations its Actors are in has for them: [INTERFACE], declared
@@ -34,7 +33,7 @@ internal object SpeakerCode {
             val call = callOf(events.filter { it.type == type }) ?: return@forEach
             appendLine()
             appendLine("    ${overrides}fun $member() {")
-            appendLine("        if (!$REMOVED_FIELD) $call")
+            appendLine("        if (!${StartsCode.IDLE_FIELD}) $call")
             appendLine("    }")
         }
     }

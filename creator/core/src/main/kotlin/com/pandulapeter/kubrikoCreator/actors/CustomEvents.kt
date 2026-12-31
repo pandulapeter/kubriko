@@ -16,11 +16,11 @@ package com.pandulapeter.kubrikoCreator.actors
 public object CustomEvents {
 
     /**
-     * Whether a Send in an Event of [eventType] of a type of [kind] sends for the next frame rather than at once: an
-     * Actor's added Event runs on Kubriko's own thread, while the game's frame may be running. Every other Event runs on
-     * the frame's thread, since generated games tick from Compose's frames, where key and pointer events arrive too.
+     * Whether a Send in an Event of [eventType] of a type of [kind] waits for the Actors added with it to have run theirs rather than
+     * reaching those that have: only one in an Actor's added Event, which may even run on Kubriko's own thread, in a class whose family's was
+     * changed by hand before Actors started on the frame.
      */
-    public fun isSentNextFrame(eventType: EventType, kind: BlockTypeKind): Boolean = eventType == EventType.ADDED_TO_SCENE && kind == BlockTypeKind.ACTOR
+    public fun isSentLater(eventType: EventType, kind: BlockTypeKind): Boolean = eventType == EventType.ADDED_TO_SCENE && kind == BlockTypeKind.ACTOR
 
     /**
      * The folder under `.kubriko` that keeps them, one file each, named after it.

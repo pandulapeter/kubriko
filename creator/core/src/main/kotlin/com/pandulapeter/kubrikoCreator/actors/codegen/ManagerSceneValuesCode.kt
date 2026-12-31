@@ -44,7 +44,6 @@ internal object ManagerSceneValuesCode {
 
     private val imports = listOf(
         "com.pandulapeter.kubriko.Kubriko",
-        "com.pandulapeter.kubriko.actor.Actor",
         "com.pandulapeter.kubriko.actor.traits.Unique",
         "com.pandulapeter.kubriko.helpers.extensions.get",
         "com.pandulapeter.kubriko.sceneEditor.Editable",
@@ -59,11 +58,19 @@ internal object ManagerSceneValuesCode {
         appendLine("    /**")
         appendLine("     * What the Scene it is placed in gives the Properties of $name when it starts; those it doesn't name keep theirs.")
         appendLine("     */")
-        appendLine("    class $name private constructor(private val state: State) : Actor, Unique, Editable<$name> {")
+        appendLine("    class $name private constructor(private val state: State) : ${StartsCode.VALUES_INTERFACE}, Unique, Editable<$name> {")
+        appendLine("        override var ${StartsCode.WAITING_FIELD} = true")
+        appendLine("        override var ${StartsCode.ADDED_AT_FIELD} = 0L")
         appendLine("        override val body = com.pandulapeter.kubriko.actor.body.PointBody()")
         appendLine()
         appendLine("        override fun onAdded(kubriko: Kubriko) {")
-        appendLine("            if (kubriko.get<${GeneratedNames.SCENES}>().isInSceneEditor) return")
+        appendLine("            ${StartsCode.WAITING_FIELD} = true")
+        appendLine("            ${StartsCode.NAME}.start(this, kubriko)")
+        appendLine("        }")
+        appendLine()
+        appendLine("        override fun ${StartsCode.BEGIN_FUNCTION}(kubriko: Kubriko) {")
+        appendLine("            if (!${StartsCode.WAITING_FIELD}) return")
+        appendLine("            ${StartsCode.WAITING_FIELD} = false")
         val beats = Storylines.beatNamesOf(definition)
         if (beats.isNotEmpty()) {
             appendLine("            // Played from one of its beats, the story starts with that beat's facts.")

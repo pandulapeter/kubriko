@@ -42,6 +42,8 @@ package com.pandulapeter.kubrikoCreator.actors
  * @param goesAround Whether the Actor type's class walks solid Actors around the others (any member's, in a family).
  * @param notesDecidingRule Whether the Actor type's rules note which of them decided the state, which a family's can't where
  *   the base class was changed by hand before it had anything to note it in.
+ * @param startsOnFrame Whether the Actor type's Actors start on the game's frame, which a family's don't where the base class was
+ *   changed by hand before they did.
  * @param family How the project's Actor types inherit from each other, which says what Properties the other Actor has, or
  *   null where nothing reads one.
  * @param kotlinEvents The functions of the type's hand-written parent it can have Events for.
@@ -73,6 +75,7 @@ public data class BlockScope(
     val isAnimated: Boolean = false,
     val goesAround: Boolean = false,
     val notesDecidingRule: Boolean = true,
+    val startsOnFrame: Boolean = true,
     val customBlocks: List<CustomBlockSignature> = emptyList(),
     val customBlockCalls: CustomBlockCalls? = null,
     val customBlock: CustomBlockCalls.Key? = null,

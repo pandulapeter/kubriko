@@ -16,7 +16,6 @@ import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.MOVEMENT_LINE
-import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.REMOVED_GUARD
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendBodyCenter
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendBounceOffFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.appendDirectionFunction
@@ -49,7 +48,6 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.AnimateCode.appendFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.AnimateCode.appendSteps
 import com.pandulapeter.kubrikoCreator.actors.codegen.AnimationMembersCode.appendAnimationMembers
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.OPACITY_FIELD
-import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENE_OFFSET_IMPORT
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STATE_MANAGER_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.STEP_ANIMATION_FUNCTION
@@ -72,6 +70,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.SceneBoundsCode.appendBoun
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode.appendScaleFunctions
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode.appendSizeFunction
 import com.pandulapeter.kubrikoCreator.actors.codegen.SpeakerCode.appendSpeakerMembers
+import com.pandulapeter.kubrikoCreator.actors.codegen.StartsCode.IDLE_GUARD
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 
 /**
@@ -169,6 +168,7 @@ internal class ActorClassEmitter(
         }
         appendRemovedField()
         with(lifecycle) { appendRemovedFieldSetter() }
+        with(StartsCode) { appendMembers(isHiding = features.kotlinParent == null && lifecycle.startCalls.isNotEmpty(), isShown = features.kotlinParent == null) }
         appendProperties(properties)
         appendCollisionMembers()
         if (features.hasMaskOfParent && features.isDynamic) appendMaskedPosition()
@@ -177,7 +177,6 @@ internal class ActorClassEmitter(
         features.lookups.forEach { appendLine("    $visibility lateinit var $it") }
         imports += features.lookupImports
         if (features.keepsSceneChanges) appendSceneChangesField()
-        if (features.kotlinEvents.isNotEmpty()) appendLine(KotlinEventCode.IN_GAME_DECLARATION)
         if (features.countedTypes.isNotEmpty()) appendGuardField()
         if (features.mayStay) with(SceneStayingCode) { appendMembers(definition.name, role.isFamily, features.countedTypes, scope) }
         appendTimerFields(features.timers, visibility)
@@ -267,7 +266,7 @@ internal class ActorClassEmitter(
         )
         importedTraits.forEach { trait -> imports += TRAIT_IMPORTS.getValue(trait.substringBefore('<')) }
         val superclass = features.kotlinParent?.let { KotlinParentCode.superclassOf(it, body = if (role == Role.STANDALONE) "state.body" else "body", imports) }
-        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(if (features.usesCamera) CAMERA_FOLLOWER else SCENE_MEMBER.takeIf { features.keepsSceneChanges && !features.mayStay }, SceneStayingCode.INTERFACE.takeIf { features.mayStay }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, CastCode.INTERFACE.takeIf { role == Role.STANDALONE && features.mayBeCast }, InteractionCode.TRAIT.takeIf { features.offersInteraction }, SpeakerCode.INTERFACE.takeIf { features.conversationEvents.isNotEmpty() }, SolidCode.INTERFACE.takeIf { features.isSolid })
+        val traits = listOfNotNull(superclass) + importedTraits + listOfNotNull(if (features.usesCamera) CAMERA_FOLLOWER else SCENE_MEMBER.takeIf { features.keepsSceneChanges && !features.mayStay }, StartsCode.INTERFACE, SceneStayingCode.INTERFACE.takeIf { features.mayStay }, ActedOnCode.INTERFACE.takeIf { features.isActedOn }, NamedActorCode.INTERFACE.takeIf { role == Role.STANDALONE }, CastCode.INTERFACE.takeIf { role == Role.STANDALONE && features.mayBeCast }, InteractionCode.TRAIT.takeIf { features.offersInteraction }, SpeakerCode.INTERFACE.takeIf { features.conversationEvents.isNotEmpty() }, SolidCode.INTERFACE.takeIf { features.isSolid })
         imports += "androidx.compose.ui.graphics.Color"
         imports += "com.pandulapeter.kubriko.sceneEditor.Exposed"
         when (role) {
@@ -342,7 +341,7 @@ internal class ActorClassEmitter(
         if (!features.isDynamic) return
         appendLine()
         appendLine("    override fun update(deltaTimeInMilliseconds: Int) {")
-        appendLine(REMOVED_GUARD)
+        appendLine(IDLE_GUARD)
         if (stateCode?.countsTime == true) appendLine("        ${TimeInStateCode.COUNT_LINE}")
         appendTimerCounts(features.timers)
         appendUpdate(features.kotlinParent)
@@ -353,10 +352,10 @@ internal class ActorClassEmitter(
         }
         if (features.isAnimated) appendLine(if (role == Role.STANDALONE) "        $STEP_ANIMATION_LINE" else "        $STEP_ANIMATION_FUNCTION(deltaTimeInMilliseconds)")
         appendSteps(features.animatedTargets)
-        appendTimerFinishes(features.timers, afterCall = REMOVED_GUARD.trim()) { timer -> callOf(features.timerEvents.filter { it.trigger.timer == timer }) }
+        appendTimerFinishes(features.timers, afterCall = IDLE_GUARD.trim()) { timer -> callOf(features.timerEvents.filter { it.trigger.timer == timer }) }
         (if (role.isFamily) RuleGroupCode.DECIDER.takeIf { features.decideStateEvents.isNotEmpty() } else callOf(features.decideStateEvents))?.let { call ->
             (stateCode?.decideLinesOf(call) ?: listOf(call)).forEach { appendLine("        $it") }
-            appendLine(REMOVED_GUARD)
+            appendLine(IDLE_GUARD)
         }
         val everyFrameCall = callOf(features.everyFrameEvents)?.also { appendLine("        $it") }
         if (features.customBlocksTakingTime.isNotEmpty()) appendLine("        ${CustomBlockRoutineCode.FRAME_FIELD}++")
@@ -367,13 +366,13 @@ internal class ActorClassEmitter(
         if (features.walks || features.keepsDistance) MovingCode.UPDATE_LINES.forEach(::appendLine)
         if (features.interactor != null) {
             // An earlier Event of this frame may have removed the Actor, which then interacts no more.
-            if (!endsWith("$REMOVED_GUARD\n")) appendLine(REMOVED_GUARD)
+            if (!endsWith("$IDLE_GUARD\n")) appendLine(IDLE_GUARD)
             appendLine("        ${InteractionCode.updateLineOf(interactorGuard)}")
         }
         if (features.keys.holdsKeys) imports += KEY_IMPORT
         // An earlier Event of this frame may have removed the Actor.
-        appendHeldKeyCalls(features.keys.held, ::callOf, indent = "        ", condition = "!$REMOVED_FIELD")
-        if (features.firesEdgeEvent || features.firesLeftSceneEvent) appendLine(REMOVED_GUARD)
+        appendHeldKeyCalls(features.keys.held, ::callOf, indent = "        ", condition = "!${StartsCode.IDLE_FIELD}")
+        if (features.firesEdgeEvent || features.firesLeftSceneEvent) appendLine(IDLE_GUARD)
         if (features.isSolid) appendMaskUpdate()
         appendLine(if (features.isSolid) SolidCode.MOVEMENT_LINE else MOVEMENT_LINE)
         if (features.checksSceneBounds) {
@@ -391,9 +390,9 @@ internal class ActorClassEmitter(
     }
 
     /**
-     * What ends anything that reaches the Actor from outside its update: having been removed, or being asleep.
+     * What ends anything that reaches the Actor from outside its update: not having started, having been removed, or being asleep.
      */
-    private val outsideGuards = listOf(REMOVED_GUARD) + listOfNotNull(SleepingCode.GUARD.takeIf { features.asksWhetherAwake })
+    private val outsideGuards = listOf(IDLE_GUARD) + listOfNotNull(SleepingCode.GUARD.takeIf { features.asksWhetherAwake })
 
     private fun StringBuilder.appendSetting(line: String) {
         appendLine()
@@ -422,7 +421,7 @@ internal class ActorClassEmitter(
             keys = features.keys,
             callOf = ::callOf,
             pressGuards = outsideGuards + inputOfParent("onKeyPressed") + "        if (!$STATE_MANAGER_FIELD.isRunning.value) return",
-            releaseGuards = listOf(REMOVED_GUARD) + inputOfParent("onKeyReleased"),
+            releaseGuards = listOf(IDLE_GUARD) + inputOfParent("onKeyReleased"),
             interactLine = features.interactor?.let { InteractionCode.interactLineOf(interactorGuard) },
             isAsleep = SleepingCode.IS_ASLEEP.takeIf { features.asksWhetherAwake },
         )
@@ -441,7 +440,7 @@ internal class ActorClassEmitter(
     /**
      * The lines running the parent's [function], whose Events may remove the Actor.
      */
-    private fun inputOfParent(function: String, arguments: String = "key") = InputTrait.callOf(features.kotlinParent, function, arguments).flatMap { listOf(it, REMOVED_GUARD) }
+    private fun inputOfParent(function: String, arguments: String = "key") = InputTrait.callOf(features.kotlinParent, function, arguments).flatMap { listOf(it, IDLE_GUARD) }
 
     private fun StringBuilder.appendCollisionDispatch() {
         if (features.collisionEvents.isEmpty()) return
@@ -461,7 +460,7 @@ internal class ActorClassEmitter(
             appendLine("        when (other) {")
             appendCollisionCalls(indent = "            ")
         } else {
-            appendLine("    $REMOVED_GUARD")
+            appendLine("    $IDLE_GUARD")
             appendLine("            when (val other = collidables[index]) {")
             appendCollisionCalls(indent = "                ")
             appendLine("            }")
@@ -472,7 +471,7 @@ internal class ActorClassEmitter(
 
     private fun StringBuilder.appendCollisionCalls(indent: String) {
         features.collisionEvents.groupBy { it.trigger.otherActorType!! }.toSortedMap(collisionTargetOrder(family)).forEach { (other, events) ->
-            callOf(events)?.let { appendLine("${indent}is ${scope.classOf(other)} -> if (!other.$REMOVED_FIELD) $it") }
+            callOf(events)?.let { appendLine("${indent}is ${scope.classOf(other)} -> if (!(${StartsCode.isIdle("other")})) $it") }
         }
     }
 }

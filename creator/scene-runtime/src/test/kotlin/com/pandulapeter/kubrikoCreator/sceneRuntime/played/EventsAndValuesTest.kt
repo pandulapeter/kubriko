@@ -190,8 +190,9 @@ class EventsAndValuesTest {
 
     @Test
     fun aChildRunsItsParentsEventOnlyWhereItsBlocksSaySo() = playableGameTest {
-        val elder = place(Elder.metadata)
-        val junior = place(Junior.metadata)
+        val elder = unplaced(Elder.metadata)
+        val junior = unplaced(Junior.metadata)
+        placeTogether(elder, junior)
         play(1, place(Crier.metadata)::order)
         assertEquals(listOf("elder"), elder.steps)
         assertEquals(listOf("before", "elder", "after"), junior.steps)
@@ -210,6 +211,7 @@ class EventsAndValuesTest {
         fun added(order: Int): Spark {
             val before = actors<Spark>()
             play(order, smith::order)
+            advanceFrames()
             return (actors<Spark>() - before.toSet()).single()
         }
         added(1).assertIsAt(1500f, 105f)

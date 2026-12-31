@@ -458,6 +458,57 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun aChildStartsAsItIsAddedWhereTheClassOfItsFamilyWasChangedByHandBeforeActorsWaited() {
+        optIn()
+        val log = listOf(BlockDefinition.Log("Here"))
+        BlockTypeStore.open(root)!!.saveAndRegenerate(ActorTypeDefinition(name = "Animal", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = log))))
+        BlockTypeStore.open(root)!!.saveDefinition(DefinitionKinds.CUSTOM_EVENTS, CustomEventDefinition("Called"))
+        val sending = EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.SendEvent("Called")))
+        BlockTypeStore.open(root)!!.saveAndRegenerate(ActorTypeDefinition(name = "Deer", parent = "Animal", events = List(2) { EventDefinition(EventType.EVERY_FRAME, blocks = log) } + sending))
+        val animal = File(generated, "Animal.kt")
+        val deer = File(generated, "Deer.kt")
+        val asGenerated = deer.readText()
+        assertContains(asGenerated, "if (_isIdle) return")
+        animal.appendText("// tuned\n")
+        BlockTypeStore.open(root)!!.regenerateAll()
+        assertEquals(asGenerated, deer.readText(), "The class of the family has what it takes.")
+        animal.writeText(animal.readText().replace("fun _begin(", "fun older("))
+        val store = BlockTypeStore.open(root)!!
+        store.regenerateAll()
+        assertFalse("_isIdle" in deer.readText())
+        assertContains(deer.readText(), "if (isRemoved) return")
+        // From Kubriko's thread, so for the next frame, with what the class of the family still declares.
+        assertContains(deer.readText(), "generatedScenes.queueCalled(sceneChangesWhenAdded, ")
+        assertContains(animal.readText(), "var sceneChangesWhenAdded = 0")
+        assertContains(File(generated, "GeneratedScenes.kt").readText(), "    fun queueCalled(_scene: Int, ")
+        store.regenerateAll(overwriting = setOf("Animal"))
+        assertEquals(asGenerated, deer.readText())
+    }
+
+    @Test
+    fun aCustomBlockLooksTheSameToAChildChangedByHandWhicheverEventsCallIt() {
+        optIn()
+        val announce = EventDefinition(EventType.CUSTOM_BLOCK, name = "announce", blocks = listOf(BlockDefinition.Log("Here")))
+        val sending = announce.copy(blocks = listOf(BlockDefinition.SendEvent("Called")))
+        val calling = EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.CallBlock("announce")))
+        BlockTypeStore.open(root)!!.apply {
+            saveDefinition(DefinitionKinds.CUSTOM_EVENTS, CustomEventDefinition("Called"))
+            save(ActorTypeDefinition("Animal", events = listOf(announce, calling)))
+            saveAndRegenerate(ActorTypeDefinition("Deer", parent = "Animal", events = listOf(sending)))
+        }
+        val animal = File(generated, "Animal.kt")
+        fun declaration() = animal.readLines().single { "fun announce(" in it }
+        val called = declaration()
+        assertContains(called, "open fun announce()")
+        val deer = File(generated, "Deer.kt").apply { appendText("// tuned\n") }
+        val kept = deer.readText()
+        assertContains(kept, "override fun announce()")
+        BlockTypeStore.open(root)!!.saveAndRegenerate(ActorTypeDefinition("Animal", events = listOf(announce)))
+        assertEquals(called, declaration())
+        assertEquals(kept, deer.readText())
+    }
+
+    @Test
     fun generatedCodeWhoseChangesByHandWereUndoneIsNoLongerReported() {
         optIn()
         val store = BlockTypeStore.open(root)!!

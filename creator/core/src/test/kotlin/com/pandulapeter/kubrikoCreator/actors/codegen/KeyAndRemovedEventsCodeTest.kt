@@ -38,10 +38,10 @@ class KeyAndRemovedEventsCodeTest {
         val code = actor(EventDefinition(EventType.KEY_RELEASED, key = KeyChoice.SPACE, blocks = log))
         assertContains(code, "KeyboardInputAware")
         assertContains(code, "    private var _wasPressedSpacebar = false\n")
-        assertContains(code, "    override fun onKeyPressed(key: Key) {\n        if (isRemoved) return\n        if (!stateManager.isRunning.value) return\n        when (key) {\n            Key.Spacebar -> _wasPressedSpacebar = true\n")
+        assertContains(code, "    override fun onKeyPressed(key: Key) {\n        if (_isIdle) return\n        if (!stateManager.isRunning.value) return\n        when (key) {\n            Key.Spacebar -> _wasPressedSpacebar = true\n")
         assertContains(
             code,
-            "    override fun onKeyReleased(key: Key) {\n        if (isRemoved) return\n        when (key) {\n            Key.Spacebar -> if (_wasPressedSpacebar) {\n                _wasPressedSpacebar = false\n                onKeyReleasedSpacebar()\n            }\n",
+            "    override fun onKeyReleased(key: Key) {\n        if (_isIdle) return\n        when (key) {\n            Key.Spacebar -> if (_wasPressedSpacebar) {\n                _wasPressedSpacebar = false\n                onKeyReleasedSpacebar()\n            }\n",
         )
     }
 
@@ -49,7 +49,7 @@ class KeyAndRemovedEventsCodeTest {
     fun aHeldKeyIsAskedAboutEveryFrameWithoutTheTrait() {
         val code = actor(EventDefinition(EventType.KEY_HELD, key = KeyChoice.A, blocks = log), EventDefinition(EventType.KEY_HELD, key = KeyChoice.SPACE, blocks = log))
         assertFalse("KeyboardInputAware" in code)
-        assertContains(code, "        if (!isRemoved && keyboardInputManager.isKeyPressed(Key.Spacebar)) whileKeyHeldSpacebar(deltaTimeInMilliseconds)\n        if (!isRemoved && keyboardInputManager.isKeyPressed(Key.A)) whileKeyHeldA(deltaTimeInMilliseconds)\n")
+        assertContains(code, "        if (!_isIdle && keyboardInputManager.isKeyPressed(Key.Spacebar)) whileKeyHeldSpacebar(deltaTimeInMilliseconds)\n        if (!_isIdle && keyboardInputManager.isKeyPressed(Key.A)) whileKeyHeldA(deltaTimeInMilliseconds)\n")
         assertContains(code, "lateinit var keyboardInputManager: KeyboardInputManager")
     }
 
@@ -58,7 +58,7 @@ class KeyAndRemovedEventsCodeTest {
         val ship = ActorTypeDefinition(name = "Ship", events = listOf(EventDefinition(EventType.KEY_HELD, key = KeyChoice.A), EventDefinition(EventType.EVERY_FRAME, blocks = log)))
         val fighter = ActorTypeDefinition(name = "Fighter", parent = "Ship")
         val code = ActorTypeCodeGenerator.generateActorType(ship, "com.example.game", listOf("Ship", "Fighter"), actorTypes = listOf(ship, fighter))
-        assertContains(code, "if (!isRemoved && keyboardInputManager.isKeyPressed(Key.A)) whileKeyHeldA(deltaTimeInMilliseconds)")
+        assertContains(code, "if (!_isIdle && keyboardInputManager.isKeyPressed(Key.A)) whileKeyHeldA(deltaTimeInMilliseconds)")
         assertContains(code, "lateinit var keyboardInputManager: KeyboardInputManager")
     }
 
@@ -77,7 +77,7 @@ class KeyAndRemovedEventsCodeTest {
     @Test
     fun anActorABlockRemovedHearsNoKeys() {
         val code = actor(EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE, blocks = log))
-        assertContains(code, "    override fun onKeyPressed(key: Key) {\n        if (isRemoved) return\n        if (!stateManager.isRunning.value) return\n")
+        assertContains(code, "    override fun onKeyPressed(key: Key) {\n        if (_isIdle) return\n        if (!stateManager.isRunning.value) return\n")
     }
 
     @Test
@@ -88,18 +88,18 @@ class KeyAndRemovedEventsCodeTest {
             EventDefinition(EventType.EVERY_FRAME, blocks = log),
             EventDefinition(EventType.EDGE_TOUCHED, blocks = log),
         )
-        assertContains(code, "        for (index in collidables.indices) {\n            if (isRemoved) return\n")
-        assertContains(code, "            onLeaveFinished(deltaTimeInMilliseconds)\n            if (isRemoved) return\n")
-        assertContains(code, "        onEveryFrame(deltaTimeInMilliseconds)\n        if (isRemoved) return\n")
+        assertContains(code, "        for (index in collidables.indices) {\n            if (_isIdle) return\n")
+        assertContains(code, "            onLeaveFinished(deltaTimeInMilliseconds)\n            if (_isIdle) return\n")
+        assertContains(code, "        onEveryFrame(deltaTimeInMilliseconds)\n        if (_isIdle) return\n")
     }
 
     @Test
     fun anActorAnEventRemovedRunsNoneOfItsEventsOfTheSameKind() {
         val log = BlockDefinition.Log("again")
         val code = actor(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RemoveSelf)), EventDefinition(EventType.EVERY_FRAME, blocks = listOf(log)))
-        assertContains(code, "        actorManager.remove(this)\n        if (isRemoved) return\n")
+        assertContains(code, "        actorManager.remove(this)\n        if (_isIdle) return\n")
         val removed = actor(EventDefinition(EventType.REMOVED_FROM_SCENE, blocks = listOf(log)), EventDefinition(EventType.REMOVED_FROM_SCENE, blocks = listOf(log)))
-        assertFalse("if (isRemoved) return" in removed.substringAfter("fun onRemovedFromScene()"))
+        assertFalse("if (_isIdle) return" in removed.substringAfter("fun onRemovedFromScene()"))
     }
 
     @Test
@@ -112,7 +112,7 @@ class KeyAndRemovedEventsCodeTest {
     @Test
     fun theRemovedEventRunsOnceWhenABlockFirstMarksTheActorRemoved() {
         val code = actor(EventDefinition(EventType.REMOVED_FROM_SCENE, blocks = log))
-        assertContains(code, "    var isRemoved = false\n        get() = field || _hasLeft\n        set(value) {\n            val wasRemoved = field\n            field = value\n            if (value && !wasRemoved) onRemovedFromScene()\n        }\n")
+        assertContains(code, "    var isRemoved = false\n        get() = field || _hasLeft\n        set(value) {\n            val wasRemoved = field\n            field = value\n            if (value && !wasRemoved) {\n                if (!_isWaiting) onRemovedFromScene()\n            }\n        }\n")
         assertFalse("set(value)" in actor(EventDefinition(EventType.REMOVED_FROM_SCENE)))
     }
 

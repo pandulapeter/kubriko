@@ -37,7 +37,7 @@ import com.pandulapeter.kubrikoCreator.sprites.sheetOf
  * @param words The project's hand-written functions its Blocks may call.
  * @param kotlinParents The project's hand-written classes its Actor types may extend.
  * @param conversations The project's conversations, whose Blocks reach the Actor types as a Manager type's do.
- * @param rootsNotingNoRule The topmost types whose class, changed by hand, has nothing to note the deciding rule in.
+ * @param olderRoots The topmost types whose class, changed by hand, lacks something.
  */
 internal class GeneratedFamilies(
     actorTypes: List<ActorTypeDefinition>,
@@ -50,7 +50,7 @@ internal class GeneratedFamilies(
     val words: List<KotlinWord> = emptyList(),
     private val kotlinParents: List<KotlinParent> = emptyList(),
     val navigatingActorTypeNames: Set<String> = emptySet(),
-    private val rootsNotingNoRule: Set<String> = emptySet(),
+    private val olderRoots: OlderRoots = OlderRoots(),
     conversations: List<EventDefinition> = emptyList(),
 ) {
     private val byName by lazy(LazyThreadSafetyMode.NONE) { actorTypes.associateBy { it.name } }
@@ -106,7 +106,7 @@ internal class GeneratedFamilies(
         val appearances = members.map { family.appearanceOf(it.name) }
         val isAnimated = appearances.any { spriteSheets.sheetOf(it) != null }
         val scopes = BlockScope.ofFamily(members, nameableTypes, family, customEvents, words, conversations)
-            .mapValues { (_, scope) -> scope.copy(isAnimated = isAnimated, goesAround = members.any { it.name in navigatingActorTypeNames }, notesDecidingRule = root !in rootsNotingNoRule) }
+            .mapValues { (_, scope) -> scope.copy(isAnimated = isAnimated, goesAround = members.any { it.name in navigatingActorTypeNames }, notesDecidingRule = root !in olderRoots.notingNoRule, startsOnFrame = root !in olderRoots.startingAsAdded) }
         val rootScope = scopes.getValue(root)
         val features = ActorTypeFeatures(
             events = members.flatMap { family.eventsOf(it.name) },

@@ -12,8 +12,8 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 /**
  * The code of the actorAdded and actorRemoved Events ([ActorWatch]): in the Manager type, a counter per watched Actor
  * type that its Actors raise and its next frame runs the Events for, and in the Actor types, the calls that raise them.
- * The counters are atomic ([AtomicsCode]), since Kubriko calls `onAdded` and `onRemoved` on a thread of its own while the
- * game ticks on another.
+ * The counters are atomic ([AtomicsCode]), since Kubriko calls `onRemoved` on a thread of its own while the game ticks on
+ * another.
  */
 internal object ActorWatchCode {
 
@@ -29,7 +29,7 @@ internal object ActorWatchCode {
         appendLine()
         appendLine("    /**")
         appendLine("     * How many Actors were ${listOfNotNull("added".takeIf { added.isNotEmpty() }, "removed".takeIf { removed.isNotEmpty() }).joinToString(" and ")} since its last frame, for each Actor type")
-        appendLine("     * its Events react to, counted on the thread Kubriko adds and removes them on.")
+        appendLine("     * its Events react to, which Kubriko removes on a thread of its own.")
         appendLine("     */")
         if (added.isNotEmpty()) appendLine("    private val $ADDED_COUNTERS_FIELD = ${AtomicsCode.PACKAGE}.AtomicIntArray(${added.size})")
         if (removed.isNotEmpty()) appendLine("    private val $REMOVED_COUNTERS_FIELD = ${AtomicsCode.PACKAGE}.AtomicIntArray(${removed.size})")
@@ -43,14 +43,14 @@ internal object ActorWatchCode {
     }
 
     /**
-     * The functions the Actors call from `onAdded` and `onRemoved`, which do nothing in the Scene editor, where the
+     * The functions the Actors call as they start and from `onRemoved`, which do nothing in the Scene editor, where the
      * Manager's Events don't run.
      */
     fun StringBuilder.appendNotifyFunctions(watches: List<ActorWatch>) {
         watches.forEach { watch ->
             appendLine()
             appendLine("    /**")
-            appendLine("     * Called by ${watch.actorType} Actors ${if (watch.isAdded) "once they are added to the Scene" else "once they are removed while their Scene plays"}, so that the Event runs on the next frame.")
+            appendLine("     * Called by ${watch.actorType} Actors ${if (watch.isAdded) "as they start" else "once they are removed while their Scene plays"}, so that the Event runs on the next frame.")
             appendLine("     */")
             appendLine("    fun ${watch.notifyFunction}() {")
             appendLine("        if (!isInSceneEditor) ${fieldOf(watch)}.fetchAndAddAt(${watch.index}, 1)")

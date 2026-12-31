@@ -43,7 +43,7 @@ class CustomEventsOverviewTest {
     @Test
     fun aTypeWhoseKotlinSendsItIsASender() {
         val game = ManagerTypeDefinition("Game", events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin("scenes.sendHit()")))))
-        val menu = ManagerTypeDefinition("Menu", kotlinUi = "Button(onClick = { scenes.queueHit() }) {}")
+        val menu = ManagerTypeDefinition("Menu", kotlinUi = "Button(onClick = { scenes.sendHit() }) {}")
         val other = ManagerTypeDefinition("Other", kotlinUi = "Text(\"sendHit\")")
         assertEquals(listOf(game, menu), useOf(CustomEventDefinition("Hit"), listOf(game, menu, other)).senders)
     }

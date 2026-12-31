@@ -57,7 +57,7 @@ public object CustomEventNaming {
     public fun senderOf(name: String): String = "send$name"
 
     /**
-     * The function of `GeneratedScenes` sending the custom Event [name] at the start of the next frame.
+     * The function of `GeneratedScenes` sending the custom Event [name] once the Actors being added have started.
      */
     public fun queuerOf(name: String): String = "queue$name"
 

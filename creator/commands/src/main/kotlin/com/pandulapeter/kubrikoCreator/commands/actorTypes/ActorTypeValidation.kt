@@ -70,7 +70,6 @@ import com.pandulapeter.kubrikoCreator.commands.conversations.validateConversati
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validateCallAgainstLoops
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validateReceivingEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.validateSend
-import com.pandulapeter.kubrikoCreator.commands.customEvents.validateSendsOffTheFrame
 import com.pandulapeter.kubrikoCreator.commands.storylines.validateBeatName
 import com.pandulapeter.kubrikoCreator.commands.storylines.validateStoryNames
 import com.pandulapeter.kubrikoCreator.context.rules.ProjectRules
@@ -269,9 +268,8 @@ private fun validateBlock(block: BlockDefinition, event: EventDefinition, scope:
     ?: validateStoryNames(block, scope)
     ?: validateBlockValues(block, scope)
     ?: (block as? BlockDefinition.SwitchState)?.let { validateCarriedHandedOn(it, scope) }
-    ?: (block as? BlockDefinition.SendEvent)?.let { validateSend(it, event.type, scope) }
+    ?: (block as? BlockDefinition.SendEvent)?.let { validateSend(it, scope) }
     ?: validateCallAgainstLoops(block, scope)
-    ?: validateSendsOffTheFrame(block, event.type, scope)
 
 private fun validateBlockValues(block: BlockDefinition, scope: BlockScope): Rejection? = when {
     block is ConditionBlock && block.condition.leaves.any { !ConditionKind.of(it).isAvailableIn(scope.kind) } -> Rejection(PlacementProblem.CONDITION_NOT_ALLOWED)

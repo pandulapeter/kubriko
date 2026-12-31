@@ -201,7 +201,7 @@ class EveryContentRuleReachesTheAiTest {
         CommandProblem.SPEED_RANDOM_EVERY_FRAME, CommandProblem.SCALE_NEGATIVE, CommandProblem.OPACITY_OUT_OF_RANGE,
         CommandProblem.VOLUME_OUT_OF_RANGE, CommandProblem.ZOOM_OUT_OF_RANGE, CommandProblem.SIZE_NEGATIVE, CommandProblem.SHAKE_NEGATIVE,
         CommandProblem.NUMBER_EDGE_NOT_TAKEN, CommandProblem.NUMBER_EDGE_ACROSS, CommandProblem.CUSTOM_BLOCK_RECURSION,
-        CommandProblem.CUSTOM_EVENT_LOOP, CommandProblem.CUSTOM_EVENT_SENT_OFF_THE_FRAME, CommandProblem.ARGUMENT_OF_OTHER_KIND,
+        CommandProblem.CUSTOM_EVENT_LOOP, CommandProblem.ARGUMENT_OF_OTHER_KIND,
         CommandProblem.NEW_ACTOR_VALUES_WITHOUT_TYPE, CommandProblem.NEW_ACTOR_VALUE_OF_OTHER_KIND, CommandProblem.NEW_ACTOR_VALUE_REPEATED,
         CommandProblem.ARGUMENT_REPEATED, CommandProblem.PROJECT_BLOCK_ROUTINE, CommandProblem.PROJECT_BLOCK_TIMER,
         CommandProblem.CONVERSATION_TIMER, CommandProblem.CONVERSATION_PARTNER_NOT_FITTING, CommandProblem.SECTION_NAME_TAKEN,

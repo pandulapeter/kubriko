@@ -205,7 +205,7 @@ internal class StateCode(
     fun StringBuilder.appendCarriedChecks() {
         if (!carries) return
         carried.forEach { (state, _) -> appendLine("        ${carriedFieldOf(state)}.let { if (it != null && it.$REMOVED_FIELD) ${StateNaming.SWITCH_FUNCTION}($FIRST_STATE_FIELD) }") }
-        appendLine(ActorClassCode.REMOVED_GUARD)
+        appendLine(StartsCode.IDLE_GUARD)
     }
 
     /**
@@ -214,7 +214,7 @@ internal class StateCode(
     fun StringBuilder.appendWaitingStart() {
         if (!boundsStarts) return
         appendLine("        if ($IS_START_WAITING_FIELD) $START_FUNCTION_CALL")
-        appendLine(ActorClassCode.REMOVED_GUARD)
+        appendLine(StartsCode.IDLE_GUARD)
     }
 
     /**
@@ -254,7 +254,7 @@ internal class StateCode(
         } else {
             appendEnding()
         }
-        if (startedCalls.isNotEmpty()) appendLine("        if (!$REMOVED_FIELD) $START_FUNCTION_CALL")
+        if (startedCalls.isNotEmpty()) appendLine("        if (!${StartsCode.IDLE_FIELD}) $START_FUNCTION_CALL")
         appendLine("    }")
         if (carries) appendCarryFunctions()
         if (startedCalls.isNotEmpty()) {
@@ -336,7 +336,7 @@ internal class StateCode(
      */
     fun StringBuilder.appendRoutines(isAfterEvents: Boolean) {
         if (routineCalls.isEmpty()) return
-        if (isAfterEvents) appendLine(ActorClassCode.REMOVED_GUARD)
+        if (isAfterEvents) appendLine(StartsCode.IDLE_GUARD)
         appendWhen(routineCalls, indent = "        ")
     }
 
@@ -374,7 +374,7 @@ internal class StateCode(
         appendLine("    private fun ${EventFunctions.dispatcherOf(dispatch.unlimited).signature} {")
         if (dispatch.hasUnlimited) {
             appendLine("        ${dispatch.unlimited.call}")
-            if (!dispatch.isRemoval) appendLine(ActorClassCode.REMOVED_GUARD)
+            if (!dispatch.isRemoval) appendLine(StartsCode.IDLE_GUARD)
         }
         appendWhen(dispatch.branches.map { (state, function) -> state to callOf(state, function, runsAsItGoes = dispatch.isRemoval) }, indent = "        ")
         appendLine("    }")

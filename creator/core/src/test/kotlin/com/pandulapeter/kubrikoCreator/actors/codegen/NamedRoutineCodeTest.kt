@@ -39,10 +39,10 @@ class NamedRoutineCodeTest {
         assertContains(
             code,
             "        onEveryFrame(deltaTimeInMilliseconds)\n        val _runPatrolRoutineRunBefore = _runPatrolRoutineRun\n" +
-                "        if (_runPatrolRoutineStep != -1 && _runPatrolRoutineRun == _runPatrolRoutineRunBefore && !isRemoved) runPatrolRoutine(deltaTimeInMilliseconds)\n",
+                "        if (_runPatrolRoutineStep != -1 && _runPatrolRoutineRun == _runPatrolRoutineRunBefore && !_isIdle) runPatrolRoutine(deltaTimeInMilliseconds)\n",
         )
         assertContains(code, "    private fun runPatrolRoutine(deltaTimeInMilliseconds: Int) {\n        val _run = _runPatrolRoutineRun\n        var _waitOvershoot = 0\n        while (true) {\n            when (_runPatrolRoutineStep) {\n")
-        assertContains(code, "_runPatrolRoutineWait = (2000 - _waitOvershoot).coerceAtLeast(0)\n                    _waitOvershoot = 0\n                    if (_run != _runPatrolRoutineRun || isRemoved) return\n                    _runPatrolRoutineStep = 1\n")
+        assertContains(code, "_runPatrolRoutineWait = (2000 - _waitOvershoot).coerceAtLeast(0)\n                    _waitOvershoot = 0\n                    if (_run != _runPatrolRoutineRun || _isIdle) return\n                    _runPatrolRoutineStep = 1\n")
     }
 
     @Test
@@ -105,7 +105,7 @@ class NamedRoutineCodeTest {
             val code = codeOf(starter, started)
             val field = "_run${started.replaceFirstChar { it.uppercase() }}Routine"
             assertContains(code, "        val ${field}RunBefore = ${field}Run\n")
-            assertContains(code, "if (${field}Step != -1 && ${field}Run == ${field}RunBefore && !isRemoved)")
+            assertContains(code, "if (${field}Step != -1 && ${field}Run == ${field}RunBefore && !_isIdle)")
             assertTrue(code.indexOf("val ${field}RunBefore") < code.indexOf("if (_run${starter.replaceFirstChar { it.uppercase() }}RoutineStep != -1"), "Noted before $starter runs.")
         }
     }

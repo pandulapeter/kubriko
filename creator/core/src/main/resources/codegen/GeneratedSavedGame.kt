@@ -115,6 +115,12 @@ abstract class GeneratedSavedGame(protected val isInSceneEditor: Boolean) : Mana
      */
     private val owed = ArrayList<String>()
     private var owedValues = GeneratedSavedValues()
+
+    /**
+     * The Actors of [owed] members that came on the last frame: what one does as it starts, which it may only do on the frame after
+     * it came, would replace what it is given before.
+     */
+    private val arrived = HashMap<String, Actor>()
     private lateinit var cast: GeneratedCast
 
     /**
@@ -327,6 +333,7 @@ abstract class GeneratedSavedGame(protected val isInSceneEditor: Boolean) : Mana
         newGameScene = null
         isElsewhere = false
         owed.clear()
+        arrived.clear()
         startingValues = values
         holdStorylines(true)
         if (scene == null) {
@@ -429,9 +436,10 @@ abstract class GeneratedSavedGame(protected val isInSceneEditor: Boolean) : Mana
         while (--index >= 0) {
             val member = owed[index]
             val actors = cast.actorsOf(member)
-            if (actors.isNotEmpty()) {
+            if (actors.isNotEmpty() && arrived.put(member, actors[0]) === actors[0]) {
                 loadMember(member, actors[0], members.getValue(member), owedValues)
                 owed.removeAt(index)
+                arrived.remove(member)
             }
         }
     }

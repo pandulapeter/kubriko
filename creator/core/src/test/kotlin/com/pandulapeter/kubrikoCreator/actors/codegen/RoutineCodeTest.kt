@@ -60,11 +60,11 @@ class RoutineCodeTest {
             |                0 -> {
             """.trimMargin(),
         )
-        assertContains(code, "                    _routineWhilePatrollingWait = (1500 - _waitOvershoot).coerceAtLeast(0)\n                    _waitOvershoot = 0\n                    if (_run != _routineRun || isRemoved) return\n                    _routineStep = 1\n                    return\n")
+        assertContains(code, "                    _routineWhilePatrollingWait = (1500 - _waitOvershoot).coerceAtLeast(0)\n                    _waitOvershoot = 0\n                    if (_run != _routineRun || _isIdle) return\n                    _routineStep = 1\n                    return\n")
         assertContains(
             code,
             "                1 -> {\n                    _routineWhilePatrollingWait -= deltaTimeInMilliseconds\n                    if (_routineWhilePatrollingWait > 0) return\n                    _waitOvershoot = -_routineWhilePatrollingWait\n                    velocity = SceneOffset.Zero\n" +
-                "                    if (_run != _routineRun || isRemoved) return\n                    _routineStep = -1\n                    return\n                }\n                else -> return\n",
+                "                    if (_run != _routineRun || _isIdle) return\n                    _routineStep = -1\n                    return\n                }\n                else -> return\n",
         )
     }
 
@@ -94,10 +94,10 @@ class RoutineCodeTest {
     @Test
     fun theStatesRoutineRunsAfterTheEveryFrameEventsAndStartsAgainWhenTheStateDoes() {
         val code = guard(TimeBlock.Wait(), events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(log))))
-        assertContains(code, "        onEveryFrame(deltaTimeInMilliseconds)\n        if (isRemoved) return\n        when (currentState) {\n            STATE_PATROLLING -> routineWhilePatrolling(deltaTimeInMilliseconds)\n        }\n")
+        assertContains(code, "        onEveryFrame(deltaTimeInMilliseconds)\n        if (_isIdle) return\n        when (currentState) {\n            STATE_PATROLLING -> routineWhilePatrolling(deltaTimeInMilliseconds)\n        }\n")
         assertContains(code, "    private var _routineStep = 0\n    private var _routineRun = 0\n")
         assertContains(code, "        currentState = state\n        _routineStep = 0\n        _routineRun++\n")
-        assertFalse("if (isRemoved) return\n        if (isRemoved) return" in guard(TimeBlock.Wait()))
+        assertFalse("if (_isIdle) return\n        if (_isIdle) return" in guard(TimeBlock.Wait()))
     }
 
     @Test

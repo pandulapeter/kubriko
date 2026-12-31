@@ -241,8 +241,7 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   how many renames had been seen when what it holds was there, and follows the later ones as it puts that back
   (`KotlinWordHistory.renamingSince`); a conversation's turn puts back files, whose Blocks call whatever has the name.
 - **Custom Events** share the custom Blocks' parameter model. One whose receivers would send it again at once is refused
-  (`CustomEventGraph`), and so is a Send in a custom Block that an added Event runs (`isRunOffTheFrame`), since one
-  function for every caller can't wait for the next frame.
+  (`CustomEventGraph`).
 - **An Event, Block, or text is followed by its `Place`**, kept in memory only, so that an edit waiting for its turn reaches the
   thing it was asked for (`FollowedType`). Whatever changes a list of Blocks hands their places on (`withBlocks`,
   `withBlocksChanged`, `withBlocksKept`, `withBlocksExpanded`; `BlockPlacesSourceTest`), since otherwise only what is alone of its kind is found again, and a copy starts

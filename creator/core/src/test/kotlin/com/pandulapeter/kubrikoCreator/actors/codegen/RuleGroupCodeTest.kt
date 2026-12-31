@@ -54,7 +54,7 @@ class RuleGroupCodeTest {
         assertEquals(listOf(false, false, true, true), rules.map { it.isUnconditional })
         val code = generate(dog, listOf(animal))
         assertContains(code, "    override fun onDecideStateCalm(_first: Int) {\n        if (KubrikoWiring.random.nextFloat() * 100f < 50f) {\n            if (_first < _heldAt) {\n")
-        assertContains(code, "        super.onDecideStateCalm(_first + 1)\n        if (_isDecided || isRemoved) return\n        if (_first + 2 < _heldAt) {\n            switchState(STATE_PLAYING, byRule = true)\n")
+        assertContains(code, "        super.onDecideStateCalm(_first + 1)\n        if (_isDecided || _isIdle) return\n        if (_first + 2 < _heldAt) {\n            switchState(STATE_PLAYING, byRule = true)\n")
         assertContains(code, "        _isDecided = true\n        return\n    }\n")
         assertFalse("override fun onDecideStateDanger" in code)
     }
@@ -79,12 +79,12 @@ class RuleGroupCodeTest {
         val dogCode = generate(dog, listOf(animal, cat))
         assertContains(
             dogCode,
-            "    override fun _decideState() {\n        _isDecided = false\n        onDecideStateDanger(0)\n        if (_isDecided || isRemoved) return\n" +
-                "        onDecideStateCalm(2)\n        if (_isDecided || isRemoved) return\n        onDecideStatePlay(3)\n    }\n",
+            "    override fun _decideState() {\n        _isDecided = false\n        onDecideStateDanger(0)\n        if (_isDecided || _isIdle) return\n" +
+                "        onDecideStateCalm(2)\n        if (_isDecided || _isIdle) return\n        onDecideStatePlay(3)\n    }\n",
         )
         assertFalse("_decideState" in generate(cat, listOf(animal, dog)))
         val animalCode = generate(animal, listOf(dog, cat))
-        assertContains(animalCode, "    protected open fun _decideState() {\n        _isDecided = false\n        onDecideStateDanger(0)\n        if (_isDecided || isRemoved) return\n        onDecideStateCalm(1)\n    }\n")
+        assertContains(animalCode, "    protected open fun _decideState() {\n        _isDecided = false\n        onDecideStateDanger(0)\n        if (_isDecided || _isIdle) return\n        onDecideStateCalm(1)\n    }\n")
         assertContains(animalCode, "    protected open fun onDecideStatePlay(_first: Int) {\n    }\n")
         assertContains(animalCode, "        is Dog -> when (state) {\n            STATE_IDLE -> 2\n            STATE_RUNNING -> 0\n            STATE_FLEEING -> 1\n            STATE_PLAYING -> 3\n            else -> 4\n        }\n")
     }

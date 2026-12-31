@@ -13,7 +13,6 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.RoutineBlock
 import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
-import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 
 /**
  * What a class has for its named routines ([RoutineCode]): where each has got to, and what runs, starts, and stops it.
@@ -47,7 +46,7 @@ internal object NamedRoutineCode {
     fun StringBuilder.appendCalls(routines: List<Pair<String, String>>, isActor: Boolean) {
         routines.forEach { (routine, call) ->
             val isRunning = "${RoutineNaming.stepFieldOf(routine)} != ${RoutineCode.ENDED} && ${RoutineNaming.runFieldOf(routine)} == ${runBeforeOf(routine)}"
-            appendLine("        if ($isRunning${if (isActor) " && !$REMOVED_FIELD" else ""}) $call")
+            appendLine("        if ($isRunning${if (isActor) " && !${StartsCode.IDLE_FIELD}" else ""}) $call")
         }
     }
 

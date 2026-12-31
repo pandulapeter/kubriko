@@ -19,13 +19,13 @@ the actors and codegen packages' `CLAUDE.md` say a Block, condition, value, or E
   its state, its place, and Properties its Blocks change. A new subject adds types rather than Blocks to another's, so
   no subject's tests change with it, and no type may add Actors without end.
 - **`playableGameTest { }`** (`PlayableGame.kt`) is the only way a game of `PlayableTypes` starts: the Managers `Game.kt` makes, a seeded
-  random, and no Scene, so a test places its Actors (`place`). Time is the kit's (`advanceFrames`, `advanceBy`,
+  random, and no Scene, so a test places its Actors (`place`, which plays the frame they start on; `placeTogether` for several of the same age). Time is the kit's (`advanceFrames`, `advanceBy`,
   `advanceUntil`), a frame 16 ms long unless the test asks for another (`frameDurationInMilliseconds`). It never opens the
   storage saved games are in, and starts at once as if there were none, unless `isStorageAwaited`; `show` of `GameStorage`
   opens it, which a test keeps in memory from run to run. The Village's tests
   play `:creator:fixture-village` through `villageGameTest { }` (`VillageGame.kt`), once its Scene is there.
 - **A Scene** is one of the fixture's (`ScenesTypes.scenes`, written where a game reads them). `goToScene` plays frames
-  until `GeneratedScenes.shownScene` names it: its file is read on another thread in real time, so the number of frames
+  until it is shown and its Actors have started: its file is read on another thread in real time, so the number of frames
   a load takes is never what a test asserts, and only the kit's limit of real time bounds the wait. A Scene that appears
   while the game runs is written into the empty folder the test task puts on the classpath
   (`kubrikoCreator.appearingResources`), and deleted again by the test.

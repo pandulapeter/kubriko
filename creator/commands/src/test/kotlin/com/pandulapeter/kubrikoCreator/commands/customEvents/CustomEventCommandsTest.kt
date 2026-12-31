@@ -276,11 +276,11 @@ class CustomEventCommandsTest {
         val context = commandContext(receiver).also { context -> listOf(ping, pong).forEach { context.blockTypes!!.putCustomEvent(it) } }
         assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_LOOP, "Ping"), AddBlock.validate(context, AddBlock.Input("Echo", 1, BlockDefinition.SendEvent("Ping"))))
         assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_LOOP, "Ping"), AddBlock.validate(context, AddBlock.Input("Echo", 0, BlockDefinition.SendEvent("Ping"))))
-        assertNull(AddBlock.validate(context, AddBlock.Input("Echo", 2, BlockDefinition.SendEvent("Ping"))), "An added Event's Send waits for the next frame.")
+        assertNull(AddBlock.validate(context, AddBlock.Input("Echo", 2, BlockDefinition.SendEvent("Ping"))), "Nothing Ping leads to runs an added Event.")
     }
 
     @Test
-    fun aCustomBlockAnAddedEventRunsCantSendAtOnceWhileTheEventItselfSendsForTheNextFrame() = runTest {
+    fun aCustomBlockAnAddedEventRunsSends() = runTest {
         val ping = CustomEventDefinition("Ping")
         val spawner = ActorTypeDefinition(
             "Spawner",
@@ -292,11 +292,9 @@ class CustomEventCommandsTest {
             ),
         )
         val context = commandContext(spawner).also { it.blockTypes!!.putCustomEvent(ping) }
-        assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_SENT_OFF_THE_FRAME, "Ping"), AddBlock.validate(context, AddBlock.Input("Spawner", 2, BlockDefinition.CallBlock("announce"))))
-        assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_SENT_OFF_THE_FRAME, "Ping"), AddBlock.validate(context, AddBlock.Input("Spawner", 1, BlockDefinition.SendEvent("Ping"))))
-        assertEquals(Rejection(CommandProblem.CUSTOM_EVENT_SENT_OFF_THE_FRAME, "Ping"), AddBlock.validate(context, AddBlock.Input("Spawner", 1, BlockDefinition.CallBlock("announce"))))
-        assertNull(AddBlock.validate(context, AddBlock.Input("Spawner", 2, BlockDefinition.SendEvent("Ping"))), "The added Event's own Send waits for the next frame.")
-        assertNull(AddBlock.validate(context, AddBlock.Input("Spawner", 3, BlockDefinition.CallBlock("announce"))), "Every frame runs on the frame.")
+        assertNull(AddBlock.validate(context, AddBlock.Input("Spawner", 2, BlockDefinition.CallBlock("announce"))))
+        assertNull(AddBlock.validate(context, AddBlock.Input("Spawner", 1, BlockDefinition.SendEvent("Ping"))))
+        assertNull(AddBlock.validate(context, AddBlock.Input("Spawner", 1, BlockDefinition.CallBlock("announce"))))
     }
 
     @Test

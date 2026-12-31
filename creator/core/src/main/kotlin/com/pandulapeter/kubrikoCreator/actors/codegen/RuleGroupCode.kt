@@ -16,7 +16,6 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.RuleGroupNaming
-import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 import com.pandulapeter.kubrikoCreator.actors.scopesOf
 
 /**
@@ -102,7 +101,7 @@ internal class RuleGroupCode(
         appendLine("        $DECIDED_FIELD = false")
         var first = 0
         groupsOf(typeName).forEachIndexed { index, group ->
-            if (index > 0) appendLine("        $STOP_LINE")
+            if (index > 0) appendLine("        ${stopLineIn(scopeOf(typeName))}")
             appendLine("        ${hookOf(group).call.replace("($FIRST_PARAMETER)", "($first)")}")
             first += rulesOf(typeName, group).size
         }
@@ -123,8 +122,8 @@ internal class RuleGroupCode(
          * The lines of a Run the parent's Event Block among the rules of a group, whose call to the parent's hook is
          * [parentCall], running the parent's rules of the group from [position] and ending the group if one decided.
          */
-        fun parentRulesLinesOf(parentCall: String, position: String): List<String> =
-            listOf(parentCall.replace("($FIRST_PARAMETER)", "($position)"), STOP_LINE)
+        fun parentRulesLinesOf(parentCall: String, position: String, scope: BlockScope): List<String> =
+            listOf(parentCall.replace("($FIRST_PARAMETER)", "($position)"), stopLineIn(scope))
 
         private fun isGenerated(event: EventDefinition) =
             event.type == EventType.DECIDE_STATE && event.trigger.group?.let(RuleGroupNaming::isValid) != false
@@ -145,6 +144,6 @@ internal class RuleGroupCode(
         const val DECIDER: String = "_decideState()"
 
         private const val DECIDED_FIELD = "_isDecided"
-        private const val STOP_LINE = "if ($DECIDED_FIELD || $REMOVED_FIELD) return"
+        private fun stopLineIn(scope: BlockScope) = "if ($DECIDED_FIELD || ${StartsCode.idleIn(scope)}) return"
     }
 }

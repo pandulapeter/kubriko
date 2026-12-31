@@ -42,12 +42,12 @@ class InteractionCodeTest {
     @Test
     fun anActorOfferingAnInteractionIsAnInteractableHandingItsEventsTheActorThatInteracts() {
         val code = generate(door)
-        assertContains(code, "class Door private constructor(state: State) : Batched, Editable<Door>, GeneratedNamedActor, GeneratedInteraction.Interactable {")
+        assertContains(code, "class Door private constructor(state: State) : Batched, Editable<Door>, GeneratedStarts.Startable, GeneratedNamedActor, GeneratedInteraction.Interactable {")
         assertContains(
             code,
             """
             |    override fun _offer(interactor: Actor): Boolean {
-            |        if (isRemoved) return false
+            |        if (_isIdle) return false
             |        _isOffered = false
             |        val other = interactor as? Player ?: return false
             |        onOfferInteraction(other)
@@ -73,7 +73,7 @@ class InteractionCodeTest {
             code,
             """
             |    override fun _onInteractedWith(interactor: Actor) {
-            |        if (isRemoved) return
+            |        if (_isIdle) return
             |        val other = interactor as? Player ?: return
             |        onInteractedWith(other)
             |    }
@@ -100,7 +100,7 @@ class InteractionCodeTest {
             code,
             """
             |    override fun onGamepadButtonPressed(gamepad: com.pandulapeter.kubriko.gamepadInput.GamepadState, button: com.pandulapeter.kubriko.gamepadInput.GamepadButton) {
-            |        if (isRemoved) return
+            |        if (_isIdle) return
             |        if (!stateManager.isRunning.value) return
             |        if (button == com.pandulapeter.kubriko.gamepadInput.GamepadButton.SOUTH) _interaction.interact(this)
             |    }

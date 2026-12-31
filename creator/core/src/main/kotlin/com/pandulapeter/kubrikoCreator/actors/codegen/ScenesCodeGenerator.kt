@@ -174,7 +174,7 @@ public object ScenesCodeGenerator {
             |    ${if (isSaving) "internal" else "private"} val firstScene: String? = null,
             |    val isInSceneEditor: Boolean = false,
             |    private val managerActors: List<Actor> = emptyList(),
-            |) : Manager() {
+            |) : Manager(), ${StartsCode.NAME}.${StartsCode.OWNER_INTERFACE} {
             |    private val actorManager by manager<ActorManager>()
             |    private val serializationManager by manager<SerializationManager<EditableMetadata<*>, Editable<*>>>()
             |    private val viewportManager by manager<ViewportManager>()
@@ -232,9 +232,9 @@ public object ScenesCodeGenerator {
         appendLine(
             CameraCode.members(
                 firstOnUpdate = buildString {
+                    appendLine("        ${CustomEventDelivery.STARTS}.startWaiting()")
                     appendLine("        shownScene = loadedScene")
                     if (isSaving) appendLine("        ${SceneLoadingCode.ARRIVE_ANEW_CALL}")
-                    with(delivery) { appendSendingQueued() }
                 },
                 hasStaying = hasStaying,
             ),

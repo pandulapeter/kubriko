@@ -145,7 +145,7 @@ class MovingCodeTest {
                     _routineWhileIdleWalk0Leg = 0
                     _routineWhileIdleWalk0Place0X = _start.x.raw
                     _routineWhileIdleWalk0Place0Y = _start.y.raw
-                    if (_run != _routineRun || isRemoved) return
+                    if (_run != _routineRun || _isIdle) return
                     _routineStep = 1
                     continue
                 }

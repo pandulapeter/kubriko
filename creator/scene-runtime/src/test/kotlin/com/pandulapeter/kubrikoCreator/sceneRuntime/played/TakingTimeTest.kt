@@ -366,9 +366,10 @@ class TakingTimeTest {
 
     @Test
     fun everyActorTypeWaitsForTheSharedCustomBlocksThatTakeTime() = playableGameTest {
-        val napper = place(Napper.metadata)
-        val snoozer = place(Snoozer.metadata)
-        val lodger = place(Lodger.metadata)
+        val napper = unplaced(Napper.metadata)
+        val snoozer = unplaced(Snoozer.metadata)
+        val lodger = unplaced(Lodger.metadata)
+        placeTogether(napper, snoozer, lodger)
         advanceFrames(SHORT_WAIT_FRAMES)
         assertEquals(0f to 0f, snoozer.snoozes to lodger.unpacks)
         advanceFrames()

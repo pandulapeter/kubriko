@@ -42,11 +42,12 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.GeneratedFile
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinManagerCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ManagerTypeCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.NavigationCode
+import com.pandulapeter.kubrikoCreator.actors.codegen.OlderRoots
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
-import com.pandulapeter.kubrikoCreator.actors.codegen.RuleCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SavingCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.SizeCode
+import com.pandulapeter.kubrikoCreator.actors.codegen.StartsCode
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectFormat
 import com.pandulapeter.kubrikoCreator.project.ProjectRoot
@@ -330,7 +331,7 @@ public class BlockTypeStore private constructor(
             kotlinParents = generation.kotlin.parents,
             navigatingActorTypeNames = pluginManagers.navigatingActorTypeNames,
             conversations = project.conversations,
-            rootsNotingNoRule = family.namesWithChildren.filterTo(HashSet()) { it !in overwriting && generatedCode.isKeptWithout(it, RuleCode.DECIDED_BY_FIELD) },
+            olderRoots = OlderRoots.of(family.namesWithChildren.filterTo(HashSet()) { it !in overwriting }, generatedCode::isKeptWithout),
         )
         generatedDirectory.mkdirs()
         typeCode.begin(ProjectShape.of(settings.packageName, receivable, generation.converted, generation.kotlin, generation.kubrikoVersion, project.definitions, families, pluginManagers.usesSaving))
@@ -372,7 +373,7 @@ public class BlockTypeStore private constructor(
             savedNames = generation.savedNames,
         )
         val hasConversations = GeneratedSupportFiles.needsConversations(project.conversations, receivable, generation.kotlin)
-        neededManagers = managerTypes.map { it.name } + pluginManagers.managerNames + generation.kotlin.managers + ActorListsCode.NAME + listOfNotNull(CastCode.NAME.takeIf { GeneratedSupportFiles.needsCast(family, hasConversations, pluginManagers, generation.kotlin) }, SavingCode.NAME.takeIf { pluginManagers.usesSaving }, ConversationsCode.NAME.takeIf { hasConversations })
+        neededManagers = managerTypes.map { it.name } + pluginManagers.managerNames + generation.kotlin.managers + StartsCode.NAME + ActorListsCode.NAME + listOfNotNull(CastCode.NAME.takeIf { GeneratedSupportFiles.needsCast(family, hasConversations, pluginManagers, generation.kotlin) }, SavingCode.NAME.takeIf { pluginManagers.usesSaving }, ConversationsCode.NAME.takeIf { hasConversations })
         val removedLeftovers = generatedCode.removeLeftovers(typeNames)
         lastGeneration = generation
         return found(typeNames, removedLeftovers)

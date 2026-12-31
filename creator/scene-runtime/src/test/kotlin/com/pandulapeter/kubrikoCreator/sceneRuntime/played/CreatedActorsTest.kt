@@ -46,7 +46,7 @@ class CreatedActorsTest {
         val nomad = assertIs<Nomad>(GeneratedActorTypes.create("Nomad", values))
         val asGiven = values + mapOf("value" to 5f, "numbers" to listOf(1f, 2.5f), "rests" to 0f, "roams" to 0f, "steps" to 0f)
         assertEquals(asGiven, GeneratedActorTypes.valuesOf(nomad))
-        add(nomad)
+        placeTogether(nomad)
         advanceFrames(50)
         assertEquals(0f to 1f, nomad.rests to nomad.roams, "Only the state it starts in starts.")
         assertEquals(30f + 50 * 1.6f, nomad.body.position.x.raw, 0.1f)

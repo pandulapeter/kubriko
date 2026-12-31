@@ -53,15 +53,27 @@ internal fun playableGameTest(
 
 /**
  * Adds an Actor of the type whose [metadata] is given at [x], [y], as placing one in a Scene does, with the values the
- * type's Properties start with.
+ * type's Properties start with, and plays the frame it starts on.
  */
 internal fun <T> GameTest.place(metadata: EditableMetadata<T>, x: Float = 0f, y: Float = 0f): T where T : Editable<T>, T : Actor =
-    metadata.instantiate(SceneOffset(x.sceneUnit, y.sceneUnit)).restore().also { add(it) }
+    unplaced(metadata, x, y).also { placeTogether(it) }
 
 /**
- * Goes to the Scene called [name], as the Go to Scene Block does, and plays on until it is shown: until
- * [GeneratedScenes.shownScene] names it, which happens on the frame after its Actors were handed to Kubriko, so they are
- * in the Scene once this returns. The file is read on another thread, in real time, so how many frames that takes
+ * What [place] adds, to be added by the test itself.
+ */
+internal fun <T> unplaced(metadata: EditableMetadata<T>, x: Float = 0f, y: Float = 0f): T where T : Editable<T>, T : Actor =
+    metadata.instantiate(SceneOffset(x.sceneUnit, y.sceneUnit)).restore()
+
+/**
+ * Adds [actors] and plays the frame they all start on.
+ */
+internal fun GameTest.placeTogether(vararg actors: Actor) {
+    add(*actors)
+    advanceFrames()
+}
+
+/**
+ * Goes to the Scene called [name], as the Go to Scene Block does, and plays on until it is shown and its Actors have started. The file is read on another thread, in real time, so how many frames that takes
  * differs from run to run, and only the kit's own limit of real time bounds it.
  */
 internal fun GameTest.goToScene(name: String) {
@@ -70,10 +82,10 @@ internal fun GameTest.goToScene(name: String) {
 }
 
 /**
- * Plays on until [GeneratedScenes.shownScene] names [name], however many frames that takes ([goToScene]).
+ * Plays on until the Scene [name] is shown and settled, however many frames that takes ([goToScene]).
  */
 internal fun GameTest.awaitScene(name: String) {
-    advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { manager<GeneratedScenes>().shownScene == name }
+    advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { manager<GeneratedScenes>().run { shownScene == name && isSceneSettled } }
 }
 
 /**

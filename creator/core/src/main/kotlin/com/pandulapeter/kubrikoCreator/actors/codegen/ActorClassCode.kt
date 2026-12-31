@@ -46,11 +46,6 @@ internal object ActorClassCode {
     const val LEFT_FIELD = "_hasLeft"
 
     /**
-     * Skips the rest of a function for an Actor that a Block removed, since removing only happens after the frame.
-     */
-    const val REMOVED_GUARD = "        if ($REMOVED_FIELD) return"
-
-    /**
      * Whether the Actor was removed: by a Block, set right away, while removing happens after the frame, so until then it
      * neither updates nor collides, and can't be hit, or score, twice, or in any other way, once it left ([LEFT_FIELD]).
      */
@@ -214,7 +209,7 @@ internal object ActorClassCode {
 
     /**
      * The field of how many times the Scene had changed when the Actor was added, which `GeneratedScenes` reads too
-     * ([SceneLoadingCode.MEMBER_INTERFACE]), and a family's children as they queue custom Events.
+     * ([SceneLoadingCode.MEMBER_INTERFACE]).
      */
     fun StringBuilder.appendSceneChangesField() {
         appendLine()

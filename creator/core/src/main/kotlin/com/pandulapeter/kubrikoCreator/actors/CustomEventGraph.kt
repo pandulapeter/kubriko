@@ -11,9 +11,7 @@ package com.pandulapeter.kubrikoCreator.actors
 
 /**
  * What sends what among the custom Events of [types]: a custom Event leads to every one the Events receiving it send at
- * once, in their own Blocks or in the custom Blocks they run (through [calls]). A Send that waits for the next frame (from
- * an Actor's added Event) leads nowhere, since it can't run its receivers again within the frame. A custom Event that
- * leads back to itself would run its receivers forever, so the commands refuse what would make one ([wouldLoop]).
+ * once, in their own Blocks or in the custom Blocks they run (through [calls]). A custom Event that leads back to itself would run its receivers forever, so the commands refuse what would make one ([wouldLoop]).
  */
 public class CustomEventGraph(
     private val types: List<BlockTypeDefinition>,
@@ -37,10 +35,6 @@ public class CustomEventGraph(
                 }
             }
         }
-    }
-
-    private val offTheFrameCalls: Set<CustomBlockCalls.Key> by lazy {
-        types.flatMapTo(HashSet()) { type -> type.events.filter { CustomEvents.isSentNextFrame(it.type, type.kind) }.flatMap { calledBy(type.name, it.blocks) } }
     }
 
     private val sends: Map<String, Set<String>> by lazy {
@@ -83,12 +77,6 @@ public class CustomEventGraph(
      * The custom Events whose receivers run the custom Block [key], directly or through other custom Blocks.
      */
     public fun receivedRunning(key: CustomBlockCalls.Key): Set<String> = receiversCalls.filterValues { called -> called.any { calls.reaches(it, key) } }.keys
-
-    /**
-     * Whether an Event running off the game's frame (an Actor's added Event, [CustomEvents.isSentNextFrame]) runs the
-     * custom Block [key], directly or through other custom Blocks, so a Send in it would run its receivers on that thread.
-     */
-    public fun isRunOffTheFrame(key: CustomBlockCalls.Key): Boolean = offTheFrameCalls.any { calls.reaches(it, key) }
 
     /**
      * Whether Blocks running while the custom Events [running] are received would make one of them lead back to itself by

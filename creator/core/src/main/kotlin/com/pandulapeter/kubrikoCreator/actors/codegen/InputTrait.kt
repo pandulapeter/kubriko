@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.KotlinParent
-import com.pandulapeter.kubrikoCreator.actors.codegen.ActorClassCode.REMOVED_GUARD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_FIELD
 
 /**
@@ -104,7 +103,7 @@ internal enum class InputTrait(
                 input.functions.filter { it.key !in written && it.key in parent.overrides }.forEach { function ->
                     appendLine()
                     appendLine("    override fun ${function.name}(${function.parameters.joinToString { (name, type) -> "$name: $type" }}) {")
-                    appendLine(REMOVED_GUARD)
+                    appendLine(StartsCode.IDLE_GUARD)
                     appendLine(callLine(function.name, function.parameters.joinToString { it.first }))
                     appendLine("    }")
                 }

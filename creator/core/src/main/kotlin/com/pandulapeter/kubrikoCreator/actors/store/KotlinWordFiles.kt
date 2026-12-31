@@ -131,8 +131,8 @@ internal class KotlinWordFiles(private val rootDirectory: File, private val sour
      */
     private fun KotlinParent.leavesOpen(event: KotlinWord, classes: Map<String, KotlinClass>): Boolean {
         val declaring = types.mapNotNull(classes::get)
-        val generatedNames = setOf(KotlinEventCode.handlerName(event.functionName), KotlinEventCode.IN_GAME_FIELD)
-        if (event.functionName in overrides || declaring.any { type -> type.members.any { it.name in generatedNames } }) return false
+        val handlerName = KotlinEventCode.handlerName(event.functionName)
+        if (event.functionName in overrides || declaring.any { type -> type.members.any { it.name == handlerName } }) return false
         // A Property of the type and what its Event is given would be one name in its Blocks.
         if (properties.any { property -> event.asCustomEvent.parameters.any { it.name == property.name } }) return false
         return declaring.firstNotNullOfOrNull { type -> type.isOpen(event.functionName, event.parameters.map { it.kotlinType.substringAfterLast('.') }) } == true

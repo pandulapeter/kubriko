@@ -22,11 +22,6 @@ internal object ActorClassImports {
 
     const val SCENE_MEMBER = "${ScenesCodeGenerator.SCENES_NAME}.${SceneLoadingCode.MEMBER_INTERFACE}"
     const val CAMERA_FOLLOWER = "${ScenesCodeGenerator.SCENES_NAME}.${CameraCode.FOLLOWER_INTERFACE}"
-
-    /**
-     * Whether `onAdded` runs in the Scene editor, as a local starting with an underscore, which no Property's name can.
-     */
-    const val IS_IN_SCENE_EDITOR_LOCAL = "_isInSceneEditor"
     val TRAIT_IMPORTS = mapOf(
         "Batched" to "com.pandulapeter.kubriko.actor.traits.Batched",
         "Dynamic" to "com.pandulapeter.kubriko.actor.traits.Dynamic",

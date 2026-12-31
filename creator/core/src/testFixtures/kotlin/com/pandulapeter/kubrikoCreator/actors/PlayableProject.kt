@@ -28,7 +28,7 @@ object PlayableProject {
      */
     fun create(directory: File): BlockTypeStore {
         val store = FixtureProjectWriter.openProject(directory, PACKAGE_NAME)
-        (ScenesTypes.scenes + StorylineTypes.scenes + StayingTypes.scenes + CastTypes.scenes + ConversationTypes.scenes + SavingTypes.scenes).forEach { (name, actors) ->
+        (ScenesTypes.scenes + StorylineTypes.scenes + StayingTypes.scenes + CastTypes.scenes + ConversationTypes.scenes + SavingTypes.scenes + OrderTypes.scenes).forEach { (name, actors) ->
             File(directory, "src/commonMain/composeResources/${ScenesCodeGenerator.SCENE_DIRECTORY}/$name.json").apply { parentFile.mkdirs() }.writeText(SceneDocument.format(actors))
         }
         File(directory, PlayableKotlin.PATH).apply { parentFile.mkdirs() }.writeText(PlayableKotlin.text)

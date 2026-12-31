@@ -67,12 +67,11 @@ class CustomEventCodeTest {
 
     /**
      * Generated games tick from Compose's frames (`KubrikoWiring` passes no `TickSource`), on the thread key events and
-     * pointer events arrive on too, so only an Actor's added Event, which Kubriko runs on its own thread, sends for the
-     * next frame.
+     * pointer events arrive on too, so every Event but an Actor's added one may send at once.
      */
     @Test
-    fun onlyAnActorsAddedEventWaitsForTheNextFrame() {
-        val queued = BlockTypeKind.entries.flatMap { kind -> EventType.entries.filter { CustomEvents.isSentNextFrame(it, kind) }.map { kind to it } }
+    fun onlyAnActorsAddedEventQueuesItsSends() {
+        val queued = BlockTypeKind.entries.flatMap { kind -> EventType.entries.filter { CustomEvents.isSentLater(it, kind) }.map { kind to it } }
         assertEquals(listOf(BlockTypeKind.ACTOR to EventType.ADDED_TO_SCENE), queued)
         assertFalse("TickSource" in ManagerTypeCodeGenerator.generateWiring(listOf("Game"), "com.example.game"))
     }
@@ -94,12 +93,11 @@ class CustomEventCodeTest {
     }
 
     @Test
-    fun aSendFromASceneThatEndedIsDropped() {
-        val herald = ActorTypeDefinition("Herald", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.SendEvent("LevelUp")))))
-        val code = ScenesCodeGenerator.generate("com.example.game", delivery = CustomEventDelivery.of(listOf(herald), listOf(levelUp), ActorTypeFamily(listOf(herald))))
-        assertContains(code, "    fun queueLevelUp(_scene: Int, _receivers: Int, _actor: Actor?) {")
-        assertContains(code, "            _queuedLevelUp._scene[_index] = _scene\n")
-        assertContains(code, "            if (!_isQueued) return\n            if (_scene != sceneChanges) continue\n            this.sendLevelUp(_receivers, _actor)\n")
+    fun whatIsSentAsActorsStartWaitsForAllOfThemAndIsDroppedOnceItsSceneEnded() {
+        val code = ScenesCodeGenerator.generate("com.example.game", delivery = CustomEventDelivery.of(emptyList(), listOf(levelUp), ActorTypeFamily(emptyList())))
+        assertContains(code, "        if (_starts.isStarting) return queueLevelUp(sceneChanges, _receivers, _actor)\n")
+        assertContains(code, "    fun queueLevelUp(_scene: Int, _receivers: Int, _actor: Actor?) {\n        if (isInSceneEditor) return\n        _starts.afterStarts { if (_scene == sceneChanges) sendLevelUp(_receivers, _actor) }\n    }\n", message = "Whoever sends it, since a class changed by hand may.")
+        assertContains(code, "        _starts = GeneratedStarts.of(kubriko)\n")
     }
 
     @Test
@@ -119,7 +117,7 @@ class CustomEventCodeTest {
     }
 
     @Test
-    fun deliveringWalksTheActorsByIndexManagersFirstAndQueuesUnderAnInlineLockWithoutAllocatingOnceGrown() {
+    fun deliveringWalksTheActorsByIndexManagersFirstWithoutAllocating() {
         val enemy = ActorTypeDefinition("Enemy", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit")))
         val spawner = ActorTypeDefinition("Spawner", events = listOf(EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.SendEvent("Hit", EventReceivers.ACTORS_OF_TYPE, actorType = "Enemy")))))
         val game = ManagerTypeDefinition("Game", events = listOf(EventDefinition(EventType.CUSTOM_EVENT, customEvent = "Hit")))
@@ -130,17 +128,7 @@ class CustomEventCodeTest {
         assertContains(send, "        val _actors = when (_receivers) {\n            SEND_TO_EVERYONE -> actorManager.allActors.value\n            SEND_TO_ACTORS_ENEMY -> _actorLists.of<Enemy>(\"Enemy\")\n            else -> emptyList()\n        }\n")
         assertContains(code, "    private lateinit var _actorLists: GeneratedActorLists\n")
         assertContains(code, "        _actorLists = GeneratedActorLists.of(kubriko)\n")
-        assertContains(code, "is Enemy -> if (!_receiver.isRemoved) _receiver.onHitReceived(_sender, damage, label)")
-        assertContains(code, "    private inline fun <T> _withQueueLock(action: () -> T): T {")
-        assertContains(code, "            if (_index == _queuedHit._scene.size) {")
-        assertContains(code, "                    _queuedHit._sender[_index] = null\n")
-        assertContains(code, "        if (stateManager.isRunning.value) _sendQueuedHit()\n", message = "Nothing queued is delivered while the game is paused.")
-        assertContains(code, "                    startScene()\n                    _clearQueuedHit()\n                    actorManager.removeAll()\n", message = "What the last Scene's Actors queued is let go of.")
-        assertContains(code, "    private fun _clearQueuedHit() = _withQueueLock {\n        _queuedHit._actor.fill(null)\n        _queuedHit._sender.fill(null)\n        _queuedHit.label.fill(null)\n        _queuedHit._count = 0\n        _queuedHit._read = 0\n    }\n")
-        val drain = code.substringAfter("    private fun _sendQueuedHit() {").substringBefore("\n    }\n")
-        assertContains(drain, "val _index = _queuedHit._read", message = "A receiver that throws mustn't make the next frame read the sends it already took.")
-        assertContains(drain, "_queuedHit._read = _index + 1\n")
-        assertFalse("var _index" in drain, drain)
+        assertContains(code, "is Enemy -> if (!(_receiver.isRemoved || GeneratedStarts.isIdle(_receiver))) _receiver.onHitReceived(_sender, damage, label)")
         listOf("listOf(", "mutableListOf(", "ArrayList(", "forEach {", ".filter").forEach { assertFalse(it in send, "$it allocates in sendHit.") }
     }
 

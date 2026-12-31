@@ -208,8 +208,9 @@ class StatesAndRulesTest {
 
     @Test
     fun theOtherActorsStateAndItsTimeAreReadOnlyAsTheTypeItIs() = playableGameTest {
-        val guard = place(Guard.metadata, x = 300f)
-        val stalker = place(Stalker.metadata)
+        val guard = unplaced(Guard.metadata, x = 300f)
+        val stalker = unplaced(Stalker.metadata)
+        placeTogether(guard, stalker)
         advanceFrames(10)
         assertEquals(0.16f, stalker.guardSeconds, TOLERANCE)
         assertEquals(0f, stalker.alertFrames)

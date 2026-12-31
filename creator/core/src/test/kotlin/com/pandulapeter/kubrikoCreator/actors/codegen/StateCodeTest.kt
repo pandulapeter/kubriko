@@ -65,9 +65,9 @@ class StateCodeTest {
                 ),
             ),
         )
-        assertContains(code, "            onAddedToScene(kubriko)\n            if (!isRemoved) _startState()\n")
+        assertContains(code, "        _isWaiting = false\n        onAddedToScene(kubriko)\n        if (!_isIdle) _startState()\n")
         assertContains(code, "        if (_isEndingState) {\n            _nextState = state\n            return\n        }\n")
-        assertContains(code, "        when (currentState) {\n            STATE_IDLE -> onIdleEnded()\n        }\n        _isEndingState = false\n        if (_nextState == currentState) return\n        currentState = _nextState\n        if (!isRemoved) _startState()\n")
+        assertContains(code, "        when (currentState) {\n            STATE_IDLE -> onIdleEnded()\n        }\n        _isEndingState = false\n        if (_nextState == currentState) return\n        currentState = _nextState\n        if (!_isIdle) _startState()\n")
         assertContains(code, "    private fun _startState() {\n        when (currentState) {\n            STATE_IDLE -> onIdleStarted()\n        }\n    }\n")
     }
 
@@ -87,7 +87,7 @@ class StateCodeTest {
             ),
         )
         assertContains(code, "        _onEveryFrame(deltaTimeInMilliseconds)\n")
-        assertContains(code, "    private fun _onEveryFrame(deltaTimeInMilliseconds: Int) {\n        onEveryFrame(deltaTimeInMilliseconds)\n        if (isRemoved) return\n        when (currentState) {\n            STATE_FLEEING -> onEveryFrameWhileFleeing(deltaTimeInMilliseconds)\n        }\n    }\n")
+        assertContains(code, "    private fun _onEveryFrame(deltaTimeInMilliseconds: Int) {\n        onEveryFrame(deltaTimeInMilliseconds)\n        if (_isIdle) return\n        when (currentState) {\n            STATE_FLEEING -> onEveryFrameWhileFleeing(deltaTimeInMilliseconds)\n        }\n    }\n")
         assertContains(code, "    private fun _onRemovedFromScene() {\n        when (currentState) {\n            STATE_IDLE -> onRemovedFromSceneWhileIdle()\n        }\n    }\n")
         assertFalse("WhileMissing" in code)
         assertFalse("onEveryFrameWhileIdle" in code)
@@ -199,10 +199,9 @@ class StateCodeTest {
     }
 
     @Test
-    fun theFirstStateStartsOnlyForAnActorNothingRemovedWhileItWasAdded() {
+    fun theFirstStateStartsAsTheActorDoesUnlessItWasRemovedBefore() {
         val code = generate(ActorTypeDefinition("Dog", states = listOf("idle"), events = listOf(EventDefinition(EventType.STATE_STARTED, state = "idle", blocks = listOf(log)))))
-        assertContains(code, "if (!isRemoved) _startState()\n")
-        assertFalse(Regex("\\n\\s+_startState\\(\\)\\n").containsMatchIn(code))
+        assertContains(code, "        if (!_isWaiting || isRemoved) return\n        _isWaiting = false\n        _startState()\n")
     }
 
     /**

@@ -13,7 +13,6 @@ import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.KotlinWord
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
-import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_FIELD
 
 /**
@@ -21,12 +20,6 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.SCENES_
  * still does what it does first, and hands what it was given to the function its Events run in.
  */
 internal object KotlinEventCode {
-    /**
-     * Whether the Actor is in the game, which its Events are only for: not while it is being added, on Kubriko's own thread.
-     */
-    const val IN_GAME_FIELD = "_isInGame"
-    const val IN_GAME_DECLARATION = "\n    @kotlin.concurrent.Volatile\n    private var $IN_GAME_FIELD = false"
-
     /**
      * The function the Events for [event] run in, whose underscore no custom Block's name has.
      */
@@ -51,7 +44,7 @@ internal object KotlinEventCode {
         appendLine("        super<${KotlinParentCode.NAME}>.${event.functionName}(${names.joinToString()})")
         appendLine(
             when (kind) {
-                BlockTypeKind.ACTOR -> "        if (!this.$IN_GAME_FIELD || this.$SCENES_FIELD.isInSceneEditor || this.$REMOVED_FIELD) return"
+                BlockTypeKind.ACTOR -> "        if (this.${StartsCode.IDLE_FIELD} || this.$SCENES_FIELD.isInSceneEditor) return"
                 BlockTypeKind.MANAGER -> "        if (!this.isInitialized.value) return"
             },
         )

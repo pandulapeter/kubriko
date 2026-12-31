@@ -31,7 +31,7 @@ class SpriteLookCodeTest {
     fun aSpriteCutIntoFramesPlaysThemEveryFrame() {
         val code = generate()
         assertContains(code, "import com.pandulapeter.kubriko.sprites.AnimatedSprite\n")
-        assertContains(code, ") : Batched, Dynamic, Editable<Hero>, GeneratedNamedActor {")
+        assertContains(code, ") : Batched, Dynamic, Editable<Hero>, GeneratedStarts.Startable, GeneratedNamedActor {")
         assertContains(
             code,
             "    private val animation = AnimatedSprite.fromAtlas(\n" +
@@ -42,7 +42,7 @@ class SpriteLookCodeTest {
                 "        framesPerSecond = 8f,\n" +
                 "    )\n",
         )
-        assertContains(code, "        if (isRemoved) return\n        animation.stepForward(deltaTimeInMilliseconds, animationSpeed, isAnimationLooping)\n")
+        assertContains(code, "        if (_isIdle) return\n        animation.stepForward(deltaTimeInMilliseconds, animationSpeed, isAnimationLooping)\n")
         assertContains(code, "            animation.applyTo(field)\n            field.tint = if (opacity < 1f) Color.White.copy(alpha = opacity) else Color.White\n            return field\n")
         assertFalse("setRegion" in code || "fun setFrame" in code)
     }
@@ -100,7 +100,7 @@ class SpriteLookCodeTest {
         val parentCode = generate(parent, actorTypes = types)
         assertContains(parentCode, "    protected open fun setFrame(frame: Int) = Unit\n")
         assertContains(parentCode, "    protected open fun stepAnimation(deltaTimeInMilliseconds: Int) = Unit\n")
-        assertContains(parentCode, "        if (isRemoved) return\n        stepAnimation(deltaTimeInMilliseconds)\n")
+        assertContains(parentCode, "        if (_isIdle) return\n        stepAnimation(deltaTimeInMilliseconds)\n")
         assertFalse("AnimatedSprite" in parentCode)
         val childCode = generate(child, actorTypes = types)
         assertContains(childCode, "    override fun setFrame(frame: Int) {\n")

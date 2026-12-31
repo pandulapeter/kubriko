@@ -313,9 +313,9 @@ public object ManagerTypeCodeGenerator {
         appendLine("    var $RUNNING_INSTANCES: List<Kubriko> = emptyList()")
         appendLine()
         appendLine("    /**")
-        appendLine("     * Creates the Managers of every Manager type built in Kubriko Creator, the one that loads Scenes, the one that keeps the")
-        appendLine("     * Actors of each type Blocks look for (and the ones that play sounds and music and load the sprites, if the game has")
-        appendLine("     * any), and those of the plugins the game uses, for Kubriko.newInstance.")
+        appendLine("     * Creates the Managers of every Manager type built in Kubriko Creator, the one that starts Actors, the one that loads Scenes, the")
+        appendLine("     * one that keeps the Actors of each type Blocks look for (and the ones that play sounds and music and load the sprites, if")
+        appendLine("     * the game has any), and those of the plugins the game uses, for Kubriko.newInstance.")
         appendLine("     *")
         appendLine("     * @param isInSceneEditor True in the Scene editor, where their Events don't run, no Scene is loaded, and the plugins'")
         appendLine("     *   Managers are left to the editor (except those it doesn't have).")
@@ -340,11 +340,13 @@ public object ManagerTypeCodeGenerator {
             appendLine("            )")
             appendLine("        }")
         }
+        // First, so that Actors have started before any other of these Managers gets to them.
+        val starts = "listOf<Manager>(${StartsCode.NAME}())"
         // Before the Manager types, whose game started Events may already call them.
         val kotlinManagersFirst = if (kotlinManagers.isEmpty()) "" else "kotlinManagers + "
         val sceneEditorManagerNames = pluginManagers.sceneEditorManagerNames
         if (pluginManagerNames.isEmpty() && sceneEditorManagerNames.isEmpty()) {
-            appendLine("        return $kotlinManagersFirst$scenes + managers")
+            appendLine("        return $starts + $kotlinManagersFirst$scenes + managers")
         } else {
             appendLine("        val pluginManagers = if (isInSceneEditor) {")
             appendLine("            ${if (sceneEditorManagerNames.isEmpty()) "emptyList()" else sceneEditorManagerNames.joinToString(prefix = "listOf<Manager>(", postfix = ")") { "$it.newInstance()" }}")
@@ -354,7 +356,7 @@ public object ManagerTypeCodeGenerator {
             pluginManagerNames.forEach { appendLine("                $it.newInstance(${if (it == PluginManagers.PERSISTENCE_MANAGER) BlockCodeGenerator.stringLiteral(packageName) else ""}),") }
             appendLine("            )")
             appendLine("        }")
-            appendLine("        return pluginManagers + $kotlinManagersFirst$scenes + managers")
+            appendLine("        return $starts + pluginManagers + $kotlinManagersFirst$scenes + managers")
         }
         appendLine("    }")
         with(ActorDescriptionCode) { appendFunctions(describedClasses) }

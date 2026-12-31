@@ -11,7 +11,6 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
-import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.MovingBlock
@@ -19,7 +18,6 @@ import com.pandulapeter.kubrikoCreator.actors.RoutineNaming
 import com.pandulapeter.kubrikoCreator.actors.StoryBlock
 import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.INDENT
-import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.REMOVED_FIELD
 import com.pandulapeter.kubrikoCreator.actors.codegen.BlockCodeGenerator.withValuesOf
 import com.pandulapeter.kubrikoCreator.actors.takesTime
 import com.pandulapeter.kubrikoCreator.actors.waitsIn
@@ -120,7 +118,7 @@ internal class RoutineCode(
      * or started again, or the Actor removed, since this step began.
      */
     private fun jump(step: String, yields: Boolean = false) {
-        current += "if ($RUN_LOCAL != $runField${if (scope.kind == BlockTypeKind.ACTOR) " || $REMOVED_FIELD" else ""}) return"
+        current += "if ($RUN_LOCAL != $runField${StartsCode.idleIn(scope)?.let { " || $it" }.orEmpty()}) return"
         current += "$stepField = $step"
         current += if (yields) "return" else "continue"
     }
