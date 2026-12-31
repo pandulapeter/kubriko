@@ -25,7 +25,7 @@ internal class SilentPlayback(
     /** How much of the track has passed since [start]. */
     private var position = Duration.ZERO
 
-    /** In real time, not in the track's, as an attempt may take so long that the track has as much to catch up with. */
+    /** In real time, like the attempts themselves. */
     private var nextAttempt: TimeMark? = null
     private var attemptInterval = MINIMUM_ATTEMPT_INTERVAL
 
@@ -45,7 +45,7 @@ internal class SilentPlayback(
         val remaining = position - start.elapsedNow()
         when {
             remaining.isPositive() -> delay(remaining)
-            // Trying for a device may take long, which is caught up with, but not the hours a computer was asleep.
+            // A delay that took too long is caught up with, but not the hours a computer was asleep.
             remaining < -MAXIMUM_LAG -> skipToNow()
         }
     }

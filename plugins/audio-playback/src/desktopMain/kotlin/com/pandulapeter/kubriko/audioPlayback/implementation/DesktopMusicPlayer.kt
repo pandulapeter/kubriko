@@ -29,6 +29,7 @@ import java.io.InputStream
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.SourceDataLine
 import kotlin.math.roundToInt
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
@@ -37,7 +38,8 @@ import kotlin.time.TimeSource
  * when it ends, so a cancelled job can never touch the chain of the job that replaced it.
  *
  * @param onProblem Told, once each time, what keeps the track from being heard.
- * @param dispatcher Has to allow blocking: writing to, opening, and closing an audio line all wait for the device.
+ * @param dispatcher Has to allow blocking: writing to an audio line waits for the device.
+ * @param deviceDispatcher Has to allow blocking as well: opening and closing a line wait for the device, maybe forever.
  * @param timeSource Paces the track while no audio device does.
  * @param openLine See [MusicOutput].
  */
@@ -46,7 +48,8 @@ internal class DesktopMusicPlayer(
     private val onProblem: (String) -> Unit = {},
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val timeSource: TimeSource = TimeSource.Monotonic,
-    private val openLine: (AudioFormat) -> SourceDataLine? = ::openMusicLine,
+    private val deviceDispatcher: CoroutineDispatcher = dispatcher,
+    private val openLine: suspend (AudioFormat) -> SourceDataLine? = ::openMusicLine,
 ) {
     // Buffer the entire input stream so that we can rewind / restart playback cheaply.
     private val audioData: ByteArray = inputStream.use(InputStream::readBytes)
@@ -88,7 +91,7 @@ internal class DesktopMusicPlayer(
 
     private fun startPlayback(scope: CoroutineScope) = scope.launch(dispatcher) {
         val decoder = Decoder()
-        val output = MusicOutput(openLine)
+        val output = MusicOutput(deviceDispatcher, openLine)
         val silence = SilentPlayback(timeSource)
         try {
             do {
@@ -136,12 +139,14 @@ internal class DesktopMusicPlayer(
     /** Without an audio device the track goes on unheard, to end when it would have, or be heard from where it is by the time there is one. */
     private suspend fun play(samples: SampleBuffer, output: MusicOutput, silence: SilentPlayback) {
         if (silence.shouldTryDevice) {
-            if (output.write(samples)) {
+            // The start of a track waits for its device. From then on the track keeps its pace, however long a device takes.
+            val isOpen = output.open(samples, patience = if (silence.isOngoing) Duration.ZERO else MAXIMUM_OPENING_TIME)
+            if (isOpen && output.write(samples)) {
                 silence.end()
                 return
             }
             if (!silence.isOngoing) onProblem("No audio device plays the music. It goes on silently until one does.")
-            silence.postponeNextAttempt()
+            if (!output.isOpening) silence.postponeNextAttempt()
         }
         silence.pass((samples.bufferLength.toDouble() / samples.channelCount / samples.sampleFrequency).seconds)
     }
@@ -210,5 +215,9 @@ internal class DesktopMusicPlayer(
     private fun scaleSample(sample: Short, gain: Float): Short {
         val scaled = (sample.toInt() * gain).roundToInt()
         return scaled.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+    }
+
+    private companion object {
+        val MAXIMUM_OPENING_TIME = 5.seconds
     }
 }

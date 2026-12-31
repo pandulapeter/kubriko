@@ -10,15 +10,18 @@
 package com.pandulapeter.kubriko.audioPlayback.implementation
 
 import com.pandulapeter.kubriko.testFixtures.awaitCondition
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.testTimeSource
 import java.io.ByteArrayInputStream
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
@@ -29,11 +32,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlin.time.AbstractLongTimeSource
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.DurationUnit
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DesktopMusicPlayerTest {
@@ -44,9 +46,7 @@ class DesktopMusicPlayerTest {
     private var openAttempts = 0
     private val problems = CopyOnWriteArrayList<String>()
 
-    /** How long opening a line keeps its thread, which passes on the track's clock and not in the virtual time. */
-    private var attemptDurationInMilliseconds = 0L
-    private var blockedMilliseconds = 0L
+    private var attemptDuration = Duration.ZERO
 
     /** How many more bytes the device takes before it is lost. */
     private var remainingBytes = Int.MAX_VALUE
@@ -148,21 +148,51 @@ class DesktopMusicPlayerTest {
     }
 
     @Test
-    fun aDeviceThatTakesLongToRefuseDoesNotSlowTheTrackDown() = assertPaceWithRefusalsOf(milliseconds = 500)
+    fun aDeviceThatTakesLongToRefuseDoesNotSlowTheTrackDown() = assertPaceWithRefusalsAfter(500.milliseconds)
 
     @Test
-    fun aDeviceThatTakesLongerToRefuseThanUntilTheNextAttemptDoesNotSlowTheTrackDown() = assertPaceWithRefusalsOf(milliseconds = 2_000)
+    fun aDeviceThatTakesLongerToRefuseThanUntilTheNextAttemptDoesNotSlowTheTrackDown() = assertPaceWithRefusalsAfter(2.seconds)
 
-    private fun assertPaceWithRefusalsOf(milliseconds: Long) = runTest {
+    @Test
+    fun aDeviceThatTakesAsLongAsTheTrackToRefuseHoldsUpNothingButItsStart() = assertPaceWithRefusalsAfter(12.seconds, startDelay = 5.seconds)
+
+    private fun assertPaceWithRefusalsAfter(duration: Duration, startDelay: Duration = duration) = runTest {
         val player = player(silentTrack(frameCount = 400))
         remainingBytes = 0
-        attemptDurationInMilliseconds = milliseconds
+        attemptDuration = duration
 
         player.play(backgroundScope, shouldLoop = false, shouldRestart = false)
         while (player.isPlaying && testScheduler.currentTime < 60_000) advanceTimeBy(100.milliseconds)
 
-        val playedMilliseconds = testScheduler.currentTime + blockedMilliseconds
-        assertTrue(playedMilliseconds in 10_400..10_600 + milliseconds, "$playedMilliseconds ms")
+        val playedFor = testScheduler.currentTime.milliseconds - startDelay
+        assertTrue(playedFor in 10_400.milliseconds..10_600.milliseconds, "$playedFor")
+    }
+
+    @Test
+    fun aLineThatOpensLateIsHeardFromWhereTheTrackIsByThen() = runTest {
+        val player = player(silentTrack(frameCount = 400))
+        attemptDuration = 8.seconds
+
+        player.play(backgroundScope, shouldLoop = false, shouldRestart = false)
+        advanceTimeBy(9.seconds)
+
+        assertFalse(player.isPlaying)
+        val heardSeconds = writtenBytes.get() / DECODED_FRAME_SIZE * FRAME_DURATION_IN_SECONDS
+        assertTrue(heardSeconds in 7.3..7.5, "$heardSeconds s heard of the 10.4 with 3 s of silence")
+    }
+
+    @Test
+    fun aLineThatOpensAfterTheTrackWasStoppedIsClosed() = runTest {
+        val player = player(silentTrack(frameCount = 40))
+        attemptDuration = 3.seconds
+        player.play(backgroundScope, shouldLoop = true, shouldRestart = false)
+        advanceTimeBy(1.seconds)
+
+        player.stop()
+        advanceTimeBy(10.seconds)
+
+        assertTrue(openedLines.single().isClosed)
+        assertEquals(0, writtenBytes.get())
     }
 
     @Test
@@ -205,20 +235,22 @@ class DesktopMusicPlayerTest {
         assertEquals(1, problems.size, "$problems")
     }
 
-    private fun TestScope.player(track: ByteArray) = DesktopMusicPlayer(
+    private fun TestScope.player(
+        track: ByteArray,
+        deviceDispatcher: CoroutineDispatcher = StandardTestDispatcher(testScheduler),
+    ) = DesktopMusicPlayer(
         inputStream = ByteArrayInputStream(track),
         onProblem = problems::add,
         dispatcher = StandardTestDispatcher(testScheduler),
-        timeSource = object : AbstractLongTimeSource(DurationUnit.MILLISECONDS) {
-            override fun read() = testScheduler.currentTime + blockedMilliseconds
-        },
+        timeSource = testTimeSource,
+        deviceDispatcher = deviceDispatcher,
         openLine = ::openLine,
     )
 
     @Suppress("UNUSED_PARAMETER")
-    private fun openLine(format: AudioFormat): SourceDataLine? {
+    private suspend fun openLine(format: AudioFormat): SourceDataLine? {
         openAttempts++
-        blockedMilliseconds += attemptDurationInMilliseconds
+        delay(attemptDuration)
         if (remainingBytes == 0) return null
         return FakeMusicLine { byteCount ->
             val takenBytes = minOf(byteCount, remainingBytes)
