@@ -31,8 +31,17 @@ public class OwnWrites {
      * How Creator last left each file, those the watcher still reports ([recordEdit]) included.
      */
     private val left = ConcurrentHashMap<File, FileStamp>()
-    private val writes = ConcurrentHashMap<File, Map<String, Long>>()
-    private val found = ConcurrentHashMap<File, Map<String, Long>>()
+
+    /**
+     * Who wrote each file and when, by its absolute path rather than its [File], which is the same in any capitals on Windows:
+     * a file renamed only in them was written under both its names.
+     */
+    private val writes = ConcurrentHashMap<String, Map<String, Long>>()
+
+    /**
+     * What Creator found in each file and when, by its absolute path like [writes].
+     */
+    private val found = ConcurrentHashMap<String, Map<String, Long>>()
     private val recordCount = AtomicLong()
 
     /**
@@ -93,7 +102,7 @@ public class OwnWrites {
         left[key] = stamp
         val recorded = recordCount.incrementAndGet()
         if (writers.any { it != USER && it != CREATOR }) lastOthersWrite.accumulateAndGet(recorded) { last, new -> maxOf(last, new) }
-        writes.merge(key, writers.ifEmpty { setOf(CREATOR) }.associateWith { recorded }) { old, new -> old + new }
+        writes.merge(key.path, writers.ifEmpty { setOf(CREATOR) }.associateWith { recorded }) { old, new -> old + new }
         return recorded
     }
 
@@ -128,7 +137,7 @@ public class OwnWrites {
         } catch (_: IOException) {
             UNREADABLE
         }
-        found.merge(key, mapOf(hash to recordCount.incrementAndGet())) { old, new -> old + new }
+        found.merge(key.path, mapOf(hash to recordCount.incrementAndGet())) { old, new -> old + new }
     }
 
     /**
@@ -138,10 +147,10 @@ public class OwnWrites {
     internal fun recordPutBack(file: File, isUsers: Boolean) {
         val key = file.absoluteFile
         left[key] = FileStamp.of(file)
-        found.remove(key)
+        found.remove(key.path)
         val recorded = recordCount.incrementAndGet()
         if (!isUsers) lastOthersWrite.accumulateAndGet(recorded) { last, new -> maxOf(last, new) }
-        writes[key] = mapOf((if (isUsers) USER else UNAPPROVED) to recorded)
+        writes[key.path] = mapOf((if (isUsers) USER else UNAPPROVED) to recorded)
     }
 
     /**
@@ -151,18 +160,22 @@ public class OwnWrites {
     public fun foundSince(checkpoint: FileCheckpoint, rootDirectory: File): Set<String> {
         val root = rootDirectory.absoluteFile
         return found.mapNotNullTo(HashSet()) { (file, contents) ->
-            val path = file.relativeTo(root).invariantSeparatorsPath
+            val path = File(file).relativeTo(root).invariantSeparatorsPath
             path.takeIf { contents.any { (hash, generation) -> generation > checkpoint.ownWritesGeneration && hash != checkpoint.hashes[path] } }
         }
     }
 
     /**
-     * Who wrote each file [record] and [editing] noted since [generation] was the newest: [CREATOR] for Creator's background work.
+     * Who wrote each file [record] and [editing] noted since [generation] was the newest, by its path from [rootDirectory]:
+     * [CREATOR] for Creator's background work.
      */
-    public fun writersSince(generation: Long): Map<File, Set<String>> = buildMap {
-        writes.forEach { (file, byWriter) ->
-            val writers = byWriter.filterValues { it > generation }.keys
-            if (writers.isNotEmpty()) put(file, writers)
+    public fun writersSince(generation: Long, rootDirectory: File): Map<String, Set<String>> {
+        val root = rootDirectory.absoluteFile
+        return buildMap {
+            writes.forEach { (file, byWriter) ->
+                val writers = byWriter.filterValues { it > generation }.keys
+                if (writers.isNotEmpty()) put(File(file).relativeTo(root).invariantSeparatorsPath, writers)
+            }
         }
     }
 

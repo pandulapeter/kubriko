@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import java.io.File
 import java.io.IOException
@@ -36,34 +37,34 @@ class OwnWritesTest {
 
     @Test
     fun writesAreAttributedToTheirWriters() {
-        val early = write("early.json")
+        write("early.json")
         val since = ownWrites.generation
         ownWrites.writer = "conversation"
-        val agents = write("agents.json")
+        write("agents.json")
         ownWrites.writer = OwnWrites.USER
-        val shared = write("shared.json")
+        write("shared.json")
         ownWrites.writer = "conversation"
         write("shared.json")
         ownWrites.writer = null
-        val background = write("background.json")
+        write("background.json")
         assertEquals(
-            mapOf(agents to setOf("conversation"), shared to setOf(OwnWrites.USER, "conversation"), background to setOf(OwnWrites.CREATOR)).mapKeys { it.key.absoluteFile },
-            ownWrites.writersSince(since),
+            mapOf("agents.json" to setOf("conversation"), "shared.json" to setOf(OwnWrites.USER, "conversation"), "background.json" to setOf(OwnWrites.CREATOR)),
+            ownWrites.writersSince(since, root),
         )
-        assertEquals(setOf(early, agents, shared, background).map { it.absoluteFile }.toSet(), ownWrites.writersSince(0).keys)
+        assertEquals(setOf("early.json", "agents.json", "shared.json", "background.json"), ownWrites.writersSince(0, root).keys)
     }
 
     @Test
     fun aWriteInsideWritingAsIgnoresTheCurrentWriter() {
         ownWrites.writer = "conversation"
-        val queued = ownWrites.writingAs(setOf(OwnWrites.USER)) {
+        ownWrites.writingAs(setOf(OwnWrites.USER)) {
             thread { write("meanwhile.json") }.join()
             write("queued.json")
         }
-        val unattributed = ownWrites.writingAs(emptySet()) { write("regenerated.kt") }
+        ownWrites.writingAs(emptySet()) { write("regenerated.kt") }
         assertEquals(
-            mapOf(File(root, "meanwhile.json") to setOf("conversation"), queued to setOf(OwnWrites.USER), unattributed to setOf(OwnWrites.CREATOR)).mapKeys { it.key.absoluteFile },
-            ownWrites.writersSince(0),
+            mapOf("meanwhile.json" to setOf("conversation"), "queued.json" to setOf(OwnWrites.USER), "regenerated.kt" to setOf(OwnWrites.CREATOR)),
+            ownWrites.writersSince(0, root),
         )
     }
 
@@ -90,6 +91,22 @@ class OwnWritesTest {
         ownWrites.noteFound(file)
         write("edited.json")
         assertEquals(emptySet(), ownWrites.foundSince(checkpoint, root))
+    }
+
+    @Test
+    fun aFileRenamedOnlyInCapitalsIsAttributedUnderBothItsNames() {
+        val old = write("coin.json")
+        val before = FileCheckpoints(root, File(root, ".kubriko/local/checkpoints"), ownWrites).take()
+        old.writeText("by someone else")
+        ownWrites.noteFound(old)
+        val renamed = File(root, "Coin.json")
+        assertTrue(old.moveWithoutReplacing(renamed))
+        ownWrites.writer = OwnWrites.USER
+        ownWrites.record(old)
+        ownWrites.record(renamed)
+        ownWrites.noteFound(renamed.apply { writeText("by someone else again") })
+        assertEquals(mapOf("coin.json" to setOf(OwnWrites.USER), "Coin.json" to setOf(OwnWrites.USER)), ownWrites.writersSince(before.ownWritesGeneration, root))
+        assertEquals(setOf("coin.json", "Coin.json"), ownWrites.foundSince(before, root))
     }
 
     @Test
@@ -124,7 +141,7 @@ class OwnWritesTest {
                 throw IOException("The disk is full.")
             }
         }
-        assertEquals(mapOf(files.first().absoluteFile to setOf(OwnWrites.USER)), ownWrites.writersSince(0))
+        assertEquals(mapOf("changed.txt" to setOf(OwnWrites.USER)), ownWrites.writersSince(0, root))
         assertEquals(listOf(true, false), files.map(ownWrites::isAsLastWritten))
     }
 
@@ -137,7 +154,7 @@ class OwnWritesTest {
         assertFalse(ownWrites.isWrittenByOthersSince(before))
         ownWrites.record(file, setOf("conversation"))
         ownWrites.recordPutBack(file, isUsers = true)
-        assertEquals(setOf(OwnWrites.USER), ownWrites.writersSince(before).values.single())
+        assertEquals(setOf(OwnWrites.USER), ownWrites.writersSince(before, root).values.single())
         assertTrue(ownWrites.isWrittenByOthersSince(before))
         assertFalse(ownWrites.isWrittenByOthersSince(ownWrites.generation))
     }

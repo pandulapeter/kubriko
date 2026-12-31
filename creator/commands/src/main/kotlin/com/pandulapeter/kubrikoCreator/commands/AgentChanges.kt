@@ -23,12 +23,15 @@ import java.io.File
 internal fun CommandContext.agentChangesBetween(from: FileCheckpoint, now: FileCheckpoint): List<String> {
     val root = project.rootDirectory.absoluteFile
     val ownWrites = scenes.ownWrites
-    val writers = ownWrites.writersSince(from.ownWritesGeneration).mapKeys { (file, _) -> file.relativeTo(root).invariantSeparatorsPath }
+    val writers = ownWrites.writersSince(from.ownWritesGeneration, root)
     val found = ownWrites.foundSince(from, root)
     fun isAgents(path: String) = path in found || writers[path].orEmpty().any { it != OwnWrites.USER && it != OwnWrites.CREATOR }
+
+    // A path that is gone while a file is there is the old name of one renamed only in capitals, which is told of by its new one.
+    fun isAsLastWritten(path: String) = File(root, path).let { file -> ownWrites.isAsLastWritten(file) || (path !in now && file.exists()) }
     fun isTakenOver(path: String) = path !in from && path !in now && OwnWrites.USER in writers[path].orEmpty() && isAgents(path)
     val (agents, users) = from.changesUntil(now).filter { PageNaming.nameOf(it) == null }
-        .partition { path -> path !in writers || isAgents(path) || !ownWrites.isAsLastWritten(File(root, path)) }
+        .partition { path -> path !in writers || isAgents(path) || !isAsLastWritten(path) }
     val takenOver = if (users.any { OwnWrites.USER in writers.getValue(it) }) writers.keys.filter { PageNaming.nameOf(it) == null && isTakenOver(it) } else emptyList()
     return agents + takenOver
 }

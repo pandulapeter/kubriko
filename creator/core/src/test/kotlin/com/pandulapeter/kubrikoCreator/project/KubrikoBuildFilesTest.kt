@@ -62,7 +62,7 @@ class KubrikoBuildFilesTest {
         source("Ball.kt", "val x = com.pandulapeter.kubriko.physics.RigidBody::class\n")
         val ownWrites = OwnWrites().apply { writer = OwnWrites.USER }
         KubrikoBuildFiles(root, "0.9.0", useMavenLocal = false, ownWrites = ownWrites).sync()
-        assertEquals(listOf(build, catalog).associate { it.absoluteFile to setOf(OwnWrites.CREATOR) }, ownWrites.writersSince(0))
+        assertEquals(listOf(build, catalog).associate { it.relativeTo(root).invariantSeparatorsPath to setOf(OwnWrites.CREATOR) }, ownWrites.writersSince(0, root))
         assertTrue(ownWrites.isAsLastWritten(build))
         assertFalse(build.absoluteFile in ownWrites.recordedSince(0), "The build is only read again because the watcher reports it.")
     }

@@ -616,6 +616,22 @@ class TurnUndoTest {
     }
 
     @Test
+    fun aTypeTheUserRenamedOnlyInCapitalsDuringTheTurnStaysRenamed() = runTest {
+        val executor = executor()
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        executor.execute(Invocation(RenameActorType, RenameActorType.Input("Bat", "BAT")))
+        executor.context.blockTypes!!.awaitWrites()
+        executor.turns.end("conversation", revision)
+        assertEquals(emptyList(), executor.changeLog.since(revision).filter { it.commandName == "edit_files" }.map { it.target?.notation() }, "No agent edited the files the user renamed.")
+        executor.turns.undo("conversation", revision)
+        assertEquals(setOf("Ball.json", "BAT.json"), File(root, ".kubriko/actors").list()?.toSet())
+        assertEquals(setOf("BAT", "Ball"), executor.context.blockTypes!!.types.value.map { it.name }.toSet())
+        assertNull(executor.widthOf("Ball"))
+    }
+
+    @Test
     fun aTypeTheUserDeletedDuringTheTurnStaysDeleted() = runTest {
         val executor = executor()
         val revision = executor.changeLog.revision

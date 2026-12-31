@@ -281,6 +281,19 @@ class RunApprovalsTest {
     }
 
     @Test
+    fun aTypeTheUserRenamedOnlyInCapitalsAndChangedSinceIsNotAskedAbout() = runTest {
+        val executor = executor()
+        executor.turn {
+            executor.execute(Invocation(RenameActorType, RenameActorType.Input("Paddle", "PADDLE")))
+            executor.context.blockTypes!!.awaitWrites()
+            Thread.sleep(10)
+            executor.execute(Invocation(SetAppearance, SetAppearance.Input("PADDLE", width = 20f)))
+            executor.context.blockTypes!!.awaitWrites()
+        }
+        assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
     fun aTypeTheAgentWroteAndTheUserRenamedIsStillAskedAbout() = runTest {
         val executor = executor()
         executor.turn {
@@ -343,7 +356,7 @@ class RunApprovalsTest {
             executor.setWidth(20, assistant)
             executor.context.blockTypes!!.awaitWrites()
         }
-        val writers = ownWrites.writersSince(generation).mapKeys { (file, _) -> file.name }
+        val writers = ownWrites.writersSince(generation, root).mapKeys { (path, _) -> path.substringAfterLast('/') }
         val both = setOf(OwnWrites.USER, assistant.conversationId)
         assertEquals(
             mapOf("Paddle.json" to setOf(OwnWrites.USER), "Ball.json" to setOf(assistant.conversationId), "Paddle.kt" to both, "Ball.kt" to both),

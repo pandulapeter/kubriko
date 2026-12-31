@@ -366,10 +366,8 @@ public class AssistantTurns internal constructor(
     /**
      * Who wrote each file Kubriko Creator wrote since the turn began, by its path from the project's root.
      */
-    private fun AssistantTurn.writersSinceBegun(): Map<String, Set<String>> {
-        val root = context.project.rootDirectory.absoluteFile
-        return context.scenes.ownWrites.writersSince(before.ownWritesGeneration).mapKeys { (file, _) -> file.relativeTo(root).invariantSeparatorsPath }
-    }
+    private fun AssistantTurn.writersSinceBegun(): Map<String, Set<String>> =
+        context.scenes.ownWrites.writersSince(before.ownWritesGeneration, context.project.rootDirectory)
 
     /**
      * Whether the file at [path], which Creator kept in line with the others ([isKeptInLine]), also changed since the turn
