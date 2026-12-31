@@ -48,6 +48,22 @@ class RawGamepadStateTest {
         assertNothingIsHeld()
     }
 
+    @Test
+    fun onlyWhatGoesDownCountsAsATap() {
+        gamepad.forgetTaps()
+        gamepad.setButton(GamepadButton.SOUTH, true)
+        gamepad.leftTrigger = 0.8f
+        gamepad.setButton(GamepadButton.SOUTH, false)
+        assertEquals(0, gamepad.tappedButtons)
+
+        gamepad.setButton(GamepadButton.SOUTH, true)
+        gamepad.setButton(GamepadButton.SOUTH, false)
+        gamepad.leftTrigger = 0f
+        gamepad.leftTrigger = 0.9f
+        gamepad.leftTrigger = 0f
+        assertEquals(GamepadButton.SOUTH.bitMask or GamepadButton.LEFT_TRIGGER.bitMask, gamepad.tappedButtons)
+    }
+
     private fun assertNothingIsHeld() {
         assertEquals(0f, gamepad.leftStickX)
         assertEquals(0f, gamepad.leftStickY)
@@ -56,5 +72,6 @@ class RawGamepadStateTest {
         assertEquals(0f, gamepad.leftTrigger)
         assertEquals(0f, gamepad.rightTrigger)
         assertEquals(0, gamepad.pressedButtons)
+        assertEquals(0, gamepad.tappedButtons)
     }
 }

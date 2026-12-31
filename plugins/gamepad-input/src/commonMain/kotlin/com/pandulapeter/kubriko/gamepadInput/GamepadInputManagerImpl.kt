@@ -26,13 +26,18 @@ import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.manager.actorsOfType
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
 import kotlin.math.hypot
 
@@ -47,7 +52,7 @@ internal class GamepadInputManagerImpl(
     private val actorManager by manager<ActorManager>()
     private val stateManager by manager<StateManager>()
     override val gamepads = List(MAX_GAMEPAD_COUNT) { GamepadState(index = it) }
-    private val rawGamepads = Array(MAX_GAMEPAD_COUNT) { RawGamepadState() }
+    private val rawGamepads = Array(MAX_GAMEPAD_COUNT) { RawGamepadState(triggerThreshold) }
     private val virtualGamepads = arrayOfNulls<VirtualGamepad>(MAX_GAMEPAD_COUNT)
     private var virtualGamepadCount = 0
     private val _connectedGamepadCount = MutableStateFlow(0)
@@ -70,6 +75,10 @@ internal class GamepadInputManagerImpl(
      * only ask for a display frame, and a redraw of the whole window on most platforms, to learn nothing.
      */
     private val hasFocusNavigationInput = MutableStateFlow(false)
+
+    /** Whether a button could be pressed and let go of between two ticks, and with it between two polls. */
+    private val isTickingSlowly = MutableStateFlow(false)
+    private var pollsSinceTick = 0
     private val focusNavigator = GamepadFocusNavigator(gamepads, this)
     /** Scratch storage for applyDeadZone(), which has to return two values without allocating. */
     private var deadZonedX = 0f
@@ -79,8 +88,16 @@ internal class GamepadInputManagerImpl(
         // Not left to onUpdate(), which isn't called while unfocused if the viewport drives the ticks.
         stateManager.isFocused
             .filterNot { it }
-            .onEach { gamepadEventHandler?.onFocusLost() }
+            .onEach {
+                gamepadEventHandler?.onFocusLost()
+                forgetTaps()
+            }
             .launchIn(scope + Dispatchers.Main)
+        scope.launch(Dispatchers.Main) {
+            combine(isTickingSlowly, stateManager.isFocused) { isTickingSlowly, isFocused -> isTickingSlowly && isFocused }
+                .distinctUntilChanged()
+                .collectLatest { if (it) pollBetweenTicks() }
+        }
         if (initialGamepadEventHandler != null) {
             gamepadEventHandler = initialGamepadEventHandler.also { it.startListening(rawGamepads) }
         }
@@ -144,7 +161,7 @@ internal class GamepadInputManagerImpl(
 
     override fun connectVirtualGamepad(gamepadIndex: Int): VirtualGamepad {
         require(gamepadIndex in 0 until MAX_GAMEPAD_COUNT) { "There is no gamepad slot $gamepadIndex." }
-        return virtualGamepads[gamepadIndex] ?: VirtualGamepad(gamepadIndex).also {
+        return virtualGamepads[gamepadIndex] ?: VirtualGamepad(gamepadIndex, triggerThreshold).also {
             virtualGamepads[gamepadIndex] = it
             virtualGamepadCount++
         }
@@ -153,6 +170,7 @@ internal class GamepadInputManagerImpl(
     override fun disconnectVirtualGamepad(gamepadIndex: Int) {
         if (gamepadIndex !in 0 until MAX_GAMEPAD_COUNT || virtualGamepads[gamepadIndex] == null) return
         virtualGamepads[gamepadIndex] = null
+        rawGamepads[gamepadIndex].forgetTaps()
         virtualGamepadCount--
     }
 
@@ -164,6 +182,7 @@ internal class GamepadInputManagerImpl(
                 releaseAllInputs()
             }
             hasFocusNavigationInput.value = false
+            forgetTaps()
             return
         }
         wasFocused = true
@@ -179,6 +198,8 @@ internal class GamepadInputManagerImpl(
             updateGamepad(gamepads[index], rawGamepad)
         }
         _connectedGamepadCount.value = connectedCount
+        pollsSinceTick = 0
+        isTickingSlowly.value = connectedCount > 0 && deltaTimeInMilliseconds > SLOW_TICK_IN_MILLISECONDS
         hasFocusNavigationInput.value = isFocusNavigationEnabled && connectedCount > 0 && (focusNavigator.isAnyFocusDirectionHeld() ||
                 focusNavigator.isAnyGamepadPressing(GamepadButton.SOUTH) || focusNavigator.isAnyGamepadPressing(GamepadButton.EAST))
     }
@@ -202,24 +223,44 @@ internal class GamepadInputManagerImpl(
         gamepad.rightStickY = deadZonedY
         gamepad.leftTrigger = rawGamepad.leftTrigger.coerceIn(0f, 1f)
         gamepad.rightTrigger = rawGamepad.rightTrigger.coerceIn(0f, 1f)
-        // The triggers are the only inputs that every platform reports differently: some as an axis, some as a
-        // button, some as both. Deriving the digital value here instead of in the platform code keeps them
-        // consistent, and costs nothing for platforms that only ever report 0 or 1.
-        var pressedButtons = rawGamepad.pressedButtons
-        pressedButtons = pressedButtons.withButton(GamepadButton.LEFT_TRIGGER, gamepad.leftTrigger > triggerThreshold)
-        pressedButtons = pressedButtons.withButton(GamepadButton.RIGHT_TRIGGER, gamepad.rightTrigger > triggerThreshold)
         val previousButtons = gamepad.pressedButtons
+        val tappedButtons = rawGamepad.tappedButtons
+        val pressedButtons = rawGamepad.pressedButtons or tappedButtons
+        rawGamepad.forgetTaps()
+        // A button that went down again was let go of in between.
+        val stillPressedButtons = previousButtons and tappedButtons.inv()
+        if (stillPressedButtons != previousButtons) {
+            gamepad.pressedButtons = stillPressedButtons
+            notifyButtonChanges(gamepad, previousButtons, stillPressedButtons)
+        }
         gamepad.pressedButtons = pressedButtons
         if (!wasConnected) {
             notifyConnected(gamepad)
         }
-        if (pressedButtons != previousButtons) {
-            notifyButtonChanges(gamepad, previousButtons, pressedButtons)
+        if (pressedButtons != stillPressedButtons) {
+            notifyButtonChanges(gamepad, stillPressedButtons, pressedButtons)
         }
         val actors = gamepadInputAwareActors.value
         for (index in actors.indices) {
             actors[index].handleGamepadState(gamepad)
         }
+    }
+
+    private fun forgetTaps() {
+        for (index in 0 until MAX_GAMEPAD_COUNT) {
+            rawGamepads[index].forgetTaps()
+            virtualGamepads[index]?.state?.forgetTaps()
+        }
+    }
+
+    /** Runs while the ticks are slow, and gives up once they have stopped, until the next slow one. */
+    private suspend fun pollBetweenTicks() {
+        while (pollsSinceTick < MAXIMUM_POLLS_BETWEEN_TICKS) {
+            delay(POLLING_INTERVAL_IN_MILLISECONDS)
+            pollsSinceTick++
+            gamepadEventHandler?.poll()
+        }
+        isTickingSlowly.value = false
     }
 
     /**
@@ -238,9 +279,6 @@ internal class GamepadInputManagerImpl(
         deadZonedX = x * scale
         deadZonedY = y * scale
     }
-
-    private fun Int.withButton(button: GamepadButton, isPressed: Boolean) =
-        if (isPressed) this or button.bitMask else this and button.bitMask.inv()
 
     private fun notifyButtonChanges(gamepad: GamepadState, previousButtons: Int, pressedButtons: Int) {
         val buttons = GamepadButton.entries
@@ -338,4 +376,11 @@ internal class GamepadInputManagerImpl(
     }
 
     override fun onDispose() = stopListening(shouldNotifyActors = false)
+
+    private companion object {
+        /** Ticks no further apart than this see every tap: the shortest ones of a finger take longer. */
+        const val SLOW_TICK_IN_MILLISECONDS = 40
+        const val POLLING_INTERVAL_IN_MILLISECONDS = 16L
+        const val MAXIMUM_POLLS_BETWEEN_TICKS = 200
+    }
 }

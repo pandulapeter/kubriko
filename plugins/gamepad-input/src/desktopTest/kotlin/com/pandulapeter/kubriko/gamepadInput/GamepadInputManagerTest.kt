@@ -14,7 +14,10 @@ import com.pandulapeter.kubriko.gamepadInput.implementation.GamepadEventHandler
 import com.pandulapeter.kubriko.gamepadInput.implementation.RawGamepadState
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.testFixtures.ManualKubriko
+import com.pandulapeter.kubriko.testFixtures.awaitCondition
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -115,6 +118,28 @@ class GamepadInputManagerTest {
         kubriko.tick(count = 2)
 
         assertEquals(listOf("pressed 0 SOUTH", "pressed 0 EAST", "released 0 SOUTH"), actor.events)
+    }
+
+    @Test
+    fun aTapBetweenTwoSlowTicksIsReportedThoughThePlatformOnlyTellsWhatIsHeld() = withGamepads { kubriko, _, handler, actor ->
+        val gamepad = handler.connect(0)
+        val isHeld = AtomicBoolean(false)
+        val pollsWhileHeld = AtomicInteger()
+        handler.onPoll = {
+            gamepad.setButton(GamepadButton.SOUTH, isHeld.get())
+            if (isHeld.get()) pollsWhileHeld.incrementAndGet()
+        }
+        kubriko.tick(deltaTimeInMilliseconds = 200)
+        actor.events.clear()
+
+        isHeld.set(true)
+        awaitCondition { pollsWhileHeld.get() > 0 }
+        isHeld.set(false)
+        kubriko.tick(deltaTimeInMilliseconds = 200)
+        assertEquals(listOf("pressed 0 SOUTH"), actor.events)
+
+        kubriko.tick(deltaTimeInMilliseconds = 200)
+        assertEquals(listOf("pressed 0 SOUTH", "released 0 SOUTH"), actor.events)
     }
 
     @Test
@@ -227,7 +252,11 @@ class GamepadInputManagerTest {
 
         override fun stopListening() = Unit
 
-        override fun poll() = Unit
+        /** What the platform has to say on every poll. */
+        @Volatile
+        var onPoll: () -> Unit = {}
+
+        override fun poll() = onPoll()
     }
 
     private class RecordingActor : GamepadInputAware {

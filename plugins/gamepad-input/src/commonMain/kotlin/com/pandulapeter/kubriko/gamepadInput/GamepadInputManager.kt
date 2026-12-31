@@ -17,6 +17,10 @@ import kotlinx.coroutines.flow.StateFlow
  *
  * It polls every connected gamepad once per tick and exposes their state through a layout that is the same on
  * all platforms, so a game only has to be written against [GamepadButton] and [GamepadState].
+ *
+ * A button pressed and let go of between two ticks counts as pressed on the next one, and as released on the one after it, as
+ * does the button of a trigger, though [GamepadState] only has how far a trigger is pulled at the tick. While the ticks are far apart the gamepads are read in between, except during a tick that keeps the main thread
+ * busy, in which only Android notices such a tap.
  */
 sealed class GamepadInputManager(
     isLoggingEnabled: Boolean,

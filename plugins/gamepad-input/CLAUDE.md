@@ -38,9 +38,15 @@ of the platform's, so it goes through the same dead zone, trigger, and diffing c
 composed the manager) the per-tick loop still runs while a virtual pad is connected or a slot has yet to be reported
 disconnected, and a replaced handler leaves the virtual slots connected.
 
+A tap shorter than a tick is latched, as the keyboard and pointer plugins do: `RawGamepadState` notes what went down until the
+manager has reported it (`forgetTaps`), so it is pressed for one tick, and a held button pressed again is reported released
+first. Android's events reach it whenever they come. The other backends only offer the current values, so the manager also
+polls between ticks (`pollBetweenTicks`, on the main thread) while they are more than 40 ms apart; a tap within one tick that
+blocks the main thread for longer is still lost there.
+
 Slots are sticky in every backend: a controller keeps the index it was first given until it disconnects.
 
-The manager, not the platform code, applies the radial dead zone and derives the digital `LEFT_TRIGGER` /
+The manager, not the platform code, applies the radial dead zone, and `RawGamepadState` derives the digital `LEFT_TRIGGER` /
 `RIGHT_TRIGGER` buttons from the analog values. Triggers are the one input every platform reports differently
 (axis, button, or both), so normalising them in one place is what keeps the layout identical everywhere.
 
