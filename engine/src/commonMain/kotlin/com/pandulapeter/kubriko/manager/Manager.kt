@@ -53,6 +53,9 @@ abstract class Manager(
     private val _isInitialized = MutableStateFlow(false)
     private val lifecycle = AtomicReference(ManagerLifecycle.IDLE)
 
+    /** Turns true after [_isInitialized], once [onInitialize] is over: the instance may start on another thread than the UI's. */
+    private val isReadyToCompose = MutableStateFlow(false)
+
     /**
      * Whether the manager has been initialized.
      */
@@ -75,7 +78,7 @@ abstract class Manager(
 
     @Composable
     internal fun processOverlayModifierInternal(modifier: Modifier) =
-        if (isInitialized.collectAsState().value) processOverlayModifier(modifier) else modifier
+        if (isReadyToCompose.collectAsState().value) processOverlayModifier(modifier) else modifier
 
     /**
      * Allows the manager to apply modifiers to the overlay layer of the viewport.
@@ -86,7 +89,7 @@ abstract class Manager(
 
     @Composable
     internal fun processModifierInternal(modifier: Modifier, layerIndex: Int?, gameTime: State<Long>) =
-        if (isInitialized.collectAsState().value) processModifier(modifier, layerIndex, gameTime) else modifier
+        if (isReadyToCompose.collectAsState().value) processModifier(modifier, layerIndex, gameTime) else modifier
 
     /**
      * Allows the manager to apply modifiers to the game world layers.
@@ -117,6 +120,7 @@ abstract class Manager(
                 importance = Logger.Importance.MEDIUM,
             )
         } finally {
+            isReadyToCompose.value = _isInitialized.value
             if (!_isInitialized.value || !lifecycle.compareAndSet(ManagerLifecycle.INITIALIZING, ManagerLifecycle.INITIALIZED)) disposeNow()
         }
     }
@@ -132,7 +136,7 @@ abstract class Manager(
 
     @Composable
     internal fun ComposableInternal(windowInsets: WindowInsets) {
-        if (isInitialized.collectAsState().value) {
+        if (isReadyToCompose.collectAsState().value) {
             Composable(windowInsets)
         }
     }
@@ -180,6 +184,7 @@ abstract class Manager(
     private fun disposeNow() {
         val wasInitialized = _isInitialized.value
         _isInitialized.value = false
+        isReadyToCompose.value = false
         try {
             if (!wasInitialized) return
             log(

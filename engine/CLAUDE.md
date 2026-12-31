@@ -111,7 +111,7 @@ Any Manager can override (all run every frame — keep allocation-free):
 - `processModifier(modifier, layerIndex, gameTime)` — injects a `Modifier` on each layer Canvas
 - `processOverlayModifier(modifier)` — injects a `Modifier` on the outer overlay Box
 
-`Composable()` and both modifier hooks are only called once the Manager has been initialized (`Manager`'s internal entry points gate on its own `isInitialized`).
+`Composable()` and both modifier hooks are only called once the Manager has been initialized (`Manager`'s internal entry points gate on `isReadyToCompose`, which unlike `isInitialized` stays false during `onInitialize`: the instance may start on another thread).
 
 ## Gotchas
 
