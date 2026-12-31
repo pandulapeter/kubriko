@@ -18,8 +18,6 @@ import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.actorsOfType
 import com.pandulapeter.kubriko.shaders.extensions.shader
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.map
 
 internal class ShaderManagerImpl(
@@ -33,7 +31,7 @@ internal class ShaderManagerImpl(
     override val isPreparing = preparation.isPreparing
     private val actorManager by manager<ActorManager>()
     private val shaders by autoInitializingLazy {
-        actorManager.actorsOfType<Shader<*>>().map { it.distinctShaders().toImmutableList() }.asStateFlowOnMainThread(persistentListOf())
+        actorManager.actorsOfType<Shader<*>>().map { ActiveShaders(it.distinctShaders()) }.asStateFlowOnMainThread(ActiveShaders(emptyList()))
     }
 
     override fun onDispose() = preparation.dispose()
@@ -42,7 +40,7 @@ internal class ShaderManagerImpl(
     override fun processModifier(modifier: Modifier, layerIndex: Int?, gameTime: State<Long>): Modifier {
         if (!isInitialized.collectAsState().value) return modifier
         var currentModifier = modifier
-        shaders.collectAsState().value.forEach { shader ->
+        shaders.collectAsState().value.list.forEach { shader ->
             if (shader.layerIndex == layerIndex) {
                 currentModifier = currentModifier.then(Modifier.shader(shader, gameTime))
             }
@@ -58,6 +56,16 @@ internal class ShaderManagerImpl(
 
     @Composable
     override fun Composable(windowInsets: WindowInsets) = ShaderPreparationEffect(preparation)
+
+    /**
+     * Equal to one of the very same shaders, so that a shader replaced by an equal one (a data class) is followed: a `StateFlow` and
+     * Compose both ignore a value that equals the one before.
+     */
+    private class ActiveShaders(val list: List<Shader<*>>) {
+        override fun equals(other: Any?) = other is ActiveShaders && other.list.size == list.size && list.indices.all { list[it] === other.list[it] }
+
+        override fun hashCode() = list.size
+    }
 }
 
 /**
