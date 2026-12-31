@@ -30,7 +30,7 @@
   changes, and a folder rename moves the Scenes it moved back.
 - **Sounds' and music's folders** are the real ones of the game's own `files` folders, every source set's together
   (`AudioFolders`), named from `files` (`sounds/enemies`), since the game reads audio by its path; a folder holding only
-  the other kind's files, or inside one that does, isn't the group's, and the Scenes folder is no one's. Validating
+  the other kind's files, or inside one that does, isn't the group's (undoing takes any real one, since a rename can make it the other's), and the Scenes folder is no one's. Validating
   reads them from `FolderIndex` (the last scan and Creator's own changes since), never from the disk. Renaming one
   moves its files, finding them on disk (its undo comes before the next scan), and follows each as `rename_resource`
   would; deleting one deletes each file through `delete_resource`, both kinds, and its last step looks for audio on disk

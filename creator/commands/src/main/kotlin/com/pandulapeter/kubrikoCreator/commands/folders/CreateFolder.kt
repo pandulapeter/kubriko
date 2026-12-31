@@ -35,7 +35,7 @@ public object CreateFolder : WriteCommand<CreateFolder.Input> {
      * Nor does it mind the folder's name, which the user may have given it outside Kubriko Creator.
      */
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? =
-        if (input.path in context.foldersOf(input.group)) null else context.validateRestoredFolder(input.group, input.path)
+        if (input.path in context.existingFoldersOf(input.group)) null else context.validateRestoredFolder(input.group, input.path)
 
     override fun retainedBytes(input: Input): Long = 0
 

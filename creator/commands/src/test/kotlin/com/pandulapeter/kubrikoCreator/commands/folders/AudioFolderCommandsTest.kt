@@ -19,6 +19,8 @@ import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
+import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
+import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
@@ -26,11 +28,13 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.resources.moveBack
+import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.commands.usagesOf
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.ProjectFolderGoneException
+import com.pandulapeter.kubrikoCreator.project.ResourceScanner
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -40,6 +44,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -85,6 +90,30 @@ class AudioFolderCommandsTest {
         context.assertRoundTrip(Invocation(CreateFolder, CreateFolder.Input(FolderGroup.SOUNDS, "sounds/enemies"))) { context.directory("$common/files/sounds/enemies").isDirectory }
         CreateFolder.apply(context, CreateFolder.Input(FolderGroup.SOUNDS, "sounds/enemies"))
         assertTrue("sounds/enemies" in context.foldersOf(FolderGroup.SOUNDS))
+    }
+
+    /**
+     * The folder new sounds go to is the sounds' whatever it holds, but no longer once it is called or put elsewhere.
+     */
+    @Test
+    fun theSoundsFolderHoldingOnlyMusicGoesBackAfterARenameAndAMove() = runTest {
+        val root = testDirectory()
+        val files = File(root, "$common/files")
+        File(files, "sounds").mkdirs()
+        File(files, "sounds/theme.mp3").writeBytes(mp3)
+        File(files, "effects").mkdirs()
+        val context = commandContext(rootDirectory = root, spriteFiles = SpriteFiles(emptyMap()), scannedAudioFiles = { AudioFiles.of(ResourceScanner.scan(root)) })
+        val executor = CommandExecutor(context, testScope())
+        val before = context.files()
+        listOf(
+            Invocation(RenameFolder, RenameFolder.Input(FolderGroup.SOUNDS, "sounds", "songs")) to "songs",
+            Invocation(MoveFolder, MoveFolder.Input(FolderGroup.SOUNDS, "sounds", "effects")) to "effects/sounds",
+        ).forEach { (invocation, moved) ->
+            assertIs<CommandOutcome.Success>(executor.execute(invocation))
+            assertFalse(moved in context.foldersOf(FolderGroup.SOUNDS))
+            assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+            assertEquals(before, context.files())
+        }
     }
 
     @Test
