@@ -98,7 +98,7 @@ actorManager.add(blurEffect)
 
 ## Platform support
 
-- **Android**: SKSL shaders require Android 13 (API 33); `ShaderManager.areShadersSupported` is `false` below that, and shaders have no effect. `BlurShader` uses the native blur and works from Android 12 (API 31), even though `areShadersSupported` is still `false` on API 31–32.
+- **Android**: SKSL shaders require Android 13 (API 33); `ShaderManager.areShadersSupported` is `false` below that, and shaders have no effect. `BlurShader` uses the native blur and works from Android 12 (API 31), even though `areShadersSupported` is still `false` on API 31–32. A content shader that reads beyond the edge of its layer gets transparent pixels, but on Android 13 the edge's own repeated: clamp the coordinates to the resolution where that shows.
 - **Desktop, iOS, Web**: every shader is supported.
 
 ## Included Shaders
