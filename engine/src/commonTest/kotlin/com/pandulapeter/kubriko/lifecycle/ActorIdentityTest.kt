@@ -11,6 +11,7 @@ package com.pandulapeter.kubriko.lifecycle
 
 import com.pandulapeter.kubriko.KubrikoImpl
 import com.pandulapeter.kubriko.actor.Actor
+import com.pandulapeter.kubriko.actor.traits.Group
 import com.pandulapeter.kubriko.helpers.TickSource
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -38,6 +39,19 @@ class ActorIdentityTest {
     }
 
     @Test
+    fun everyBatchDoesWhatTheRulesSay() = repeat(20) { seed ->
+        ActorIdentityTest().run {
+            ActorBatchModelCheck(
+                actorManager = actorManager,
+                isThrowing = false,
+                tick = { tickSource.tick(16) },
+                applyAsOneBatch = { _, operations -> applyAsOneBatch(operations) },
+                dispose = { kubriko.dispose() },
+            ).run(seed)
+        }
+    }
+
+    @Test
     fun anActorWhoseHashCodeAnotherOneChangesWithinTheBatchIsRemoved() {
         val journal = Journal()
         val rehashed = List(2) { RehashedActor("rehashed$it", journal) }
@@ -52,6 +66,25 @@ class ActorIdentityTest {
             actorManager.remove(group)
         }
 
+        assertEquals(emptyList<Actor>(), actorManager.allActors.value.toList())
+        kubriko.dispose()
+    }
+
+    @Test
+    fun actorsWhoseHashCodesChangeWhileABatchIsReadAreAllAddedAndRemoved() {
+        val journal = Journal()
+        val actors = List(20) { RehashedActor("rehashed$it", journal) }
+        val group = object : TestActor("group", journal), Group {
+            override val actors get() = actors.onEach { it.hash = 0 }
+        }
+
+        fun spreadHashCodes() = actors.forEachIndexed { index, actor -> actor.hash = index }
+        spreadHashCodes()
+        applyAsOneBatch { actorManager.add(actors.take(8) + group) }
+        assertEquals((actors.take(8) + group + actors.drop(8)).map { it.id }, actorManager.allActors.value.map { it.toString() })
+
+        spreadHashCodes()
+        applyAsOneBatch { actorManager.remove(actors.take(8) + group) }
         assertEquals(emptyList<Actor>(), actorManager.allActors.value.toList())
         kubriko.dispose()
     }

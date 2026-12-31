@@ -149,20 +149,20 @@ internal class ActorBatchProcessor(
     private inline fun flattenActors(initialActors: List<Actor>, memberOf: (Actor) -> SceneMember?): List<Actor> {
         val result = ArrayList<Actor>()
         val visit = members.newVisit()
-        val visited = HashSet<Actor>()
+        val visited = HashSet<VisitedActor>()
         // A list that another thread changes meanwhile can give a null that its type rules out.
         val queue = ArrayDeque<Actor?>(initialActors)
         while (queue.isNotEmpty()) {
             val current = checkNotNull(queue.removeFirst()) { "A list of actors changed while it was read." }
             val member = memberOf(current)
-            val isFirstOfEquals = visited.add(current)
+            val isFirstOfEquals = visited.add(VisitedActor(current))
             val isKnown = if (member == null) !isFirstOfEquals else member.visit == visit
             if (isKnown) continue
             member?.visit = visit
             result.add(current)
             if (current is Group) {
                 for (child: Actor? in current.actors) {
-                    if (child !in visited || (child != null && memberOf(child) != null)) {
+                    if (child == null || VisitedActor(child) !in visited || memberOf(child) != null) {
                         queue.addLast(child)
                     }
                 }
@@ -393,6 +393,18 @@ internal class ActorBatchProcessor(
 
     fun <T : Any> actorsOfType(type: KClass<T>): StateFlow<ImmutableList<T>> =
         typedActorLists.ofType(type, allActors) { operationChannel.trySend(Operation.Track(type)) }
+
+    /**
+     * An actor in a hash set. It keeps the hash code [actor] had: that may change
+     * at any moment, and the sets of the web and iOS throw if they find that out as they grow.
+     */
+    private class VisitedActor(private val actor: Actor) {
+        private val hash = actor.hashCode()
+
+        override fun equals(other: Any?) = other is VisitedActor && other.hash == hash && other.actor == actor
+
+        override fun hashCode() = hash
+    }
 
     private sealed class Operation {
         class Add(val actors: List<Actor>) : Operation()
