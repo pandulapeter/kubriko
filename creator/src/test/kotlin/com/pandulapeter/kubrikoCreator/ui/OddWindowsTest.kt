@@ -9,11 +9,19 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsSelected
@@ -24,15 +32,19 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.codegen.KotlinBlockNames
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
@@ -43,6 +55,7 @@ import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
 import com.pandulapeter.kubrikoCreator.settings.CreatorSettings
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
+import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
@@ -54,6 +67,7 @@ import com.pandulapeter.kubrikoCreator.ui.code.KotlinCodeDialog
 import com.pandulapeter.kubrikoCreator.ui.components.ColorPickerDialog
 import com.pandulapeter.kubrikoCreator.ui.scenes.SceneSettingsDialog
 import com.pandulapeter.kubrikoCreator.ui.settings.CreatorSettingsDialog
+import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteCanvas
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditing
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditor
 import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditorState
@@ -285,6 +299,49 @@ class OddWindowsTest {
             }
         }
         assertEquals("", found.joinToString("\n"))
+    }
+
+    @Test
+    fun aStrokeDrawsOnlyWhereThePointerWentWhenTheCanvasIsResizedMeanwhile() = uiTest(400, 400) {
+        val drawn = mutableListOf<List<Pixel>>()
+        val state = SpriteEditorState().apply { primaryColor = 0xFF0000FF.toInt() }
+        showing { SpriteCanvas(frame = PixelImage(16, 16), state = state, onDraw = { drawn += it }, modifier = Modifier.testTag("canvas").fillMaxSize()) }
+        onNodeWithTag("canvas").performMouseInput {
+            moveTo(center + Offset(4f, 4f))
+            press()
+        }
+        // As the console opening under the canvas does, or a notice above it.
+        resize(OddWindow(400, 300))
+        waitForIdle()
+        onNodeWithTag("canvas").performMouseInput { release() }
+        waitForIdle()
+        assertEquals(1, drawn.single().size, "The pointer never moved, yet these were drawn: $drawn")
+    }
+
+    @Test
+    fun aStrokeGoesOnWhereThePointerIsWhenANoticePushesTheCanvasDown() = uiTest(400, 400) {
+        var isNoticeShown by mutableStateOf(false)
+        val drawn = mutableListOf<List<Pixel>>()
+        val state = SpriteEditorState().apply { primaryColor = 0xFF0000FF.toInt() }
+        showing {
+            Column {
+                if (isNoticeShown) Spacer(Modifier.height(60.dp))
+                SpriteCanvas(frame = PixelImage(16, 16), state = state, onDraw = { drawn += it }, modifier = Modifier.weight(1f).fillMaxWidth())
+            }
+        }
+        val window = onAllNodes(isRoot()).onFirst()
+        window.performMouseInput {
+            moveTo(center + Offset(4f, 4f))
+            press()
+        }
+        isNoticeShown = true
+        waitForIdle()
+        window.performMouseInput {
+            moveBy(Offset(0f, 1f))
+            release()
+        }
+        waitForIdle()
+        assertEquals(1, drawn.single().size, "The pointer stayed on one pixel, yet these were drawn: $drawn")
     }
 
     private companion object {

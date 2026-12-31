@@ -17,8 +17,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -39,6 +41,8 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
@@ -51,7 +55,8 @@ import com.pandulapeter.kubrikoCreator.window.LocalTrackpadPinches
  * [SpriteEditorState.GRID_ZOOM], and what is being drawn, selected, or moved over it. A press draws with the left
  * button's color and the right button's, and only a press of either starts one; the middle button, or scrolling, pans;
  * scrolling with Ctrl or Cmd zooms, as does pinching a trackpad ([LocalTrackpadPinches]; on Windows a pinch arrives as
- * such a scroll), a step at a time once their small movements add up to one ([SpriteZoomGestures]).
+ * such a scroll), a step at a time once their small movements add up to one ([SpriteZoomGestures]). The frame stays where it is
+ * in the window while a button is held, whatever opens or closes around the canvas, and is in its middle again after.
  *
  * @param onDraw Draws the given pixels on the frame, as one step.
  * @param onionSkin The frames around it, drawn under it ([com.pandulapeter.kubrikoCreator.sprites.pixels.OnionSkin]), if shown.
@@ -74,15 +79,19 @@ internal fun SpriteCanvas(
     val currentOnDraw by rememberUpdatedState(onDraw)
     val selectionColor = MaterialTheme.colorScheme.primary
     val canvasSize = remember { arrayOf(Size.Zero) }
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    var held by remember { mutableStateOf<HeldCanvas?>(null) }
     val zoom = remember(state) { SpriteZoomGestures(state) }
     val pinches = LocalTrackpadPinches.current
     LaunchedEffect(pinches, zoom) { pinches.collect(zoom::onPinch) }
-    fun geometry() = SpriteCanvasGeometry(canvasSize[0], currentFrame.width, currentFrame.height, state.zoom, state.pan)
+    fun geometry(size: Size = canvasSize[0]) =
+        SpriteCanvasGeometry(held?.size ?: size, currentFrame.width, currentFrame.height, state.zoom, held?.let { state.pan + it.origin - origin } ?: state.pan)
     fun draw(pixels: List<Pixel>) = currentOnDraw(pixels)
     Box(
         modifier = modifier
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .clipToBounds()
+            .onGloballyPositioned { origin = it.positionInWindow() }
             .onPointerEvent(PointerEventType.Move) { event -> state.cursor = geometry().pixelAt(event.changes.first().position).takeIf { currentFrame.contains(it.x, it.y) } }
             .onPointerEvent(PointerEventType.Enter) { zoom.isPointerOver = true }
             .onPointerEvent(PointerEventType.Exit) {
@@ -106,22 +115,27 @@ internal fun SpriteCanvas(
                     val down = press.changes.firstOrNull { it.pressed && !it.previousPressed } ?: return@awaitEachGesture
                     val isPanning = press.buttons.isTertiaryPressed
                     val isSecondary = press.buttons.isSecondaryPressed
-                    val gesture = if (isPanning) null else SpriteGesture.start(state, currentFrame, geometry().pixelAt(down.position), isSecondary, ::draw)
-                    var last = down.position
-                    while (true) {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        if (!change.pressed) break
-                        if (isPanning) state.pan += change.position - last else gesture?.moveTo(geometry().pixelAt(change.position))
-                        last = change.position
-                        change.consume()
+                    held = HeldCanvas(canvasSize[0], origin)
+                    try {
+                        val gesture = if (isPanning) null else SpriteGesture.start(state, currentFrame, geometry().pixelAt(down.position), isSecondary, ::draw)
+                        var last = down.position
+                        while (true) {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            if (!change.pressed) break
+                            if (isPanning) state.pan += change.position - last else gesture?.moveTo(geometry().pixelAt(change.position))
+                            last = change.position
+                            change.consume()
+                        }
+                        gesture?.finish(::draw)
+                    } finally {
+                        held = null
                     }
-                    gesture?.finish(::draw)
                 }
             },
     ) {
         Canvas(Modifier.matchParentSize()) {
             canvasSize[0] = size
-            val geometry = SpriteCanvasGeometry(size, frame.width, frame.height, state.zoom, state.pan)
+            val geometry = geometry(size)
             val imageBounds = Rect(geometry.topLeft, geometry.imageSize)
             drawCheckerboard(imageBounds)
             onionSkinBitmap?.let {
@@ -140,15 +154,7 @@ internal fun SpriteCanvas(
             )
             clipRect(imageBounds.left, imageBounds.top, imageBounds.right, imageBounds.bottom) {
                 drawTrail(geometry, state.strokeTrail, state.zoom)
-                overlay?.let {
-                    val position = geometry.positionOf(it.left, it.top)
-                    drawImage(
-                        image = it.bitmap,
-                        dstOffset = IntOffset(position.x.toInt(), position.y.toInt()),
-                        dstSize = IntSize(it.bitmap.width * state.zoom, it.bitmap.height * state.zoom),
-                        filterQuality = FilterQuality.None,
-                    )
-                }
+                overlay?.let { drawOverlay(geometry, it, state.zoom) }
                 val floating = state.floating
                 if (floating != null && floatingBitmap != null) {
                     floating.liftedFrom?.let { area -> geometry.boundsOf(area).let { (topLeft, areaSize) -> drawCheckerboard(Rect(topLeft, areaSize)) } }
@@ -173,6 +179,11 @@ internal fun SpriteCanvas(
 }
 
 /**
+ * How large the canvas was when a button was pressed on it, and where in the window.
+ */
+private class HeldCanvas(val size: Size, val origin: Offset)
+
+/**
  * The pixels a pencil or an eraser stroke covered so far, each a square, the erased ones in the checkerboard's light gray.
  */
 private fun DrawScope.drawTrail(geometry: SpriteCanvasGeometry, trail: List<Pixel>, zoom: Int) {
@@ -181,6 +192,19 @@ private fun DrawScope.drawTrail(geometry: SpriteCanvasGeometry, trail: List<Pixe
         val pixel = trail[index]
         drawRect(if (pixel.color == PixelImage.TRANSPARENT) CHECKERBOARD_LIGHT else Color(pixel.color), geometry.positionOf(pixel.x, pixel.y), pixelSize)
     }
+}
+
+/**
+ * The shape being drawn.
+ */
+private fun DrawScope.drawOverlay(geometry: SpriteCanvasGeometry, overlay: SpriteOverlay, zoom: Int) {
+    val position = geometry.positionOf(overlay.left, overlay.top)
+    drawImage(
+        image = overlay.bitmap,
+        dstOffset = IntOffset(position.x.toInt(), position.y.toInt()),
+        dstSize = IntSize(overlay.bitmap.width * zoom, overlay.bitmap.height * zoom),
+        filterQuality = FilterQuality.None,
+    )
 }
 
 /**
