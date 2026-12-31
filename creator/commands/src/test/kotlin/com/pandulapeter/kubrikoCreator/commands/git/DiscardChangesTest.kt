@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.git
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.GeneratedCodeLocation
 import com.pandulapeter.kubrikoCreator.commands.CommandExecutor
 import com.pandulapeter.kubrikoCreator.commands.CommandOutcome
 import com.pandulapeter.kubrikoCreator.commands.Invocation
@@ -112,6 +113,22 @@ class DiscardChangesTest {
         executor.make(Invocation(CreatePage, CreatePage.Input("villain", "# Villain\n")))
         executor.discard(spriteFile)
         assertEquals(listOf("create_folder", "create_page"), executor.history.value.undoable.map { it.commandName })
+    }
+
+    @Test
+    fun discardingGeneratedCodeAloneHasItGeneratedAgain() = runTest {
+        val generatedFile = "src/commonMain/kotlin/com/example/game/generated/GeneratedActorTypes.kt"
+        val types = FakeBlockTypeRepository(listOf(ball), codeLocation = GeneratedCodeLocation(sourceDirectory = "src/commonMain/kotlin", packageName = "com.example.game"))
+        val repository = FakeGitRepository(RepositoryStatus("main", listOf(FileChange(generatedFile, ChangeKind.MODIFIED), FileChange("README.md", ChangeKind.MODIFIED))))
+        val executor = CommandExecutor(commandContext(git = gitController(repository), blockTypes = blockTypesController(repository = types)), testScope())
+        executor.context.blockTypes!!.awaitWrites()
+        val before = types.regeneratedNames.size
+        executor.discard("README.md")
+        executor.context.blockTypes!!.awaitWrites()
+        assertEquals(before, types.regeneratedNames.size)
+        executor.discard(generatedFile)
+        executor.context.blockTypes!!.awaitWrites()
+        assertEquals(before + 1, types.regeneratedNames.size)
     }
 
     @Test

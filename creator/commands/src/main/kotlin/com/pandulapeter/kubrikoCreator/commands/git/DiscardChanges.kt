@@ -44,6 +44,8 @@ public object DiscardChanges : WriteCommand<DiscardChanges.Input> {
         context.awaitWrites { return Applied.failed(it) }
         context.git.discard(input.paths).rejection()?.let { return Applied.failed(it) }
         context.reloadTypes()
+        // Even where no definition was discarded, which reading them again wouldn't tell.
+        context.blockTypes?.run { if (input.paths.any { codeLocation?.isGenerated(it) == true }) regenerate() }
         return Applied(inverse = null, isRewritingFiles = true, rewrittenPaths = input.paths.toSet())
     }
 
