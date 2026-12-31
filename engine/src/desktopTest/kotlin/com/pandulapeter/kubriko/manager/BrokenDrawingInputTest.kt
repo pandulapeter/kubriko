@@ -46,6 +46,7 @@ import com.pandulapeter.kubriko.testFixtures.registerSkiaGraphics
 import com.pandulapeter.kubriko.types.Scale
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneSize
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.Assume
 import kotlin.math.abs
@@ -56,9 +57,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Draws random scenes of plain and batched actors with real Skia, through the culler and the layer drawer, while values of some
- * of them are now and then ones no game means (NaN, infinite, zero, negative, enormous) and later the right ones again. Nothing
- * may throw, whatever the healthy actors cover has to stay covered, and once every value is right the picture has to be that of a
+ * Draws random scenes of plain and batched actors under overlays with real Skia, through the culler and the layer drawer, while
+ * values of some of them are now and then ones no game means (NaN, infinite, zero, negative, enormous) and later the right ones
+ * again. Nothing may throw, whatever the healthy actors cover has to stay covered, and once every value is right the picture has to be that of a
  * scene that never held another. Some scenes are far from the origin, where they have to cover what they do at it. `KUBRIKO_STRESS=1` tries many more seeds; a failure message starts with the one that
  * reproduces it.
  */
@@ -93,22 +94,27 @@ class BrokenDrawingInputTest {
 
         fun positionFrom(origin: Float) = SceneOffset((origin + x).sceneUnit, (origin + y).sceneUnit)
 
-        fun build(origin: Float) = if (kind == Kind.PLAIN) PlainActor(this, origin) else BatchedActor(this, origin, buildLook())
+        fun build(origin: Float, builtLength: Float? = null) =
+            if (kind == Kind.PLAIN) PlainActor(this, origin, builtLength) else BatchedActor(this, origin, builtLength, buildLook())
 
         private fun buildLook() = when (kind) {
             Kind.RECTANGLE, Kind.PLAIN -> RectangleLook(color)
             Kind.ELLIPSE -> EllipseLook(color)
             Kind.SPRITE -> SpriteLook(texture, filterQuality = FilterQuality.None)
-            Kind.CUSTOM -> StrokeLook(color.toArgb())
+            Kind.CUSTOM -> StrokeLook(color.toArgb(), texture.takeIf { index % 2 == 0 })
         }
     }
 
     private enum class Kind { PLAIN, RECTANGLE, ELLIPSE, SPRITE, CUSTOM }
 
-    private sealed class TestActor(val specification: Specification, private val origin: Float) : Actor, Visible {
+    private sealed class TestActor(
+        val specification: Specification,
+        private val origin: Float,
+        builtLength: Float?,
+    ) : Actor, Visible, Dynamic {
         override val body = BoxBody(
             initialPosition = specification.positionFrom(origin),
-            initialSize = specification.size,
+            initialSize = builtLength?.let { SceneSize(it.sceneUnit, it.sceneUnit) } ?: specification.size,
             initialScale = specification.scale,
             initialRotation = specification.rotation,
         )
@@ -116,7 +122,7 @@ class BrokenDrawingInputTest {
         override val isAlwaysVisible = specification.isAlwaysVisible
 
         /** The values that are wrong now, for a failure to name. */
-        val brokenValues = LinkedHashSet<String>()
+        val brokenValues = LinkedHashSet<String>().apply { if (builtLength != null) add("built $builtLength long") }
 
         /** Whether a size the pivot had to be clamped to moved it, which only the game can undo. A size that is NaN moves none. */
         private var hasMovedPivot = false
@@ -144,6 +150,8 @@ class BrokenDrawingInputTest {
 
         abstract fun breakDrawing(random: Random)
 
+        override fun update(deltaTimeInMilliseconds: Int) = Unit
+
         open fun heal() {
             brokenValues.clear()
             body.position = specification.positionFrom(origin)
@@ -158,7 +166,11 @@ class BrokenDrawingInputTest {
         override fun toString() = "#${specification.index} ${specification.kind}${if (isAlwaysVisible) " always visible" else ""} $brokenValues"
     }
 
-    private class PlainActor(specification: Specification, origin: Float) : TestActor(specification, origin) {
+    private class PlainActor(
+        specification: Specification,
+        origin: Float,
+        builtLength: Float?,
+    ) : TestActor(specification, origin, builtLength) {
         private var strokeWidth = 0f
 
         override fun breakDrawing(random: Random) = random.brokenFloat().let { set("strokeWidth", it) { strokeWidth = it } }
@@ -178,24 +190,30 @@ class BrokenDrawingInputTest {
         }
     }
 
-    /** A closed stroke along the body's edge, with a normal divided by a length that can be zero. */
-    private class StrokeLook(private val argb: Int) : CustomLook() {
+    /** Strokes across the body, one with a normal divided by a length that can be zero, and a quad of no area that samples [texture]. */
+    private class StrokeLook(private val argb: Int, override val texture: ImageBitmap?) : CustomLook() {
         var halfWidth = HALF_WIDTH
         var normalLength = 1f
+        var textureCoordinate = 0f
 
         override fun emit(batch: TriangleBatch, width: Float, height: Float, pixelsPerUnit: Float) {
             batch.addLine(4f, 4f, width - 4f, height - 4f, halfWidth, argb, isAntiAlias = true, pixelsPerUnit = pixelsPerUnit)
             val first = batch.addStrokeSection(4f, height / 2f, 0f, normalLength / normalLength, halfWidth, argb, false, pixelsPerUnit)
             val second = batch.addStrokeSection(width - 4f, height / 2f, 0f, 1f, halfWidth, argb, false, pixelsPerUnit)
             batch.addStrokePiece(first, second, isAntiAlias = false)
+            if (texture != null) {
+                val u = textureCoordinate
+                batch.addTexturedQuad(4f, 4f, u, u, 4f, 4f, u, u, 4f, 4f, u, u, 4f, 4f, u, u, argb)
+            }
         }
     }
 
     private class BatchedActor(
         specification: Specification,
         origin: Float,
+        builtLength: Float?,
         override val look: Look,
-    ) : TestActor(specification, origin), Batched {
+    ) : TestActor(specification, origin, builtLength), Batched {
         override fun breakDrawing(random: Random) {
             val value = random.brokenFloat()
             when (val look = look) {
@@ -211,7 +229,11 @@ class BrokenDrawingInputTest {
                     }
                 }
                 is StrokeLook -> {
-                    if (random.nextBoolean()) set("halfWidth", value) { look.halfWidth = value } else set("normalLength", 0f) { look.normalLength = 0f }
+                    when {
+                        random.nextBoolean() -> set("halfWidth", value) { look.halfWidth = value }
+                        look.texture != null -> set("textureCoordinate", value) { look.textureCoordinate = value }
+                        else -> set("normalLength", 0f) { look.normalLength = 0f }
+                    }
                     look.invalidate()
                 }
                 is CustomLook -> Unit
@@ -231,6 +253,7 @@ class BrokenDrawingInputTest {
                 is StrokeLook -> {
                     look.halfWidth = HALF_WIDTH
                     look.normalLength = 1f
+                    look.textureCoordinate = 0f
                     look.invalidate()
                 }
                 is CustomLook -> Unit
@@ -238,9 +261,25 @@ class BrokenDrawingInputTest {
         }
     }
 
+    /** One of a few overlays covering each other in a corner, which are drawn whatever their order is. */
+    private class TestBanner(private val index: Int) : Overlay {
+        override var overlayDrawingOrder = index.toFloat()
+
+        fun heal() {
+            overlayDrawingOrder = index.toFloat()
+        }
+
+        override fun DrawScope.drawToViewport() =
+            drawRect(BANNER_COLORS[index], topLeft = Offset(IMAGE_SIZE - 12f - index * 6f, IMAGE_SIZE - 12f), size = Size(12f, 12f))
+    }
+
     /** The culler and the drawer of one layer, as the engine keeps them from frame to frame. */
     private inner class Stage(private val isTextureSampledPerVertex: Boolean) {
         private val visibleActors = PublishedActors<Visible>()
+        private val dynamicActors = PublishedActors<Dynamic>()
+        private val overlayActors = PublishedActors<Overlay>()
+        private val visibleActorsWithinViewport = ActorListFlow<ImmutableList<Visible>>(persistentListOf())
+        private val activeDynamicActors = ActorListFlow<ImmutableList<Dynamic>>(persistentListOf())
         private val drawer = BatchedLayerDrawer()
         private val target = CanvasLayerTarget()
         private val culler = ActorCuller(
@@ -250,16 +289,27 @@ class BrokenDrawingInputTest {
             farAwayActorSleepMargin = null,
             invisibleActorMinimumRefreshTimeInMillis = 0,
             shouldComposeLayers = true,
-            dynamicActors = PublishedActors<Dynamic>(),
+            dynamicActors = dynamicActors,
             visibleActors = visibleActors,
-            overlayActors = PublishedActors<Overlay>(),
-            _visibleActorsWithinViewport = ActorListFlow(persistentListOf()),
-            _activeDynamicActors = ActorListFlow(persistentListOf()),
+            overlayActors = overlayActors,
+            _visibleActorsWithinViewport = visibleActorsWithinViewport,
+            _activeDynamicActors = activeDynamicActors,
         )
 
-        fun draw(actors: List<Visible>): IntArray {
+        /** The actors that are not updated although they are in view, or could never put bounds that are NaN right again. */
+        val wronglyAsleep
+            get() = visibleActors.value.filter { actor ->
+                val isInView = !actor.isAlwaysVisible && visibleActorsWithinViewport.value.any { it === actor }
+                val bounds = actor.body.axisAlignedBoundingBox
+                val hasNaNBounds = bounds.minXRaw.isNaN() || bounds.minYRaw.isNaN() || bounds.maxXRaw.isNaN() || bounds.maxYRaw.isNaN()
+                (isInView || hasNaNBounds) && activeDynamicActors.value.none { it === actor }
+            }
+
+        fun draw(actors: List<TestActor>, banners: List<TestBanner>): IntArray {
             visibleActors.publish(actors)
-            culler.refreshAfterUpdate(shouldPutFarAwayActorsToSleep = false, didCullDynamicActorsBeforeUpdate = false)
+            dynamicActors.publish(actors)
+            overlayActors.publish(banners)
+            culler.refreshAfterUpdate(shouldPutFarAwayActorsToSleep = true, didCullDynamicActorsBeforeUpdate = false)
             val viewportManager = kubriko.viewportManager
             val camera = viewportManager.cameraPosition.value
             val scale = viewportManager.currentScaleFactor()
@@ -271,6 +321,7 @@ class BrokenDrawingInputTest {
                     drawer.draw(culler.sortedVisibleActorsByLayer[0].orEmpty(), target, sqrt(abs(scale.horizontal * scale.vertical)), isTextureSampledPerVertex)
                     target.drawScope = null
                 }
+                culler.sortedOverlayActorsByLayer[0].orEmpty().forEach { overlay -> with(overlay) { drawToViewport() } }
             }
             return IntArray(IMAGE_SIZE * IMAGE_SIZE).also { bitmap.readPixels(it) }
         }
@@ -280,7 +331,10 @@ class BrokenDrawingInputTest {
         val random = Random(seed)
         val isTextureSampledPerVertex = random.nextInt(4) > 0
         val origin = random.pickOrigin()
-        val actors = List(random.nextInt(2, 14)) { Specification(it, random).build(origin) }
+        // Apart from the scene's, so that what it adds changes nothing about the actors a seed stands for.
+        val extraRandom = Random(seed.inv())
+        val actors = List(random.nextInt(2, 14)) { Specification(it, random).build(origin, builtLength = extraRandom.pickBuiltLength()) }
+        val banners = List(BANNER_COLORS.size, ::TestBanner)
         val stage = Stage(isTextureSampledPerVertex)
         var cameraX = 0f
         kubriko.viewportManager.setScaleFactor(1f)
@@ -299,24 +353,27 @@ class BrokenDrawingInputTest {
                     actors.random(random).run { if (random.nextInt(3) == 0) breakDrawing(random) else breakBody(random) }
                 }
                 actors.filter { random.nextInt(4) == 0 }.forEach(TestActor::heal)
+                banners.random(extraRandom).overlayDrawingOrder = extraRandom.brokenFloat()
             } else {
                 actors.forEach(TestActor::heal)
+                banners.forEach(TestBanner::heal)
             }
             val name = "Seed $seed at $origin, frame $frame, broken: ${actors.filter { it.brokenValues.isNotEmpty() }}"
             val picture = try {
-                stage.draw(actors)
+                stage.draw(actors, banners)
             } catch (exception: Exception) {
                 throw AssertionError("$name: drawing threw $exception", exception)
             }
+            assertEquals(emptyList(), stage.wronglyAsleep, "$name: actors that sleep")
             val healthy = actors.filter { it.brokenValues.isEmpty() }
-            val expected = Stage(isTextureSampledPerVertex).draw(healthy.map { it.specification.build(origin) })
+            val expected = Stage(isTextureSampledPerVertex).draw(healthy.map { it.specification.build(origin) }, List(banners.size, ::TestBanner))
             if (shouldBreak) {
                 assertEquals(0, countMissing(expected, picture), "$name: pixels the healthy actors no longer cover")
             } else {
                 assertEquals(0, expected.indices.count { expected[it] != picture[it] }, "$name: pixels that differ from a scene that was never broken")
                 if (origin != 0f) {
                     moveCamera(0f, cameraX)
-                    val atOrigin = Stage(isTextureSampledPerVertex).draw(actors.map { it.specification.build(0f) })
+                    val atOrigin = Stage(isTextureSampledPerVertex).draw(actors.map { it.specification.build(0f) }, banners)
                     assertEquals(0, countMissing(atOrigin, picture), "$name: pixels covered at the origin only")
                     moveCamera(origin, cameraX)
                 }
@@ -349,6 +406,7 @@ class BrokenDrawingInputTest {
         /** How far from white a pixel still counts as nothing drawn, for the edges that are smoothed away. */
         const val EDGE_TOLERANCE = 64
         const val WHITE = -1
+        val BANNER_COLORS = listOf(Color.Red, Color.Green, Color.Blue)
 
         val brokenFloats = listOf(
             Float.NaN, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, 0f, -0f, -1f, -0.001f, 1e-30f, 1e12f, 1e30f, Float.MAX_VALUE, -Float.MAX_VALUE,
@@ -360,6 +418,9 @@ class BrokenDrawingInputTest {
         fun Random.brokenFloat() = brokenFloats.random(this)
 
         fun Random.brokenInt() = brokenInts.random(this)
+
+        /** The length of the sides a body has until it gets its proper size, null for one built with that. */
+        fun Random.pickBuiltLength() = listOf(null, null, null, null, Float.NaN, Float.POSITIVE_INFINITY).random(this)
 
         fun Random.pickOrigin() = listOf(0f, 0f, 0f, 16_000f, -64_000f).random(this)
 
