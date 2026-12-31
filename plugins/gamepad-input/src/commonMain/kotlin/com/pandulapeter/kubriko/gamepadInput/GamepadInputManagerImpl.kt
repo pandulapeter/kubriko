@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.plus
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.math.hypot
 
 internal class GamepadInputManagerImpl(
@@ -206,7 +207,9 @@ internal class GamepadInputManagerImpl(
         } else if (ticksSinceSlowOne < TICKS_UNTIL_NOT_SLOW) {
             ticksSinceSlowOne++
         }
-        isTickingSlowly.value = connectedCount > 0 && ticksSinceSlowOne < TICKS_UNTIL_NOT_SLOW
+        // The polls in between come on the main thread, and must not overlap the ones above.
+        isTickingSlowly.value = connectedCount > 0 && ticksSinceSlowOne < TICKS_UNTIL_NOT_SLOW &&
+                !Dispatchers.Main.immediate.isDispatchNeeded(EmptyCoroutineContext)
         hasFocusNavigationInput.value = isFocusNavigationEnabled && connectedCount > 0 && (focusNavigator.isAnyFocusDirectionHeld() ||
                 focusNavigator.isAnyGamepadPressing(GamepadButton.SOUTH) || focusNavigator.isAnyGamepadPressing(GamepadButton.EAST))
     }

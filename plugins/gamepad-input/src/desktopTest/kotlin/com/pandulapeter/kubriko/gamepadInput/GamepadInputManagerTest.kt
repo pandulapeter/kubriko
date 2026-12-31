@@ -154,6 +154,20 @@ class GamepadInputManagerTest {
     }
 
     @Test
+    fun aGameThatTicksOnAnotherThreadIsOnlyPolledByItsTicks() = withGamepads { kubriko, _, handler, _ ->
+        val polls = AtomicInteger()
+        handler.connect(0)
+        handler.onPoll = { polls.incrementAndGet() }
+
+        repeat(5) {
+            kubriko.tick(deltaTimeInMilliseconds = 200)
+            Thread.sleep(40)
+        }
+
+        assertEquals(5, polls.get())
+    }
+
+    @Test
     fun buttonsTappedWhileTheGameIsUnfocusedAreNotReportedOnceItIsBack() = withGamepads { kubriko, manager, handler, actor ->
         val gamepad = handler.connect(0)
         val virtualGamepad = manager.connectVirtualGamepad(1)

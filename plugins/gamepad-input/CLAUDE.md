@@ -42,8 +42,8 @@ A tap shorter than a tick is latched, as the keyboard and pointer plugins do: `R
 manager has reported it (`forgetTaps`), so it is pressed for one tick, and a held button pressed again is reported released
 first. Nothing is latched while the game is unfocused, where Android's events go on arriving but no tick may come to report
 them. Those events reach it whenever they come. The other backends only offer the current values, so the manager also
-polls between ticks (`pollBetweenTicks`, on the main thread) while they are more than 40 ms apart; a tap within one tick that
-blocks the main thread for longer is still lost there.
+polls between ticks (`pollBetweenTicks`) while they are more than 40 ms apart, only for a game that ticks on the main thread, so
+that no two polls overlap; a tap within one tick that blocks the main thread for longer is still lost there.
 
 Slots are sticky in every backend: a controller keeps the index it was first given until it disconnects.
 
