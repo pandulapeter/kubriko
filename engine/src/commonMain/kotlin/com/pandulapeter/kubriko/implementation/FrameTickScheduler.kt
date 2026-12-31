@@ -27,14 +27,23 @@ internal class FrameTickScheduler(
     private var lastFrameTime = -1L
 
     /**
-     * The panel's own frame interval: the gap between the last two display frames awaited back to back,
-     * 0 until two such frames have been seen. Frames slept through (see below) are never observed, so the loop
-     * skips one sleep at least once a second to re-measure it, and it is cleared whenever the timeline restarts.
+     * The panel's own frame interval: the gap between two display frames awaited back to back, 0 until it has been
+     * measured. Frames slept through (see below) are never observed, so the loop stays awake at least once a second to
+     * re-measure it, and it is cleared whenever the timeline restarts.
      */
     private var displayFrameInterval = 0f
 
     /** Frame time of the last back-to-back measurement of [displayFrameInterval], -1 if there is none. */
     private var intervalMeasuredAtInMilliseconds = -1L
+
+    /**
+     * The gap after a frame that ticked, which may span several of the panel's frames if the game's work took longer than one:
+     * it only counts once the next gap, after a frame without a tick, confirms it. 0 if there is none to confirm.
+     */
+    private var unconfirmedInterval = 0L
+
+    /** Whether the previous display frame ticked or restarted the timeline. */
+    private var hasLastFrameWorked = false
 
     /**
      * Whether the loop slept through display frames before awaiting the current one, in which case its
@@ -59,11 +68,9 @@ internal class FrameTickScheduler(
         if (timeline.isRestartedBy(frameTimeInMilliseconds)) {
             forgetDisplayFrameInterval()
         } else if (lastFrameTime != -1L && !hasSkippedDisplayFrames) {
-            val frameDelta = frameTimeInMilliseconds - lastFrameTime
-            if (frameDelta in 1..TickTimeline.MAXIMUM_FRAME_GAP_IN_MILLISECONDS) {
-                displayFrameInterval = frameDelta.toFloat()
-                intervalMeasuredAtInMilliseconds = frameTimeInMilliseconds
-            }
+            measureDisplayFrameInterval(frameTimeInMilliseconds)
+        } else {
+            unconfirmedInterval = 0L
         }
         lastFrameTime = frameTimeInMilliseconds
         val result = timeline.onFrame(
@@ -75,7 +82,23 @@ internal class FrameTickScheduler(
             hasSkippedDisplayFrames = hasSkippedDisplayFrames,
         )
         hasSkippedDisplayFrames = false
+        hasLastFrameWorked = result != NO_TICK
         return result
+    }
+
+    private fun measureDisplayFrameInterval(frameTimeInMilliseconds: Long) {
+        val frameDelta = frameTimeInMilliseconds - lastFrameTime
+        if (frameDelta !in 1..TickTimeline.MAXIMUM_FRAME_GAP_IN_MILLISECONDS) {
+            unconfirmedInterval = 0L
+        } else if (hasLastFrameWorked) {
+            unconfirmedInterval = frameDelta
+        } else {
+            // Rounding to whole milliseconds makes one of a 240 Hz panel's intervals a quarter longer than another.
+            val isConfirmed = unconfirmedInterval > 0L && unconfirmedInterval * 4 <= frameDelta * 5
+            displayFrameInterval = (if (isConfirmed) unconfirmedInterval else frameDelta).toFloat()
+            intervalMeasuredAtInMilliseconds = if (isConfirmed) lastFrameTime else frameTimeInMilliseconds
+            unconfirmedInterval = 0L
+        }
     }
 
     /**
@@ -119,6 +142,7 @@ internal class FrameTickScheduler(
     private fun forgetDisplayFrameInterval() {
         displayFrameInterval = 0f
         intervalMeasuredAtInMilliseconds = -1L
+        unconfirmedInterval = 0L
     }
 
     companion object {

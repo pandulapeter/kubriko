@@ -24,7 +24,7 @@ class SingleViewportSchedulingTest {
     fun aSingleViewportTicksAndSleepsAsTheReferenceDoes() = repeat(2_000) { seed ->
         val random = Random(seed)
         val scheduler = FrameTickScheduler()
-        val reference = ReferenceScheduler()
+        val reference = ReferenceScheduler(isConfirmingIntervals = true)
         val period = listOf(4L, 8L, 16L, 17L, 300L).random(random)
         val isTargetChanging = random.nextInt(4) == 0
         var target = TARGETS.random(random)
@@ -62,8 +62,52 @@ class SingleViewportSchedulingTest {
         }
     }
 
-    /** `FrameTickScheduler` as it was when every loop kept a timeline of its own, which a single viewport still has to match. */
-    private class ReferenceScheduler {
+    /** As long as the game's work makes the loop miss no frame, confirming the panel's interval changes no rate. */
+    @Test
+    fun onAPanelThatMissesNoFrameTheRateIsWhatItIsWithoutConfirmingIntervals() {
+        for (refreshRate in listOf(30, 48, 60, 75, 90, 120, 144)) {
+            val targets = listOf(1, 10, 24, 30, 45, 60, 90, 120).map { TargetFrameRate.Limit(it) } +
+                    listOf(1, 2, 3, 4, 5).map { TargetFrameRate.DisplayDivider(it) } +
+                    TargetFrameRate.DisplayDefault
+            for (target in targets) {
+                val scheduler = FrameTickScheduler()
+                val ticks = countTicks(refreshRate, target, scheduler::onFrame, scheduler::sleepBeforeNextFrame, scheduler::onSlept)
+                val reference = ReferenceScheduler(isConfirmingIntervals = false)
+                val expected = countTicks(refreshRate, target, reference::onFrame, reference::sleepBeforeNextFrame, reference::onSlept)
+                assertEquals(expected, ticks, "$target at $refreshRate Hz")
+            }
+        }
+    }
+
+    /** The ticks of 20 seconds, in which every frame awaited is the panel's next one. */
+    private fun countTicks(
+        refreshRate: Int,
+        target: TargetFrameRate,
+        onFrame: (Long, Long, Boolean, TargetFrameRate) -> Int,
+        sleepBeforeNextFrame: (Long, TargetFrameRate) -> Long,
+        onSlept: (Long) -> Unit,
+    ): Int {
+        var frame = 0
+        var ticks = 0
+        while (frame < refreshRate * 20) {
+            val time = frame * 1_000L / refreshRate
+            if (onFrame(time, time, true, target) >= 0) ticks++
+            val sleep = sleepBeforeNextFrame(time, target)
+            if (sleep > 0L) onSlept(sleep)
+            frame++
+            while (frame * 1_000L / refreshRate <= time + sleep) frame++
+        }
+        return ticks
+    }
+
+    /**
+     * `FrameTickScheduler` as it was when every loop kept a timeline of its own, which a single viewport still has to match.
+     *
+     * @param isConfirmingIntervals Whether a gap after a tick only counts as the panel's interval once the next one confirms it.
+     */
+    private class ReferenceScheduler(private val isConfirmingIntervals: Boolean) {
+        private var unconfirmedInterval = 0
+        private var hasLastFrameWorked = false
         private var lastFrameTime = -1L
         private var lastProcessedFrameTime = -1L
         private var phaseInMilliseconds = 0f
@@ -91,13 +135,23 @@ class SingleViewportSchedulingTest {
                 displayFramesSinceTick = 0
                 displayFrameInterval = 0f
                 intervalMeasuredAtInMilliseconds = -1L
+                unconfirmedInterval = 0
                 result = RE_ANCHOR
             } else {
                 val frameDelta = (frameTimeInMilliseconds - lastFrameTime).toInt()
                 lastFrameTime = frameTimeInMilliseconds
+                val previousInterval = unconfirmedInterval
+                unconfirmedInterval = 0
                 if (!hasSkippedDisplayFrames && frameDelta > 0) {
-                    displayFrameInterval = frameDelta.toFloat()
-                    intervalMeasuredAtInMilliseconds = frameTimeInMilliseconds
+                    if (isConfirmingIntervals && hasLastFrameWorked) {
+                        unconfirmedInterval = frameDelta
+                    } else if (previousInterval in 1..frameDelta * 5 / 4) {
+                        displayFrameInterval = previousInterval.toFloat()
+                        intervalMeasuredAtInMilliseconds = frameTimeInMilliseconds - frameDelta
+                    } else {
+                        displayFrameInterval = frameDelta.toFloat()
+                        intervalMeasuredAtInMilliseconds = frameTimeInMilliseconds
+                    }
                 }
                 if (canTick) {
                     when (targetFrameRate) {
@@ -141,6 +195,7 @@ class SingleViewportSchedulingTest {
             }
             hasSkippedDisplayFrames = false
             lastSleepInMilliseconds = 0L
+            hasLastFrameWorked = result != NO_TICK
             return result
         }
 
@@ -176,6 +231,7 @@ class SingleViewportSchedulingTest {
             displayFramesSinceTick = 0
             displayFrameInterval = 0f
             intervalMeasuredAtInMilliseconds = -1L
+            unconfirmedInterval = 0
         }
     }
 
