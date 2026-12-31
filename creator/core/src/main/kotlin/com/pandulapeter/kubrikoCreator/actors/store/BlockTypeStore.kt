@@ -304,7 +304,7 @@ public class BlockTypeStore private constructor(
         val definitions = project.typesAsGenerated
         val typeNames = definitions.mapTo(HashSet()) { it.name }
         val generation = Generation(definitions, converted.types.filter { it.name !in typeNames }, sceneMusic(), spriteSheetFiles.read(rootDirectory), VersionCatalog.kubrikoVersionIn(rootDirectory), project.definitions, wordFiles.read(), savedNamesFile.read())
-        if (overwriting.isEmpty() && lastGeneration == generation && generatedCode.areAsLeft()) return found(typeNames, generatedCode.removeLeftovers(typeNames))
+        if (overwriting.isEmpty() && lastGeneration == generation && isGeneratedCodeAsLeft()) return found(typeNames, generatedCode.removeLeftovers(typeNames))
         lastGeneration = null
         val customEvents = project.customEvents
         val receivable = CustomEventCode.withReceivable(KotlinParent.applyTo(definitions, generation.kotlin.parents), customEvents, generation.kotlin.words)

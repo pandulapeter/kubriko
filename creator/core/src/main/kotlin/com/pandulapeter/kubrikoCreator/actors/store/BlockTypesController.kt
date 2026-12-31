@@ -331,7 +331,7 @@ public class BlockTypesController(
     override fun regenerate(): Unit = queue(PendingWrite.Regenerate, haveTypesChanged = false)
 
     override suspend fun regenerateIfReplaced() {
-        if (!withContext(ioDispatcher) { repository.isGeneratedCodeAsLeft() }) regenerate()
+        if (!isReadOnly() && _unreadableFiles.value.isEmpty() && !withContext(ioDispatcher) { repository.isGeneratedCodeAsLeft() }) regenerate()
     }
 
     /**

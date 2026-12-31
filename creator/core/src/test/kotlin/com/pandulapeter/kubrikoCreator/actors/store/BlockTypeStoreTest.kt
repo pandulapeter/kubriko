@@ -44,6 +44,7 @@ import org.junit.Assume.assumeFalse
 import org.junit.Assume.assumeTrue
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 import kotlin.io.path.createTempDirectory
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -347,6 +348,76 @@ class BlockTypeStoreTest {
         store.regenerateAll()
         assertFalse(ballFile.exists())
         assertTrue(store.isGeneratedCodeAsLeft())
+    }
+
+    private val playing = ball.copy(events = ball.events + EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.PlaySound(SoundValue.Fixed("files/sounds/hit.wav")))))
+
+    @Test
+    fun aSupportFilePutBackAfterItStoppedBeingGeneratedIsDeletedAgain() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        val audio = File(generated, "GeneratedAudio.kt")
+        store.saveAndRegenerate(playing)
+        val code = audio.readText()
+        store.saveAndRegenerate(ball)
+        assertFalse(audio.exists())
+        audio.writeText(code)
+        assertFalse(store.isGeneratedCodeAsLeft())
+        store.regenerateAll()
+        assertFalse(audio.exists())
+        assertTrue(store.isGeneratedCodeAsLeft())
+    }
+
+    @Test
+    fun aSupportFileKeptForCodeChangedByHandIsAsLeftUntilThatIsGone() {
+        optIn()
+        BlockTypeStore.open(root)!!.apply {
+            save(ActorTypeDefinition(name = "Wall"))
+            saveAndRegenerate(playing)
+        }
+        val audio = File(generated, "GeneratedAudio.kt")
+        val wall = File(generated, "Wall.kt").apply { appendText("// Uses GeneratedAudio.\n") }
+        val store = BlockTypeStore.open(root)!!
+        store.saveAndRegenerate(ball)
+        assertTrue(audio.isFile)
+        assertTrue(store.isGeneratedCodeAsLeft(), "It would be generated again before every build.")
+        wall.delete()
+        assertFalse(store.isGeneratedCodeAsLeft())
+        store.regenerateAll()
+        assertFalse(audio.exists())
+        assertTrue(store.isGeneratedCodeAsLeft())
+    }
+
+    @Test
+    fun generatedCodeNamedLikeATypesButForItsCapitalsIsAsLeft() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.saveAndRegenerate(ball)
+        val code = File(generated, "Ball.kt").readText()
+        val twin = File(generated, "BALL.kt")
+        assumeFalse("This file system tells names apart by case.", twin.exists())
+        twin.writeText(code)
+        assertFalse(store.isGeneratedCodeAsLeft())
+        store.regenerateAll()
+        assertTrue(twin.isFile)
+        assertTrue(store.isGeneratedCodeAsLeft())
+    }
+
+    @Test
+    fun aLeftoverThatCanNotBeReadIsNoProblemForWhetherTheCodeIsAsLeft() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.saveAndRegenerate(ball)
+        val leftover = File(generated, "Helpers.kt").apply { writeText("package com.example.game.generated\n") }
+        store.regenerateAll()
+        RandomAccessFile(leftover, "rw").use { file ->
+            // Windows refuses to read what is locked, others what no one may read.
+            file.channel.lock()
+            leftover.setReadable(false)
+            assertFailsWith<IOException> { leftover.readText() }
+            assertTrue(store.isGeneratedCodeAsLeft())
+        }
+        leftover.setReadable(true)
     }
 
     @Test

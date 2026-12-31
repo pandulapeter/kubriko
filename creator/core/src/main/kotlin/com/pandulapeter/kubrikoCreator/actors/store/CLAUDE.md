@@ -50,7 +50,8 @@ Reads and writes the types' definitions in `.kubriko/`, and keeps their generate
   itself; the console names both. The files every project has (`GeneratedNames.ALL`) are kept the same way when changed
   by hand, reported (`supportFilesChangedByHand`), and discarded like a type's (`PendingWrite.Overwrite` of the name).
 - The watcher leaves generated code out, so a build first looks whether it is as the last regeneration left it
-  (`regenerateIfReplaced`), since one file put back outside (`git checkout -- <file>`) changes no definition.
+  (`regenerateIfReplaced`), since one file put back outside (`git checkout -- <file>`) changes no definition. What a
+  regeneration leaves there on purpose (`GeneratedCodeFiles.keep`) counts as left, or every build would regenerate.
 - A converted type (`.kubriko/converted`) keeps its definition as it was converted, since the generated code still
   counts it in what it gives the game (its sprites, sounds, plugins' Managers, collidable types, and counts) without
   generating a class for it; without it the class, now the user's, would silently lose them at the next regeneration.

@@ -87,6 +87,7 @@ class BlockTypesControllerTest {
         writeDelayInMilliseconds: Long = 0,
         onSaved: () -> Unit = {},
         onUnexpectedProblem: CoroutineContext = EmptyCoroutineContext,
+        isReadOnly: () -> Boolean = { false },
     ) = BlockTypesController(
         repository = repository,
         scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler) + onUnexpectedProblem),
@@ -142,7 +143,35 @@ class BlockTypesControllerTest {
         },
         syncBuildFiles = syncBuildFiles,
         writeDelayInMilliseconds = writeDelayInMilliseconds,
+        isReadOnly = isReadOnly,
     )
+
+    @Test
+    fun replacedGeneratedCodeIsGeneratedAgainOnlyWhileCodeIsGenerated() = runTest {
+        val stored = FakeBlockTypeRepository(listOf(ball))
+        val repository = object : BlockTypeRepository by stored {
+            override fun isGeneratedCodeAsLeft() = false
+        }
+        var isReadOnly = false
+        val controller = createController(repository, isReadOnly = { isReadOnly })
+        suspend fun writesForABuild(): Int {
+            val before = savedCount
+            controller.regenerateIfReplaced()
+            controller.awaitWrites()
+            return savedCount - before
+        }
+        assertEquals(1, writesForABuild())
+        isReadOnly = true
+        assertEquals(0, writesForABuild())
+        isReadOnly = false
+        stored.unreadableFiles = listOf(brokenFile)
+        controller.reload()
+        assertEquals(0, writesForABuild())
+        stored.unreadableFiles = emptyList()
+        controller.reload()
+        controller.awaitWrites()
+        assertEquals(1, writesForABuild())
+    }
 
     @Test
     fun aCoalescedWriteCarriesEveryWriterThatQueuedIt() = runTest {

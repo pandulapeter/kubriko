@@ -53,6 +53,12 @@ internal class GeneratedCodeFiles(
     var leftoversChangedByHand = emptySet<String>()
         private set
 
+    /**
+     * The generated files not being generated that a regeneration left there on purpose, by name, as they were then: those
+     * changed by hand, those code changed by hand names, and those named like another in other capital letters.
+     */
+    private val kept = HashMap<String, FileStamp>()
+
     fun fileOf(name: String) = File(rootDirectory, location.generatedPathOf(name))
 
     /**
@@ -81,10 +87,15 @@ internal class GeneratedCodeFiles(
         val currentNames = (typeNames + GeneratedNames.ALL).mapTo(HashSet()) { it.lowercase() }
         val removed = ArrayList<String>()
         val keptChangedByHand = HashSet<String>()
-        directory.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" && it.nameWithoutExtension.lowercase() !in currentNames }.forEach { file ->
+        val (belonging, leftovers) = generatedFiles().partition { it.nameWithoutExtension.lowercase() in currentNames }
+        belonging.filter { it.nameWithoutExtension !in typeNames && it.nameWithoutExtension !in GeneratedNames.ALL }.forEach(::keep)
+        leftovers.forEach { file ->
             val path = file.relativeTo(rootDirectory).invariantSeparatorsPath
             when {
-                !GeneratedFile.isUnchanged(file.readText()) -> keptChangedByHand += path
+                !GeneratedFile.isUnchanged(file.readText()) -> {
+                    keep(file)
+                    keptChangedByHand += path
+                }
                 file.delete() -> {
                     record(file)
                     removed += path
@@ -96,6 +107,12 @@ internal class GeneratedCodeFiles(
         return removed.sorted()
     }
 
+    private fun keep(file: File) {
+        kept[file.nameWithoutExtension] = file.stamp
+    }
+
+    private fun generatedFiles() = directory.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" }
+
     /**
      * Whether every generated file this store knows, those changed by hand included, is still as it last found it.
      */
@@ -105,11 +122,11 @@ internal class GeneratedCodeFiles(
     } && _changedByHand.all { (name, stamp) -> fileOf(name).stamp == stamp }
 
     /**
-     * Whether there is a generated file this store neither wrote nor kept, such as that of a deleted type someone put back.
+     * Whether there is a generated file this store neither wrote nor [kept] as it is, such as that of a deleted type someone
+     * put back. Reads no file, so one that can't be read is no problem.
      */
-    fun hasUnknown() = directory.listFiles().orEmpty().any { file ->
-        file.isFile && file.extension == "kt" && file.nameWithoutExtension.let { it !in generatedTexts && it !in _changedByHand } &&
-            (file.relativeTo(rootDirectory).invariantSeparatorsPath !in leftoversChangedByHand || GeneratedFile.isUnchanged(file.readText()))
+    fun hasUnknown() = generatedFiles().any { file ->
+        file.nameWithoutExtension.let { it !in generatedTexts && it !in _changedByHand && kept[it] != file.stamp }
     }
 
     /**
@@ -133,7 +150,10 @@ internal class GeneratedCodeFiles(
         }
         _changedByHand.remove(name)
         if (text == null) {
-            if (current != null && isNamedInCodeChangedByHand(name)) return
+            if (current != null && isNamedInCodeChangedByHand(name)) {
+                keep(file)
+                return
+            }
             if (file.delete()) record(file)
             generatedTexts.remove(name)
         } else {
@@ -146,7 +166,7 @@ internal class GeneratedCodeFiles(
         }
     }
 
-    private fun isNamedInCodeChangedByHand(name: String) = directory.listFiles().orEmpty().any { file ->
-        file.isFile && file.extension == "kt" && file.nameWithoutExtension != name && file.readText().let { name in it && !GeneratedFile.isUnchanged(it) }
+    private fun isNamedInCodeChangedByHand(name: String) = generatedFiles().any { file ->
+        file.nameWithoutExtension != name && file.readText().let { name in it && !GeneratedFile.isUnchanged(it) }
     }
 }
