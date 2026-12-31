@@ -35,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.actors.codegen.NamedActorCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.NavigationCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.PluginManagers
 import com.pandulapeter.kubrikoCreator.actors.codegen.SavingCode
+import com.pandulapeter.kubrikoCreator.actors.codegen.SceneHoldCode
 import com.pandulapeter.kubrikoCreator.actors.codegen.SceneSettingsCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.ScenesCodeGenerator
 import com.pandulapeter.kubrikoCreator.actors.codegen.SolidCode
@@ -73,6 +74,7 @@ internal class GeneratedSupportFiles(
         write(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, packageName, managerTypes, family.namesWithChildren, ActorCreationCode.typesOf(families, generatedCode.changedByHand), family.cast.values))
         write(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(packageName, families.countedTypes, CustomEventDelivery.of(receivable + Conversations.standIn(conversations), customEvents, family), hasCast = family.cast.isNotEmpty(), isSaving = pluginManagers.usesSaving, hasStaying = pluginManagers.hasStaying))
         write(StartsCode.NAME, StartsCode.generate(packageName))
+        write(SceneHoldCode.NAME, SceneHoldCode.generate(packageName))
         GeneratedFile.RESOURCES.forEach { write(it, GeneratedFile.fromResource(it, packageName)) }
         val goesAround = pluginManagers.usesNavigation || kotlin.usesNavigation
         val hasConversations = needsConversations(conversations, receivable, kotlin)

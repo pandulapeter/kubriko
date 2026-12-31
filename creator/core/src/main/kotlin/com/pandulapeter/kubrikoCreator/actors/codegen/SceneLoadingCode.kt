@@ -139,7 +139,7 @@ internal object SceneLoadingCode {
             |        if (isInSceneEditor) return
             |        _withLoadLock {
             |            val scene = currentScene ?: return
-            |            if (${if (isSaving) "!_isGoingAnew && " else ""}loading?.isActive != true) load(scene, isFirst = false${if (hasCast) ", isRestart = true" else ""})
+            |            if (${if (isSaving) "!_isGoingAnew && " else ""}loading?.isActive != true && !${SceneHoldCode.IS_ASKED_NOW}) load(scene, isFirst = false${if (hasCast) ", isRestart = true" else ""})
             |        }
             |    }
             |
@@ -150,20 +150,24 @@ internal object SceneLoadingCode {
             |        currentScene = scene
             |        val load = ++_loads
             |        loading?.cancel()
+            |        // One that wasn't there before is looked for again beside the game.
+            |        if (!isFirst && scene !in _failedScenes) ${SceneHoldCode.HOLD_FUNCTION}()
+            |        ${SceneHoldCode.OVER_FIELD} = false${if (isSaving && hasStaying) "\n        ${SceneHoldCode.NOBODY_STAYS_FIELD} = onLeft != null" else ""}
             |        loading = scope.launch {${if (isSaving) "\n            // A saved game may start in another Scene.\n            if (isFirst) ${SavingCode.AWAIT_FIRST_SCENE}" else ""}
             |            val actors = try {
             |                // The settings fit the view, so they come first, for the camera to be there before the Actors.
             |                serializationManager.deserializeActors(Res.readBytes("$SCENE_DIRECTORY/${'$'}scene.json").decodeToString())
             |                    .sortedBy { it !is ${SceneSettingsCodeGenerator.SETTINGS_NAME} }
-            |            } catch (exception: CancellationException) {
-            |                throw exception
-            |            } catch (exception: Exception) {
+            |            } catch (exception: Throwable) {
+            |                // What breaks off a download on the web is no Exception.
+            |                if (!isActive) return@launch
             |                val isReported = _withLoadLock {
             |                    // Going to it again tries again, since it isn't the Scene shown.
             |                    if (_loads == load) {
             |                        currentScene = loadedScene
             |                        loading = null${if (isSaving) "\n                        _isGoingAnew = false" else ""}
             |                        if ($SETTLED_SCENE_FIELD < 0) $SETTLED_SCENE_FIELD = 0
+            |                        ${SceneHoldCode.OVER_FIELD} = true
             |                    }
             |                    _failedScenes.put(scene, kotlin.time.TimeSource.Monotonic.markNow()) != null
             |                }
@@ -177,7 +181,9 @@ internal object SceneLoadingCode {
             |                loading = null
             |                _failedScenes.clear()
             |                // The first Scene keeps what the Managers added when the game started.
-            |                if (!isFirst) {${if (hasStaying) "\n                    ${SceneStayingCode.startCode(isSaving)}" else ""}
+            |                if (!isFirst) {
+            |                    ${SceneHoldCode.HOLD_FUNCTION}()
+            |                    ${SceneHoldCode.ARRIVED_LINE}${if (hasStaying) "\n                    ${SceneStayingCode.startCode(isSaving)}" else ""}
             |                    ${CameraCode.START_SCENE_FUNCTION}()${if (hasCast) "\n                    ${CastCode.FIELD}.onSceneChange($SCENE_CHANGES_FIELD, isRestart${if (hasStaying) ", staying" else ""})" else ""}
             |                    actorManager.removeAll()
             |                    actorManager.add(_SceneStart($SCENE_CHANGES_FIELD))
@@ -187,7 +193,7 @@ internal object SceneLoadingCode {
             |            }
             |        }
             |    }
-    """.trimMargin() + (if (isSaving) savingMembers(arrivingCode(hasCast, isSaving, hasStaying)) else "") + if (hasStaying) "\n${SceneStayingCode.scenesMembers(hasCast)}" else ""
+    """.trimMargin() + SceneHoldCode.scenesMembers(isSaving, hasStaying) + (if (isSaving) savingMembers(arrivingCode(hasCast, isSaving, hasStaying)) else "") + if (hasStaying) "\n${SceneStayingCode.scenesMembers(hasCast)}" else ""
 
     private fun arrivingCode(hasCast: Boolean, isSaving: Boolean, hasStaying: Boolean): String {
         // Who stays goes first, so that the cast expects nobody who doesn't come.

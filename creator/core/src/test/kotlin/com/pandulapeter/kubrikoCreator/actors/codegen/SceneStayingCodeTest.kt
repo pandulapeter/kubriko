@@ -48,7 +48,7 @@ class SceneStayingCodeTest {
 
     @Test
     fun aSceneChangeTakesThemAlongBeforeAnythingElseIsAdded() {
-        assertContains(scenes, "                    val staying = _startStaying(canStay = true)\n                    startScene()\n")
+        assertContains(scenes, "                    _holdScene()\n                    _heldBefore = metadataManager.totalRuntimeInMilliseconds\n                    val staying = _startStaying(canStay = true)\n                    startScene()\n")
         assertContains(scenes, "                    actorManager.add(managerActors)\n                    actorManager.add(staying)\n")
         assertContains(scenes, "                actorManager.add(_withoutStaying(actors) + _SceneEnd(sceneChanges))\n")
         assertFalse("taying" in ScenesCodeGenerator.generate("com.example.game"))

@@ -241,6 +241,11 @@ internal class ActorTypeFeatures(
     val isDynamic = BlockNeed.MOVEMENT in needs
 
     /**
+     * Whether the Actors do anything that waits while the next Scene is on its way ([SceneHoldCode]).
+     */
+    val isHeldWithScene = isDynamic || collisionEvents.isNotEmpty()
+
+    /**
      * Whether the masks this Kubriko can have are its boxes and ovals, resized in place, which one without them has only
      * when the size or scale Blocks need them anyway, so such a project still builds as it always has otherwise.
      */

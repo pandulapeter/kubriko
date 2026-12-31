@@ -173,6 +173,7 @@ internal class ActorClassEmitter(
         if (features.goesAround) with(NavigationCode) { appendMembers(visibility) }
         features.lookups.forEach { appendLine("    $visibility lateinit var $it") }
         imports += features.lookupImports
+        if (features.isHeldWithScene) appendLine(SceneHoldCode.FIELD_LINE)
         if (features.keepsSceneChanges) appendSceneChangesField()
         if (features.countedTypes.isNotEmpty()) appendGuardField()
         if (features.mayStay) with(SceneStayingCode) { appendMembers(definition.name, role.isFamily, features.countedTypes, scope) }
@@ -338,7 +339,7 @@ internal class ActorClassEmitter(
         if (!features.isDynamic) return
         appendLine()
         appendLine("    override fun update(deltaTimeInMilliseconds: Int) {")
-        appendLine(IDLE_GUARD)
+        appendLine(SceneHoldCode.UPDATE_GUARD)
         if (stateCode?.countsTime == true) appendLine("        ${TimeInStateCode.COUNT_LINE}")
         appendTimerCounts(features.timers)
         appendUpdate(features.kotlinParent)
@@ -458,11 +459,14 @@ internal class ActorClassEmitter(
             appendLine()
             appendLine("    override fun ${SolidCode.COLLIDE_FUNCTION}(other: Collidable) {")
             outsideGuards.forEach(::appendLine)
+            appendLine("        if (${SceneHoldCode.IS_COLLISION_HELD}) return")
             appendLine("        when (other) {")
             appendCollisionCalls(indent = "            ")
         } else {
             appendLine("    $IDLE_GUARD")
-            appendLine("            when (val other = collidables[index]) {")
+            appendLine("            val other = collidables[index]")
+            appendLine("            if (${SceneHoldCode.IS_COLLISION_HELD}) continue")
+            appendLine("            when (other) {")
             appendCollisionCalls(indent = "                ")
             appendLine("            }")
         }

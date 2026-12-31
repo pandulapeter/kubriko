@@ -90,7 +90,7 @@ class ActorCountCodeTest {
         val uncounted = ScenesCodeGenerator.generate("com.example.game")
         assertFalse("actorCounts" in uncounted)
         assertFalse("_startedActorCounts" in uncounted)
-        assertContains(uncounted, "        const val BOTTOM = 3\n        const val NOT_IN_SCENE = -1\n    }\n}\n")
+        assertContains(uncounted, "        const val BOTTOM = 3\n        const val NOT_IN_SCENE = -1\n        private const val LONGEST_HOLD_IN_MILLISECONDS = 10_000L\n    }\n}\n")
     }
 
     @Test

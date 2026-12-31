@@ -165,6 +165,15 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   game's Scene keeps nobody: it starts as it was saved, with the members of the cast wherever they were, and no other that stayed.
 - **Loads** book under one lock (`_withLoadLock`), read the file outside it, and only the last one started applies its
   Scene, so two Blocks going to Scenes from two threads never load both into one.
+- **A Scene that ends stands still** (`GeneratedSceneHold`, `SceneHoldCode`): the next one's file is read beside the
+  frames, so from the frame after it was asked for until it is there, or couldn't be read, those that leave aren't
+  updated and collide with nobody, whichever of the two asks, and never again once it is (Kubriko tells them that they
+  left only after the next ones may have started); those that stay go on, except as a saved game is loaded. Every
+  Event of the asking frame still counts, other Actors' too (unless the next Scene is there within that frame), and
+  nothing is asked inside an Event, so what began ends. Whatever is no update or collision is heard as ever (key
+  presses, custom Events, removal), so a new way in that a condition can repeat on each frame asks `isHeld`. A Scene
+  that couldn't be read is looked for again without holding anybody, and none holds for over ten seconds. It has a
+  file of its own, for files changed by hand before it.
 - A text's `shownWhen` takes only conditions on Properties, since the `Composable` follows Compose state and nothing
   else; any other a file edited by hand has is never true.
 - An Actor's removed Event runs on the thread of the Block that first sets `isRemoved`, so its Blocks can still use

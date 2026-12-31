@@ -74,7 +74,7 @@ class ActorFamilyCodeGeneratorTest {
     fun theTopmostTypeOfAFamilyGetsABaseClassWithItsEventsAsHooks() {
         val code = generate(enemy)
         assertContains(code, "abstract class EnemyBase(\n    final override val body: BoxBody,\n    color: Color,\n    hp: Float,\n    final override val collisionMask: CollisionMask,\n) : Batched, Dynamic, CollisionDetector, GeneratedStarts.Startable {")
-        assertContains(code, "    override fun update(deltaTimeInMilliseconds: Int) {\n        if (_isIdle) return\n        onEveryFrame(deltaTimeInMilliseconds)\n")
+        assertContains(code, "    override fun update(deltaTimeInMilliseconds: Int) {\n        if (_isIdle || _sceneHold?.isHeld(this) == true) return\n        onEveryFrame(deltaTimeInMilliseconds)\n")
         assertContains(code, "                is Wall -> if (!(other.isRemoved || GeneratedStarts.isIdle(other))) onCollisionWithWall(other)\n")
         assertContains(code, "    protected open fun onEveryFrame(deltaTimeInMilliseconds: Int) {\n        hp += -1f\n    }\n")
         assertContains(code, "class Enemy private constructor(state: State) : EnemyBase(\n    body = state.body,\n    color = state.color,\n    hp = state.hp,\n")

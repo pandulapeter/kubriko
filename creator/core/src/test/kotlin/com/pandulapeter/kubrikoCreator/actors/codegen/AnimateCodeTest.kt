@@ -89,7 +89,7 @@ class AnimateCodeTest {
         assertContains(code, "    private var opacityTweenRemovesActor = false\n")
         assertContains(
             code,
-            "        if (_isIdle) return\n" +
+            "        if (_isIdle || _sceneHold?.isHeld(this) == true) return\n" +
                 "        if (scaleTweenDuration > 0) {\n" +
                 "            scaleTweenElapsed = (scaleTweenElapsed + deltaTimeInMilliseconds).coerceAtMost(scaleTweenDuration)\n" +
                 "            val scale = scaleTweenFrom + (scaleTweenTo - scaleTweenFrom) * tweenProgress(scaleTweenElapsed, scaleTweenDuration, scaleTweenEasing)\n" +

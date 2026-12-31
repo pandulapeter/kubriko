@@ -13,6 +13,7 @@ import com.example.playable.generated.GeneratedActorTypes
 import com.example.playable.generated.GeneratedProgress
 import com.example.playable.generated.GeneratedScenes
 import com.example.playable.generated.KubrikoWiring
+import com.example.playable.generated.Wall
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.gameTesting.GameTest
 import com.pandulapeter.kubriko.gameTesting.gameTest
@@ -21,6 +22,7 @@ import com.pandulapeter.kubriko.manager.Manager
 import com.pandulapeter.kubriko.sceneEditor.Editable
 import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
 import com.pandulapeter.kubriko.types.SceneOffset
+import kotlinx.coroutines.CancellationException
 import kotlin.random.Random
 import kotlin.test.assertTrue
 
@@ -30,12 +32,14 @@ import kotlin.test.assertTrue
  * same seed each time. Its frames are [frameDurationInMilliseconds] long, and it starts loading [firstScene] as a game
  * does, if given one. It starts at once, unless its [isStorageAwaited], as a game that a viewport shows awaits it.
  *
+ * @param metadata The Actor types its Scenes are read with ([WallReading]).
  * @param prepare What is done to the Managers before the game starts.
  */
 internal fun playableGameTest(
     frameDurationInMilliseconds: Int = 16,
     firstScene: String? = null,
     isStorageAwaited: Boolean = false,
+    metadata: List<EditableMetadata<*>> = GeneratedActorTypes.metadata,
     prepare: (List<Manager>) -> Unit = {},
     block: GameTest.() -> Unit,
 ) {
@@ -44,7 +48,7 @@ internal fun playableGameTest(
     if (!isStorageAwaited) managers.filterIsInstance<GeneratedProgress>().single().startWithoutStorage()
     prepare(managers)
     gameTest(
-        EditableMetadata.newSerializationManagerInstance(*GeneratedActorTypes.metadata.toTypedArray()),
+        EditableMetadata.newSerializationManagerInstance(*metadata.toTypedArray()),
         *managers.toTypedArray(),
         frameDurationInMilliseconds = frameDurationInMilliseconds,
         block = block,
@@ -86,6 +90,31 @@ internal fun GameTest.goToScene(name: String) {
  */
 internal fun GameTest.awaitScene(name: String) {
     advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { manager<GeneratedScenes>().run { shownScene == name && isSceneSettled } }
+}
+
+/**
+ * How the Scenes with a Wall are read: not until they no longer have to wait, so that a test tells how many frames that takes, and to an end
+ * that isn't an ordinary failure, as a download breaking off on the web is.
+ */
+internal class WallReading {
+    @Volatile
+    var isWaiting = false
+
+    @Volatile
+    var isBroken = false
+
+    val metadata: List<EditableMetadata<*>> = GeneratedActorTypes.metadata.map { if (it === Wall.metadata) walls() else it }
+
+    private fun walls() = EditableMetadata(
+        typeId = Wall.metadata.typeId,
+        deserializeState = { state ->
+            while (isWaiting) Thread.sleep(1)
+            if (isBroken) throw CancellationException("The download broke off.")
+            Wall.metadata.deserializeState(state)
+        },
+        instantiate = Wall.metadata.instantiate,
+        type = Wall::class,
+    )
 }
 
 /**

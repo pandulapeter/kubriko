@@ -135,8 +135,8 @@ public object ScenesCodeGenerator {
         "com.pandulapeter.kubriko.serialization.SerializationManager",
         "com.pandulapeter.kubriko.types.SceneOffset",
         "kotlin.concurrent.Volatile",
-        "kotlinx.coroutines.CancellationException",
         "kotlinx.coroutines.Job",
+        "kotlinx.coroutines.isActive",
         "kotlinx.coroutines.launch",
         "$packageName.resources.Res",
     )
@@ -174,11 +174,12 @@ public object ScenesCodeGenerator {
             |    ${if (isSaving) "internal" else "private"} val firstScene: String? = null,
             |    val isInSceneEditor: Boolean = false,
             |    private val managerActors: List<Actor> = emptyList(),
-            |) : Manager(), ${StartsCode.NAME}.${StartsCode.OWNER_INTERFACE} {
+            |) : Manager(), ${StartsCode.NAME}.${StartsCode.OWNER_INTERFACE}, ${SceneHoldCode.NAME} {
             |    private val actorManager by manager<ActorManager>()
             |    private val serializationManager by manager<SerializationManager<EditableMetadata<*>, Editable<*>>>()
             |    private val viewportManager by manager<ViewportManager>()
             |    private val stateManager by manager<StateManager>()
+            |    private val metadataManager by manager<com.pandulapeter.kubriko.manager.MetadataManager>()
             |    private var loading: Job? = null
             |
             |    /**
@@ -233,6 +234,7 @@ public object ScenesCodeGenerator {
             CameraCode.members(
                 firstOnUpdate = buildString {
                     appendLine("        ${CustomEventDelivery.STARTS}.startWaiting()")
+                    appendLine("        ${SceneHoldCode.RELEASE_CALL}")
                     appendLine("        shownScene = loadedScene")
                     if (isSaving) appendLine("        ${SceneLoadingCode.ARRIVE_ANEW_CALL}")
                 },
@@ -254,6 +256,7 @@ public object ScenesCodeGenerator {
             |        const val ${CameraCode.NOT_IN_SCENE} = -1
             """.trimMargin(),
         )
+        appendLine(SceneHoldCode.LIMIT_LINE)
         ActorCountCode.constantsOf(countedTypes).forEach(::appendLine)
         if (!delivery.isEmpty) delivery.constants().forEach(::appendLine)
         appendLine("    }")

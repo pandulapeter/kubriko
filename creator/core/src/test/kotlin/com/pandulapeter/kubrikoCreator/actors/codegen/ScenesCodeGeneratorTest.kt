@@ -24,7 +24,7 @@ class ScenesCodeGeneratorTest {
         val code = ScenesCodeGenerator.generate("com.example.game", isSaving = true)
         assertContains(code, "            if (_isGoingAnew || scene == currentScene) return\n")
         assertContains(code, "    internal val firstScene: String? = null,\n")
-        assertContains(code, "            if (!_isGoingAnew && loading?.isActive != true) load(scene, isFirst = false)\n")
+        assertContains(code, "            if (!_isGoingAnew && loading?.isActive != true && !(!_isHoldOver && _heldAt == metadataManager.totalRuntimeInMilliseconds)) load(scene, isFirst = false)\n")
         assertContains(code, "        shownScene = loadedScene\n        _arriveAnew()\n")
         assertFalse("_arriveAnew" in this.code)
         assertEquals(3, code.split("_isGoingAnew = false").size - 1, "It starts so, and ends once the Scene arrives or can't.")
@@ -52,14 +52,23 @@ class ScenesCodeGeneratorTest {
 
     @Test
     fun aSceneThatCouldNotBeLoadedLeavesTheShownOneCurrentSoGoingToItTriesAgain() {
-        assertContains(code, "                    if (_loads == load) {\n                        currentScene = loadedScene\n                        loading = null\n                        if (_settledScene < 0) _settledScene = 0\n                    }\n")
+        assertContains(code, "                    if (_loads == load) {\n                        currentScene = loadedScene\n                        loading = null\n                        if (_settledScene < 0) _settledScene = 0\n                        _isHoldOver = true\n                    }\n")
         assertContains(code, "                if (_loads != load) return@launch\n                loading = null\n")
+    }
+
+    @Test
+    fun aSceneThatBreaksOffInAnyWayIsTakenForMissingAndOneKnownToBeHoldsNobody() {
+        // What breaks off a download on the web is no Exception.
+        assertContains(code, "            } catch (exception: Throwable) {\n")
+        assertContains(code, "        if (!isFirst && scene !in _failedScenes) _holdScene()\n        _isHoldOver = false\n        loading = scope.launch {\n")
+        assertFalse("_isHoldingAll" in code)
+        assertContains(ScenesCodeGenerator.generate("com.example.game", isSaving = true, hasStaying = true), "        _isHoldingAll = onLeft != null\n")
     }
 
     @Test
     fun theSceneShownIsPublicAndNamesALoadedSceneFromTheFrameAfterItsActorsWereQueued() {
         assertContains(code, "    @Volatile\n    var shownScene: String? = null\n        private set\n")
-        assertContains(code, "    override fun onUpdate(deltaTimeInMilliseconds: Int) {\n        if (isInSceneEditor) return\n        _starts.startWaiting()\n        shownScene = loadedScene\n")
+        assertContains(code, "    override fun onUpdate(deltaTimeInMilliseconds: Int) {\n        if (isInSceneEditor) return\n        _starts.startWaiting()\n        if (_heldAt >= 0) _releaseScene()\n        shownScene = loadedScene\n")
         assertContains(code, "                actorManager.add(actors + _SceneEnd(sceneChanges))\n                // Only now, so that a frame that shows it comes after its Actors were handed to Kubriko.\n                loadedScene = scene\n            }\n")
     }
 
@@ -75,11 +84,11 @@ class ScenesCodeGeneratorTest {
     @Test
     fun onlyLaterScenesRemoveTheActorsBeforeThemCountingTheChangeAndManagersThatAreActorsStay() {
         assertContains(code, "    @Volatile\n    var sceneChanges = 0\n        private set\n")
-        assertContains(code, "if (!isFirst) {\n                    startScene()\n                    actorManager.removeAll()\n                    actorManager.add(_SceneStart(sceneChanges))\n                    actorManager.add(managerActors)\n                }\n                actorManager.add(actors + _SceneEnd(sceneChanges))\n")
+        assertContains(code, "if (!isFirst) {\n                    _holdScene()\n                    _heldBefore = metadataManager.totalRuntimeInMilliseconds\n                    startScene()\n                    actorManager.removeAll()\n                    actorManager.add(_SceneStart(sceneChanges))\n                    actorManager.add(managerActors)\n                }\n                actorManager.add(actors + _SceneEnd(sceneChanges))\n")
         assertContains(code, "                    .sortedBy { it !is SceneSettings }\n")
         assertContains(code, "        if (isInSceneEditor) return\n        // The game may have told of its instance itself.\n")
         assertContains(code, "        if (firstScene != null) _withLoadLock { load(firstScene, isFirst = true) }\n")
-        assertContains(code, "    fun restart() {\n        if (isInSceneEditor) return\n        _withLoadLock {\n            val scene = currentScene ?: return\n            if (loading?.isActive != true) load(scene, isFirst = false)\n        }\n    }\n")
+        assertContains(code, "    fun restart() {\n        if (isInSceneEditor) return\n        _withLoadLock {\n            val scene = currentScene ?: return\n            if (loading?.isActive != true && !(!_isHoldOver && _heldAt == metadataManager.totalRuntimeInMilliseconds)) load(scene, isFirst = false)\n        }\n    }\n")
     }
 
     @Test

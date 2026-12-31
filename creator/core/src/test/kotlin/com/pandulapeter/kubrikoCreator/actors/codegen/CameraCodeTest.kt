@@ -42,7 +42,7 @@ class CameraCodeTest {
     @Test
     fun aNewSceneStopsTheFollowingAndTheShakeUnderTheLock() {
         assertContains(scenes, "    private fun startScene() = withCameraLock {\n        sceneChanges++\n        cameraTarget = null\n        stopShake()\n")
-        assertContains(scenes, "                if (!isFirst) {\n                    startScene()\n")
+        assertContains(scenes, "                if (!isFirst) {\n                    _holdScene()\n                    _heldBefore = metadataManager.totalRuntimeInMilliseconds\n                    startScene()\n")
     }
 
     @Test

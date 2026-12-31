@@ -42,7 +42,7 @@ class SpriteLookCodeTest {
                 "        framesPerSecond = 8f,\n" +
                 "    )\n",
         )
-        assertContains(code, "        if (_isIdle) return\n        animation.stepForward(deltaTimeInMilliseconds, animationSpeed, isAnimationLooping)\n")
+        assertContains(code, "        if (_isIdle || _sceneHold?.isHeld(this) == true) return\n        animation.stepForward(deltaTimeInMilliseconds, animationSpeed, isAnimationLooping)\n")
         assertContains(code, "            animation.applyTo(field)\n            field.tint = if (opacity < 1f) Color.White.copy(alpha = opacity) else Color.White\n            return field\n")
         assertFalse("setRegion" in code || "fun setFrame" in code)
     }
@@ -100,7 +100,7 @@ class SpriteLookCodeTest {
         val parentCode = generate(parent, actorTypes = types)
         assertContains(parentCode, "    protected open fun setFrame(frame: Int) = Unit\n")
         assertContains(parentCode, "    protected open fun stepAnimation(deltaTimeInMilliseconds: Int) = Unit\n")
-        assertContains(parentCode, "        if (_isIdle) return\n        stepAnimation(deltaTimeInMilliseconds)\n")
+        assertContains(parentCode, "        if (_isIdle || _sceneHold?.isHeld(this) == true) return\n        stepAnimation(deltaTimeInMilliseconds)\n")
         assertFalse("AnimatedSprite" in parentCode)
         val childCode = generate(child, actorTypes = types)
         assertContains(childCode, "    override fun setFrame(frame: Int) {\n")

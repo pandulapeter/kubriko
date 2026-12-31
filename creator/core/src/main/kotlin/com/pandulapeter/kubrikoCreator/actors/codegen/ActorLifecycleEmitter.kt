@@ -49,6 +49,7 @@ internal class ActorLifecycleEmitter(
         if (features.keepsStart) appendLine(MovingCode.START_LINE)
         if (features.keepsSceneChanges) appendLine("        $SCENE_CHANGES_WHEN_ADDED_FIELD = $SCENES_FIELD.${ScenesCodeGenerator.SCENE_STARTED_FIELD}")
         if (features.countedTypes.isNotEmpty()) appendStart(name, features.countedTypes, scope)
+        if (features.isHeldWithScene) appendLine(SceneHoldCode.LOOKUP_LINE)
         appendLine(StartsCode.START_LINE)
         appendLine("    }")
         with(StartsCode) { appendBegin(startCalls) { appendNotifications(name, features.watches.filter { it.isAdded }) } }

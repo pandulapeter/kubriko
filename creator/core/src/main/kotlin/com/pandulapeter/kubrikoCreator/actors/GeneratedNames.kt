@@ -21,6 +21,11 @@ public object GeneratedNames {
      * The Manager starting the Actors on the game's own frame.
      */
     public const val STARTS: String = "GeneratedStarts"
+
+    /**
+     * What has the Actors of a Scene stand still while the next one is on its way.
+     */
+    public const val SCENE_HOLD: String = "GeneratedSceneHold"
     public const val SCENE_SETTINGS: String = "SceneSettings"
     public const val AUDIO: String = "GeneratedAudio"
     public const val SPRITES: String = "GeneratedSprites"
@@ -126,5 +131,5 @@ public object GeneratedNames {
         SOLIDS to listOf(SOLID_GRID),
     )
 
-    public val ALL: Set<String> = setOf(ACTOR_TYPES, WIRING, SCENES, STARTS, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR, ACTOR_LISTS, SIGHT, MOVEMENT, MARKER, INTERACTION, SOLIDS, NAVIGATION, CAST, CONVERSATIONS, DIALOGUE, CONVERSATION_BOX, SPEECH, LINE, STORYLINE, STORY_LOG, PROGRESS, SAVED_GAME, SAVED_VALUES, SAVE_STORAGE, TEXTS)
+    public val ALL: Set<String> = setOf(ACTOR_TYPES, WIRING, SCENES, STARTS, SCENE_HOLD, SCENE_SETTINGS, AUDIO, SPRITES, NAMED_ACTOR, OTHER_ACTOR, ACTOR_LISTS, SIGHT, MOVEMENT, MARKER, INTERACTION, SOLIDS, NAVIGATION, CAST, CONVERSATIONS, DIALOGUE, CONVERSATION_BOX, SPEECH, LINE, STORYLINE, STORY_LOG, PROGRESS, SAVED_GAME, SAVED_VALUES, SAVE_STORAGE, TEXTS)
 }

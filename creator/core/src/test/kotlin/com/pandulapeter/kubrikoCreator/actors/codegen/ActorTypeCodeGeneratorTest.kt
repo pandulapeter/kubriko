@@ -125,7 +125,7 @@ class ActorTypeCodeGeneratorTest {
             EventDefinition(EventType.ADDED_TO_SCENE, blocks = listOf(BlockDefinition.SetVelocity(NumberValue.Fixed(240f), NumberValue.Fixed(180f)))),
             EventDefinition(EventType.EDGE_TOUCHED, blocks = listOf(BlockDefinition.BounceOffEdge)),
         )
-        assertContains(code, "        generatedScenes = kubriko.get()\n        GeneratedStarts.start(this, kubriko)\n    }\n")
+        assertContains(code, "        generatedScenes = kubriko.get()\n        _sceneHold = GeneratedSceneHold.of(kubriko)\n        GeneratedStarts.start(this, kubriko)\n    }\n")
         assertContains(code, "    final override fun _begin(kubriko: Kubriko) {\n        if (_isStarted || isRemoved) return\n        _isStarted = true\n        onAddedToScene(kubriko)\n    }\n")
         assertEquals("        velocity = SceneOffset(240f.sceneUnit, 180f.sceneUnit)", functionBody(code, "onAddedToScene(kubriko: Kubriko)"))
     }
@@ -177,7 +177,7 @@ class ActorTypeCodeGeneratorTest {
         val code = generate(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.Kotlin("return"))))
         assertContains(functionBody(code, "onEveryFrame(deltaTimeInMilliseconds: Int)"), "return")
         val update = functionBody(code, "update(deltaTimeInMilliseconds: Int)")
-        assertFalse("return\n" in update.substringAfter("if (_isIdle) return\n"), update)
+        assertFalse("return\n" in update.substringAfter("if (_isIdle || _sceneHold?.isHeld(this) == true) return\n"), update)
         assertTrue(update.indexOf("onEveryFrame(deltaTimeInMilliseconds)") < update.indexOf("body.position += velocity"), update)
     }
 
@@ -198,7 +198,7 @@ class ActorTypeCodeGeneratorTest {
         val code = generate(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.SetVelocity(NumberValue.Fixed(1f), NumberValue.Fixed(0f)), BlockDefinition.RemoveSelf)))
         assertContains(code, "    override val isAlwaysActive = true\n")
         assertContains(code, "    var isRemoved = false\n")
-        assertContains(code, "    override fun update(deltaTimeInMilliseconds: Int) {\n        if (_isIdle) return\n")
+        assertContains(code, "    override fun update(deltaTimeInMilliseconds: Int) {\n        if (_isIdle || _sceneHold?.isHeld(this) == true) return\n")
         assertContains(code, "        isRemoved = true\n        actorManager.remove(this)\n")
         assertFalse("isAlwaysActive" in generate(), "an Actor that doesn't update has nothing to keep active")
     }
@@ -495,7 +495,7 @@ class ActorTypeCodeGeneratorTest {
         )
         assertContains(code, ": Batched, Dynamic, CollisionDetector, Editable<Ball>, GeneratedStarts.Startable, GeneratedNamedActor {")
         assertContains(code, "override val collidableTypes: List<KClass<out Collidable>> = listOf(Brick::class, Paddle::class)")
-        assertContains(code, "when (val other = collidables[index]) {")
+        assertContains(code, "            val other = collidables[index]\n            if (_sceneHold?.isHeld(this, other) == true) continue\n            when (other) {\n")
         assertEquals(1, Regex("is Paddle ->").findAll(code).count())
         assertContains(code, "                is Paddle -> if (!(other.isRemoved || GeneratedStarts.isIdle(other))) onCollisionWithPaddle(other)\n")
         val paddleFunction = functionBody(code, "onCollisionWithPaddle(other: Paddle)")
@@ -694,7 +694,7 @@ class ActorTypeCodeGeneratorTest {
             code,
             """
                 |    override fun update(deltaTimeInMilliseconds: Int) {
-                |        if (_isIdle) return
+                |        if (_isIdle || _sceneHold?.isHeld(this) == true) return
                 |        if (timer2RemainingInMilliseconds > 0) timer2RemainingInMilliseconds -= if (timer2RemainingInMilliseconds > deltaTimeInMilliseconds) deltaTimeInMilliseconds else deltaTimeInMilliseconds + 1
                 |        if (timer2RemainingInMilliseconds < 0) {
                 |            timer2RemainingInMilliseconds = if (timer2PeriodInMilliseconds > 0) (timer2RemainingInMilliseconds + 1 + timer2PeriodInMilliseconds).coerceAtLeast(1) else 0
