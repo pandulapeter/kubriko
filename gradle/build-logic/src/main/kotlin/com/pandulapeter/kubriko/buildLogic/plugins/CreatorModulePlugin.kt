@@ -52,6 +52,14 @@ fun Test.logFailuresInFull() {
 }
 
 /**
+ * Runs the tests again once `KUBRIKO_STRESS` is set or no longer is, which Gradle doesn't know that they read: it would take a
+ * stress run right after an ordinary one for up to date.
+ */
+fun Test.runAgainUnderStress() {
+    inputs.property("KUBRIKO_STRESS", project.providers.environmentVariable("KUBRIKO_STRESS").orElse(""))
+}
+
+/**
  * A module of Kubriko Creator (a plain JVM library the `:creator` app depends on): Kotlin with serialization, the style check,
  * test fixtures, and explicit API mode, so that what a module offers the others is written `public` on purpose.
  */
@@ -82,6 +90,7 @@ class CreatorModulePlugin : Plugin<Project> {
             inputs.property("KUBRIKO_STRESS", providers.environmentVariable("KUBRIKO_STRESS").orElse(""))
             useOwnCreatorSettingsDirectory()
             logFailuresInFull()
+            runAgainUnderStress()
         }
     }
 }

@@ -8,6 +8,7 @@
  * https://mozilla.org/MPL/2.0/.
  */
 import com.pandulapeter.kubriko.buildLogic.plugins.logFailuresInFull
+import com.pandulapeter.kubriko.buildLogic.plugins.runAgainUnderStress
 import com.pandulapeter.kubriko.buildLogic.plugins.useOwnCreatorSettingsDirectory
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 
@@ -98,6 +99,7 @@ tasks.test {
     systemProperty("kubrikoCreator.directory", projectDir.absolutePath)
     useOwnCreatorSettingsDirectory()
     logFailuresInFull()
+    runAgainUnderStress()
     dependsOn(writeRuntimeClasspath)
     systemProperty("kubrikoCreator.runtimeClasspathFile", layout.buildDirectory.file("creator-launch/classpath.txt").get().asFile.absolutePath)
     systemProperty("kubrikoCreator.java", creatorJavaLauncher.executablePath.asFile.absolutePath)
