@@ -23,8 +23,8 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeKind
 import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
+import com.pandulapeter.kubrikoCreator.actors.CustomEvents
 import com.pandulapeter.kubrikoCreator.actors.EventReceivers
-import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.PropertyKind
 import com.pandulapeter.kubrikoCreator.ui.components.MenuButton
 import com.pandulapeter.kubrikoCreator.ui.components.SearchableChoiceButton
@@ -84,7 +84,7 @@ internal fun SendEventParameters(
             }
         }
     }
-    if (scope.kind == BlockTypeKind.ACTOR && scope.eventType == EventType.ADDED_TO_SCENE) {
+    if (scope.eventType?.let { CustomEvents.isSentLater(it, scope.kind) } == true) {
         Text(
             text = stringResource(Res.string.send_after_starts),
             style = MaterialTheme.typography.bodySmall,

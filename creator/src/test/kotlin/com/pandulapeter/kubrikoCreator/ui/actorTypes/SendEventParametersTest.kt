@@ -51,18 +51,18 @@ class SendEventParametersTest {
     }
 
     @Test
-    fun aSendFromAnAddedEventSaysItArrivesTheNextFrame() = uiTest(width = 900, height = 200) {
+    fun aSendFromAnAddedEventSaysItWaitsForTheOthers() = uiTest(width = 900, height = 200) {
         showingSend(EventType.ADDED_TO_SCENE) { BlockDefinition.SendEvent("Hit") }
         onNodeWithText("Hit").assertExists()
-        onNodeWithText("at the start of the next frame").assertExists()
-        saveSnapshot("send-event-next-frame")
+        onNodeWithText("once every Actor added with this one has started").assertExists()
+        saveSnapshot("send-event-after-starts")
     }
 
     @Test
     fun aSendFromTheFrameSaysNothingOfWhenAndChoosingTheEventGivesItsParameters() = uiTest(width = 900, height = 200) {
         var block by mutableStateOf<BlockDefinition>(BlockDefinition.SendEvent())
         showingSend(EventType.EVERY_FRAME, onBlockChange = { block = it }) { block }
-        onNodeWithText("at the start of the next frame").assertDoesNotExist()
+        onNodeWithText("once every Actor added with this one has started").assertDoesNotExist()
         onNodeWithText("Choose a custom Event").performClick()
         onNodeWithText("Hit").performClick()
         waitForIdle()
