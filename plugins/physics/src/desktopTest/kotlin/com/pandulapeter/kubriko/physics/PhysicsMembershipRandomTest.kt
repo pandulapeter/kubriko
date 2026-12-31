@@ -11,6 +11,7 @@ package com.pandulapeter.kubriko.physics
 
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.actor.traits.Group
+import com.pandulapeter.kubriko.collision.implementation.RotationMatrix
 import com.pandulapeter.kubriko.collision.mask.BoxCollisionMask
 import com.pandulapeter.kubriko.collision.mask.CircleCollisionMask
 import com.pandulapeter.kubriko.collision.mask.ComplexCollisionMask
@@ -216,37 +217,52 @@ class PhysicsMembershipRandomTest {
         }
     }
 
-    /** How far below its anchor, which the game moves at [speed], a lamp hangs on each of the last ticks. */
-    private fun distancesOfLamp(speed: Float, isAnchorInScene: Boolean, isAnchorFirst: Boolean): List<Float> {
+    /**
+     * How far from the place it is attached to a lamp hangs on each of the last ticks. The game moves that place up or down at [speed], by moving
+     * the anchor, or by turning it if [isTurned], with the place at the end of a long arm.
+     */
+    private fun distancesOfLamp(speed: Float, isTurned: Boolean, isAnchorInScene: Boolean, isAnchorFirst: Boolean): List<Float> {
         val scene = newPhysicsScene()
         return scene.real.use { kubriko ->
             val anchor = circle(x = 0f).apply {
                 if (isAnchorInScene) density = 0f
-                velocity = SceneOffset(0f.sceneUnit, speed.sceneUnit)
+                if (isTurned) angularVelocity = (speed / ARM_LENGTH).sceneUnit else velocity = SceneOffset(0f.sceneUnit, speed.sceneUnit)
             }
-            val lamp = PhysicsBody(CircleCollisionMask(initialPosition = SceneOffset(0f.sceneUnit, 60f.sceneUnit), initialRadius = 10f.sceneUnit))
-            val (first, second) = if (isAnchorFirst) anchor to lamp else lamp to anchor
-            kubriko.actorManager.add(Crate(lamp), RopeActor(JointToBody(first, second, 50f.sceneUnit, 30f, 80f, false, SceneOffset.Zero, SceneOffset.Zero)))
+            val arm = if (isTurned) SceneOffset(ARM_LENGTH.sceneUnit, 0f.sceneUnit) else SceneOffset.Zero
+            val lamp = PhysicsBody(CircleCollisionMask(initialPosition = arm + SceneOffset(0f.sceneUnit, 62f.sceneUnit), initialRadius = 10f.sceneUnit))
+            lamp.velocity = SceneOffset(0f.sceneUnit, speed.sceneUnit)
+            val joint = if (isAnchorFirst) {
+                JointToBody(anchor, lamp, 50f.sceneUnit, 30f, 80f, false, arm, SceneOffset.Zero)
+            } else {
+                JointToBody(lamp, anchor, 50f.sceneUnit, 30f, 80f, false, SceneOffset.Zero, arm)
+            }
+            kubriko.actorManager.add(Crate(lamp), RopeActor(joint))
             if (isAnchorInScene) kubriko.actorManager.add(Crate(anchor))
             scene.awaitLists()
-            List(600) {
+            List(120) {
                 anchor.position += anchor.velocity.scalar(0.16f)
+                anchor.rotation += (anchor.angularVelocity * 0.16f).raw.rad
                 anchor.collisionMask.position = anchor.position
                 kubriko.tick()
-                (lamp.position.y - anchor.position.y).raw
+                (lamp.position - anchor.position - RotationMatrix(anchor.rotation).times(arm)).length().raw
             }.takeLast(60)
         }
     }
 
     @Test
-    fun aLampHangsStillFromAPlatformThatTheGameMoves() = listOf(true, false).forEach { isAnchorInScene ->
+    fun aLampHangsStillFromAPlatformThatTheGameMoves() = checkLampHangsStill(isTurned = false)
+
+    @Test
+    fun aLampHangsStillFromAnArmThatTheGameTurns() = checkLampHangsStill(isTurned = true)
+
+    private fun checkLampHangsStill(isTurned: Boolean) = listOf(true, false).forEach { isAnchorInScene ->
         listOf(true, false).forEach { isAnchorFirst ->
-            val distanceAtRest = distancesOfLamp(speed = 0f, isAnchorInScene, isAnchorFirst).last()
+            val distanceAtRest = distancesOfLamp(speed = 0f, isTurned, isAnchorInScene, isAnchorFirst).last()
             listOf(-10f, 10f).forEach { speed ->
-                val distances = distancesOfLamp(speed, isAnchorInScene, isAnchorFirst)
-                val name = "At a speed of $speed, the platform in the scene: $isAnchorInScene, and first: $isAnchorFirst"
+                val distances = distancesOfLamp(speed, isTurned, isAnchorInScene, isAnchorFirst)
+                val name = "At a speed of $speed, the anchor in the scene: $isAnchorInScene, and first: $isAnchorFirst"
                 assertEquals(distances.last(), distances.first(), 0.1f, "$name: the lamp still moves")
-                // The platform moves a step ahead of the lamp.
+                // The anchor moves a step ahead of the lamp.
                 assertEquals(distanceAtRest, distances.last(), 2f, "$name: the distance of the lamp")
             }
         }
@@ -382,5 +398,6 @@ class PhysicsMembershipRandomTest {
 
     private companion object {
         const val ROUND_COUNT = 30
+        const val ARM_LENGTH = 1_000f
     }
 }
