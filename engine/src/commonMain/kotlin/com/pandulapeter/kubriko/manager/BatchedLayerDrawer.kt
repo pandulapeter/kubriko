@@ -79,9 +79,9 @@ internal class BatchedLayerDrawer {
         if (size == 0) return
         var start = 0
         while (start < size) {
-            val drawingOrder = stretch[start].drawingOrder + 0f
+            val drawingOrder = stretch[start].drawingOrder
             var end = start + 1
-            while (end < size && stretch[end].drawingOrder + 0f == drawingOrder) end++
+            while (end < size && stretch[end].drawingOrder.isSameDrawingOrderAs(drawingOrder)) end++
             drawSegment(start, end, target)
             start = end
         }

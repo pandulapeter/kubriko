@@ -202,6 +202,16 @@ class BatchedLayerDrawerTest {
     }
 
     @Test
+    fun `actors whose drawing order is NaN are grouped by texture too`() {
+        val first = ImageBitmap(4, 4)
+        val second = ImageBitmap(4, 4)
+
+        draw(listOf(first, second, first, second).map { TestBatched(SpriteLook(it), drawingOrder = Float.NaN) })
+
+        assertEquals(listOf("run:16", "run:16"), target.events)
+    }
+
+    @Test
     fun `sprites showing different regions of one atlas page share a run`() {
         val page = ImageBitmap(8, 4)
         val scene = listOf(
