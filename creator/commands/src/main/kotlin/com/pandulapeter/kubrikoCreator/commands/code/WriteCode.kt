@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
+import com.pandulapeter.kubrikoCreator.project.withUnixLineBreaks
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import java.io.IOException
@@ -36,11 +37,11 @@ public object WriteCode : WriteCommand<WriteCode.Input> {
 
     override fun target(context: CommandContext, input: Input): CommandTarget = CommandTarget.File(input.path)
 
-    override fun retainedBytes(input: Input): Long = retainedBytesOf(input.text.orEmpty()) + retainedBytesOf(input.known.orEmpty()) + retainedBytesOf(input.mixingLineBreaks.orEmpty())
+    override fun retainedBytes(input: Input): Long = retainedBytesOf(input.text.orEmpty()) + retainedBytesOf(input.known.orEmpty())
 
     override fun validate(context: CommandContext, input: Input): Rejection? = when {
         context.codeFiles.fileOf(input.path) == null -> Rejection(CommandProblem.CODE_UNREADABLE, input.path)
-        input.text != null && !CodeFiles.canHold(input.text) -> Rejection(CommandProblem.CODE_NOT_SHOWN_AGAIN, input.path)
+        input.text != null && !input.isExact && !CodeFiles.canHold(input.text) -> Rejection(CommandProblem.CODE_NOT_SHOWN_AGAIN, input.path)
         else -> null
     }
 
@@ -50,21 +51,18 @@ public object WriteCode : WriteCommand<WriteCode.Input> {
             CodeFile.Gone -> null
             CodeFile.NotText, CodeFile.TooLong, CodeFile.Unreadable -> return@withContext Applied.failed(Rejection(CommandProblem.CODE_UNREADABLE, input.path))
         }
+        val text = input.text?.withUnixLineBreaks()
         when {
-            found?.text == input.text -> Applied(inverse = null, isUnchanged = true)
+            found?.text == text -> Applied(inverse = null, isUnchanged = true)
             found?.text != input.known -> Applied.failed(Rejection(CommandProblem.CODE_CHANGED, input.path))
             else -> try {
-                val mixingLineBreaks = context.codeFiles.readMixingLineBreaks(input.path)
+                val previous = found?.let { context.codeFiles.readExactly(input.path) }
                 context.editing(listOf(input.path)) {
-                    when {
-                        input.text == null -> context.codeFiles.delete(input.path)
-                        input.mixingLineBreaks != null -> context.codeFiles.write(input.path, input.mixingLineBreaks, isExact = true)
-                        else -> context.codeFiles.write(input.path, input.text, input.hasWindowsLineBreaks)
-                    }
+                    input.text?.let { context.codeFiles.write(input.path, it, input.hasWindowsLineBreaks, input.isExact) } ?: context.codeFiles.delete(input.path)
                 }
                 if (found == null || input.text == null) context.onFilesChanged()
                 if (found == null) context.movedFiles.forget(input.path)
-                Applied(inverse = Invocation(WriteCode, Input(input.path, input.known, input.text, found?.hasWindowsLineBreaks ?: input.hasWindowsLineBreaks, mixingLineBreaks)))
+                Applied(inverse = Invocation(WriteCode, Input(input.path, previous, known = text, isExact = true)))
             } catch (exception: IOException) {
                 Applied.failed(exception)
             }
@@ -76,13 +74,13 @@ public object WriteCode : WriteCommand<WriteCode.Input> {
      * @param text What it holds from now on, with `\n` line breaks, or null to delete it, as undoing its creation does.
      * @param known What it held when it was last read, or null if there was none, so that it is created.
      * @param hasWindowsLineBreaks Which line breaks the file gets when it is created; one that is there keeps its own.
-     * @param mixingLineBreaks [text] with the line breaks it had when they were of both kinds, for undo to put back.
+     * @param isExact Whether [text] is what the file held, to be put back with its line breaks.
      */
     public data class Input(
         val path: String,
         val text: String?,
         val known: String?,
         val hasWindowsLineBreaks: Boolean = false,
-        val mixingLineBreaks: String? = null,
+        internal val isExact: Boolean = false,
     )
 }

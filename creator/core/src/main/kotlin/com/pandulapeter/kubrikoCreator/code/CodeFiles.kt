@@ -88,9 +88,9 @@ public class CodeFiles(
     }.distinctUntilChanged { old, new -> old == new && new !is CodeFile.Text }.flowOn(ioDispatcher)
 
     /**
-     * What the file at [path] holds if its lines end in both kinds of line breaks, which [read] can't tell, or null.
+     * What the file at [path] holds, with the line breaks it has, which [read] leaves out.
      */
-    public fun readMixingLineBreaks(path: String): String? = fileOf(path)?.takeIf { it.isFile }?.readText()?.takeIf { it != it.withLineBreaksOf(it) }
+    public fun readExactly(path: String): String? = fileOf(path)?.takeIf { it.isFile }?.readText()
 
     /**
      * Writes the file at [path] with [text], keeping the line break each of its lines has, or creates it and the folders it
