@@ -28,6 +28,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -44,6 +45,7 @@ import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.theme.DEFAULT_INTERFACE_SCALE
 import com.pandulapeter.kubrikoCreator.workspace.EntryPoints
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import com.pandulapeter.kubrikoCreator.workspace.StartPhase
@@ -343,5 +345,24 @@ class WorkspaceToolbarTest {
         gitState = GitState.Ready(branch = "main", changes = emptyList(), history = emptyList())
         waitForIdle()
         onNodeWithText("main").assertIsFocused()
+    }
+
+    @Test
+    fun aToggleWithoutRoomForItsLabelReadsItInItsTooltipHoweverItsWidthIsRounded() {
+        // The interface's scale in Creator's settings on ordinary, scaled, and Retina displays.
+        for (scale in listOf(0.85f, 1.15f, 1.3f, 0.85f * 1.25f, 0.85f * 1.5f, 0.85f * 2, 1.15f * 2, 1.3f * 2)) {
+            val branch = GitState.Ready(branch = "a-long-name-of-a-branch", changes = emptyList(), history = emptyList())
+            uiTest(width = (600 * scale / DEFAULT_INTERFACE_SCALE).toInt(), height = (120 * scale / DEFAULT_INTERFACE_SCALE).toInt()) {
+                showing { Toolbar(SessionState.Idle, gitState = branch) }
+                resize(OddWindow((600 * scale / DEFAULT_INTERFACE_SCALE).toInt(), (120 * scale / DEFAULT_INTERFACE_SCALE).toInt(), scale))
+                waitForIdle()
+                val toggle = onNode(hasText("Search") and hasClickAction())
+                mainClock.autoAdvance = false
+                toggle.performMouseInput { moveTo(center) }
+                mainClock.advanceTimeBy(1_000)
+                saveSnapshot("workspace-toolbar-search-tooltip-$scale")
+                assertEquals(1, onAllNodes(hasText("Search") and !hasClickAction() and !hasAnyAncestor(hasClickAction())).fetchSemanticsNodes().size, "At $scale, ${toggle.fetchSemanticsNode().size}")
+            }
+        }
     }
 }

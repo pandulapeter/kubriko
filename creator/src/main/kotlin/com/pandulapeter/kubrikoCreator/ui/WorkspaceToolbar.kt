@@ -36,14 +36,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layoutId
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.CommandHistory
@@ -280,7 +276,7 @@ private fun PanelToggle(
     description: String? = null,
     icon: @Composable () -> Unit,
 ) {
-    var isLabelShown by remember { mutableStateOf(true) }
+    val isLabelShown = LocalAreToolbarLabelsShown.current
     WithTooltip(
         modifier = Modifier.layoutId(ToolbarRoom.LABELED),
         label = description ?: label.takeUnless { isLabelShown },
@@ -301,7 +297,7 @@ private fun PanelToggle(
                 ) {
                     icon()
                     Text(
-                        modifier = Modifier.weight(1f, fill = false).onSizeChanged { isLabelShown = it.width > 0 }.padding(start = 6.dp).widthIn(max = LABEL_MAXIMUM_WIDTH),
+                        modifier = Modifier.weight(1f, fill = false).padding(start = 6.dp).widthIn(max = LABEL_MAXIMUM_WIDTH),
                         text = label,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

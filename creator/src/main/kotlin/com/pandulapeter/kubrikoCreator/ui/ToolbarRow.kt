@@ -10,6 +10,12 @@
 package com.pandulapeter.kubrikoCreator.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -18,11 +24,28 @@ import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.unit.dp
 
 /**
+ * Whether the [ToolbarRoom.LABELED] children of the [ToolbarRow] have room for their labels.
+ */
+internal val LocalAreToolbarLabelsShown = compositionLocalOf { true }
+
+/**
  * The toolbar's children beside each other, all of them within reach however narrow the window and long the names in them are.
  */
 @Composable
 internal fun ToolbarRow(
     modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    var areLabelsShown by remember { mutableStateOf(true) }
+    CompositionLocalProvider(LocalAreToolbarLabelsShown provides areLabelsShown) {
+        ToolbarLayout(modifier, onLabelsShownChange = { areLabelsShown = it }, content)
+    }
+}
+
+@Composable
+private fun ToolbarLayout(
+    modifier: Modifier,
+    onLabelsShownChange: (Boolean) -> Unit,
     content: @Composable () -> Unit,
 ) = Layout(
     modifier = modifier,
@@ -34,12 +57,10 @@ internal fun ToolbarRow(
     val isTight = natural.filter { it.first != ToolbarRoom.REST }.sumOf { it.second } + spaces * SPACING.roundToPx() > constraints.maxWidth
     val spacing = (if (isTight) TIGHT_SPACING else SPACING).roundToPx()
     val loose = constraints.copy(minWidth = 0, minHeight = 0)
-    val widths = toolbarWidths(
-        natural = natural,
-        available = constraints.maxWidth - spacing * spaces,
-        shortestName = SHORTEST_NAME.roundToPx(),
-        iconOnly = ICON_ONLY.roundToPx(),
-    )
+    val available = constraints.maxWidth - spacing * spaces
+    val shortestName = SHORTEST_NAME.roundToPx()
+    val widths = toolbarWidths(natural, available, shortestName, iconOnly = ICON_ONLY.roundToPx())
+    onLabelsShownChange(haveLabelsRoom(natural, available, shortestName))
     val placeables = measurables.mapIndexed { index, measurable ->
         val width = widths[index]
         measurable.measure(
@@ -61,17 +82,23 @@ internal fun ToolbarRow(
 
 private val Measurable.room get() = layoutId as? ToolbarRoom
 
+private fun List<Pair<ToolbarRoom?, Int>>.widthOf(room: ToolbarRoom?) = filter { it.first == room }.sumOf { it.second }
+
+/**
+ * Whether the children fit into the [available] width with every label, the names cut to [shortestName] at most.
+ */
+private fun haveLabelsRoom(natural: List<Pair<ToolbarRoom?, Int>>, available: Int, shortestName: Int) =
+    available - natural.widthOf(null) - natural.widthOf(ToolbarRoom.LABELED) >= natural.filter { it.first == ToolbarRoom.NAME }.sumOf { minOf(it.second, shortestName) }
+
 /**
  * How wide each child is of the [available] width, given how each gives way and how wide it is by itself: a name keeps at least
  * [shortestName] while the labels show, and a labeled one without its label is [iconOnly].
  */
 internal fun toolbarWidths(natural: List<Pair<ToolbarRoom?, Int>>, available: Int, shortestName: Int, iconOnly: Int): List<Int> {
-    fun widthOf(room: ToolbarRoom?) = natural.filter { it.first == room }.sumOf { it.second }
     val names = natural.filter { it.first == ToolbarRoom.NAME }.map { it.second }
-    val besideLabels = available - widthOf(null)
-    val isLabeled = besideLabels - widthOf(ToolbarRoom.LABELED) >= names.sumOf { minOf(it, shortestName) }
+    val isLabeled = haveLabelsRoom(natural, available, shortestName)
     val labeled = natural.map { (room, width) -> if (room == ToolbarRoom.LABELED && !isLabeled) minOf(width, iconOnly) else width }
-    val besideNames = besideLabels - natural.indices.filter { natural[it].first == ToolbarRoom.LABELED }.sumOf { labeled[it] }
+    val besideNames = available - natural.widthOf(null) - natural.indices.filter { natural[it].first == ToolbarRoom.LABELED }.sumOf { labeled[it] }
     val longestName = longestOf(names, besideNames)
     val rest = besideNames - names.sumOf { minOf(it, longestName) }
     return natural.mapIndexed { index, (room, width) ->
