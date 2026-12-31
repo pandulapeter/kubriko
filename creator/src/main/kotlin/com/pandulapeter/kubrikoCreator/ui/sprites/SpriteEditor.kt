@@ -11,12 +11,16 @@ package com.pandulapeter.kubrikoCreator.ui.sprites
 
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -252,31 +256,38 @@ internal fun SpriteEditorState.onDraftKey(key: Key, isShortcut: Boolean, isShift
 }
 
 /**
- * Beside the canvas: the animation's preview, for a sprite of several frames, above the colors.
+ * Beside the canvas: the animation's preview, for a sprite of several frames, above the colors, which scroll under it, or with
+ * it where it would leave them no room.
  */
 @Composable
-private fun SpriteSidePanel(frames: SpriteFrames, frameIndex: Int, state: SpriteEditorState, palette: List<Long>, onPaletteChange: (List<Long>) -> Unit) = Column(
+private fun SpriteSidePanel(frames: SpriteFrames, frameIndex: Int, state: SpriteEditorState, palette: List<Long>, onPaletteChange: (List<Long>) -> Unit) = BoxWithConstraints(
     modifier = Modifier.width(COLORS_WIDTH).fillMaxHeight(),
 ) {
-    val sheet = frames.sheet
-    if (sheet != null && frames.frames.size > 1) {
-        SpriteAnimationPreview(
-            modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp),
-            frames = frames.frames,
-            sheet = sheet,
-            shownIndex = frameIndex,
+    val sheet = frames.sheet?.takeIf { frames.frames.size > 1 }
+    val scrollsAsWhole = sheet != null && maxHeight < HEIGHT_WITH_ROOM_UNDER_PREVIEW
+    val scroll = rememberScrollState()
+    Column(
+        modifier = Modifier.fillMaxSize().then(if (scrollsAsWhole) Modifier.verticalScroll(scroll) else Modifier),
+    ) {
+        if (sheet != null) {
+            SpriteAnimationPreview(
+                modifier = Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp),
+                frames = frames.frames,
+                sheet = sheet,
+                shownIndex = frameIndex,
+                state = state,
+                onSpeedChange = state::setFramesPerSecond,
+            )
+            HorizontalDivider(Modifier.padding(top = 10.dp))
+        }
+        SpriteColorsColumn(
+            modifier = Modifier.fillMaxWidth().then(if (scrollsAsWhole) Modifier else Modifier.weight(1f).verticalScroll(scroll)),
             state = state,
-            onSpeedChange = state::setFramesPerSecond,
+            palette = palette,
+            frameColors = rememberFrameColors(frames.frames[frameIndex]),
+            onPaletteChange = onPaletteChange,
         )
-        HorizontalDivider(Modifier.padding(top = 10.dp))
     }
-    SpriteColorsColumn(
-        modifier = Modifier.weight(1f).fillMaxWidth(),
-        state = state,
-        palette = palette,
-        frameColors = rememberFrameColors(frames.frames[frameIndex]),
-        onPaletteChange = onPaletteChange,
-    )
 }
 
 /**
@@ -329,3 +340,4 @@ private fun UnreadableNotice(path: String) = Text(
 )
 
 private val COLORS_WIDTH = 200.dp
+private val HEIGHT_WITH_ROOM_UNDER_PREVIEW = 420.dp

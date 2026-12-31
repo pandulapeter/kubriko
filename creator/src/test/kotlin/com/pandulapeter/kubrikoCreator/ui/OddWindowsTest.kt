@@ -9,8 +9,10 @@
  */
 package com.pandulapeter.kubrikoCreator.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsSelected
@@ -37,11 +39,16 @@ import com.pandulapeter.kubrikoCreator.commands.PlayTargets
 import com.pandulapeter.kubrikoCreator.context.BreakoutFixture
 import com.pandulapeter.kubrikoCreator.git.GitState
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
+import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
+import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditing
+import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditor
+import com.pandulapeter.kubrikoCreator.ui.sprites.SpriteEditorState
 import com.pandulapeter.kubrikoCreator.workspace.EntryPoints
 import com.pandulapeter.kubrikoCreator.workspace.SessionState
 import com.pandulapeter.kubrikoCreator.workspace.desktopEntryPoints
@@ -49,6 +56,7 @@ import com.pandulapeter.kubrikoCreator.workspace.entryPointsOf
 import com.pandulapeter.kubrikoCreator.workspace.workspaceController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -202,6 +210,28 @@ class OddWindowsTest {
         statesSetting = StatesSetting(),
         onOpenSettings = {},
     )
+
+    @Test
+    fun theSpriteEditorsControlsAreWithinReachInTheSmallestWindow() {
+        val file = File(testDirectory(), "hero.png").apply { writeBytes(PixelImage(16, 4).toPng()) }
+        val sheet = SpriteSheet(frameWidth = 4, frameHeight = 4, frameCount = 4, framesPerRow = 4)
+        val found = mutableListOf<String>()
+        // The toolbar and the title bar are above the editor, and then the console, at its default height, under it as well.
+        for ((room, height) in mapOf("alone" to 520, "above the console" to 350)) {
+            smallest.forEach { window ->
+                uiTest(960, 600) {
+                    val state = SpriteEditorState()
+                    showing { SpriteEditor(path = "drawable/hero.png", file = file, sheet = sheet, revision = 0, state = state, editing = SpriteEditing(), modifier = Modifier.fillMaxSize()) }
+                    waitUntil(timeoutMillis = 5_000) { state.draft != null }
+                    resize(OddWindow(720, height, window.interfaceScale))
+                    waitForIdle()
+                    saveSnapshot("odd-window-sprite-$height-${window.interfaceScale}")
+                    found += controlsOutOfReach().map { "$room at ${window.interfaceScale}: $it" }
+                }
+            }
+        }
+        assertEquals("", found.joinToString("\n"))
+    }
 
     private companion object {
         const val TYPED = "Text(typedByTheUser)"

@@ -13,7 +13,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
+import com.pandulapeter.kubrikoCreator.ui.components.scrollEdgeFades
 
 /**
  * The sprite editor's tools, the chosen one marked; its options are in [SpriteToolOptionsBar].
@@ -30,19 +33,22 @@ import com.pandulapeter.kubrikoCreator.ui.components.IconActionButton
 internal fun SpriteToolColumn(
     state: SpriteEditorState,
     modifier: Modifier = Modifier,
-) = Column(
-    modifier = modifier.padding(6.dp),
-    horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(2.dp),
 ) {
-    SpriteTool.entries.forEach { tool ->
-        IconActionButton(
-            modifier = Modifier
-                .clip(RoundedCornerShape(6.dp))
-                .background(if (state.tool == tool) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
-            icon = tool.icon,
-            label = tool.label(),
-            onClick = { state.tool = tool },
-        )
+    val scroll = rememberScrollState()
+    Column(
+        modifier = modifier.scrollEdgeFades(scroll, MaterialTheme.colorScheme.surface).verticalScroll(scroll).padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        SpriteTool.entries.forEach { tool ->
+            IconActionButton(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (state.tool == tool) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent),
+                icon = tool.icon,
+                label = tool.label(),
+                onClick = { state.tool = tool },
+            )
+        }
     }
 }
