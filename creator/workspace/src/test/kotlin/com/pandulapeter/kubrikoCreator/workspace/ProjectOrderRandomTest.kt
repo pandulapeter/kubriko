@@ -321,8 +321,6 @@ class ProjectOrderRandomTest {
          */
         private fun discard(paths: List<String>) {
             finishWaiting()
-            // [tidy] would delete it before the watcher can have seen it.
-            if (paths.any(::hasTwin)) return
             log += "discard $paths"
             isWaiting = true
             val onEnd = {
@@ -333,8 +331,6 @@ class ProjectOrderRandomTest {
             }
             if (controller.commands.dispatchIfValidWatching(Invocation(DiscardChanges, DiscardChanges.Input(paths)), onEnd, onEnd) != null) isWaiting = false
         }
-
-        private fun hasTwin(path: String) = File(root, path).let { file -> file.parentFile.list().orEmpty().any { it != file.name && it.equals(file.name, ignoreCase = true) } }
 
         private fun commit() {
             finishWaiting()

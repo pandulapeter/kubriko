@@ -86,8 +86,6 @@ class CreatorModulePlugin : Plugin<Project> {
         }
         tasks.withType<Test>().configureEach {
             systemProperty(CREATOR_DIRECTORY_PROPERTY, rootProject.file("creator").absolutePath)
-            // Gradle doesn't know that the tests read it, and would take a stress run right after an ordinary one for up to date.
-            inputs.property("KUBRIKO_STRESS", providers.environmentVariable("KUBRIKO_STRESS").orElse(""))
             useOwnCreatorSettingsDirectory()
             logFailuresInFull()
             runAgainUnderStress()

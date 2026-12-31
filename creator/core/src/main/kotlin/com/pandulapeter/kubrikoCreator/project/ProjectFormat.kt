@@ -43,20 +43,24 @@ public class ProjectFormat(
      * Brings an older project up to this Kubriko Creator's format version, recording the version after each migration, so
      * that one that fails halfway is carried on from where it stopped next time.
      *
+     * @param onRecorded Told of every version recorded: how `.kubriko/project.json` was right before its migration, and how it
+     *   is since.
      * @return Whether this Kubriko Creator may change the project. One that hasn't opted in (it has no
      *   `.kubriko/project.json`) counts as writable.
      * @throws java.io.IOException If a migration couldn't write a file, or an [UnreadableProjectFileException] if
      *   `.kubriko/project.json` can't be read or holds no JSON object.
      */
-    public fun prepare(): ProjectFormatStatus {
+    public fun prepare(onRecorded: (before: FileStamp, after: FileStamp) -> Unit = { _, _ -> }): ProjectFormatStatus {
         val settings = readSettings() ?: return ProjectFormatStatus.Writable
         val version = (settings[FORMAT_VERSION_KEY]?.jsonPrimitive?.intOrNull ?: FIRST_VERSION).coerceAtLeast(FIRST_VERSION)
         if (version > FIRST_VERSION + migrations.size) {
             return ProjectFormatStatus.ReadOnly(version, settings[CREATOR_VERSION_KEY]?.jsonPrimitive?.contentOrNull)
         }
         migrations.drop(version - FIRST_VERSION).forEachIndexed { index, migration ->
+            val before = FileStamp.of(settingsFile)
             migration.migrate(rootDirectory)
             recordVersion(version + index + 1)
+            onRecorded(before, FileStamp.of(settingsFile))
         }
         return ProjectFormatStatus.Writable
     }

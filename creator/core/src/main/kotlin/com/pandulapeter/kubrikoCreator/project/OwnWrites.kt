@@ -96,6 +96,19 @@ public class OwnWrites {
     }
 
     /**
+     * Notes that [file] was just put back or deleted by what reads the types again right after, such as a discard, and
+     * leaves the rest to [ProjectWatcher]: its next look reports [file] whatever it finds, even nothing, since someone else
+     * may have removed it by then, when no look has ever seen it.
+     */
+    public fun recordForWatcher(file: File) {
+        recordForWatcher(file.absoluteFile, recordCount.incrementAndGet())
+    }
+
+    private fun recordForWatcher(key: File, generation: Long) {
+        records[key] = Record(key, stamp = null, generation)
+    }
+
+    /**
      * Notes who left [key] at [stamp], and returns the [generation] that made.
      */
     private fun attribute(key: File, stamp: FileStamp, writers: Set<String>): Long {
@@ -148,13 +161,14 @@ public class OwnWrites {
 
     /**
      * Notes that [file] holds again what it held before an assistant's turn the user undid, whoever changed it since: the
-     * user's own if it [isUsers], or else [UNAPPROVED]. [ProjectWatcher] still reports it.
+     * user's own if it [isUsers], or else [UNAPPROVED]. [ProjectWatcher] still reports it ([recordForWatcher]).
      */
     internal fun recordPutBack(file: File, isUsers: Boolean) {
         val key = file.absoluteFile
         left[key] = FileStamp.of(file)
         found.remove(key.path)
         val recorded = recordCount.incrementAndGet()
+        recordForWatcher(key, recorded)
         if (!isUsers) lastOthersWrite.accumulateAndGet(recorded) { last, new -> maxOf(last, new) }
         writes[key.path] = mapOf((if (isUsers) USER else UNAPPROVED) to recorded)
     }
@@ -206,16 +220,16 @@ public class OwnWrites {
     public fun isAsLastWritten(file: File): Boolean = left[file.absoluteFile] == FileStamp.of(file)
 
     /**
-     * How [record] last left each file it noted since [generation] was the newest, by the file as it was named then: where a
+     * How [record] or [recordForWatcher] last left each file it noted since [generation] was the newest, by the file as it was named then: where a
      * [File] ignores case, [records] goes on with the name it first had.
      */
     internal fun recordedSince(generation: Long): Map<File, Record> =
         if (this.generation == generation) emptyMap() else records.values.filter { it.generation > generation }.associateBy { it.file }
 
     /**
-     * How [record] found [file], and the [OwnWrites.generation] that made.
+     * How [record] found [file], or a null [stamp] for one [recordForWatcher] noted, and the [OwnWrites.generation] that made.
      */
-    internal class Record(val file: File, val stamp: FileStamp, val generation: Long)
+    internal class Record(val file: File, val stamp: FileStamp?, val generation: Long)
 
     public companion object {
         /**

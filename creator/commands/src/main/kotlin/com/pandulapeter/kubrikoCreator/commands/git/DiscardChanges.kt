@@ -21,6 +21,7 @@ import com.pandulapeter.kubrikoCreator.git.GitState
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.io.File
 
 @OptIn(EditorMutation::class)
 public object DiscardChanges : WriteCommand<DiscardChanges.Input> {
@@ -43,6 +44,7 @@ public object DiscardChanges : WriteCommand<DiscardChanges.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         context.awaitWrites { return Applied.failed(it) }
         context.git.discard(input.paths).rejection()?.let { return Applied.failed(it) }
+        input.paths.forEach { context.scenes.ownWrites.recordForWatcher(File(context.project.rootDirectory, it)) }
         context.reloadTypes()
         // Even where no definition was discarded, which reading them again wouldn't tell.
         context.blockTypes?.run { if (input.paths.any { codeLocation?.isGenerated(it) == true }) regenerate() }

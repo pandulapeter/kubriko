@@ -79,10 +79,13 @@ public class GradleWorkspaceOpener(
         val project = withContext(Dispatchers.IO) { CreatorProject(rootDirectory = directory, name = ProjectInspector.nameOf(directory)) }
         val ownWrites = OwnWrites()
         val creatorLibraries = withContext(Dispatchers.IO) { loadCreatorLibraries() }
-        val settingsBeforeReading = withContext(Dispatchers.IO) { FileStamp.of(File(directory, BlockTypeStore.SETTINGS_FILE)) }
+        var settingsBeforeReading = withContext(Dispatchers.IO) { FileStamp.of(File(directory, BlockTypeStore.SETTINGS_FILE)) }
         val projectFormat = formatOf(directory)
         val formatStatus = try {
-            withContext(Dispatchers.IO) { projectFormat.prepare() }
+            withContext(Dispatchers.IO) {
+                // A migration's own change of the settings is no one else's, unless someone changed them before it.
+                projectFormat.prepare { before, after -> if (before == settingsBeforeReading) settingsBeforeReading = after }
+            }
         } catch (exception: UnreadableProjectFileException) {
             throw ProjectInspectionException(exception.reason, exception.arguments)
         } catch (_: IOException) {

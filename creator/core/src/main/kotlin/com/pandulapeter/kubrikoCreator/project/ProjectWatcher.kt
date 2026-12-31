@@ -115,7 +115,8 @@ public class ProjectWatcher(
         /**
          * The areas with a file that was added, removed, resized, or modified between [previous] and [current], or, for one
          * Kubriko Creator itself wrote since [previous] ([written]), after Creator left it. One it wrote after [current] was begun
-         * waits for the next look, since nothing tells whether this one saw it. Of the files nothing reads ([ProjectChange.OTHER_FILES])
+         * waits for the next look, since nothing tells whether this one saw it, and one it left to the watcher
+         * ([OwnWrites.recordForWatcher]) counts even if it is as it was. Of the files nothing reads ([ProjectChange.OTHER_FILES])
          * only which there are counts, since other tools and the game itself may keep writing one.
          *
          * @param exists Whether there is a file at a path no walk found, which then isn't gone: on a disk that ignores case it is
@@ -133,7 +134,8 @@ public class ProjectWatcher(
                 if (own != null && own.generation > current.ownWriteGeneration) return
                 val stamp = current.stamps[path] ?: if (exists(path)) return else FileStamp.MISSING
                 val before = own?.stamp ?: previous.stamps[path] ?: FileStamp.MISSING
-                if (stamp == before) return
+                val isReportedAnyway = own != null && own.stamp == null
+                if (stamp == before && !isReportedAnyway) return
                 areaOf(path)?.takeIf { it != ProjectChange.OTHER_FILES || stamp == FileStamp.MISSING || before == FileStamp.MISSING }?.let(changes::add)
             }
             current.stamps.keys.forEach(::check)

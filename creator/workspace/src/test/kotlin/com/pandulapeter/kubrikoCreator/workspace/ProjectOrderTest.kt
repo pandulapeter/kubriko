@@ -41,6 +41,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.Assume.assumeTrue
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -206,6 +207,26 @@ class ProjectOrderTest {
         advance(10_000)
         assertEquals(listOf("a"), controller.scenes.names())
         assertEquals(listOf("a.json"), controller.resources.value[ResourceGroup.SCENES].orEmpty().map { it.file.name })
+    }
+
+    /**
+     * While both are there, neither is shown, since a Mac and Windows have one file for the two names.
+     */
+    @Test
+    fun aTypeDiscardedBesideOneOfItsNameInOtherCapitalsAndDeletedOutsideBeforeTheWatcherLooksHidesNothing() = runTest {
+        prepare()
+        assumeTrue("The disk ignores case.", !File(root, ".kubriko/actors/COIN.json").exists())
+        val controller = open()
+        advance(2_500)
+        File(root, ".kubriko/actors/Coin.json").delete()
+        write(".kubriko/actors/COIN.json", """{"name":"COIN"}""")
+        advance(3_000)
+        assertEquals(listOf("COIN", "Wall"), controller.typeNames)
+        controller.commands.dispatch(Invocation(DiscardChanges, DiscardChanges.Input(listOf(".kubriko/actors/Coin.json"))))
+        assertEquals(listOf("Wall"), controller.typeNames)
+        assertTrue(File(root, ".kubriko/actors/Coin.json").delete())
+        advance(3_000)
+        assertEquals(listOf("COIN", "Wall"), controller.typeNames)
     }
 
     @Test

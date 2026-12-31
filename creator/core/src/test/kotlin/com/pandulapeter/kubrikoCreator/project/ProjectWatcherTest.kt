@@ -174,6 +174,29 @@ class ProjectWatcherTest {
     }
 
     @Test
+    fun whatIsLeftToTheWatcherIsReportedOnceEvenIfItIsGoneBeforeAnyLookSawIt() {
+        val ownWrites = OwnWrites()
+        write("notes.txt", "Notes")
+        val reported = reported(
+            ownWrites,
+            {
+                val ghost = write(".kubriko/actors/Ghost.json", "{}")
+                ownWrites.recordForWatcher(ghost)
+                assertTrue(ghost.delete())
+            },
+            { ownWrites.recordForWatcher(write("$scenes/main.json", "[]")) },
+            {
+                val ghost = write(".kubriko/actors/Ghost.json", "{}")
+                ownWrites.recordPutBack(ghost, isUsers = true)
+                assertTrue(ghost.delete())
+            },
+            // Another tool may keep writing a file nothing reads.
+            { ownWrites.recordForWatcher(write("notes.txt", "Other notes")) },
+        )
+        assertEquals(listOf(setOf(ProjectChange.BLOCK_TYPE_DEFINITIONS), setOf(ProjectChange.SCENES), setOf(ProjectChange.BLOCK_TYPE_DEFINITIONS)), reported)
+    }
+
+    @Test
     fun whatCreatorWritesWhereTheWatcherDoesNotLookIsNotReported() {
         val ownWrites = OwnWrites()
         val reported = reported(
