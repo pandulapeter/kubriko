@@ -29,7 +29,7 @@ What is planned lives in `plan/` (start with `plan/README.md`).
 - Opt-in tests are skipped without their switch. Each kind is described beside it: the template builds and the web game
   (`template/src/test/.../template`, and the Village's in `commands`), the end-to-end checks
   (`src/test/.../endToEnd`), the benchmarks (`src/test/.../benchmark`), and the real Claude Agent
-  (`ai/src/test/.../ai/assistant`).
+  (`ai/src/test/.../ai/assistant`). `KUBRIKO_STRESS=1` gives `RandomWindowTest` more seeds, as the nightly stress job does.
 - Controllers are tested against the shared fakes, file code against real temporary folders, git against real temporary
   repositories, and sockets, the MCP server, and shell commands for real on localhost. Tests on real threads use
   `testing/blockingTest`, and assert that nothing happened only after `awaitIdle` on the dispatchers they gave the code

@@ -52,7 +52,9 @@ Use these rather than your own:
   drawn as a card (a Block, a chip) keeps its own shape.
 - **Nothing pops in:** panels, pages, notices, list rows, and dialogs move or fade with `CreatorMotion`'s durations.
 - **Usable at any window size:** what sits side by side shrinks together and then stacks, never squeezing only the last
-  of them, and labels end in an ellipsis rather than wrapping a header.
+  of them, and labels end in an ellipsis rather than wrapping a header. What is composed at one place or another by the room
+  there is goes through `rememberMovable`, or resizing the window closes the dialog open over it and drops what is typed in it;
+  and what a low window leaves no room for scrolls, so that no control is ever out of reach (`OddWindowsTest`, `RandomWindowTest`).
 
 ## The app
 

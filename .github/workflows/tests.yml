@@ -128,7 +128,7 @@ jobs:
       - name: Set up JDK 21 and Gradle
         uses: ./.github/actions/setup-jdk
       - name: Run unit tests in stress mode
-        run: bash .github/scripts/gradlew_retrying.sh :creator:workspace:test --tests '*ProjectOrderRandomTest' desktopTest --continue --no-configuration-cache
+        run: bash .github/scripts/gradlew_retrying.sh :creator:workspace:test --tests '*ProjectOrderRandomTest' :creator:test --tests '*RandomWindowTest' desktopTest --continue --no-configuration-cache
         env:
           KUBRIKO_STRESS: '1'
       - name: Upload test reports
