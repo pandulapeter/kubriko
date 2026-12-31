@@ -90,7 +90,8 @@ detected), joint blow-up (springs overshoot rest length), and stuck/repeating co
 - 16 ms is the per-step dt the engine was tuned against at 60 FPS (`16 * simulationSpeed 1 / 100`).
 - The accumulator is not advanced while `isRunning` is false, so resuming does not trigger a catch-up burst.
 - **Forces/torques are applied across every sub-step of a tick, then cleared once per tick** (in
-  `clearForcesAndTorques`, gated on `didStep`) — **not** per sub-step. A force set on a tick is integrated
+  `clearForcesAndTorques`, gated on `didStep`, for static bodies too, or one made movable later would get all of
+  them at once) — **not** per sub-step. A force set on a tick is integrated
   over that tick's full simulated time, so a continuous force (set each frame) produces the same acceleration
   at any frame rate. Clearing per sub-step instead would apply the force for only ~16 ms of a longer tick,
   making it weaker at low frame rates.

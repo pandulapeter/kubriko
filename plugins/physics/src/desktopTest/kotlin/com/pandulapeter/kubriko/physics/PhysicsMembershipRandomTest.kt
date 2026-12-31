@@ -247,6 +247,25 @@ class PhysicsMembershipRandomTest {
     }
 
     @Test
+    fun aForceOnAStaticBodyIsClearedAfterTheTickToo() {
+        val instance = newPhysicsScene(hasGravity = false)
+        instance.real.use { kubriko ->
+            val wind = SceneOffset(1_000f.sceneUnit, 0f.sceneUnit)
+            val crate = Crate(PhysicsBody(CircleCollisionMask(initialPosition = SceneOffset.Zero, initialRadius = 10f.sceneUnit), density = 0f))
+            kubriko.actorManager.add(crate)
+            instance.awaitLists()
+            repeat(300) {
+                crate.physicsBody.applyForce(wind, SceneOffset.Down)
+                kubriko.tick()
+            }
+            crate.physicsBody.density = 1f
+            kubriko.tick()
+            assertEquals(0f, crate.physicsBody.velocity.x.raw, "Speed of a body that nothing pushes any more since it was made movable")
+            assertEquals(0f, crate.physicsBody.angularVelocity.raw, "Spin of a body that nothing turns any more since it was made movable")
+        }
+    }
+
+    @Test
     fun aForceSetBeforeABodyIsAddedIsApplied() {
         val instance = newPhysicsScene(hasGravity = false)
         instance.real.use { kubriko ->

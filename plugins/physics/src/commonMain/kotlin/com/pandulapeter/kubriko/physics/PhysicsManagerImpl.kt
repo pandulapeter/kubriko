@@ -96,9 +96,6 @@ internal class PhysicsManagerImpl(
     private fun clearForcesAndTorques(bodies: List<PhysicsBody>) {
         for (i in bodies.indices) {
             val b = bodies[i]
-            if (b.invMass == 0f) {
-                continue
-            }
             b.force = SceneOffset.Zero
             b.torque = SceneUnit.Zero
         }
