@@ -21,16 +21,17 @@ internal class IosCachedSound(private val players: List<AVAudioPlayer>) {
     /** Only touched while holding [lock]. */
     private var isDisposed = false
 
-    /** Returns false when the sound should be played but no idle player could start it. */
-    fun playOnIdlePlayer(volume: Float): Boolean = lock.withLock {
-        isDisposed || players.firstOrNull { !it.isPlaying() }?.also { it.setVolume(volume) }?.play() == true
-    }
+    /** The players take turns, which makes the next one either idle or the one that started first. */
+    private var nextPlayer = 0
 
-    /** Cuts off the first player to play the sound on it. */
-    fun playOnFirstPlayer(volume: Float) = lock.withLock {
-        val player = players.firstOrNull()
-        if (!isDisposed && player != null) {
-            player.stop()
+    /** Cuts off the player that started first if none is idle. */
+    fun play(volume: Float) = lock.withLock {
+        if (!isDisposed && players.isNotEmpty()) {
+            val player = players[nextPlayer]
+            nextPlayer = (nextPlayer + 1) % players.size
+            if (player.isPlaying()) {
+                player.pause()
+            }
             player.setCurrentTime(0.0)
             player.setVolume(volume)
             player.play()

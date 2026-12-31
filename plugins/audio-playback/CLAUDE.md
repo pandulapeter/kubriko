@@ -54,7 +54,7 @@ Calls arrive from the game's thread and from coroutines, so any of them can meet
 ## SoundManager Internals
 
 - `maximumSimultaneousStreamsOfTheSameSound` (default 5): per-sound limit on every platform — a ring of the last N stream ids per sample on Android (the `SoundPool` itself allows 32 streams in total), pre-created `Clip` count on Desktop, `AVAudioPlayer`/`HTMLAudioElement` clone count on iOS/Web
-- Android: `SoundPool` reports no end of stream, so the N+1th play of a sound cuts off its oldest stream (Desktop drops the new one instead)
+- Android: `SoundPool` reports no end of stream, so the N+1th play of a sound cuts off its oldest stream, as iOS does (Desktop drops the new one instead)
 - Desktop clips return to pool via `LineEvent.Type.STOP`. If all clips are busy, the sound is **silently dropped** (no queuing)
 - Desktop: a clip whose audio device went away (a restarted sound server, an unplugged card) never stops, and keeps its thread spinning. While a sound plays, `CachedSound` looks at its clips every 2 s, and replaces the ones whose frame position stood still between two looks after their sound should have been over, along with the idle ones; neither sign is enough alone, as a healthy clip stands still too while the computer sleeps or the sound server stalls. A sound without a single frame gets no clips, since one would never stop. Lines are opened, read, and closed off the caller's thread, since each may wait for the device
 - Desktop: a sound none of whose clips opens (a format the mixer rejects, exhausted mixer lines) is a failed load, logged and retried; on a system with no Clip line at all (no audio device) it stays loaded and its plays are dropped until one is there

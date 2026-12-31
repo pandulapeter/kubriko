@@ -11,7 +11,6 @@ package com.pandulapeter.kubriko.audioPlayback.implementation
 
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -28,18 +27,10 @@ internal actual fun createSoundPlayer(
     }
 
     override suspend fun play(cachedSound: Any, volume: Float) = withContext(Dispatchers.Default) {
-        cachedSound as IosCachedSound
-        repeat(MAXIMUM_ATTEMPTS) {
-            if (cachedSound.playOnIdlePlayer(volume)) return@withContext
-            delay(RETRY_DELAY_IN_MILLISECONDS)
-        }
-        cachedSound.playOnFirstPlayer(volume)
+        (cachedSound as IosCachedSound).play(volume)
     }
 
     override fun dispose(cachedSound: Any) = (cachedSound as IosCachedSound).dispose()
 
     override fun dispose() = Unit
 }
-
-private const val MAXIMUM_ATTEMPTS = 10
-private const val RETRY_DELAY_IN_MILLISECONDS = 5L
