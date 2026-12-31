@@ -78,6 +78,25 @@ class MouseEventDispatchTest {
     }
 
     @Test
+    fun aClickIsReportedInASceneWithNothingToDraw() {
+        val events = recordMouseInput(isActiveAboveViewport = false, hasSomethingToDraw = false) {
+            moveTo(HOVERED_POSITIONS[0])
+            press(MouseButton.Primary)
+            release(MouseButton.Primary)
+        }
+
+        assertEquals(
+            listOf(
+                "entered",
+                "moved to ${HOVERED_POSITIONS[0]}",
+                "pressed Primary, holding PointerButtonSet(Primary)",
+                "released Primary, holding PointerButtonSet()",
+            ),
+            events,
+        )
+    }
+
+    @Test
     fun aHoveringMoveAfterTheContentIsLaidOutAgainIsReportedOnce() {
         val layoutSize = mutableIntStateOf(1)
         val events = recordScriptedMouseInput(
@@ -111,12 +130,14 @@ class MouseEventDispatchTest {
     private fun recordMouseInput(
         isActiveAboveViewport: Boolean,
         buttonThatReleasesThePointer: PointerButton? = null,
+        hasSomethingToDraw: Boolean = true,
         input: MouseInjectionScope.() -> Unit,
-    ) = recordScriptedMouseInput(isActiveAboveViewport, buttonThatReleasesThePointer) { onRoot().performMouseInput(input) }
+    ) = recordScriptedMouseInput(isActiveAboveViewport, buttonThatReleasesThePointer, hasSomethingToDraw) { onRoot().performMouseInput(input) }
 
     private fun recordScriptedMouseInput(
         isActiveAboveViewport: Boolean,
         buttonThatReleasesThePointer: PointerButton? = null,
+        hasSomethingToDraw: Boolean = true,
         otherContent: @Composable () -> Unit = {},
         script: ComposeUiTest.() -> Unit,
     ): List<String> {
@@ -130,7 +151,7 @@ class MouseEventDispatchTest {
                     otherContent()
                 }
                 waitForIdle()
-                kubriko.get(ActorManager::class).add(actor)
+                kubriko.get(ActorManager::class).add(if (hasSomethingToDraw) listOf(Scenery(), actor) else listOf(actor))
                 var probePosition = 0f
                 waitUntil(timeoutMillis = 5_000) {
                     pointerInputManager.movePointer(PROBE_POINTER, Offset(probePosition++, 0f))
@@ -148,19 +169,20 @@ class MouseEventDispatchTest {
         return actor.events
     }
 
-    /**
-     * Visible, so that the viewport has a layer: its handlers' container is as large as its layers.
-     */
-    private class RecordingActor(private val buttonThatReleasesThePointer: PointerButton?) : PointerInputAware, Visible {
+    /** Gives the viewport a layer. */
+    private class Scenery : Visible {
+        override val body = BoxBody(initialSize = SceneSize(10f.sceneUnit, 10f.sceneUnit))
+
+        override fun DrawScope.draw() = Unit
+    }
+
+    private class RecordingActor(private val buttonThatReleasesThePointer: PointerButton?) : PointerInputAware {
         private lateinit var pointerInputManager: PointerInputManager
         val events = mutableListOf<String>()
-        override val body = BoxBody(initialSize = SceneSize(10f.sceneUnit, 10f.sceneUnit))
 
         override fun onAdded(kubriko: Kubriko) {
             pointerInputManager = kubriko.get()
         }
-
-        override fun DrawScope.draw() = Unit
 
         override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset, button: PointerButton, pressedButtons: PointerButtonSet) {
             events.add("pressed $button, holding $pressedButtons")

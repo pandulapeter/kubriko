@@ -11,6 +11,7 @@ package com.pandulapeter.kubriko.manager
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -175,7 +176,7 @@ internal class ActorManagerImpl(
         Box(
             modifier = kubrikoImpl.managers.fold(Modifier.clipToBounds()) { modifierToProcess, manager ->
                 manager.processModifierInternal(modifierToProcess, null, gameTime)
-            },
+            }.fillMaxSize(), // Within the Managers' modifiers, so that the container is as large without a layer as with one.
         ) {
             Layers(
                 layerIndices = layerIndices,
