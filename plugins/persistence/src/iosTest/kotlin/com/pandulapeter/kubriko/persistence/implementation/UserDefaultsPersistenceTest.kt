@@ -34,7 +34,14 @@ class UserDefaultsPersistenceTest {
 
     @Test
     fun filesAreApart() = repeat(20) { seed ->
-        checkFilesAreApart(seed)
+        checkFilesAreApart(seed, areBareKeysRead = true) { name, value ->
+            when (value) {
+                is Boolean -> preferences.setBool(value, name)
+                is Int -> preferences.setInteger(value.toLong(), name)
+                is Float -> preferences.setFloat(value, name)
+                else -> preferences.setObject(value, forKey = name)
+            }
+        }
         clearStorage()
     }
 

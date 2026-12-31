@@ -64,10 +64,16 @@ internal actual fun createKeyValuePersistenceManager(fileName: String) = object 
         }
     }
 
-    /** The older versions' names of [key], which is being written, and of the keys of this file that already have a current entry. */
+    /**
+     * The older versions' names of [key], which is being written, and of the keys of this file that already have a current entry. Those with
+     * several underscores come last, since only they can be another file's, which may not have loaded its value yet.
+     */
     private fun replacedLegacyNames(key: String): List<String> {
         val prefix = sharedStorageName(fileName, "")
         val storedKeys = List(preferences.length) { preferences.key(it) }.mapNotNull { name -> name?.takeIf { it.startsWith(prefix) }?.removePrefix(prefix) }
-        return (listOf(key) + storedKeys).distinct().mapNotNull { legacySharedStorageName(fileName, it) }.filter { preferences.getItem(it) != null }
+        return (listOf(key) + storedKeys).distinct()
+            .mapNotNull { legacySharedStorageName(fileName, it) }
+            .filter { preferences.getItem(it) != null }
+            .sortedBy { name -> name.count { it == '_' } > 1 }
     }
 }

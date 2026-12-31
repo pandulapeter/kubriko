@@ -83,7 +83,7 @@ class LocalStoragePersistenceTest {
 
     @Test
     fun filesAreApart() = repeat(20) { seed ->
-        checkFilesAreApart(seed)
+        checkFilesAreApart(seed, areBareKeysRead = false) { name, value -> localStorage.setItem(name, value.toString()) }
         localStorage.clear()
     }
 

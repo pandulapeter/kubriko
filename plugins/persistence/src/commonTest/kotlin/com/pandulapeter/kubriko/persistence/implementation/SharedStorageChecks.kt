@@ -11,7 +11,6 @@ package com.pandulapeter.kubriko.persistence.implementation
 
 import kotlin.random.Random
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private val nameParts = listOf("_", "/", "a", "game", "level", "1", "1/a/", "kubriko/")
@@ -19,29 +18,61 @@ private val nameParts = listOf("_", "/", "a", "game", "level", "1", "1/a/", "kub
 /** A file name or key of up to four parts, an empty one included. */
 internal fun Random.nextStorageName() = List(nextInt(5)) { nameParts.random(this) }.joinToString("")
 
+/** File names, some of which overlap with others through [nextStorageKeys] in the names of older versions. */
+internal fun Random.nextStorageFileNames() = (List(6) { nextStorageName() } + listOf("game", "game_level", "game/level")).distinct()
+
+internal fun Random.nextStorageKeys() = (List(6) { nextStorageName() } + listOf("level_score", "level/score", "score")).distinct()
+
 /**
- * What only the web and iOS can run, whose files all share one storage: random values of every type saved and read in random files, against
- * a map for each file. The storage has to be empty.
+ * What only the web and iOS can run, whose files all share one storage: random values of every type loaded and saved in random files. Each
+ * file has to load what it saved last, or, before it saved the key itself, what an older version would have loaded from the entries it left
+ * behind. The storage has to be empty.
+ *
+ * @param areBareKeysRead Whether a string is looked up under its bare key at last.
+ * @param saveAsOlderVersion Stores a value under exactly this name.
  */
-internal fun checkFilesAreApart(seed: Int) {
+internal fun checkFilesAreApart(seed: Int, areBareKeysRead: Boolean, saveAsOlderVersion: (name: String, value: Any) -> Unit) {
     val random = Random(seed)
-    val fileNames = (List(6) { random.nextStorageName() } + listOf("game", "game_level", "game/level")).distinct()
-    val keys = (List(6) { random.nextStorageName() } + listOf("level_score", "level/score", "score")).distinct()
-    val managers = fileNames.associateWith { composedKeyValuePersistenceManager(it) }
-    val expected = fileNames.associateWith { mutableMapOf<String, Any>() }
+    val fileNames = random.nextStorageFileNames()
+    val keys = random.nextStorageKeys()
+
+    // Values that share an older name are of one type, and those named like a key are strings, the only type looked up under it.
+    fun nextValueOf(olderName: String): Any = when (if (olderName in keys) 3 else olderName.hashCode().mod(4)) {
+        0 -> random.nextBoolean()
+        1 -> random.nextInt()
+        2 -> random.nextFloat()
+        else -> random.nextStorageName()
+    }
+
+    val olderNames = fileNames.flatMap { fileName -> keys.map { "${fileName}_$it" } } + if (areBareKeysRead) keys else emptyList()
+    // An older name that starts like a current one, which takes a file name with a slash, is not read.
+    val olderValues = olderNames.distinct()
+        .filter { it.isNotEmpty() && !it.startsWith("kubriko/") && random.nextBoolean() }
+        .associateWith { nextValueOf(it) }
+    olderValues.forEach { (name, value) -> saveAsOlderVersion(name, value) }
+    val savedValues = fileNames.associateWith { mutableMapOf<String, Any>() }
+
+    fun load(fileName: String, key: String): Any {
+        val olderName = "${fileName}_$key"
+        val default = nextValueOf(olderName)
+        val expected = savedValues.getValue(fileName)[key]
+            ?: olderValues[olderName]
+            ?: olderValues[key].takeIf { areBareKeysRead && default is String }
+        val message = "Seed $seed, file \"$fileName\", key \"$key\""
+        val storage = composedKeyValuePersistenceManager(fileName)
+        if (default is String) assertEquals(expected, storage.getStringOrNull(key), message)
+        return storage.get(key, default).also { assertEquals(expected ?: default, it, message) }
+    }
 
     repeat(200) {
         val fileName = fileNames.random(random)
         val key = keys.random(random)
-        expected.getValue(fileName)[key] = managers.getValue(fileName).putRandomValue(key, random)
+        val loadedValue = load(fileName, key)
+        val savedValue = if (random.nextBoolean()) loadedValue else nextValueOf("${fileName}_$key")
+        composedKeyValuePersistenceManager(fileName).put(key, savedValue)
+        savedValues.getValue(fileName)[key] = savedValue
     }
-
-    fileNames.forEach { fileName ->
-        val manager = composedKeyValuePersistenceManager(fileName)
-        keys.forEach { key ->
-            manager.assertHolds(key, expected.getValue(fileName)[key], "Seed $seed, file \"$fileName\", key \"$key\"")
-        }
-    }
+    fileNames.forEach { fileName -> keys.forEach { load(fileName, it) } }
 }
 
 /** Expects a file with one value of each type, under the older version's names, and that each is saved again apart from them. */
@@ -69,38 +100,24 @@ internal fun checkOlderVersionIsUpgraded(fileName: String) {
         putString("generic", "")
     }
     composedKeyValuePersistenceManager(fileName).run {
-        assertHolds("boolean", false, "boolean")
-        assertHolds("int", 0, "int")
-        assertHolds("float", 0f, "float")
-        assertHolds("string", "", "string")
-        assertHolds("generic", "", "generic")
+        assertEquals(false, getBoolean("boolean", true))
+        assertEquals(0, getInt("int", 1))
+        assertEquals(0f, getFloat("float", 1f))
+        assertEquals("", getString("string", "default"))
+        assertEquals("", getStringOrNull("generic"))
     }
 }
 
-private fun KeyValuePersistenceManager.putRandomValue(key: String, random: Random): Any = when (random.nextInt(4)) {
-    0 -> random.nextBoolean().also { putBoolean(key, it) }
-    1 -> random.nextInt().also { putInt(key, it) }
-    2 -> random.nextFloat().also { putFloat(key, it) }
-    else -> random.nextStorageName().also { putString(key, it) }
+private fun KeyValuePersistenceManager.get(key: String, defaultValue: Any): Any = when (defaultValue) {
+    is Boolean -> getBoolean(key, defaultValue)
+    is Int -> getInt(key, defaultValue)
+    is Float -> getFloat(key, defaultValue)
+    else -> getString(key, defaultValue as String)
 }
 
-private fun KeyValuePersistenceManager.assertHolds(key: String, value: Any?, message: String) = when (value) {
-    is Boolean -> assertEquals(value, getBoolean(key, !value), message)
-
-    is Int -> assertEquals(value, getInt(key, value + 1), message)
-
-    is Float -> assertEquals(value, getFloat(key, value + 1f), message)
-
-    is String -> {
-        assertEquals(value, getString(key, "$value default"), message)
-        assertEquals(value, getStringOrNull(key), message)
-    }
-
-    else -> {
-        assertEquals(listOf(true, false), listOf(getBoolean(key, true), getBoolean(key, false)), message)
-        assertEquals(5, getInt(key, 5), message)
-        assertEquals(0.5f, getFloat(key, 0.5f), message)
-        assertEquals("default", getString(key, "default"), message)
-        assertNull(getStringOrNull(key), message)
-    }
+private fun KeyValuePersistenceManager.put(key: String, value: Any) = when (value) {
+    is Boolean -> putBoolean(key, value)
+    is Int -> putInt(key, value)
+    is Float -> putFloat(key, value)
+    else -> putString(key, value as String)
 }
