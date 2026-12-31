@@ -18,7 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal actual fun createMusicPlayer(coroutineScope: CoroutineScope) = object : MusicPlayer {
+internal actual fun createMusicPlayer(coroutineScope: CoroutineScope, onProblem: (message: String) -> Unit) = object : MusicPlayer {
     private val context = LocalContext.current.applicationContext
 
     private fun Context.getFileDescriptor(uri: String) = assets.openFd(uri.removePrefix("file:///android_asset/"))

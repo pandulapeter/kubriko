@@ -19,13 +19,13 @@ import java.net.URI
 import java.net.URISyntaxException
 
 @Composable
-internal actual fun createMusicPlayer(coroutineScope: CoroutineScope) = object : MusicPlayer {
+internal actual fun createMusicPlayer(coroutineScope: CoroutineScope, onProblem: (message: String) -> Unit) = object : MusicPlayer {
 
     override suspend fun preload(uri: String) = withContext(Dispatchers.IO) {
         try {
             val resolvedUri = URI(uri)
             val inputStream = if (resolvedUri.isAbsolute) resolvedUri.toURL().openStream() else FileInputStream(resolvedUri.toString())
-            DesktopMusicPlayer(inputStream)
+            DesktopMusicPlayer(inputStream, onProblem = { problem -> onProblem("$problem ($uri)") })
         } catch (_: IOException) {
             null
         } catch (_: URISyntaxException) {

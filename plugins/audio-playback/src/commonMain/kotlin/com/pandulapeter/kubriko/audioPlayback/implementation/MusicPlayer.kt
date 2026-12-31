@@ -35,7 +35,10 @@ internal interface MusicPlayer {
     fun dispose()
 }
 
+/**
+ * @param onProblem Told what keeps a loaded track from being heard, where a platform finds out.
+ */
 @Composable
-internal expect fun createMusicPlayer(coroutineScope: CoroutineScope): MusicPlayer
+internal expect fun createMusicPlayer(coroutineScope: CoroutineScope, onProblem: (message: String) -> Unit): MusicPlayer
 
 internal expect val musicPauseDelayOnFocusLoss: Long

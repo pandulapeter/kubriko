@@ -67,7 +67,7 @@ internal class MusicManagerImpl(
     @Composable
     override fun Composable(windowInsets: WindowInsets) {
         if (musicPlayer == null) {
-            attachMusicPlayer(createMusicPlayer(scope))
+            attachMusicPlayer(createMusicPlayer(scope, onProblem = { message -> log(message, importance = Logger.Importance.HIGH) }))
         }
     }
 

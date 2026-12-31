@@ -15,7 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal actual fun createMusicPlayer(coroutineScope: CoroutineScope) = object : MusicPlayer {
+internal actual fun createMusicPlayer(coroutineScope: CoroutineScope, onProblem: (message: String) -> Unit) = object : MusicPlayer {
 
     init {
         configureAudioSession()

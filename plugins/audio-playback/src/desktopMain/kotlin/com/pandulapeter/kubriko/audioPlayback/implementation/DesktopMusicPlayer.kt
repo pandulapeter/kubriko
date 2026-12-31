@@ -36,12 +36,14 @@ import kotlin.time.TimeSource
  * Streams one MP3 track. Every playback job builds its own decoder chain (decoder, output, and bitstream) and closes it
  * when it ends, so a cancelled job can never touch the chain of the job that replaced it.
  *
+ * @param onProblem Told, once each time, what keeps the track from being heard.
  * @param dispatcher Has to allow blocking: writing to, opening, and closing an audio line all wait for the device.
  * @param timeSource Paces the track while no audio device does.
  * @param openLine See [MusicOutput].
  */
 internal class DesktopMusicPlayer(
     inputStream: InputStream,
+    private val onProblem: (String) -> Unit = {},
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val timeSource: TimeSource = TimeSource.Monotonic,
     private val openLine: (AudioFormat) -> SourceDataLine? = ::openMusicLine,
@@ -92,6 +94,7 @@ internal class DesktopMusicPlayer(
             do {
                 // Nothing would slow down the loop of a track without a single sample.
                 val hasPlayed = playOnce(decoder, output, silence)
+                if (!hasPlayed) onProblem("The music has nothing in it that can be played.")
             } while (shouldLoop && hasPlayed)
             output.drain()
         } finally {
@@ -137,6 +140,7 @@ internal class DesktopMusicPlayer(
                 silence.end()
                 return
             }
+            if (!silence.isOngoing) onProblem("No audio device plays the music. It goes on silently until one does.")
             silence.postponeNextAttempt()
         }
         silence.pass((samples.bufferLength.toDouble() / samples.channelCount / samples.sampleFrequency).seconds)

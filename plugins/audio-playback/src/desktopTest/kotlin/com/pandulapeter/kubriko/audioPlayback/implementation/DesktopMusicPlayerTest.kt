@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import java.io.ByteArrayInputStream
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 import javax.sound.sampled.AudioFormat
 import javax.sound.sampled.SourceDataLine
@@ -41,6 +42,7 @@ class DesktopMusicPlayerTest {
     private val writtenBytes = AtomicInteger()
     private val openedLines = mutableListOf<FakeMusicLine>()
     private var openAttempts = 0
+    private val problems = CopyOnWriteArrayList<String>()
 
     /** How long opening a line keeps its thread, which passes on the track's clock and not in the virtual time. */
     private var attemptDurationInMilliseconds = 0L
@@ -72,6 +74,7 @@ class DesktopMusicPlayerTest {
         assertFalse(player.isPlaying)
         assertEquals(40 * DECODED_FRAME_SIZE, writtenBytes.get())
         assertTrue(openedLines.single().isClosed)
+        assertTrue(problems.isEmpty(), "$problems")
     }
 
     @Test
@@ -86,6 +89,7 @@ class DesktopMusicPlayerTest {
         assertTrue(openedLines.all { it.isClosed })
         assertTrue(openAttempts in 40..80, "$openAttempts attempts in a minute")
         assertEquals(10 * DECODED_FRAME_SIZE, writtenBytes.getAndSet(0))
+        assertEquals(1, problems.size, "$problems")
 
         remainingBytes = Int.MAX_VALUE
         advanceTimeBy(2.seconds)
@@ -119,6 +123,7 @@ class DesktopMusicPlayerTest {
 
         assertTrue(player.isPlaying)
         assertTrue(openAttempts in 40..80, "$openAttempts attempts in a minute")
+        assertEquals(1, problems.size, "$problems")
     }
 
     @Test
@@ -187,15 +192,17 @@ class DesktopMusicPlayerTest {
     fun anEmptyLoopedTrackEnds() = assertLoopEnds(ByteArray(0))
 
     private fun assertLoopEnds(track: ByteArray) {
-        val player = DesktopMusicPlayer(ByteArrayInputStream(track), openLine = ::openLine)
+        val player = DesktopMusicPlayer(ByteArrayInputStream(track), onProblem = problems::add, openLine = ::openLine)
 
         player.play(realTimeScope, shouldLoop = true, shouldRestart = false)
 
         awaitCondition { !player.isPlaying }
+        assertEquals(1, problems.size, "$problems")
     }
 
     private fun TestScope.player(track: ByteArray) = DesktopMusicPlayer(
         inputStream = ByteArrayInputStream(track),
+        onProblem = problems::add,
         dispatcher = StandardTestDispatcher(testScheduler),
         timeSource = object : AbstractLongTimeSource(DurationUnit.MILLISECONDS) {
             override fun read() = testScheduler.currentTime + blockedMilliseconds

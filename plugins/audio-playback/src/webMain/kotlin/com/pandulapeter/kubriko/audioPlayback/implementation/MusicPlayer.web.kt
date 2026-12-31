@@ -18,7 +18,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal actual fun createMusicPlayer(coroutineScope: CoroutineScope) = object : MusicPlayer {
+internal actual fun createMusicPlayer(coroutineScope: CoroutineScope, onProblem: (message: String) -> Unit) = object : MusicPlayer {
 
     override suspend fun preload(uri: String) = withContext(Dispatchers.Default) {
         WebMusicPlayer.load(uri)
