@@ -12,16 +12,11 @@ package com.pandulapeter.kubriko.pointerInput.implementation
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.window.ComposeViewport
 import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.KubrikoViewport
-import com.pandulapeter.kubriko.actor.body.BoxBody
-import com.pandulapeter.kubriko.actor.traits.Visible
-import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.pointerInput.PointerInputManager
-import com.pandulapeter.kubriko.types.SceneSize
 import kotlinx.browser.document
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -81,7 +76,7 @@ class MouseCaptureTest {
         claimFocus()
         for (isActiveAboveViewport in listOf(false, true)) {
             val pointerInputManager = PointerInputManager.newInstance(isActiveAboveViewport = isActiveAboveViewport)
-            val kubriko = Kubriko.newInstance(pointerInputManager, ActorManager.newInstance(initialActors = listOf(Dot())))
+            val kubriko = Kubriko.newInstance(pointerInputManager, ActorManager.newInstance())
             val container = document.createElement("div").apply { setAttribute("style", "position: fixed; left: 0; top: 0; width: 200px; height: 200px") }
             document.body!!.appendChild(container)
             try {
@@ -103,13 +98,6 @@ class MouseCaptureTest {
             assertTrue(attemptsLeft-- > 0, message)
             delay(100)
         }
-    }
-
-    /** Visible, so that the viewport has a layer, which its pointer handlers are as large as. */
-    private class Dot : Visible {
-        override val body = BoxBody(initialSize = SceneSize(10f.sceneUnit, 10f.sceneUnit))
-
-        override fun DrawScope.draw() = Unit
     }
 }
 
