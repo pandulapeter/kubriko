@@ -43,7 +43,7 @@ On desktop and the web, `fileName` is the whole namespace outside the app, so it
 iOS and the web name an entry `kubriko/<length of fileName>/<fileName>/<key>`, so no two files share one, whatever characters the names hold. While that entry is missing, the `${fileName}_$key` of versions before 0.10.1 is read, and for iOS strings (and so `generic` values) the bare key of the oldest ones; the save that follows every load then stores the value under the current name. So this matters only the first time a key is loaded after the update:
 
 - An older name can be another file's ("game" + "level_score" is also "game_level" + "score") or, if bare, the host app's. They can't be told apart: both files import whichever wrote last, as they always read it, and are apart from then on.
-- Older entries stay, since they may be another file's: a game going back to an older version finds its save as it was at the update. On the web they cost quota, so a write that doesn't fit removes its own value's older entry and tries again.
+- Older entries stay, since they may be another file's: a game going back to an older version finds its save as it was at the update. On the web they cost quota, so a write that doesn't fit removes the older entries of its own value, then of the file's values that have a current one, one by one until it fits, and puts them back if it never does.
 
 ## `generic` Type
 

@@ -43,23 +43,31 @@ internal actual fun createKeyValuePersistenceManager(fileName: String) = object 
         ?: legacySharedStorageName(fileName, key)?.let { preferences.getItem(it) }
 
     /**
-     * The older version's entry stays, since it may be another file's, unless the quota has no room for both. It is put back if the value
-     * doesn't fit without it either.
+     * Older entries stay, since they may be another file's, unless the quota has no room beside them: then they make way one by one, and are
+     * all put back if the value never fits.
      */
     private fun write(key: String, value: String) {
-        val name = sharedStorageName(fileName, key)
-        try {
-            preferences.setItem(name, value)
-        } catch (throwable: Throwable) {
-            val legacyName = legacySharedStorageName(fileName, key) ?: throw throwable
-            val legacyValue = preferences.getItem(legacyName) ?: throw throwable
-            preferences.removeItem(legacyName)
+        val replacedNames by lazy { replacedLegacyNames(key).iterator() }
+        val removedEntries = mutableListOf<Pair<String, String>>()
+        while (true) {
             try {
-                preferences.setItem(name, value)
-            } catch (secondThrowable: Throwable) {
-                preferences.setItem(legacyName, legacyValue)
-                throw secondThrowable
+                return preferences.setItem(sharedStorageName(fileName, key), value)
+            } catch (throwable: Throwable) {
+                if (!replacedNames.hasNext()) {
+                    removedEntries.forEach { (name, removedValue) -> preferences.setItem(name, removedValue) }
+                    throw throwable
+                }
+                val name = replacedNames.next()
+                preferences.getItem(name)?.let { removedEntries.add(name to it) }
+                preferences.removeItem(name)
             }
         }
+    }
+
+    /** The older versions' names of [key], which is being written, and of the keys of this file that already have a current entry. */
+    private fun replacedLegacyNames(key: String): List<String> {
+        val prefix = sharedStorageName(fileName, "")
+        val storedKeys = List(preferences.length) { preferences.key(it) }.mapNotNull { name -> name?.takeIf { it.startsWith(prefix) }?.removePrefix(prefix) }
+        return (listOf(key) + storedKeys).distinct().mapNotNull { legacySharedStorageName(fileName, it) }.filter { preferences.getItem(it) != null }
     }
 }

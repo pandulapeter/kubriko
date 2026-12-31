@@ -115,11 +115,34 @@ class LocalStoragePersistenceTest {
     }
 
     @Test
-    fun anOlderEntryIsKeptIfTheNewValueNeverFits() {
+    fun anotherValuesReplacedOlderEntryMakesWayToo() {
+        val world = "a".repeat(2_400_000)
+        val changed = "b".repeat(1_000_000)
+        localStorage.setItem("game_world", world)
+        localStorage.setItem("game_notLoadedYet", "older")
+        localStorage.setItem("other_world", "other")
+        composedKeyValuePersistenceManager("game").putString("world", world)
+        composedKeyValuePersistenceManager("other").putString("world", "other")
+
+        composedKeyValuePersistenceManager("game").putString("notes", changed)
+
+        assertTrue(composedKeyValuePersistenceManager("game").getStringOrNull("notes") == changed, "The new value was not saved.")
+        assertTrue(localStorage.getItem("game_world") == null, "The older entry is still there.")
+        assertTrue(composedKeyValuePersistenceManager("game").getStringOrNull("world") == world, "The other value is lost.")
+        assertEquals("older", composedKeyValuePersistenceManager("game").getStringOrNull("notLoadedYet"))
+        assertEquals("other", localStorage.getItem("other_world"))
+    }
+
+    @Test
+    fun olderEntriesAreKeptIfTheNewValueNeverFits() {
         localStorage.setItem("game_world", "saved")
+        localStorage.setItem("game_notes", "older")
+        composedKeyValuePersistenceManager("game").putString("notes", "newer")
 
         assertFails { composedKeyValuePersistenceManager("game").putString("world", "b".repeat(20_000_000)) }
 
         assertEquals("saved", composedKeyValuePersistenceManager("game").getStringOrNull("world"))
+        assertEquals("older", localStorage.getItem("game_notes"))
+        assertEquals("newer", composedKeyValuePersistenceManager("game").getStringOrNull("notes"))
     }
 }
