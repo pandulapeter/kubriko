@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.gradle.GradleProjectConnection
 import com.pandulapeter.kubrikoCreator.gradle.ProjectInspectionException
 import com.pandulapeter.kubrikoCreator.myBlocks.MyBlocksLibrary
 import com.pandulapeter.kubrikoCreator.project.CreatorProject
+import com.pandulapeter.kubrikoCreator.project.FileStamp
 import com.pandulapeter.kubrikoCreator.project.InterruptedWrites
 import com.pandulapeter.kubrikoCreator.project.KubrikoBuildFiles
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
@@ -78,6 +79,7 @@ public class GradleWorkspaceOpener(
         val project = withContext(Dispatchers.IO) { CreatorProject(rootDirectory = directory, name = ProjectInspector.nameOf(directory)) }
         val ownWrites = OwnWrites()
         val creatorLibraries = withContext(Dispatchers.IO) { loadCreatorLibraries() }
+        val settingsBeforeReading = withContext(Dispatchers.IO) { FileStamp.of(File(directory, BlockTypeStore.SETTINGS_FILE)) }
         val projectFormat = formatOf(directory)
         val formatStatus = try {
             withContext(Dispatchers.IO) { projectFormat.prepare() }
@@ -92,6 +94,7 @@ public class GradleWorkspaceOpener(
         }
         // Let go of once the watcher has it, since what starts the watching is kept for as long as the workspace.
         var filesBeforeReading: ProjectSnapshot? = withContext(Dispatchers.IO) { ProjectWatcher.snapshot(directory, blockTypeStore?.generatedPath, ownWrites.generation) }
+            .let { it.copy(stamps = it.stamps + (BlockTypeStore.SETTINGS_FILE to settingsBeforeReading)) }
         val gameProcess = GameProcess(directory, SessionInitScript.playDirectoryOf(directory))
         return openWorkspace(scope) { opening ->
             val connection = opening.track(GradleProjectConnection(directory))

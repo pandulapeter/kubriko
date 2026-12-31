@@ -63,8 +63,8 @@ details are.
   agent's.
 - **The watcher** skips generated code and output folders outside `src` (any name inside it). A file Creator
   wrote since the last look (`OwnWrites`) is compared with how Creator left it, any other with the last look, so nothing
-  someone else did to either goes unreported. The project opens on a look taken before its types are read, but after
-  `.kubriko/project.json` is. What follows a change is `ProjectChanges`' table. A project folder that is gone
+  someone else did to either goes unreported. The project opens on a look taken before its types are read, with
+  `.kubriko/project.json` as it was before that was. What follows a change is `ProjectChanges`' table. A project folder that is gone
   (deleted, or moved while open) is reported as gone rather than as every file deleted.
 - **One Kubriko Creator at a time per project** (`ProjectLock`, a file lock in `.kubriko/local/`, which the system
   releases when the process ends): it is taken before opening writes anything and released once closing wrote

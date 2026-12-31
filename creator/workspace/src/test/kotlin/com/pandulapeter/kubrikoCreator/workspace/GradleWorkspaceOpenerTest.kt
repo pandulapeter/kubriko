@@ -18,7 +18,14 @@ import com.pandulapeter.kubrikoCreator.project.ProjectFormatStatus
 import com.pandulapeter.kubrikoCreator.project.ProjectLock
 import com.pandulapeter.kubrikoCreator.project.ProjectProblem
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import kotlin.test.Test
@@ -112,6 +119,47 @@ class GradleWorkspaceOpenerTest {
         val exception = assertFailsWith<ProjectInspectionException> { opener.open(directory, backgroundScope) }
         assertEquals(ProjectProblem.PROJECT_FILE_VALUE_MISSING, exception.reason)
         assertEquals(listOf(settingsFile.path, "packageName"), exception.arguments)
+    }
+
+    /**
+     * How many changes made outside a project notices that [duringOpening] and [afterOpening] make while it opens. Nothing in the
+     * workspace's scope runs until it is open, and its builds fail at once, since their Gradle doesn't exist.
+     */
+    private suspend fun changesNoticed(duringOpening: (File) -> Unit = {}, afterOpening: (File) -> Unit = {}): Int {
+        val directory = testDirectory()
+        File(directory, "settings.gradle.kts").writeText("rootProject.name = \"game\"\n")
+        File(directory, "gradle/wrapper/gradle-wrapper.properties").apply { parentFile.mkdirs() }.writeText("distributionUrl=${File(directory, "missing.zip").toURI()}\n")
+        File(directory, ".kubriko/project.json").apply { parentFile.mkdirs() }.writeText("""{ "packageName": "com.example.game" }""")
+        val scheduler = TestCoroutineScheduler()
+        val scope = CoroutineScope(StandardTestDispatcher(scheduler) + Job())
+        val opener = GradleWorkspaceOpener(
+            configuration = CreatorConfiguration.load(),
+            loadCreatorLibraries = { emptyMap() },
+            isKubrikoAvailable = { true },
+            formatOf = { ProjectFormat(it, creatorVersion = "1.0.0").also { _ -> duringOpening(directory) } },
+        )
+        try {
+            val controller = opener.open(directory, scope)
+            afterOpening(directory)
+            // The looks read the files on other threads, so each needs real time between the steps of the scheduler's.
+            withContext(Dispatchers.IO) {
+                repeat(300) {
+                    scheduler.advanceTimeBy(20)
+                    Thread.sleep(5)
+                }
+            }
+            return controller.outsideChanges.value
+        } finally {
+            scope.cancel()
+            scheduler.advanceUntilIdle()
+        }
+    }
+
+    @Test
+    fun whatChangesOutsideWhileAProjectOpensIsNoticed() = runTest {
+        assertEquals(0, changesNoticed())
+        assertEquals(1, changesNoticed(afterOpening = { File(it, ".kubriko/actors/Door.json").apply { parentFile.mkdirs() }.writeText("""{"name":"Door"}""") }))
+        assertEquals(1, changesNoticed(duringOpening = { File(it, ".kubriko/project.json").appendText("\n") }))
     }
 
     @Test
