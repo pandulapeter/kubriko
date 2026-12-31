@@ -44,10 +44,10 @@ internal class CollisionManagerImpl(
     //
     // Broad phase: one grid per type, indexed in step with that type's candidate list, so a detector
     // tests the masks near it rather than every candidate of the type. Types with few candidates get
-    // no grid at all - bucketing them would cost more than the scan it replaces. The grids are also
-    // held in a flat list, since every one of them has to be re-bucketed once per frame.
+    // no grid at all - bucketing them would cost more than the scan it replaces. The caches with a grid are
+    // also held in a flat list, since every grid has to be filled again once per frame.
     private val cachesByType = HashMap<KClass<out Collidable>, CollidableTypeCache>()
-    private val grids = ArrayList<SpatialHashGrid>()
+    private val cachesWithGrid = ArrayList<CollidableTypeCache>()
     private var lastCollidablesForTypeCache: ImmutableList<Collidable>? = null
     private var candidateGeneration = 0
     private var candidateIndices = IntArray(INITIAL_CANDIDATE_CAPACITY)
@@ -75,10 +75,10 @@ internal class CollisionManagerImpl(
                 cache.candidates.clear()
                 cache.grid?.clear()
             }
-            grids.clear()
+            cachesWithGrid.clear()
         }
-        for (gridIndex in grids.indices) {
-            grids[gridIndex].rebuild()
+        for (cacheIndex in cachesWithGrid.indices) {
+            cachesWithGrid[cacheIndex].fillGrid()
         }
         for (detectorIndex in detectorsMirror.indices) {
             val detector = detectorsMirror[detectorIndex]
@@ -137,13 +137,9 @@ internal class CollisionManagerImpl(
         }
         cache.generation = candidateGeneration
         if (candidates.size >= MINIMUM_CANDIDATES_FOR_BROAD_PHASE) {
-            val grid = cache.grid ?: SpatialHashGrid().also { cache.grid = it }
-            grid.clear()
-            for (candidateIndex in candidates.indices) {
-                grid.add(candidates[candidateIndex].collisionMask)
-            }
-            grid.rebuild()
-            grids.add(grid)
+            if (cache.grid == null) cache.grid = SpatialHashGrid()
+            cache.fillGrid()
+            cachesWithGrid.add(cache)
             cache.isGridInUse = true
         } else {
             cache.grid?.clear()
@@ -160,6 +156,16 @@ internal class CollisionManagerImpl(
         // if it later drops below that threshold, so a type hovering around it does not churn grids.
         var grid: SpatialHashGrid? = null
         var isGridInUse = false
+
+        /** Asks every candidate for its mask anew, since that may have become another object since the last tick. */
+        fun fillGrid() {
+            val grid = grid ?: return
+            grid.clear()
+            for (candidateIndex in candidates.indices) {
+                grid.add(candidates[candidateIndex].collisionMask)
+            }
+            grid.rebuild()
+        }
     }
 
     private companion object {

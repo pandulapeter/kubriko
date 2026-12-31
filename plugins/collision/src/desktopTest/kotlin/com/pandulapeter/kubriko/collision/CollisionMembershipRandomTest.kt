@@ -24,6 +24,7 @@ import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.testFixtures.ManualKubriko
 import com.pandulapeter.kubriko.testFixtures.applyAsOneBatch
 import com.pandulapeter.kubriko.testFixtures.awaitProcessed
+import com.pandulapeter.kubriko.testFixtures.measureAllocatedBytesPerRun
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneSize
@@ -102,7 +103,7 @@ class CollisionMembershipRandomTest {
         private fun isSame(expected: List<Any>, actual: List<Any>) = expected.size == actual.size && expected.indices.all { expected[it] === actual[it] }
     }
 
-    private fun check(seed: Int, hasTwins: Boolean = false) {
+    private fun check(seed: Int, hasTwins: Boolean = false, areMasksReplaced: Boolean = false) {
         val random = Random(seed)
         val instances = List(2) { CollisionManager.newInstance().let { Instance(newManualKubriko(it), it) } }
         try {
@@ -142,6 +143,7 @@ class CollisionMembershipRandomTest {
                 if (hasTwins) instances.forEach { it.replaceTwins(twins, name) }
                 instances.forEach { it.awaitLists(name) }
                 masked.forEach { if (random.nextInt(5) == 0) random.change(it.collisionMask) }
+                if (areMasksReplaced) masked.random(random).let { it.collisionMask = newMask() }
                 instances.shuffled(random).forEach { instance ->
                     val scene = instance.scene
                     detectors.forEach { detector ->
@@ -207,10 +209,16 @@ class CollisionMembershipRandomTest {
     fun detectorsHearOfTheActorThatReplacedAnEqualOne() = (0 until 15).forEach { check(it, hasTwins = true) }
 
     @Test
+    fun detectorsHearOfActorsThatGotAnotherMask() = (0 until 15).forEach { check(it, areMasksReplaced = true) }
+
+    @Test
     fun detectorsHearOfExactlyWhatIsInTheirSceneForManySeeds() = checkManySeeds { check(it) }
 
     @Test
     fun detectorsHearOfTheActorThatReplacedAnEqualOneForManySeeds() = checkManySeeds { check(it, hasTwins = true) }
+
+    @Test
+    fun detectorsHearOfActorsThatGotAnotherMaskForManySeeds() = checkManySeeds { check(it, areMasksReplaced = true) }
 
     private fun checkManySeeds(check: (Int) -> Unit) {
         Assume.assumeTrue(System.getenv("KUBRIKO_STRESS") == "1")
@@ -249,9 +257,91 @@ class CollisionMembershipRandomTest {
         }
     }
 
+    private class Shifter(private val standing: CollisionMask, private val crouching: CollisionMask) : Collidable {
+        override val body = BoxBody()
+        var isCrouching = false
+        override val collisionMask get() = if (isCrouching) crouching else standing
+    }
+
+    @Test
+    fun anActorThatSwitchesItsMaskIsFoundAmongFew() = checkSwitchedMask(otherCount = 10)
+
+    @Test
+    fun anActorThatSwitchesItsMaskIsFoundAmongMany() = checkSwitchedMask(otherCount = 40)
+
+    private fun checkSwitchedMask(otherCount: Int) {
+        val collisionManager = CollisionManager.newInstance()
+        newManualKubriko(collisionManager).use { kubriko ->
+            fun circle(x: Float) = CircleCollisionMask(initialPosition = SceneOffset(x.sceneUnit, 0f.sceneUnit), initialRadius = 10f.sceneUnit)
+            val shifter = Shifter(standing = circle(-500f), crouching = circle(0f))
+            val sensor = Detector("sensor", circle(5f), listOf(Collidable::class))
+            kubriko.actorManager.add(listOf(shifter, sensor) + List(otherCount) { Thing("far$it", circle(1_000f + it * 100f)) })
+            Instance(kubriko, collisionManager).awaitLists("Start")
+            kubriko.tick()
+
+            shifter.isCrouching = true
+            kubriko.tick(count = 10)
+
+            assertEquals(10, sensor.reports.size, "Reports in 10 ticks, with $otherCount others in the scene")
+        }
+    }
+
+    /** One that makes a new mask each time it is asked for it. */
+    private class Renewer(private val x: Float) : Collidable {
+        override val body = BoxBody()
+        var maskCount = 0
+        override val collisionMask: CollisionMask
+            get() {
+                maskCount++
+                return CircleCollisionMask(initialPosition = SceneOffset(x.sceneUnit, 0f.sceneUnit), initialRadius = 10f.sceneUnit)
+            }
+    }
+
+    @Test
+    fun anActorWithANewMaskOnEveryReadIsFoundAndAskedForItOncePerTick() {
+        val collisionManager = CollisionManager.newInstance()
+        newManualKubriko(collisionManager).use { kubriko ->
+            val near = Renewer(0f)
+            val renewers = List(40) { Renewer(1_000f + it * 100f) }
+            val sensor = Detector("sensor", CircleCollisionMask(initialPosition = SceneOffset.Zero, initialRadius = 10f.sceneUnit), listOf(Collidable::class))
+            kubriko.actorManager.add(renewers + near + sensor)
+            Instance(kubriko, collisionManager).awaitLists("Start")
+            kubriko.tick()
+            sensor.reports.clear()
+            renewers.forEach { it.maskCount = 0 }
+
+            kubriko.tick(count = 10)
+
+            assertEquals(List(10) { listOf<Collidable>(near) }, sensor.reports)
+            assertEquals(List(40) { 10 }, renewers.map { it.maskCount }, "Masks asked for in 10 ticks")
+        }
+    }
+
+    @Test
+    fun actorsThatSwitchTheirMasksOnEveryTickCostNoAllocation() {
+        val collisionManager = CollisionManager.newInstance()
+        newManualKubriko(collisionManager).use { kubriko ->
+            fun circle(x: Float) = CircleCollisionMask(initialPosition = SceneOffset(x.sceneUnit, 0f.sceneUnit), initialRadius = 10f.sceneUnit)
+            val shifters = List(100) { Shifter(standing = circle(it * 100f + 1_000f), crouching = circle(it * -100f - 1_000f)) }
+            kubriko.actorManager.add(shifters + Detector("sensor", circle(0f), listOf(Collidable::class)))
+            Instance(kubriko, collisionManager).awaitLists("Start")
+            kubriko.tick()
+
+            val allocatedWhileStanding = measureAllocatedBytesPerRun { kubriko.tick() }
+            val allocatedWhileSwitching = measureAllocatedBytesPerRun {
+                for (index in shifters.indices) shifters[index].isCrouching = !shifters[index].isCrouching
+                kubriko.tick()
+            }
+
+            assertTrue(allocatedWhileSwitching <= ALLOCATION_BUDGET_IN_BYTES, "Measured $allocatedWhileSwitching B/tick.")
+            assertTrue(allocatedWhileSwitching - allocatedWhileStanding < 32, "Measured $allocatedWhileSwitching B/tick, and $allocatedWhileStanding B/tick without switching.")
+        }
+    }
+
     private companion object {
         const val AREA = 500f
         const val ROUND_COUNT = 40
+        const val ALLOCATION_BUDGET_IN_BYTES = 1_024.0
         const val LIST_TIMEOUT_IN_MILLISECONDS = 5_000
     }
 }

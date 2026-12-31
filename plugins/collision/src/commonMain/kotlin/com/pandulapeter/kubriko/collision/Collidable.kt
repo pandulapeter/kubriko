@@ -22,6 +22,9 @@ interface Collidable : Positionable {
     /**
      * The shape used for collision detection. It doesn't follow the [body] by itself: an actor that moves has to set the
      * mask's [CollisionMask.position] too, and one that rotates or changes size the mask's rotation or size.
+     *
+     * It is read on every tick, so it should return a mask that is kept rather than build a new one. It may return another one while the
+     * actor is in the scene, which collisions are detected with from the next tick on.
      */
     val collisionMask: CollisionMask
 }

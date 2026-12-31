@@ -27,7 +27,7 @@ Broad-phase AABB + narrow-phase SAT collision detection dispatched to `Collision
 1. Iterates only `CollisionDetector` instances (via `detectorsMirror`, an `ArrayList` mirror of the published list refilled on reference change — avoids per-frame persistent-list iterators)
 2. For each detector, iterates `collidableTypes` list
 3. Resolves the type's pre-filtered candidate list (`cachesByType`, one `CollidableTypeCache` per type). The per-type lists are built lazily via `KClass.isInstance` and marked stale when the collidable list changes — `isInstance` is reflective (slow on Wasm) and must not run per candidate per frame. Staleness is a generation counter compared against a primitive field on the cache, not a nullable map lookup, which would box the `Int` every frame
-4. Broad phase: queries the type's `SpatialHashGrid` (held on the same cache, indexed in step with the candidate list) with the detector's AABB, so only masks near the detector are considered. A type with fewer than `MINIMUM_CANDIDATES_FOR_BROAD_PHASE` candidates gets no grid — bucketing it would cost more than the scan it replaces — and falls back to walking the candidate list. Every live grid is re-bucketed once at the top of the tick, before any detector is served
+4. Broad phase: queries the type's `SpatialHashGrid` (held on the same cache, indexed in step with the candidate list) with the detector's AABB, so only masks near the detector are considered. A type with fewer than `MINIMUM_CANDIDATES_FOR_BROAD_PHASE` candidates gets no grid — bucketing it would cost more than the scan it replaces — and falls back to walking the candidate list. Every live grid is filled again and re-bucketed once at the top of the tick, before any detector is served, reading each candidate's `collisionMask` anew: an actor may switch to another mask object without the membership changing
 
    A membership change **empties** the candidate lists and grids rather than discarding them: both are refilled in place on the next request, so a spawn- or despawn-heavy scene keeps the array capacity that makes the steady-state broad phase cheap. Emptying them at the point of invalidation is what releases the actors that left the scene; a grid is kept (unused) when its type drops below the threshold, so a type hovering around it does not churn grids.
 5. Candidate indices are copied into a reusable array and sorted, so a detector's collision list stays in candidate order rather than in whatever order the cell walk reached the masks
@@ -109,7 +109,7 @@ own. An exact oval would need GJK and a quartic for oval against oval, which isn
 the oval so the polygon has the oval's area (and a physics body its mass); its `size` is the oval's, not the polygon's
 slightly larger extent, and it draws its debug bounds as a true oval. It costs a 16-vertex SAT per pair, so a mask that is
 always round stays a `CircleCollisionMask`. Keep the
-in-place resize a mutation of the same instance: the detection loop's grids and a `PhysicsBody` hold the mask, so a
+in-place resize a mutation of the same instance: a `PhysicsBody` and a consumer's own `SpatialHashGrid` hold the mask, so a
 replaced one would leave them with the old shape. Like a mask's position and rotation, its size is changed on the thread
 that uses it; the arrays are never smaller than four vertices, so a box never swaps them.
 
