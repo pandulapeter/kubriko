@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.resources
 
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
 import com.pandulapeter.kubrikoCreator.actors.SoundFormat
+import com.pandulapeter.kubrikoCreator.actors.SoundProblem
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -56,7 +57,7 @@ public object AddResource : WriteCommand<AddResource.Input> {
                 context.resourceFilesOnDisk().isTaken(input.path) -> Rejection(CommandProblem.RESOURCE_TAKEN, input.path)
                 else -> {
                     ReplaceFiles.writeNew(context, context.projectPathOf(File(context.scenes.resourcesDirectory, input.path)), checkNotNull(bytes))
-                    context.reportSampleRate(input.path, bytes)
+                    context.reportSoundProblems(input.path)
                     null
                 }
             }
@@ -65,13 +66,17 @@ public object AddResource : WriteCommand<AddResource.Input> {
     }
 
     /**
-     * Says so in the console when the sound added at [path] is one Android 10 can't load: the game still plays it elsewhere.
+     * Says in the console why Android doesn't play all of the sound added at [path]: the game still does elsewhere.
      */
-    private fun CommandContext.reportSampleRate(path: String, bytes: ByteArray) {
+    private fun CommandContext.reportSoundProblems(path: String) {
         if (ResourceKind.of(path) != ResourceKind.SOUND) return
-        val sampleRate = SoundFormat.sampleRateOf(bytes) ?: return
-        if (sampleRate > SoundFormat.MAXIMUM_SAMPLE_RATE) {
-            report(ConsoleEntry.Status(CommandProblem.RESOURCE_SAMPLE_RATE, isError = true, arguments = listOf(path, sampleRate.toString(), SoundFormat.MAXIMUM_SAMPLE_RATE.toString())))
+        val format = SoundFormat.of(File(scenes.resourcesDirectory, path)) ?: return
+        format.problems.forEach { problem ->
+            val (reason, arguments) = when (problem) {
+                SoundProblem.SAMPLE_RATE -> CommandProblem.RESOURCE_SAMPLE_RATE to listOf(format.sampleRate, SoundFormat.MAXIMUM_SAMPLE_RATE)
+                SoundProblem.LENGTH -> CommandProblem.RESOURCE_SOUND_LENGTH to listOf(format.secondsText, format.secondsOnAndroidText)
+            }
+            report(ConsoleEntry.Status(reason, isError = true, arguments = listOf(path) + arguments.map { it.toString() }))
         }
     }
 

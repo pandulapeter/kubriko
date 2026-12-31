@@ -1571,7 +1571,8 @@
     <string name="error_command_actor_id_repeated">The Actor %1$s is named more than once.</string>
     <string name="error_command_resource_content_mismatch">%1$s doesn't hold what a .%2$s file holds, so the game couldn't read it.</string>
     <string name="error_command_resource_kind_changed">A file stays what it is when it's renamed: keep the .%1$s at the end, and a sprite right in drawable, or a sound or music in files.</string>
-    <string name="warning_resource_sample_rate">%1$s has a sample rate of %2$s Hz, and Android 10 can't load a sound above %3$s Hz, so it would be silent there. Replace it with one saved at %3$s Hz or less.</string>
+    <string name="warning_resource_sample_rate">%1$s has a sample rate of %2$s Hz, and Android 10 can't load a sound above %3$s Hz, so it's silent there. Save it over itself at %3$s Hz or less in an audio editor.</string>
+    <string name="warning_resource_sound_length">%1$s is %2$s seconds long, and Android plays only the first %3$s of them. Save a shorter one over it in an audio editor, or use music (an .mp3 file) instead.</string>
     <string name="warning_resource_audio_not_followed">%1$s still name %2$s, as their music or a sound or music Property's value, since they couldn't be written: %3$s</string>
     <string name="warning_resource_named_in_code">%1$s still names %2$s, which is now %3$s. Change it there by hand.</string>
     <string name="error_command_resource_folder_not_moved">Kubriko Creator couldn't move %1$s, so nothing changed. Another program, such as the running game, may have a file in it open.</string>
