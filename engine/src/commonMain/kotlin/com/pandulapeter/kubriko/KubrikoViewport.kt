@@ -18,6 +18,8 @@ import com.pandulapeter.kubriko.implementation.InternalViewport
 /**
  * This Composable should be embedded into applications to draw the game world and handle all related logic.
  *
+ * It also tells the game whether it is focused, which pauses it by default: see `StateManager.isFocused` for what counts.
+ *
  * @param modifier The [Modifier] to be applied to the viewport.
  * @param kubriko The [Kubriko] instance that will be used for the game within this Composable. Passing a different instance
  * restarts the viewport for it; the previous instance is not disposed.

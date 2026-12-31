@@ -130,7 +130,7 @@ StateManager.newInstance(
     focusDebounce: Long = platform default,
 )
 ```
-- `isFocused: StateFlow<Boolean>` — set by the engine, true while any viewport showing the instance is focused; false once the last viewport showing the instance leaves composition (a never-shown, headless instance stays focused).
+- `isFocused: StateFlow<Boolean>` — set by the engine, true while any viewport showing the instance is focused; false once the last viewport showing the instance leaves composition (a never-shown, headless instance stays focused). On Android and iOS alike, false in the background and while the system covers the game (notification shade, Control Center), but not behind the app's own dialogs and keyboard, or next to another app in split screen.
 - `isRunning: StateFlow<Boolean>` — false when paused or not focused.
 - `updateIsRunning(Boolean)` — pause/resume; only effective while `isFocused` is true.
 

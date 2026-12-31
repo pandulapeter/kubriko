@@ -107,6 +107,8 @@ For components that need a more limited lifecycle use Actors. For more complex p
 - **Stopped**: `update()` of `Dynamic` actors (unless the `ActorManager` is created with `shouldUpdateActorsWhileNotRunning = true`), and the physics and particles plugins.
 - **Still running**: `onUpdate()` of Managers, drawing, and the keyboard, pointer, gamepad, and collision callbacks. Check `stateManager.isRunning.value` in those that should respect the pause.
 
+The game also pauses when it loses the focus: in the background, and, on Android and iOS alike, while the system covers it with something of its own (the notification shade, Control Center, or the app switcher), but not behind the app's own dialogs, popups, and on-screen keyboard, or next to another app in split screen. On desktop and the web it pauses whenever its window or page isn't the focused one.
+
 When the game loses focus, the default `TickSource` stops ticking, so nothing in the second list but drawing is called either; held keys and pointers are reported as released.
 
 ### TickSource

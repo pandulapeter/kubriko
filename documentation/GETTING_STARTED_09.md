@@ -61,9 +61,9 @@ a fresh ball. Because Actors can be added and removed at any time, "restarting" 
 built-in Manager that decides whether the game loop runs. When `isRunning` is false, `Dynamic` Actors stop receiving `update()` calls.
 That's exactly what we want on game over: the ball freezes where it is instead of sliding off.
 
-`StateManager` also handles something you get for free: when the window loses focus, or the app goes to the background, the game pauses automatically and
-resumes when it comes back. You don't have to write a single line for that. (`isRunning` is only ever true while `isFocused` is true too, and both are
-`StateFlow`s you can observe, for example to show a "paused" overlay.)
+`StateManager` also handles something you get for free: when the window loses focus, the app goes to the background, or the player pulls down the
+notification shade, the game pauses automatically and resumes when it comes back. You don't have to write a single line for that. (`isRunning` is only
+ever true while `isFocused` is true too, and both are `StateFlow`s you can observe, for example to show a "paused" overlay.)
 
 ### Calling back from the Actors
 

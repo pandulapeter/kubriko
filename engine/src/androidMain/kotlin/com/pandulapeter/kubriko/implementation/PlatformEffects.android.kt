@@ -27,7 +27,12 @@ import kotlin.math.roundToInt
 
 @Composable
 internal actual fun PlatformFocusEffect(onFocusChanged: (Boolean) -> Unit) {
-    LifecycleFocusEffect(onFocusChanged = onFocusChanged)
+    val activity = LocalContext.current.findActivity()
+    if (activity == null) {
+        LifecycleFocusEffect(onFocusChanged = onFocusChanged)
+    } else {
+        ActivityFocusEffect(activity = activity, onFocusChanged = onFocusChanged)
+    }
 }
 
 /**
