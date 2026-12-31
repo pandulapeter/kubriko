@@ -18,7 +18,8 @@ import com.pandulapeter.kubriko.implementation.drawTriangles
  * plain color-only path. @see TriangleBatch.draw
  */
 internal fun TriangleBatch.drawAccumulated(canvas: Canvas, replace: Boolean, isAntiAlias: Boolean) {
-    if (vertexCount == 0) return
+    // Given no indices, the native call would draw every three vertices as a triangle.
+    if (vertexCount == 0 || indexCount == 0) return
     val shader = shader
     val texture = texture
     val hasTexCoords = (shader != null || texture != null) && texCoordsWritten > 0

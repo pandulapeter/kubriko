@@ -14,6 +14,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -22,21 +23,25 @@ import androidx.compose.ui.unit.LayoutDirection
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.actor.body.BoxBody
 import com.pandulapeter.kubriko.actor.body.PointBody
+import com.pandulapeter.kubriko.actor.looks.CustomLook
 import com.pandulapeter.kubriko.actor.looks.EllipseLook
 import com.pandulapeter.kubriko.actor.looks.RectangleLook
 import com.pandulapeter.kubriko.actor.traits.Dynamic
 import com.pandulapeter.kubriko.actor.traits.Overlay
 import com.pandulapeter.kubriko.actor.traits.Positionable
 import com.pandulapeter.kubriko.actor.traits.Visible
+import com.pandulapeter.kubriko.helpers.TriangleBatch
 import com.pandulapeter.kubriko.helpers.extensions.rad
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.newTestKubriko
 import com.pandulapeter.kubriko.testFixtures.awaitProcessed
 import com.pandulapeter.kubriko.testFixtures.measureAllocatedBytesPerRun
 import com.pandulapeter.kubriko.testFixtures.registerSkiaGraphics
+import com.pandulapeter.kubriko.types.Scale
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneSize
 import kotlinx.collections.immutable.persistentListOf
+import java.lang.reflect.Proxy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -62,7 +67,88 @@ class BrokenDrawingInputCasesTest {
         return IntArray(100 * 100).also { bitmap.readPixels(it) }.count { it != 0 }
     }
 
+    private fun healthyActor() = TestBatched(RectangleLook(Color.Red), size = 20f).apply { body.position = at(30f, 30f) }
+
     private fun at(x: Float, y: Float) = SceneOffset(x.sceneUnit, y.sceneUnit)
+
+    private class ZeroVectorLook : CustomLook() {
+        override fun emit(batch: TriangleBatch, width: Float, height: Float, pixelsPerUnit: Float) {
+            val length = 0f
+            batch.addLine(0f, 0f, 10f * (0f / length), 0f, halfWidth = 1f, argbA = -1)
+        }
+    }
+
+    @Test
+    fun aCustomLookEmittingNaNHidesNoOtherActor() =
+        assertEquals(coveredPixels(listOf(healthyActor())), coveredPixels(listOf(healthyActor(), TestBatched(ZeroVectorLook()))))
+
+    /** Finite where it is emitted, and past what a Float holds once the canvas zooms in on it. */
+    private class EnormousLook : CustomLook() {
+        override fun emit(batch: TriangleBatch, width: Float, height: Float, pixelsPerUnit: Float) =
+            batch.addTriangle(0f, 0f, Float.MAX_VALUE, 0f, 0f, 1f, argb = -1)
+    }
+
+    @Test
+    fun aVertexTheZoomTakesPastTheLargestFloatHidesNoOtherActor() =
+        assertEquals(coveredPixels(listOf(healthyActor()), zoom = 2f), coveredPixels(listOf(healthyActor(), TestBatched(EnormousLook())), zoom = 2f))
+
+    private class TexturedLook(override val texture: ImageBitmap, private val u: Float) : CustomLook() {
+        override fun emit(batch: TriangleBatch, width: Float, height: Float, pixelsPerUnit: Float) = batch.addTexturedQuad(
+            0f, 0f, u, 0f,
+            width, 0f, u, 0f,
+            width, height, u, 0f,
+            0f, height, u, 0f,
+            argb = -1,
+        )
+    }
+
+    @Test
+    fun textureCoordinatesThatAreNotFiniteHideNoOtherActor() {
+        val texture = ImageBitmap(8, 8).also { Canvas(it).drawRect(0f, 0f, 8f, 8f, Paint().apply { color = Color.Blue }) }
+        fun healthy() = TestBatched(TexturedLook(texture, 0f), size = 20f).apply { body.position = at(30f, 30f) }
+
+        for (u in listOf(Float.NaN, Float.POSITIVE_INFINITY)) {
+            val broken = TestBatched(TexturedLook(texture, u))
+            assertTrue(coveredPixels(listOf(healthy(), broken)) >= coveredPixels(listOf(healthy())), "$u")
+        }
+    }
+
+    private class SmoothLineLook : CustomLook() {
+        override fun emit(batch: TriangleBatch, width: Float, height: Float, pixelsPerUnit: Float) =
+            batch.addLine(0f, 0f, width, height, halfWidth = 1f, argbA = -1, isAntiAlias = true, pixelsPerUnit = pixelsPerUnit)
+    }
+
+    @Test
+    fun anActorScaledDownToNothingHidesNoOther() {
+        val shrunk = TestBatched(SmoothLineLook()).apply { body.scale = Scale.Zero }
+
+        assertEquals(coveredPixels(listOf(healthyActor())), coveredPixels(listOf(healthyActor(), shrunk)))
+    }
+
+    @Test
+    fun anInfinitelyScaledActorHidesNoOther() {
+        val broken = TestBatched(RectangleLook(Color.Blue)).apply { body.scale = Scale(Float.POSITIVE_INFINITY, 1f) }
+
+        assertTrue(coveredPixels(listOf(healthyActor(), broken)) >= coveredPixels(listOf(healthyActor())))
+    }
+
+    @Test
+    fun aCustomLookIsNotAskedForGeometryOfNoArea() {
+        val look = QuadsLook(1)
+
+        coveredPixels(listOf(TestBatched(look).apply { body.scale = Scale(1f, 0f) }))
+
+        assertEquals(0, look.emitCount)
+    }
+
+    /** Skia and Android take a mesh without indices for one whose every three vertices are a triangle. */
+    @Test
+    fun aBatchOfVerticesWithoutTrianglesDrawsNothing() {
+        val batch = TriangleBatch().apply { repeat(3) { addVertex(it * 10f, it * it * 10f, argb = -1) } }
+        val untouchable = Proxy.newProxyInstance(javaClass.classLoader, arrayOf(Canvas::class.java)) { _, method, _ -> error("${method.name} was called") } as Canvas
+
+        batch.draw(untouchable)
+    }
 
     @Test
     fun aBodyWhoseSizeWasNaNForAFrameHasItsBoundsBack() {

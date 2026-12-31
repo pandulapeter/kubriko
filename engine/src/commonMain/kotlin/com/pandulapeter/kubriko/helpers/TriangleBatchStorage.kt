@@ -101,6 +101,15 @@ internal fun TriangleBatch.transformVertices(firstVertex: Int, a: Float, b: Floa
     }
 }
 
+/** Whether every vertex is finite, and still is once scaled by [pixelsPerUnit]. */
+internal fun TriangleBatch.isFiniteAt(pixelsPerUnit: Float): Boolean {
+    val positions = positions
+    for (i in 0 until vertexCount * 2) {
+        if (!(positions[i] * pixelsPerUnit).isFinite()) return false
+    }
+    return true
+}
+
 /**
  * Drops everything appended after the first [vertexCount] vertices and [indexCount] indices, keeping the rest as it
  * is, as a batch filled in order up to that point held it.

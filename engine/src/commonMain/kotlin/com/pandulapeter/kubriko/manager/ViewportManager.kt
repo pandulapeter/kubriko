@@ -175,7 +175,8 @@ sealed class ViewportManager(
         /**
          * The viewport has a fixed aspect ratio and minimum width, potentially adding letterboxing. The letterbox is laid
          * out before the modifier handed to `KubrikoViewport`, which applies within it, so a modifier sizing the viewport
-         * (such as `fillMaxSize`) can't keep it from forming.
+         * (such as `fillMaxSize`) can't keep it from forming. The [ratio] of width to height has to be
+         * greater than zero: a `KubrikoViewport` throws an `IllegalArgumentException` for any other.
          */
         data class Fixed(
             val ratio: Float,

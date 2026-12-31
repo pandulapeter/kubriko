@@ -76,8 +76,9 @@ internal object LookEmitter {
             }
             is SpriteLook -> emitSprite(look, batch, width, height, transform, halfFringe, isStandIn)
             is CustomLook -> {
-                val firstVertex = batch.vertexCount
                 val scale = sqrt(abs(transform.a * transform.d - transform.b * transform.c))
+                if (!(scale > 0f)) return
+                val firstVertex = batch.vertexCount
                 look.emit(batch, width, height, pixelsPerUnit * scale)
                 batch.transformVertices(firstVertex, transform.a, transform.b, transform.c, transform.d, transform.tx, transform.ty)
             }

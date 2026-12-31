@@ -22,7 +22,8 @@ import com.pandulapeter.kubriko.helpers.TriangleBatch
  * ([width], [height]) its bottom-right one, before its scale and rotation, which the engine applies to the emitted
  * vertices afterwards. Geometry should stay inside that rectangle, since nothing clips it. The engine calls [emit] only
  * when this look's [revision] changes ([invalidate]), when the body moves, turns, or resizes, or when the zoom does;
- * between those it draws what was emitted last. Every call starts from an empty batch.
+ * between those it draws what was emitted last. Every call starts from an empty batch. A body scaled down to no area is
+ * not drawn, so [emit] isn't called for it, and a look that emits a vertex that isn't finite draws nothing.
  *
  * Batched actors whose custom looks share a [texture] (or have none) and its sampling are drawn together in one call,
  * along with any other looks drawn the same way.

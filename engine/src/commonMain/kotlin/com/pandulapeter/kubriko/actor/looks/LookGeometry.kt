@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.TileMode
 import com.pandulapeter.kubriko.actor.body.BoxBody
 import com.pandulapeter.kubriko.helpers.TriangleBatch
+import com.pandulapeter.kubriko.helpers.isFiniteAt
 import kotlin.math.abs
 
 /**
@@ -64,6 +65,8 @@ internal class LookGeometry {
         if (!isDrawnIndividually) {
             transform.setToBody(body)
             LookEmitter.emit(look, batch, body.size.width.raw, body.size.height.raw, transform, pixelsPerUnit, isStandIn)
+            // Skia draws nothing of a mesh with a single vertex that isn't finite, which would hide the rest of the run.
+            if (!batch.isFiniteAt(pixelsPerUnit)) batch.reset()
         }
         builtBody = body
         builtBodyRevision = bodyRevision
