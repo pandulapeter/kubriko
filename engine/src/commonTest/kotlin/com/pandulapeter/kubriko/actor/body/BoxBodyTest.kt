@@ -110,6 +110,39 @@ class BoxBodyTest {
     }
 
     @Test
+    fun aBodyBuiltWithASizeThatIsNotFiniteIsCenteredOnceItHasAProperOne() {
+        for (length in listOf(Float.NaN, Float.POSITIVE_INFINITY)) {
+            val body = BoxBody(initialPosition = offset(10f, 20f), initialSize = size(length, length))
+
+            body.size = size(4f, 6f)
+
+            assertEquals(offset(2f, 3f), body.pivot, "Built $length long")
+            assertBounds(8f, 17f, 12f, 23f, body)
+        }
+    }
+
+    @Test
+    fun aPivotCoordinateThatIsNaNIsCentered() {
+        val body = newBody()
+
+        body.pivot = offset(Float.NaN, 1f)
+
+        assertEquals(offset(2f, 1f), body.pivot)
+    }
+
+    @Test
+    fun aSizeThatWasNotFiniteLeavesAValidPivotWhereItWas() {
+        for (length in listOf(Float.NaN, Float.POSITIVE_INFINITY)) {
+            val body = BoxBody(initialSize = size(4f, 6f), initialPivot = offset(1f, 5f))
+
+            body.size = size(length, length)
+            body.size = size(4f, 6f)
+
+            assertEquals(offset(1f, 5f), body.pivot, "$length long for a while")
+        }
+    }
+
+    @Test
     fun boundingBoxFollowsEveryPropertyChange() {
         val body = newBody()
         val changes = listOf<Pair<String, (BoxBody) -> Unit>>(

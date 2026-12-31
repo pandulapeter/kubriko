@@ -51,14 +51,15 @@ class BoxBody(
         set(value) {
             if (field != value) {
                 field = value
-                pivot = pivot.clampedWithin(value)
+                pivot = SceneOffset(pivot.x.raw.orNaNIfInfinite().sceneUnit, pivot.y.raw.orNaNIfInfinite().sceneUnit)
                 isAxisAlignedBoundingBoxDirty = true
             }
         }
 
     /**
      * The point around which rotation and scaling are applied, relative to the box's top-left corner. It is the point of
-     * the box that the [position] places in the scene.
+     * the box that the [position] places in the scene. A coordinate that is NaN, or that is
+     * infinite because the [size] was, becomes the center of the box once the [size] is finite.
      */
     var pivot = initialPivot.clampedWithin(size)
         set(value) {
@@ -187,11 +188,21 @@ class BoxBody(
 /**
  * The offset held inside a box of [size], as `clamp(min = SceneOffset.Zero, max = size.bottomRight)` does, without the
  * two boxed bounds that its nullable parameters cost on every write to a size or a pivot. A size that is NaN sets no
- * upper bound.
+ * upper bound, and a coordinate that is NaN is centered.
  */
 private fun SceneOffset.clampedWithin(size: SceneSize) = SceneOffset(
     x = x.raw.clampedWithin(size.width.raw).sceneUnit,
     y = y.raw.clampedWithin(size.height.raw).sceneUnit,
 )
 
-private fun Float.clampedWithin(length: Float) = max(0f, if (length.isNaN()) this else min(length, this))
+/** An infinite coordinate, which only a size that isn't finite lets through, says no more than NaN about where the pivot belongs. */
+private fun Float.orNaNIfInfinite() = if (isInfinite()) Float.NaN else this
+
+private fun Float.clampedWithin(length: Float) = max(
+    0f,
+    when {
+        isNaN() -> length / 2f
+        length.isNaN() -> this
+        else -> min(length, this)
+    },
+)
