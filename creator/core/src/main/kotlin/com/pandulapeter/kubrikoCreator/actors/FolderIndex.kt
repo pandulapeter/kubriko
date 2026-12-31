@@ -19,6 +19,7 @@ public class FolderIndex(
     private val walk: () -> Set<String>,
 ) {
     private val lock = Any()
+    private val refreshLock = Any()
 
     @Volatile
     private var known: Set<String>? = null
@@ -33,7 +34,7 @@ public class FolderIndex(
     /**
      * Finds the folders again. Blocks, so callers run it off the main thread.
      */
-    public fun refresh() {
+    public fun refresh(): Unit = synchronized(refreshLock) {
         synchronized(lock) { changesDuringWalk.clear() }
         val walked = walk()
         synchronized(lock) { known = changesDuringWalk.fold(walked) { folders, change -> change(folders) } }

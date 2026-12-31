@@ -60,7 +60,7 @@ public object RenameScene : WriteCommand<RenameScene.Input> {
         }
 
     override suspend fun restore(context: CommandContext, input: Input): Applied =
-        context.removingFoldersMade(FolderGroup.SCENES, FolderPaths.parentOf(input.newName)) { change(context, input, isFollowed = false) }
+        context.removingFoldersMade(FolderGroup.SCENES, FolderPaths.parentOf(input.newName), isRestoring = true) { change(context, input, isFollowed = false) }
 
     /**
      * @param isFollowed Whether what names the Scene follows, rather than only its file moving.

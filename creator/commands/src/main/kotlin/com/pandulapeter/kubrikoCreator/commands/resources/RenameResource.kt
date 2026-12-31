@@ -78,7 +78,7 @@ public object RenameResource : WriteCommand<RenameResource.Input> {
     }
 
     override suspend fun restore(context: CommandContext, input: Input): Applied =
-        context.removingAudioFoldersMade(input.newPath) { change(context, input, isFollowed = false) }
+        context.removingAudioFoldersMade(input.newPath, isRestoring = true) { change(context, input, isFollowed = false) }
 
     /**
      * @param isFollowed Whether what uses the file follows it, rather than only the files moving.

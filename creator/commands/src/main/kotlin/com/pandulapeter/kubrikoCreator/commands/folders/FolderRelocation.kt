@@ -112,6 +112,7 @@ private suspend fun CommandContext.relocate(
     isFollowed: Boolean,
     movingBack: Invocation<*>,
 ): Applied {
+    if (isFollowed) rejectionOfFolderOnDisk(group, newPath)?.let { return Applied.failed(it) }
     val sceneNames = if (group == FolderGroup.SCENES) withContext(ioDispatcher) { scenes.scanNames() } else null
     val sceneFiles = sceneNames?.let { sceneFilesWithin(it, path) }.orEmpty()
     val sceneRenames = sceneFiles.keys.associateWith { newPath + it.removePrefix(path) }

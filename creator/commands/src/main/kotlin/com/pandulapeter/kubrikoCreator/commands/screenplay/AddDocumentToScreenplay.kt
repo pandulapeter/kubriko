@@ -53,7 +53,7 @@ public object AddDocumentToScreenplay : WriteCommand<AddDocumentToScreenplay.Inp
      * Moves a page back that the user may have made longer than Kubriko Creator would, or not of UTF-8 text.
      */
     override suspend fun restore(context: CommandContext, input: Input): Applied =
-        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page)) { change(context, input, isRestoring = true) }
+        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.page), isRestoring = true) { change(context, input, isRestoring = true) }
 
     private suspend fun change(context: CommandContext, input: Input, isRestoring: Boolean): Applied = withContext(context.ioDispatcher) {
         if (context.screenplay.scanExistingName(input.page) != null) return@withContext Applied.failed(Rejection(CommandProblem.PAGE_TAKEN, input.page))

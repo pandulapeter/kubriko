@@ -24,6 +24,7 @@ import com.pandulapeter.kubrikoCreator.commands.resources.knownResourcePaths
 import com.pandulapeter.kubrikoCreator.commands.screenplay.validatePageName
 import com.pandulapeter.kubrikoCreator.scenes.SceneNaming
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
+import kotlinx.coroutines.withContext
 
 /**
  * Every folder of [group], as paths (`enemies/flying`), parents included.
@@ -94,6 +95,27 @@ internal fun CommandContext.validateRestoredFolder(group: FolderGroup, path: Str
     group.folderedKind != null && blockTypes == null -> Rejection(CommandProblem.NO_ACTOR_TYPES)
     existingFoldersOf(group).any { it.equals(path, ignoreCase = true) } -> Rejection(CommandProblem.FOLDER_EXISTS, path)
     else -> validateFolder(group, FolderPaths.parentOf(path), existingFoldersOf(group))
+}
+
+/**
+ * Finds the real folders of [group] on the disk again, since no look at the project's files tells of an empty one made
+ * outside Kubriko Creator. Those of definitions are as they were read with them, and as the changes since left them.
+ */
+internal suspend fun CommandContext.refreshFolders(group: FolderGroup): Unit = when (group) {
+    FolderGroup.SCENES -> withContext(ioDispatcher) { scenes.refreshFolders() }
+    FolderGroup.PAGES -> withContext(ioDispatcher) { screenplay.refresh() }
+    FolderGroup.SOUNDS, FolderGroup.MUSIC -> withContext(ioDispatcher) { audioFolders.refresh() }
+    FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES, FolderGroup.CUSTOM_EVENTS, FolderGroup.SPRITES, FolderGroup.FONTS -> Unit
+}
+
+/**
+ * Why the new folder [path] of [group], which [validateNewFolder] accepted, can't be made after all: one made outside since is
+ * there, which undoing would delete.
+ */
+internal suspend fun CommandContext.rejectionOfFolderOnDisk(group: FolderGroup, path: String): Rejection? {
+    if (group.folderedKind != null || group.hasVirtualFolders) return null
+    refreshFolders(group)
+    return withContext(ioDispatcher) { existingFoldersOf(group) }.firstOrNull { it.equals(path, ignoreCase = true) }?.let { Rejection(CommandProblem.FOLDER_EXISTS, path) }
 }
 
 /**

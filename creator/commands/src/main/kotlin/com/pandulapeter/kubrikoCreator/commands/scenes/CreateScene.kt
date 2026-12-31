@@ -49,6 +49,9 @@ public object CreateScene : WriteCommand<CreateScene.Input> {
     override suspend fun apply(context: CommandContext, input: Input): Applied =
         context.removingFoldersMade(FolderGroup.SCENES, FolderPaths.parentOf(input.scene)) { change(context, input) }
 
+    override suspend fun restore(context: CommandContext, input: Input): Applied =
+        context.removingFoldersMade(FolderGroup.SCENES, FolderPaths.parentOf(input.scene), isRestoring = true) { change(context, input) }
+
     private suspend fun change(context: CommandContext, input: Input): Applied {
         val isWritten = withContext(context.ioDispatcher) {
             if (context.scenes.scanNames().any { it.equals(input.scene, ignoreCase = true) }) return@withContext false

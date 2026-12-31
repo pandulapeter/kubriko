@@ -64,6 +64,7 @@ internal suspend fun CommandContext.moveFolder(group: FolderGroup, path: String,
         return null
     }
     fun moved(oldPath: String) = newPath + oldPath.removePrefix(path)
+    refreshFolders(group)
     foldersOf(group).filter { FolderPaths.isWithin(it, path) }.forEach { createFolder(group, moved(it)) }
     when (group) {
         FolderGroup.SCENES -> {

@@ -185,6 +185,30 @@ class SceneStoreTest {
     }
 
     @Test
+    fun aFolderThatCouldNotBeMadeIsNoFolder() {
+        val store = SceneStore(root, homeDirectory = levels) { scanned }
+        levels.mkdirs()
+        File(levels, "taken").writeText("A file.")
+        store.refresh()
+        store.createFolder("taken")
+        assertEquals(emptySet(), store.folders())
+    }
+
+    @Test
+    fun theFolderOfAnotherModulesSceneIsNoneOfTheFoldersNewScenesGoTo() {
+        val store = SceneStore(root, homeDirectory = levels) { scanned }
+        val home = File(levels, "worlds/main.json").apply { parentFile.mkdirs(); writeText("[]") }
+        val tools = File(root, "tools/src/commonMain/composeResources/files/scenes/tests/sandbox.json").apply { parentFile.mkdirs(); writeText("[]") }
+        scan(home, tools)
+        store.refresh()
+        store.write("tests/sandbox", "[{}]")
+        assertEquals("[{}]", tools.readText())
+        assertEquals(setOf("worlds"), store.folders())
+        assertTrue(store.move("tests/sandbox", "checks/sandbox"))
+        assertEquals(setOf("worlds"), store.folders())
+    }
+
+    @Test
     fun newScenesGoWhereTheGameLoadsThemFromEvenWhenAnotherModuleHasScenesOrNoneHasAny() {
         val home = File(root, "game/src/commonMain/composeResources/files/scenes")
         val store = SceneStore(root, homeDirectory = home) { scanned }

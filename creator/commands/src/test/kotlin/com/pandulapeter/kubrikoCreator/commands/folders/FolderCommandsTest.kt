@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.actors.CustomEventDefinition
 import com.pandulapeter.kubrikoCreator.actors.DefinitionKinds
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NameProblem
 import com.pandulapeter.kubrikoCreator.actors.SceneValue
@@ -30,6 +31,9 @@ import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.SetCustomEventDetails
+import com.pandulapeter.kubrikoCreator.commands.resources.AddResource
+import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.putCustomEvent
@@ -96,6 +100,47 @@ class FolderCommandsTest {
         fun scenesNamed() = context.blockTypes!!["User"]!!.events.single().blocks.map { ((it as BlockDefinition.GoToScene).scene as SceneValue.Fixed).name }
         val after = context.assertRoundTrip(Invocation(RenameFolder, RenameFolder.Input(FolderGroup.SCENES, "old", "new"))) { listOf(scenesNamed(), context.scenes.names(), properties.readText()) }
         assertEquals(listOf(listOf("new/one", "new/one"), listOf("new/one"), "game.name=Game\ngame.firstScene=new/one\n"), after)
+    }
+
+    /**
+     * Nothing tells of an empty folder made outside Kubriko Creator, which only its maker may take away.
+     */
+    @Test
+    fun emptyFoldersMadeOutsideSinceTheLastScanStayWhenWhatWasPutInThemIsUndoneAndMoveWithTheirParent() = runTest {
+        val context = commandContext()
+        val files = File(context.project.rootDirectory, "src/commonMain/composeResources/files").apply { mkdirs() }
+        val sound = File(context.project.rootDirectory, "hit.wav").apply { writeText("RIFF....WAVE") }
+        suspend fun check(group: FolderGroup, directory: File, top: String, adding: (folder: String) -> Invocation<*>) {
+            fun made() = directory.walk().filter { it.isDirectory && it != directory }.map { it.relativeTo(directory).invariantSeparatorsPath }.filterTo(sortedSetOf()) { FolderPaths.isWithin(it, top) || FolderPaths.isWithin(it, "moved") }
+            File(directory, "$top/kept").mkdirs()
+            context.scenes.refresh()
+            context.screenplay.refresh()
+            context.refreshKeptFiles()
+            File(directory, "$top/outside").mkdirs()
+            val undoing = checkNotNull(adding("$top/outside/made").apply(context).inverse).copy(isRestoring = true)
+            assertEquals(setOf(top, "$top/kept", "$top/outside", "$top/outside/made"), made())
+            assertNull(undoing.apply(context).failure)
+            assertEquals(setOf(top, "$top/kept", "$top/outside"), made(), "Undone in $group.")
+            val undoingBeside = checkNotNull(adding("$top/new/made").apply(context).inverse).copy(isRestoring = true)
+            File(directory, "$top/new/theirs").mkdirs()
+            assertNull(undoingBeside.apply(context).failure)
+            assertEquals(setOf(top, "$top/kept", "$top/new", "$top/new/theirs", "$top/outside"), made(), "Undone beside another one in $group.")
+            File(directory, "$top/late").mkdirs()
+            val movingBack = checkNotNull(RenameFolder.apply(context, RenameFolder.Input(group, top, "moved")).inverse).copy(isRestoring = true)
+            assertEquals(setOf("moved", "moved/kept", "moved/late", "moved/new", "moved/new/theirs", "moved/outside"), made(), "Moved in $group.")
+            File(directory, "moved/later").mkdirs()
+            assertNull(movingBack.apply(context).failure)
+            val all = setOf(top, "$top/kept", "$top/late", "$top/later", "$top/new", "$top/new/theirs", "$top/outside")
+            assertEquals(all, made(), "Moved back in $group.")
+            File(directory, "$top/last").mkdirs()
+            val undoingDelete = checkNotNull(DeleteFolder.apply(context, DeleteFolder.Input(group, top)).inverse).copy(isRestoring = true)
+            assertEquals(emptySet<String>(), made())
+            assertNull(undoingDelete.apply(context).failure)
+            assertEquals(all + "$top/last", made(), "Back in $group.")
+        }
+        check(FolderGroup.SCENES, File(files, "scenes"), "levels") { Invocation(CreateScene, CreateScene.Input("$it/one")) }
+        check(FolderGroup.PAGES, File(context.project.rootDirectory, "screenplay"), "people") { Invocation(CreatePage, CreatePage.Input("$it/hero", "")) }
+        check(FolderGroup.SOUNDS, files, "sounds") { Invocation(AddResource, AddResource.Input(sound.path, "files/$it/hit.wav")) }
     }
 
     @Test

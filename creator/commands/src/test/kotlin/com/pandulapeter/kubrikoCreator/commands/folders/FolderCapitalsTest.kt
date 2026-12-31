@@ -138,6 +138,42 @@ class FolderCapitalsTest {
         assertEquals(null, CreateFile.apply(context, CreateFile.Input("lists/second.txt", "")).failure)
     }
 
+    /**
+     * Nothing tells of an empty folder made outside Kubriko Creator, so validating accepts what applying refuses.
+     */
+    @Test
+    fun aSceneAPageAndASoundFindAFolderMadeOutsideSinceTheLastScan() = runTest {
+        write("$FILES/scenes/main.json", "[]")
+        write("$FILES/music/hit.wav", "RIFF....WAVE")
+        write("screenplay/hero.md", "# Hero\n")
+        write("notes.md", "# Notes\n")
+        val context = context(documents = listOf("notes.md"))
+        context.audioFolders.refresh()
+        listOf("$FILES/scenes/Levels/Cave", "$FILES/Sounds", "screenplay/People").forEach { File(root, it).mkdirs() }
+        val source = File(root, "$FILES/music/hit.wav").path
+        suspend fun <I> assertRefused(folder: String, command: WriteCommand<I>, input: I) {
+            assertEquals(null, context.rejection(command, input), "${command.name} was refused before it looked on the disk.")
+            assertEquals(taken(folder), command.apply(context, input).failure, command.name)
+        }
+        assertRefused("Levels", CreateScene, CreateScene.Input("levels/1"))
+        assertRefused("Sounds", AddResource, AddResource.Input(source, "files/sounds/hit.wav"))
+        assertRefused("People", CreatePage, CreatePage.Input("people/villain", ""))
+        File(root, "$FILES/scenes/Worlds").mkdirs()
+        assertRefused("Worlds", RenameScene, RenameScene.Input("main", "worlds/main"))
+        File(root, "$FILES/scenes/Realms").mkdirs()
+        assertRefused("Realms", DuplicateScene, DuplicateScene.Input("main", "realms/main"))
+        File(root, "screenplay/Places").mkdirs()
+        assertRefused("Places", MovePage, MovePage.Input("hero", "places/hero"))
+        File(root, "screenplay/Plans").mkdirs()
+        assertRefused("Plans", AddDocumentToScreenplay, AddDocumentToScreenplay.Input("notes.md", "plans/notes"))
+        File(root, "$FILES/Effects").mkdirs()
+        assertRefused("Effects", RenameResource, RenameResource.Input("files/music/hit.wav", "files/effects/hit.wav"))
+        File(root, "$FILES/scenes/Deserts").mkdirs()
+        assertRefused("deserts", CreateFolder, CreateFolder.Input(FolderGroup.SCENES, "deserts"))
+        assertEquals(null, CreateScene.apply(context, CreateScene.Input("Levels/Cave/1")).failure)
+        assertEquals(null, CreateScene.restore(context, CreateScene.Input("levels/2")).failure)
+    }
+
     @Test
     fun aSoundGoesToTheFolderThatIsThereAndOneAddedByItsNameTakesItsSpelling() = runTest {
         write("$FILES/Sounds/hit.wav")

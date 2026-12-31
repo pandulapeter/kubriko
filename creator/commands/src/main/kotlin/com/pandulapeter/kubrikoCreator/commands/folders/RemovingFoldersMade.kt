@@ -25,13 +25,19 @@ import kotlinx.coroutines.withContext
 
 /**
  * Makes [change], which puts something of [group] in [folder], whose undo also deletes the folders that were made for it,
- * as long as nothing else is in them.
+ * as long as nothing else is in them. Which are there is looked up on the disk ([refreshFolders]).
+ *
+ * @param isRestoring Whether [folder] may be named like one that is there but for its capitals, as what undoing puts back may be.
  */
-internal suspend fun CommandContext.removingFoldersMade(group: FolderGroup, folder: String, change: suspend () -> Applied): Applied {
+internal suspend fun CommandContext.removingFoldersMade(group: FolderGroup, folder: String, isRestoring: Boolean = false, change: suspend () -> Applied): Applied {
     val wanted = if (folder.isEmpty()) emptySet() else setOf(folder).withParents()
+    if (wanted.isNotEmpty()) refreshFolders(group)
+    if (!isRestoring && group.folderedKind == null) validateFolderToMake(group, folder)?.let { return Applied.failed(it) }
     val existing = if (wanted.isEmpty()) emptySet() else knownFoldersOf(group).mapTo(HashSet()) { it.lowercase() }
     val made = wanted.filter { it.lowercase() !in existing }
     val applied = change()
+    // A Scene's or page's store knows the folders it made for it, while a sound is a file like any other.
+    if (made.isNotEmpty() && group.isAudio) refreshFolders(group)
     val inverse = applied.inverse
     if (made.isEmpty() || inverse == null || applied.isUnchanged) return applied
     val removing = Invocation(RemoveEmptyFolders, RemoveEmptyFolders.Input(group, made))
@@ -48,12 +54,9 @@ private suspend fun CommandContext.knownFoldersOf(group: FolderGroup): Set<Strin
  * [removingFoldersMade] for a [change] that puts a file at [path], from `composeResources`: only a sound's or music's
  * folders are real ones, and the ones it is put in are known at once, before the next resource scan.
  */
-internal suspend fun CommandContext.removingAudioFoldersMade(path: String, change: suspend () -> Applied): Applied {
+internal suspend fun CommandContext.removingAudioFoldersMade(path: String, isRestoring: Boolean = false, change: suspend () -> Applied): Applied {
     val group = ResourceKind.of(path)?.let(FolderGroup::of)?.takeIf { it.isAudio } ?: return change()
-    val folder = ResourceKind.audioFolderOf(path)
-    return removingFoldersMade(group, folder) {
-        change().also { applied -> if (applied.inverse != null && folder.isNotEmpty()) audioFolders.onCreated(folder) }
-    }
+    return removingFoldersMade(group, ResourceKind.audioFolderOf(path), isRestoring, change)
 }
 
 /**
@@ -76,7 +79,15 @@ internal object RemoveEmptyFolders : WriteCommand<RemoveEmptyFolders.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val topDown = input.paths.sortedBy { it.length }
-        if (input.isMaking) topDown.forEach { context.createFolder(input.group, it) } else topDown.asReversed().forEach { context.deleteFolder(input.group, it) }
+        if (input.isMaking) {
+            topDown.forEach { context.createFolder(input.group, it) }
+        } else {
+            context.refreshFolders(input.group)
+            topDown.asReversed().forEach { path ->
+                // Deleting a folder takes the empty ones in it along, which someone else may have made.
+                if (context.knownFoldersOf(input.group).none { it != path && FolderPaths.isWithin(it, path) }) context.deleteFolder(input.group, path)
+            }
+        }
         return Applied(inverse = Invocation(RemoveEmptyFolders, input.copy(isMaking = !input.isMaking)))
     }
 

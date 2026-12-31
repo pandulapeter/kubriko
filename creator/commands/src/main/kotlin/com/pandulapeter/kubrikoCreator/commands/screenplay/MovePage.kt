@@ -79,7 +79,7 @@ public object MovePage : WriteCommand<MovePage.Input> {
     private fun moveOf(from: String, to: String) = PathMove(PageNaming.pathOf(from), PageNaming.pathOf(to))
 
     override suspend fun restore(context: CommandContext, input: Input): Applied =
-        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.newPage)) { change(context, input, isFollowed = false) }
+        context.removingFoldersMade(FolderGroup.PAGES, PageNaming.folderOf(input.newPage), isRestoring = true) { change(context, input, isFollowed = false) }
 
     /**
      * @param isFollowed Whether the mentions of the page follow it, and its own images with it, rather than only

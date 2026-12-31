@@ -124,11 +124,15 @@ public class SceneStore(
         descriptions.all()
     }
 
-    private fun onWritten(name: String) = synchronized(indexLock) {
-        removedDuringWalk -= name
-        addedDuringWalk += name
-        knownNames = knownNames?.let { names -> if (names.binarySearch(name) >= 0) names else (names + name).sorted() }
-        FolderPaths.parentOf(name).takeIf { it.isNotEmpty() }?.let(folderIndex::onCreated)
+    private fun onWritten(name: String, file: File) {
+        synchronized(indexLock) {
+            removedDuringWalk -= name
+            addedDuringWalk += name
+            knownNames = knownNames?.let { names -> if (names.binarySearch(name) >= 0) names else (names + name).sorted() }
+        }
+        val folder = FolderPaths.parentOf(name)
+        // Another module's Scenes are in folders of its own.
+        if (folder.isNotEmpty() && file.startsWith(sceneDirectory)) folderIndex.onCreated(folder)
     }
 
     private fun onRemoved(name: String) = synchronized(indexLock) {
@@ -143,11 +147,17 @@ public class SceneStore(
      */
     public fun folders(): Set<String> = folderIndex.folders()
 
+    /**
+     * Finds the [folders] again, for what is about to make one. Blocks.
+     */
+    public fun refreshFolders(): Unit = folderIndex.refresh()
+
     @EditorMutation
     public fun createFolder(path: String) {
         ProjectRoot.requirePresent(rootDirectory)
-        if (File(sceneDirectory, path).mkdirs()) recordedChanges += SceneChange.FoldersChanged
-        folderIndex.onCreated(path)
+        val folder = File(sceneDirectory, path)
+        if (folder.mkdirs()) recordedChanges += SceneChange.FoldersChanged
+        if (folder.isDirectory) folderIndex.onCreated(path)
     }
 
     /**
@@ -183,7 +193,7 @@ public class SceneStore(
         ownWrites.record(source)
         ownWrites.record(target)
         onRemoved(oldName)
-        onWritten(newName)
+        onWritten(newName, target)
         recordedChanges += SceneChange.Moved(oldName, newName)
         return true
     }
@@ -267,7 +277,7 @@ public class SceneStore(
         writeText(file, text)
         ownWrites.record(file)
         cache[file] = CachedScene(text, file.length(), file.lastModified(), parse, actors).apply { parseNow() }
-        onWritten(name)
+        onWritten(name, file)
         return SceneChange.Written(name, isNew = existing == null)
     }
 

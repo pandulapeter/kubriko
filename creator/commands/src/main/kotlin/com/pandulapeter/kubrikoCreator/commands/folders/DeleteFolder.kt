@@ -72,6 +72,7 @@ public object DeleteFolder : DeletingCommand<DeleteFolder.Input> {
             return Applied(inverse = Invocation(CreateFolder, CreateFolder.Input(input.group, input.path)))
         }
         val contents = context.contentsOf(subject(input))
+        context.refreshFolders(input.group)
         val folders = (context.foldersOf(input.group).filter { FolderPaths.isWithin(it, input.path) } + input.path)
             .distinct()
             .sortedByDescending { it.count { character -> character == '/' } }
