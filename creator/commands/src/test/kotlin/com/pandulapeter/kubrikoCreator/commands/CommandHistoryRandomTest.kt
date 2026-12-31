@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeValue
+import com.pandulapeter.kubrikoCreator.actors.AudioFiles
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.Comparison
 import com.pandulapeter.kubrikoCreator.actors.ConditionDefinition
@@ -18,8 +19,10 @@ import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.NumberValue
 import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
+import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.code.CodeFile
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddProperty
@@ -42,6 +45,9 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.cast.CreateCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
+import com.pandulapeter.kubrikoCreator.commands.code.CreateFile
+import com.pandulapeter.kubrikoCreator.commands.code.DeleteFile
+import com.pandulapeter.kubrikoCreator.commands.code.RenameFile
 import com.pandulapeter.kubrikoCreator.commands.code.WriteCode
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
@@ -60,6 +66,7 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.SetKotlinUi
 import com.pandulapeter.kubrikoCreator.commands.project.SetDescription
+import com.pandulapeter.kubrikoCreator.commands.resources.AddResource
 import com.pandulapeter.kubrikoCreator.commands.resources.DeleteResource
 import com.pandulapeter.kubrikoCreator.commands.resources.DrawPixels
 import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
@@ -83,11 +90,17 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsState
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetActorsValues
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneSettings
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneValues
+import com.pandulapeter.kubrikoCreator.commands.screenplay.CreateDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.DeleteDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.EditDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.EditPage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.MoveDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
+import com.pandulapeter.kubrikoCreator.project.ProjectResource
+import com.pandulapeter.kubrikoCreator.project.ResourceGroup
+import com.pandulapeter.kubrikoCreator.project.ResourceScanner
 import com.pandulapeter.kubrikoCreator.project.withUnixLineBreaks
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
@@ -117,11 +130,29 @@ class CommandHistoryRandomTest {
      */
     private var namesBefore = emptyMap<String, String>()
 
+    /**
+     * What the last resource scan found, and the one before it.
+     */
+    private var scanned = emptyMap<ResourceGroup, List<ProjectResource>>()
+    private var scannedBefore = scanned
+    private val triedCommands = HashSet<String>()
+    private val madeCommands = HashSet<String>()
+
+    /**
+     * What is added to the project from elsewhere on the disk, by its extension.
+     */
+    private val addedFiles = testDirectory().let { directory ->
+        mapOf("wav" to "RIFF\u0000\u0000\u0000\u0000WAVEfmt ".toByteArray(), "mp3" to "ID3".toByteArray(), "png" to PixelImage(2, 2).toPng())
+            .mapValues { (extension, bytes) -> File(directory, "added.$extension").apply { writeBytes(bytes) }.path }
+    }
+
     @Test
     fun everyUndoAndRedoPutsEveryFileBackWhateverWasMadeBefore() = runTest(timeout = 2.hours) {
-        val seedCount = if (System.getenv("KUBRIKO_STRESS") == "1") STRESS_SEED_COUNT else SEED_COUNT
+        val isStress = System.getenv("KUBRIKO_STRESS") == "1"
+        val seedCount = if (isStress) STRESS_SEED_COUNT else SEED_COUNT
         val problems = (0 until seedCount).mapNotNull { seed -> walk(seed)?.let { "Seed $seed: $it" } }
         assertEquals("", problems.joinToString("\n\n"))
+        if (isStress) assertEquals(emptySet(), triedCommands - madeCommands, "These were refused every time.")
     }
 
     /**
@@ -154,6 +185,7 @@ class CommandHistoryRandomTest {
                     differences(states[position], context.contents())?.let { return "Following them changed $it\n${steps.joinToString("\n")}" }
                 }
             }
+            if (random.nextInt(4) == 0) scanned = scannedBefore
             val choice = if (beginning.isEmpty()) random.nextInt(20) else 0
             val problem = if (choice < 16) {
                 val invocation = beginning.removeFirstOrNull() ?: context.randomInvocation(random)
@@ -161,6 +193,8 @@ class CommandHistoryRandomTest {
                 val outcome = executor.execute(invocation)
                 val now = context.contents()
                 steps += "${invocation.commandName} ${invocation.input} -> ${if (outcome is CommandOutcome.Success) "made" else outcome}"
+                triedCommands += invocation.commandName
+                if (outcome is CommandOutcome.Success) madeCommands += invocation.commandName
                 val after = executor.history.value.undoable
                 if (outcome is CommandOutcome.Success && after !== before) {
                     madeCount++
@@ -190,6 +224,8 @@ class CommandHistoryRandomTest {
         val made = context.contents()
         differences(states[position], made)?.let { return "Following them at last changed $it\n${steps.joinToString("\n")}" }
         context.blockTypes!!.reload()
+        context.refreshKeptFiles()
+        context.documents.refresh(scanned[ResourceGroup.DOCUMENTS].orEmpty().map { it.relativePath })
         differences(made, context.contents())?.let { return "Reading the project again made other $it\n${steps.joinToString("\n")}" }
         while (executor.history.value.undoable.isNotEmpty()) {
             val name = executor.history.value.nextUndoCommandName
@@ -254,10 +290,14 @@ class CommandHistoryRandomTest {
     private suspend fun CommandContext.writtenContents(): Map<String, String> {
         blockTypes!!.awaitWrites()
         val root = project.rootDirectory
+        scannedBefore = scanned
+        scanned = scan(root)
         return root.walkTopDown().onEnter { it != File(root, ".kubriko/local") }.filter { it.isFile }.associate { it.relativeTo(root).invariantSeparatorsPath to it.readBytes().toString(Charsets.ISO_8859_1) } +
-            mapOf("the types" to blockTypes.types.value.toString(), "the other definitions" to blockTypes.model.value.definitions.toString()) +
+            mapOf("the types" to blockTypes.types.value.toString(), "the other definitions" to blockTypes.model.value.definitions.toString(), "the documents" to documents.paths().toString()) +
             FolderGroup.entries.associate { "the folders of $it" to foldersOf(it).sorted().toString() }
     }
+
+    private fun scan(root: File) = ResourceScanner.scan(root, hiddenDirectory = BlockTypeStore.open(root)?.generatedPath)
 
     private suspend fun TestScope.project(): CommandContext {
         val root = testDirectory()
@@ -272,15 +312,19 @@ class CommandHistoryRandomTest {
         listOf(CODE to "package game\r\n\nfun one() = 1\r\nfun two() = 2\nfun three() = 3\n", DOCUMENT to "# Notes\n\nOne.\r\nTwo.\nThree.\r\nFour.").forEach { (path, text) -> File(root, path).apply { parentFile.mkdirs() }.writeText(text) }
         File(root, SceneDescriptions.FILE).writeText("{\"descriptions\":{ \"two\": \"The cave.\",\r\n \"one\": \"\" }}")
         File(root, "screenplay").apply { mkdirs() }.resolve("mixed.md").writeText("# Mixed\r\n\nThe [Ant](../.kubriko/actors/Ant.json) waits.\r\nThe [Bat](../.kubriko/actors/Bat.json) flies.\n")
+        scanned = scan(root)
+        scannedBefore = scanned
         return commandContext(
             blockTypes = blockTypesController(repository = checkNotNull(BlockTypeStore.open(root))),
             rootDirectory = root,
             documents = listOf(DOCUMENT),
-            scannedSpriteFiles = { SpriteFiles(drawable.listFiles().orEmpty().associateBy { "drawable/${it.name}" }) },
+            scannedSpriteFiles = { SpriteFiles.of(scanned) },
+            scannedAudioFiles = { AudioFiles.of(scanned) },
+            scannedResources = { scanned },
         ).also {
             it.blockTypes!!.reload()
             it.screenplay.refresh()
-            it.spriteFolders.refresh()
+            it.refreshKeptFiles()
         }
     }
 
@@ -306,14 +350,14 @@ class CommandHistoryRandomTest {
         val castMember = types.cast.value.map { it.name }.pickOr("Smith")
         val folder = FOLDERS.pick()
         val number = random.nextInt(1, 9).toFloat()
-        val group = listOf(FolderGroup.SCENES, FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES, FolderGroup.PAGES, FolderGroup.SPRITES, FolderGroup.CUSTOM_EVENTS).pick()
+        val group = listOf(FolderGroup.SCENES, FolderGroup.ACTOR_TYPES, FolderGroup.MANAGER_TYPES, FolderGroup.PAGES, FolderGroup.SPRITES, FolderGroup.CUSTOM_EVENTS, FolderGroup.SOUNDS, FolderGroup.MUSIC).pick()
         val existingFolder = foldersOf(group).toList().pickOr("wild")
         val newProperty = when (random.nextInt(3)) {
             0 -> PropertyDefinition.Number(PROPERTIES.pick(), number)
             1 -> PropertyDefinition.ActorType(PROPERTIES.pick(), actorType)
             else -> PropertyDefinition.Text(PROPERTIES.pick(), "Hello {$property}")
         }
-        val block = when (random.nextInt(11)) {
+        val block = when (random.nextInt(12)) {
             0 -> BlockDefinition.AddActor(ActorTypeValue.Fixed(actorType))
             1 -> BlockDefinition.SetNumber(property, NumberValue.Fixed(number))
             2 -> BlockDefinition.SetNumber(property, NumberValue.Property(property))
@@ -323,12 +367,15 @@ class CommandHistoryRandomTest {
             6 -> BlockDefinition.CallBlock(CUSTOM_BLOCKS.pick())
             7, 8 -> BlockDefinition.CallBlock(kotlinFunctions.getValue(CALLED.pick()))
             9 -> BlockDefinition.If(ConditionDefinition.Number(property, Comparison.LESS_OR_EQUAL, NumberValue.Fixed(number)))
+            10 -> BlockDefinition.PlaySound(SoundValue.Fixed(audioFiles()!!.sounds.pickOr(SOUNDS.first())))
             else -> BlockDefinition.SendEvent(customEvent)
         }
         val eventIndex = definition?.events.orEmpty().indices.toList().pickOr(0)
         val blockIndex = definition?.events?.getOrNull(eventIndex)?.blocks.orEmpty().indices.toList().pickOr(0)
-        val writing = "# Page\n\nThe [$actorType](${"../".repeat(page.count { it == '/' } + 1)}.kubriko/actors/${types.actorType(actorType)?.folder?.ifEmpty { null }?.let { "$it/" }.orEmpty()}$actorType.json) waits $number times.\n"
-        return when (random.nextInt(65)) {
+        val file = files().pickOr(CODE)
+        val document = documents.paths().filter { it in DOCUMENTS }.pickOr(DOCUMENT)
+        val writing = "# Page\n\nThe [$actorType](${"../".repeat(page.count { it == '/' } + 1)}.kubriko/actors/${types.actorType(actorType)?.folder?.ifEmpty { null }?.let { "$it/" }.orEmpty()}$actorType.json) waits $number times.\n" + mentioning(page.count { it == '/' } + 1, listOf(file, document))
+        return when (random.nextInt(84)) {
             0, 1, 2 -> Invocation(CreateActorType, ActorTypeDefinition(ACTOR_TYPES.pick(), sprite = sprite.takeIf { random.nextBoolean() }).withFolder(folder))
             3, 4 -> Invocation(RenameActorType, RenameActorType.Input(actorType, ACTOR_TYPES.pick()))
             5 -> Invocation(DeleteActorType, DeleteActorType.Input(actorType))
@@ -383,15 +430,11 @@ class CommandHistoryRandomTest {
             }
             49 -> when (random.nextInt(4)) {
                 0 -> Invocation(DrawPixels, DrawPixels.Input(sprite, pixels = listOf(DrawPixels.DrawnPixel(random.nextInt(2), random.nextInt(2), 0xFF000000 + random.nextInt(4)))))
-                1 -> Invocation(RenameResource, RenameResource.Input(sprite, "drawable/${listOf("a", "b", "c").pick()}.png"))
+                1 -> Invocation(RenameResource, RenameResource.Input(sprite, "drawable/${listOf("a", "b", "c", "C").pick()}.png"))
                 2 -> Invocation(MoveSpriteToFolder, MoveSpriteToFolder.Input(sprite, folder))
                 else -> Invocation(DeleteResource, DeleteResource.Input(sprite))
             }
-            50 -> when (random.nextInt(3)) {
-                0 -> Invocation(CreateFolder, CreateFolder.Input(group, FOLDERS.pick().ifEmpty { "wild" }))
-                1 -> Invocation(MoveToFolder, MoveToFolder.Input(type, folder))
-                else -> Invocation(MoveFolder, MoveFolder.Input(group, existingFolder, folder))
-            }
+            50 -> Invocation(MoveToFolder, MoveToFolder.Input(type, folder))
             51, 52, 53 -> Invocation(MoveActor, MoveActor.Input(scene, chosenActors.pick(), number, -number))
             54 -> Invocation(SetActorValues, SetActorValues.Input(scene, chosenActors.pick(), y = number, name = "Boss".takeIf { random.nextBoolean() }))
             55 -> when (random.nextInt(3)) {
@@ -406,18 +449,49 @@ class CommandHistoryRandomTest {
                 else -> Invocation(MoveCustomEventToFolder, MoveCustomEventToFolder.Input(customEvent, folder))
             }
             60, 61 -> {
-                val known = File(project.rootDirectory, CODE).takeIf { it.isFile }?.readText()?.withUnixLineBreaks()
-                Invocation(WriteCode, WriteCode.Input(CODE, if (known != null && random.nextInt(6) == 0) null else withLinesEdited(known ?: "package game\n", random), known, hasWindowsLineBreaks = random.nextBoolean()))
+                val known = (codeFiles.read(file) as? CodeFile.Text)?.text
+                Invocation(WriteCode, WriteCode.Input(file, if (known != null && random.nextInt(6) == 0) null else withLinesEdited(known ?: "package game\n", random), known, hasWindowsLineBreaks = random.nextBoolean()))
             }
-            62 -> Invocation(EditDocument, EditDocument.Input(DOCUMENT, withLinesEdited(File(project.rootDirectory, DOCUMENT).readText().withUnixLineBreaks(), random)))
+            62 -> Invocation(EditDocument, EditDocument.Input(document, withLinesEdited(documents.read(document).orEmpty().withUnixLineBreaks(), random)))
             63, 64 -> {
                 val (owner, customBlock) = types.types.value.flatMap { declaring -> declaring.events.filter { it.type.isCustomBlock }.map { declaring.name to it.name!! } }.pickOr("Rules" to "hop")
                 Invocation(SetCustomBlockKotlinBody, SetCustomBlockKotlinBody.Input(owner, customBlock, isKotlin = random.nextInt(3) > 0))
             }
             57, 58 -> Invocation(SetKotlinUi, SetKotlinUi.Input(managerType, if (random.nextInt(4) == 0) "" else "Text(\"$number\")"))
-            else -> if (random.nextBoolean()) Invocation(RenameFolder, RenameFolder.Input(group, existingFolder, listOf("wild", "tame").pick())) else Invocation(DeleteFolder, DeleteFolder.Input(group, existingFolder))
+            in 65..79 -> randomFileInvocation(random, file, document)
+            80, 81 -> Invocation(CreateFolder, CreateFolder.Input(group, FOLDERS.pick().ifEmpty { "wild" }))
+            82, 83 -> Invocation(MoveFolder, MoveFolder.Input(group, existingFolder, (foldersOf(group) + "").toList().pick()))
+            else -> if (random.nextBoolean()) Invocation(RenameFolder, RenameFolder.Input(group, existingFolder, listOf("wild", "tame", "Wild").pick())) else Invocation(DeleteFolder, DeleteFolder.Input(group, existingFolder))
         }
     }
+
+    /**
+     * One that makes, moves, or deletes a whole file: one without a list of its own, a document, or a resource.
+     */
+    private fun CommandContext.randomFileInvocation(random: Random, file: String, document: String): Invocation<*> {
+        fun <T> List<T>.pick(): T = this[random.nextInt(size)]
+        val sound = scanned[ResourceGroup.SOUNDS].orEmpty().map { it.relativePath.substringAfter("composeResources/") }.ifEmpty { SOUNDS }.pick()
+        return when (random.nextInt(15)) {
+            0, 1, 2 -> Invocation(CreateFile, CreateFile.Input(FILES.pick(), "package game\n\nval number = ${random.nextInt(100)}\n"))
+            3, 4 -> Invocation(RenameFile, RenameFile.Input(file, FILES.filter { it.substringAfterLast('.') == file.substringAfterLast('.') }.pick()))
+            5, 6 -> DOCUMENTS.pick().let { Invocation(CreateDocument, CreateDocument.Input(it, "# Notes\n\n" + mentioning(it.count { it == '/' }, listOf(file, document)))) }
+            7, 8 -> Invocation(MoveDocument, MoveDocument.Input(document, DOCUMENTS.pick()))
+            9, 10, 11 -> (SOUNDS + SOUNDS.map { it.replace("wav", "mp3") } + SPRITES).pick().let { Invocation(AddResource, AddResource.Input(addedFiles.getValue(it.substringAfterLast('.')), it)) }
+            12 -> Invocation(RenameResource, RenameResource.Input(sound, SOUNDS.pick()))
+            13 -> Invocation(DeleteResource, DeleteResource.Input(sound))
+            else -> if (random.nextBoolean()) Invocation(DeleteFile, DeleteFile.Input(file)) else Invocation(DeleteDocument, DeleteDocument.Input(document))
+        }
+    }
+
+    /**
+     * The project's [FILES], as they are called on the disk.
+     */
+    private fun files() = scanned.values.flatten().map { it.relativePath }.filter { it in FILES }
+
+    /**
+     * A line linking to [paths], from a file [depth] folders deep.
+     */
+    private fun mentioning(depth: Int, paths: List<String>) = paths.joinToString(" and ", prefix = "See ", postfix = ".\n") { "[${it.substringAfterLast('/')}](${"../".repeat(depth)}$it)" }
 
     /**
      * [text] with some of its lines changed, removed, or followed by another.
@@ -469,10 +543,20 @@ class CommandHistoryRandomTest {
         val PROPERTIES = listOf("speed", "pace", "prey")
         val CUSTOM_BLOCKS = listOf("hop", "spin")
         val STATES = listOf("calm", "angry", "tired")
-        val SCENES = listOf("one", "two", "three", "wild/one", "wild/two", "tame/one")
-        val PAGES = listOf("hero", "wild/hero", "tame/villain")
+        val SCENES = listOf("one", "two", "three", "wild/one", "wild/two", "tame/one", "Wild/one")
+        val PAGES = listOf("hero", "wild/hero", "tame/villain", "Wild/hero")
         val MEMBERS = listOf("Smith", "Baker")
         val CUSTOM_EVENTS = listOf("Hit", "Miss")
-        val FOLDERS = listOf("", "wild", "tame", "wild/tame")
+
+        /**
+         * Two of them differ only in capital letters, which Windows and macOS take for one.
+         */
+        val FOLDERS = listOf("", "wild", "tame", "wild/tame", "Wild")
+        val FILES = pathsInFolders("src/commonMain/kotlin/game", "Loop.kt", "loop.kt") + pathsInFolders("docs", "list.json")
+        val DOCUMENTS = pathsInFolders("docs", "notes.md", "Notes.md")
+        val SOUNDS = pathsInFolders("files", "horn.wav", "Horn.wav") + "files/sounds/horn.wav"
+        val SPRITES = listOf("drawable/a.png", "drawable/c.png", "drawable/C.png")
+
+        fun pathsInFolders(parent: String, vararg names: String) = FOLDERS.flatMap { folder -> names.map { name -> listOf(parent, folder, name).filter { it.isNotEmpty() }.joinToString("/") } }
     }
 }
