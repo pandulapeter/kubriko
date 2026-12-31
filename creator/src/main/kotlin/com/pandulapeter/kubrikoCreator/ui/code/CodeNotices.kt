@@ -27,7 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.unit.dp
-import com.pandulapeter.kubrikoCreator.template.LineDiff
+import com.pandulapeter.kubrikoCreator.project.LineDiff
 import com.pandulapeter.kubrikoCreator.ui.DiffLines
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.action_dont_save

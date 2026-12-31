@@ -7,10 +7,10 @@
  * If a copy of the MPL was not distributed with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  */
-package com.pandulapeter.kubrikoCreator.template
+package com.pandulapeter.kubrikoCreator.project
 
-import com.pandulapeter.kubrikoCreator.template.LineDiff.Kind
-import com.pandulapeter.kubrikoCreator.template.LineDiff.Line
+import com.pandulapeter.kubrikoCreator.project.LineDiff.Kind
+import com.pandulapeter.kubrikoCreator.project.LineDiff.Line
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

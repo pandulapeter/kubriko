@@ -7,16 +7,14 @@
  * If a copy of the MPL was not distributed with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  */
-package com.pandulapeter.kubrikoCreator.ui.screenplay
-
-import com.pandulapeter.kubrikoCreator.template.LineDiff
+package com.pandulapeter.kubrikoCreator.project
 
 /**
  * The line of [new] each line of [old] is, or -1 for one that is gone, in the order of both. The lines between what the two
  * start and end with alike are compared one by one, or by the lines each has only once and what is next to those if there
  * are too many to ([LineDiff.isSmallEnough]).
  */
-internal fun keptLines(old: List<String>, new: List<String>): IntArray {
+public fun keptLines(old: List<String>, new: List<String>): IntArray {
     val shortest = minOf(old.size, new.size)
     var head = 0
     while (head < shortest && old[head] == new[head]) head++
@@ -30,8 +28,8 @@ internal fun keptLines(old: List<String>, new: List<String>): IntArray {
         }
     }
     if (head + tail >= shortest) return kept
-    val before = old.subList(head, old.size - tail).joinToString("\n")
-    val after = new.subList(head, new.size - tail).joinToString("\n")
+    val before = old.subList(head, old.size - tail)
+    val after = new.subList(head, new.size - tail)
     if (!LineDiff.isSmallEnough(before, after)) {
         keepUniqueLines(old, new, kept, head, oldEnd = old.size - tail, newEnd = new.size - tail)
         return kept

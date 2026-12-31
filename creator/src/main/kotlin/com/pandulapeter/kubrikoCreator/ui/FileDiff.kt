@@ -16,7 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
-import com.pandulapeter.kubrikoCreator.template.LineDiff
+import com.pandulapeter.kubrikoCreator.project.LineDiff
 import com.pandulapeter.kubrikoCreator.template.ProposedFileChange
 import kubriko.creator.generated.resources.Res
 import kubriko.creator.generated.resources.diff_too_large

@@ -24,7 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import com.pandulapeter.kubrikoCreator.template.LineDiff
+import com.pandulapeter.kubrikoCreator.project.LineDiff
 
 /**
  * The [lines] of a diff, removed ones and added ones marked, and each null among them (lines left out) as an ellipsis.

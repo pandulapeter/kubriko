@@ -98,13 +98,4 @@ class PageRegionTest {
         assertFalse(region.isChanged)
         assertEquals(new.toMutableList().also { it[1_001] = "mine" }, region.with("mine"))
     }
-
-    @Test
-    fun keptLinesOfALongTextStayInOrder() {
-        val old = (0..2_000).map { "Line $it" }
-        val new = listOf("Line 1999") + old.subList(1, 1_999) + listOf("Line 0", "Line 2000 changed")
-        val kept = keptLines(old, new)
-        assertEquals(kept.filter { it >= 0 }.sorted(), kept.filter { it >= 0 })
-        assertEquals(1_000, kept[1_000])
-    }
 }

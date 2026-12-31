@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.myBlocks.MyBlock
 import com.pandulapeter.kubrikoCreator.myBlocks.MyBlocks
-import com.pandulapeter.kubrikoCreator.template.LineDiff
+import com.pandulapeter.kubrikoCreator.project.LineDiff
 import com.pandulapeter.kubrikoCreator.ui.DiffLines
 import com.pandulapeter.kubrikoCreator.ui.components.CreatorDialog
 import com.pandulapeter.kubrikoCreator.ui.components.FieldErrorText

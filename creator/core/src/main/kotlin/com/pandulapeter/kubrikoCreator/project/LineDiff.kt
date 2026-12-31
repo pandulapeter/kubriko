@@ -7,7 +7,7 @@
  * If a copy of the MPL was not distributed with this file, You can obtain one at
  * https://mozilla.org/MPL/2.0/.
  */
-package com.pandulapeter.kubrikoCreator.template
+package com.pandulapeter.kubrikoCreator.project
 
 import kotlin.math.abs
 
@@ -46,13 +46,15 @@ public object LineDiff {
     public fun isSmallEnough(before: String, after: String): Boolean =
         before.lineSequence().count() + after.lineSequence().count() <= MAXIMUM_LINES
 
+    internal fun isSmallEnough(before: List<String>, after: List<String>): Boolean = before.size + after.size <= MAXIMUM_LINES
+
     /**
      * Every line of [before] and [after], each one marked as kept, removed, or added (a longest common subsequence, which
      * is plenty for the small template files it shows).
      */
-    public fun of(before: String, after: String): List<Line> {
-        val old = before.lines()
-        val new = after.lines()
+    public fun of(before: String, after: String): List<Line> = of(before.lines(), after.lines())
+
+    internal fun of(old: List<String>, new: List<String>): List<Line> {
         val common = Array(old.size + 1) { IntArray(new.size + 1) }
         for (i in old.indices.reversed()) {
             for (j in new.indices.reversed()) {

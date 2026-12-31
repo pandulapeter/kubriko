@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.screenplay
 
+import com.pandulapeter.kubrikoCreator.project.keptLines
 import com.pandulapeter.kubrikoCreator.screenplay.PageChunks
 
 /**

@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.screenplay
 
+import com.pandulapeter.kubrikoCreator.project.keptLines
+
 /**
  * The page [base] with both what was changed in it here ([mine]) and elsewhere ([theirs]), by their lines. Where both
  * changed the same lines, both are kept, [theirs] first. Every text has `\n` line breaks.
