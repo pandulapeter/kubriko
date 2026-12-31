@@ -144,7 +144,7 @@ class LongSessionRetentionTest {
                 scene.renderFrames(3)
                 visit++
             }
-            val retained = visits.countRetained()
+            val retained = visits.countRetained(expected = 4)
             assertTrue(retained <= 4, "$retained of ${visits.size} modifiers and insets of viewports that left are still reachable")
         } finally {
             scene.close()
@@ -191,7 +191,7 @@ class LongSessionRetentionTest {
         try {
             val random = Random(11)
             val instances = List(500) { playInstance(scene, { shown = it }, random) }
-            val retained = instances.countRetained()
+            val retained = instances.countRetained(expected = 2)
             assertTrue(retained <= 2, "$retained of 500 disposed instances are still reachable")
         } finally {
             scene.close()

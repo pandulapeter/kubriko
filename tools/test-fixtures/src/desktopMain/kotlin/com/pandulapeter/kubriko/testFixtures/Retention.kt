@@ -13,7 +13,8 @@ import java.lang.ref.WeakReference
 
 /**
  * How many of these objects are still reachable, after giving the garbage collector several chances to find that they aren't.
- * Nothing on the caller's own stack may hold them, so create them in a function of its own.
+ * It stops early once no more than [expected] are, so pass how many may stay. Nothing on the caller's own stack may hold them,
+ * so create them in a function of its own.
  */
 fun <T : Any> List<WeakReference<T>>.countRetained(expected: Int = 0): Int {
     repeat(20) {
