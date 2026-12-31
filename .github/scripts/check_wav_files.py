@@ -13,6 +13,7 @@ every version keeps only the first megabyte of a sound, decoded to 16 bits, both
 With paths it checks those files, without them every tracked WAV file; exits 1 on any finding.
 """
 
+import os
 import struct
 import subprocess
 import sys
@@ -59,8 +60,9 @@ def findings(paths):
 
 
 def tracked_wav_files():
+    """Every WAV file git tracks but those deleted from the disk, which a commit of something else leaves staged."""
     output = subprocess.run(["git", "ls-files", "-z"], check=True, capture_output=True, text=True).stdout
-    return [path for path in output.split("\0") if path.lower().endswith(".wav")]
+    return [path for path in output.split("\0") if path.lower().endswith(".wav") and os.path.exists(path)]
 
 
 def main():

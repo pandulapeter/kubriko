@@ -6,12 +6,16 @@
 # If a copy of the MPL was not distributed with this file, You can obtain one at
 # https://mozilla.org/MPL/2.0/.
 
+import contextlib
 import io
+import os
 import struct
+import subprocess
+import tempfile
 import unittest
 import wave
 
-from check_wav_files import problem
+from check_wav_files import findings, problem, tracked_wav_files
 
 
 def wav(sample_rate=48_000, channels=2, sample_width=2, frames=10):
@@ -46,6 +50,21 @@ class CheckWavFilesTest(unittest.TestCase):
     def test_what_is_no_wav_file_fails(self):
         self.assertIn("not a WAV file", problem(b"ID3"))
         self.assertIn("no format", problem(b"RIFF\0\0\0\0WAVE"))
+
+
+class TrackedWavFilesTest(unittest.TestCase):
+
+    def test_a_tracked_file_deleted_from_the_disk_is_left_out(self):
+        with tempfile.TemporaryDirectory() as folder, contextlib.chdir(folder):
+            environment = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
+            for name in ("kept.wav", "deleted.wav"):
+                with open(name, "wb") as file:
+                    file.write(wav())
+            subprocess.run(["git", "init", "--quiet"], check=True, env=environment)
+            subprocess.run(["git", "add", "."], check=True, env=environment)
+            os.remove("deleted.wav")
+            self.assertEqual(["kept.wav"], tracked_wav_files())
+            self.assertEqual([], findings(tracked_wav_files()))
 
 
 if __name__ == "__main__":
