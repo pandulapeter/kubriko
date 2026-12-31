@@ -137,6 +137,23 @@ class SeveralViewportsTest {
         }
     }
 
+    @Test
+    fun theGameGoesOnInOneWhileTheOtherIsCollapsed() {
+        val size = kubriko.get<ViewportManager>().size
+        var secondSize by mutableStateOf(50)
+        show({
+            Viewport(size = 300)
+            Viewport(size = secondSize)
+        }) {
+            renderUntil { size.value.width == 50f && runtime > 0L }
+            secondSize = 0
+            renderUntil { size.value.width == 300f }
+            val start = runtime
+            render(50)
+            assertEquals(50 * FRAME_TIME, runtime - start, "Game time in 50 frames")
+        }
+    }
+
     private class Window : LifecycleOwner {
         override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
     }

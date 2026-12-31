@@ -13,7 +13,8 @@ import androidx.compose.ui.geometry.Size
 
 /**
  * The `KubrikoViewport`s showing one instance: their frames move one [timeline] on, and the instance's size is that of
- * the one that changed last. Their focus goes on to [ViewportFocus]. Only touched from the UI thread.
+ * the one that changed last, among those that have an area while any does. Their focus goes on to [ViewportFocus]. Only
+ * touched from the UI thread.
  *
  * @param focus The focus of the instance's StateManager.
  * @param updateSize Receives the width and the height of the instance's viewport in pixels.
@@ -44,8 +45,7 @@ internal class AttachedViewports(
         }
         focus.detach(viewport)
         if (viewportGivingSize === viewport) {
-            viewportGivingSize = viewports.lastOrNull { it.size?.isEmpty() == false } ?: viewports.lastOrNull { it.size != null }
-            viewportGivingSize?.size?.let { updateSize(it.width, it.height) }
+            applySize()
         }
     }
 
@@ -55,8 +55,12 @@ internal class AttachedViewports(
         viewport.size = Size(width, height)
         if (viewports.remove(viewport)) {
             viewports.add(viewport)
+            applySize()
         }
-        viewportGivingSize = viewport
-        updateSize(width, height)
+    }
+
+    private fun applySize() {
+        viewportGivingSize = viewports.lastOrNull { it.size?.isEmpty() == false } ?: viewports.lastOrNull { it.size != null }
+        viewportGivingSize?.size?.let { updateSize(it.width, it.height) }
     }
 }

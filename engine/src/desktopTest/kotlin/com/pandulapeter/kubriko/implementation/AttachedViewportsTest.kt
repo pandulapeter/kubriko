@@ -41,7 +41,7 @@ class AttachedViewportsTest {
         attachedViewports.onSizeChanged(second, 200f, 200f)
         attachedViewports.onSizeChanged(first, 100f, 100f)
         attachedViewports.onSizeChanged(collapsed, 0f, 0f)
-        assertEquals(Size.Zero, size)
+        assertEquals(Size(100f, 100f), size)
         attachedViewports.onSizeChanged(last, 400f, 400f)
 
         attachedViewports.detach(last)
@@ -49,6 +49,33 @@ class AttachedViewportsTest {
         attachedViewports.detach(second)
         assertEquals(Size(100f, 100f), size)
         attachedViewports.detach(first)
+        assertEquals(Size.Zero, size)
+    }
+
+    @Test
+    fun aViewportThatHasLeftNoLongerGivesTheSize() {
+        val (first, second) = List(2) { attach() }
+        attachedViewports.onSizeChanged(second, 200f, 200f)
+        attachedViewports.onSizeChanged(first, 100f, 100f)
+
+        attachedViewports.detach(second)
+        attachedViewports.onSizeChanged(second, 300f, 300f)
+        assertEquals(Size(100f, 100f), size)
+    }
+
+    @Test
+    fun aViewportThatCollapsesLeavesTheSizeToAnother() {
+        val (first, second) = List(2) { attach() }
+        attachedViewports.onSizeChanged(first, 100f, 100f)
+        attachedViewports.onSizeChanged(second, 200f, 200f)
+
+        attachedViewports.onSizeChanged(second, 200f, 0f)
+        assertEquals(Size(100f, 100f), size)
+        attachedViewports.onSizeChanged(second, 300f, 300f)
+        assertEquals(Size(300f, 300f), size)
+        attachedViewports.onSizeChanged(first, 0f, 0f)
+        assertEquals(Size(300f, 300f), size)
+        attachedViewports.onSizeChanged(second, 0f, 0f)
         assertEquals(Size.Zero, size)
     }
 
@@ -85,6 +112,12 @@ class AttachedViewportsTest {
         val subject = AttachedViewports(focus, updateSize = { width, height -> actualSize = Size(width, height) })
         var expectedSize = Size.Zero
         var sizeGiver: ViewportModel? = null
+
+        fun chooseSizeGiver(models: List<ViewportModel>) {
+            val sized = models.filter { it.instance === this && it.size != null }
+            sizeGiver = sized.filter { it.size != Size.Zero }.ifEmpty { sized }.maxByOrNull { it.sizeChangedAtStep }
+            sizeGiver?.let { expectedSize = it.size!! }
+        }
     }
 
     /** Two instances sharing one focus, as they do when they share a StateManager. */
@@ -111,11 +144,7 @@ class AttachedViewportsTest {
                         if (models.all { it.isFocused != null }) {
                             expectedFocus = models.any { it.isFocused == true }
                         }
-                        if (instance.sizeGiver === model) {
-                            val sized = models.filter { it.instance === instance && it.size != null }
-                            instance.sizeGiver = sized.filter { it.size != Size.Zero }.ifEmpty { sized }.maxByOrNull { it.sizeChangedAtStep }
-                            instance.sizeGiver?.let { instance.expectedSize = it.size!! }
-                        }
+                        if (instance.sizeGiver === model) instance.chooseSizeGiver(models)
                     }
 
                     2 -> {
@@ -128,8 +157,7 @@ class AttachedViewportsTest {
                         subject.onSizeChanged(model.viewport, size.width, size.height)
                         model.size = size
                         model.sizeChangedAtStep = step
-                        instance.sizeGiver = model
-                        instance.expectedSize = size
+                        instance.chooseSizeGiver(models)
                     }
                 }
             }

@@ -40,7 +40,7 @@ sealed class ViewportManager(
     /**
      * The actual size of the viewport on the screen in pixels.
      * With several `KubrikoViewport`s showing this instance, it is the size of the one that changed last; once that one
-     * leaves composition, the size of one still shown.
+     * leaves composition or has no area anymore, the size of another one still shown.
      */
     abstract val size: StateFlow<Size>
 
