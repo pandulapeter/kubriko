@@ -82,9 +82,12 @@ public data class Invocation<I>(
 
     /**
      * This as a step of the history, which finds what its undo left, whatever the user saw when asking for it. What it puts back
-     * was there in [model].
+     * was there in [model], where its Blocks may not have followed the latest renames yet.
      */
-    internal fun restoring(model: ProjectModel) = copy(isRestoring = true, asked = null, renameCount = model.wordHistory.renamed.size)
+    internal fun restoring(model: ProjectModel): Invocation<I> {
+        val step = copy(isRestoring = true, asked = null, renameCount = model.wordHistory.renamed.size)
+        return model.wordHistory.renamingGone()?.let(step::withNames)?.takeIf { it.input != input } ?: step
+    }
 
     /**
      * This putting back Blocks that call the hand-written functions they called, whatever those are called now.

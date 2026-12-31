@@ -76,13 +76,27 @@ public data class KotlinWordHistory(
 
     /**
      * What calls the words what they are called now where they are named as when the first [count] of [renamed] had been seen, or
-     * null when none was since.
+     * null when none was since. One that is gone since, while one like it is back under the old name, is called by that.
      */
     public fun renamingSince(count: Int): NameTransform? = renamed.drop(count).ifEmpty { null }?.let { later ->
-        NameTransform { use ->
-            val isWord = KotlinWord.isNamedBy(use.name) && (use.kind == NamedKind.CUSTOM_BLOCK || use.kind == NamedKind.CUSTOM_EVENT)
-            if (isWord) later.fold(use.name) { name, renames -> renames[name] ?: name } else use.name
+        val known = words.associateBy { it.name }
+        renamingWords { old ->
+            val new = later.fold(old) { name, renames -> renames[name] ?: name }
+            if (known[new]?.isGone == true && known[old]?.takeIf { !it.isGone }?.shape == known[new]?.shape) old else new
         }
+    }
+
+    /**
+     * What calls the words that aren't there by their old names any more what they are called now, as their Blocks soon will
+     * ([followedIn]), or null when none was renamed.
+     */
+    public fun renamingGone(): NameTransform? = renames.ifEmpty { null }?.let {
+        val current = words.filterNot { it.isGone }.mapTo(HashSet()) { it.name }
+        renamingWords { currentNameOf(it, current) }
+    }
+
+    private fun renamingWords(nameOf: (String) -> String) = NameTransform { use ->
+        if (KotlinWord.isNamedBy(use.name) && (use.kind == NamedKind.CUSTOM_BLOCK || use.kind == NamedKind.CUSTOM_EVENT)) nameOf(use.name) else use.name
     }
 
     /**

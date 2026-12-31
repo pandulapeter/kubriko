@@ -101,6 +101,8 @@ class KotlinWordHistoryTest {
         assertEquals(listOf("hum", "a"), callsAfter(hum, hum + new, hum, hum.renamed("b", "a")), "A new one had the name between.")
         assertEquals(listOf("a", "b"), callsAfter(hum, hum + new, since = 1), "It called the new one.")
         assertEquals(listOf("a", "b"), callsAfter(hum, both), "It is back.")
+        assertEquals(listOf("a", "b"), callsAfter(hum, hum + a, both), "It is back beside the renamed one, which went then.")
+        assertEquals(listOf("hum", "b"), callsAfter(hum, hum + new, listOf(b, new)), "It is gone, and another has its name.")
         assertEquals(listOf("a", "b"), callsAfter(listOf(a.copy(sentence = "Bow"), b.copy(sentence = "Act"))), "At once, their sentences may be what was swapped.")
     }
 

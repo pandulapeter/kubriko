@@ -135,6 +135,21 @@ class FollowKotlinWordsTest {
     }
 
     @Test
+    fun aStepMadeBeforeTheBlocksFollowedARenameFollowsItToo() = runTest {
+        val blockTypes = blockTypesController(repository = repository)
+        blockTypes.reload()
+        val commands = CommandExecutor(commandContext(blockTypes = blockTypes), testScope())
+        val hum = sing.copy(qualifiedName = "game.hum")
+        repository.words = listOf(hum)
+        blockTypes.reload()
+        commands.dispatch(Invocation(RemoveBlock, RemoveBlock.Input("Ball", eventIndex = 0, blockIndex = 0)))
+        repository.words = listOf(hum, sing.copy(sentence = "Shout"))
+        blockTypes.reload()
+        assertIs<CommandOutcome.Success>(commands.step(isUndo = true))
+        assertEquals(typeCalling("Ball", "game.hum"), blockTypes["Ball"])
+    }
+
+    @Test
     fun aFunctionThatIsGoneIsReportedByItsLastSentence() = runTest {
         val context = contextAfter(emptyList())
         assertFalse(FollowKotlinWords.isNeeded(context))

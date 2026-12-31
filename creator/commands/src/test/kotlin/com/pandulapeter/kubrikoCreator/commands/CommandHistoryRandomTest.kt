@@ -112,6 +112,10 @@ import kotlin.time.Duration.Companion.hours
  * `KUBRIKO_STRESS=1` runs many more seeds.
  */
 class CommandHistoryRandomTest {
+    /**
+     * What the Kotlin functions were called before the last rename, as the Blocks call them until they follow it.
+     */
+    private var namesBefore = emptyMap<String, String>()
 
     @Test
     fun everyUndoAndRedoPutsEveryFileBackWhateverWasMadeBefore() = runTest(timeout = 2.hours) {
@@ -132,11 +136,21 @@ class CommandHistoryRandomTest {
         val steps = ArrayList<String>()
         var madeCount = 0
         val beginning = ArrayDeque(BEGINNING)
+        var isFollowing = true
         while (madeCount < COMMAND_COUNT) {
-            if (beginning.isEmpty() && random.nextInt(12) == 0) {
-                repeat(random.nextInt(1, 4)) {
+            if (!isFollowing && random.nextInt(4) == 0) {
+                isFollowing = true
+                executor.followKotlinFunctions()
+                steps += "The Blocks followed."
+                differences(states[position], context.contents())?.let { return "Following them late changed $it\n${steps.joinToString("\n")}" }
+            }
+            if (isFollowing && beginning.isEmpty() && random.nextInt(12) == 0) {
+                val renameCount = random.nextInt(1, 4)
+                repeat(renameCount) { index ->
                     steps += "The Kotlin functions became ${context.renameKotlinFunction(random)}."
-                    executor.followKotlinFunctions()
+                    // The Blocks follow a while after the last one, and more may be done until then.
+                    isFollowing = index < renameCount - 1 || random.nextBoolean()
+                    if (isFollowing) executor.followKotlinFunctions()
                     differences(states[position], context.contents())?.let { return "Following them changed $it\n${steps.joinToString("\n")}" }
                 }
             }
@@ -161,7 +175,7 @@ class CommandHistoryRandomTest {
                 val isUndo = choice < 19
                 val name = executor.history.value.run { if (isUndo) nextUndoCommandName else nextRedoCommandName }
                 val outcome = executor.step(isUndo)
-                executor.followKotlinFunctions()
+                if (isFollowing) executor.followKotlinFunctions()
                 if (outcome != null) steps += "${if (isUndo) "Undo" else "Redo"} $name -> ${if (outcome is CommandOutcome.Success) "made" else outcome}"
                 if (outcome == null) {
                     null
@@ -172,7 +186,9 @@ class CommandHistoryRandomTest {
             }
             if (problem != null) return "$problem\n${steps.joinToString("\n")}"
         }
+        executor.followKotlinFunctions()
         val made = context.contents()
+        differences(states[position], made)?.let { return "Following them at last changed $it\n${steps.joinToString("\n")}" }
         context.blockTypes!!.reload()
         differences(made, context.contents())?.let { return "Reading the project again made other $it\n${steps.joinToString("\n")}" }
         while (executor.history.value.undoable.isNotEmpty()) {
@@ -194,7 +210,8 @@ class CommandHistoryRandomTest {
      * @return The names of the functions, by their sentences.
      */
     private suspend fun CommandContext.renameKotlinFunction(random: Random): Map<String, String> {
-        val names = kotlinFunctions.toMutableMap()
+        namesBefore = kotlinFunctions
+        val names = namesBefore.toMutableMap()
         if (UNCALLED in names && random.nextInt(3) == 0) names -= UNCALLED else names[(CALLED + UNCALLED).random(random)] = (FUNCTIONS - names.values.toSet()).random(random)
         declareKotlinFunctions(project.rootDirectory, names)
         blockTypes!!.reload()
@@ -213,8 +230,11 @@ class CommandHistoryRandomTest {
         if (FollowKotlinWords.isNeeded(context)) assertIs<CommandOutcome.Success>(execute(Invocation(FollowKotlinWords, NoInput)))
     }
 
+    /**
+     * Without the generated code when either is from before the Blocks followed a rename, as it calls nothing that is gone.
+     */
     private fun differences(expected: Map<String, String>, found: Map<String, String>): String? = (expected.keys + found.keys)
-        .filter { expected[it] != found[it] }
+        .filter { expected[it] != found[it] && (GENERATED !in it || listOf(expected, found).all { contents -> contents.keys.any { path -> GENERATED in path } }) }
         .ifEmpty { null }
         ?.joinToString("\n") { "$it, expected\n${expected[it]}\nbut found\n${found[it]}" }
 
@@ -223,10 +243,11 @@ class CommandHistoryRandomTest {
      * the checksums of the generated files are made with, and their imports in order of.
      */
     private suspend fun CommandContext.contents(): Map<String, String> {
-        val sentences = kotlinFunctions.entries.associate { (sentence, name) -> name.substringAfter('.') to sentence }
-        return (writtenContents() - WORDS).mapValues { (path, text) ->
+        val isBehind = FollowKotlinWords.isNeeded(this)
+        val sentences = (if (isBehind) namesBefore.entries + kotlinFunctions.entries else kotlinFunctions.entries).associate { (sentence, name) -> name.substringAfter('.') to sentence }
+        return (writtenContents() - WORDS).filterKeys { !isBehind || GENERATED !in it }.mapValues { (path, text) ->
             val named = text.replace(FUNCTION_NAME) { sentences[it.value] ?: it.value }.replace(CHECKSUM, "")
-            if ("/generated/" in path) named.split('\n').partition { it.startsWith("import ") }.let { (imports, others) -> imports.sorted() + others }.joinToString("\n") else named
+            if (GENERATED in path) named.split('\n').partition { it.startsWith("import ") }.let { (imports, others) -> imports.sorted() + others }.joinToString("\n") else named
         }
     }
 
@@ -421,6 +442,7 @@ class CommandHistoryRandomTest {
         val FUNCTION_NAME = Regex("sing\\d")
         val CALLED = listOf("Sing", "Shout")
         const val UNCALLED = "Rest"
+        const val GENERATED = "/generated/"
         val CHECKSUM = Regex("Checksum: [0-9a-f]+")
         const val STATE_BY_HAND = """{ "body": {"position": {"x":3, "y":4.50, "z":1}} }"""
 
