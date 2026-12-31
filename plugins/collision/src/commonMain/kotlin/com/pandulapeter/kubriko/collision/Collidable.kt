@@ -24,7 +24,8 @@ interface Collidable : Positionable {
      * mask's [CollisionMask.position] too, and one that rotates or changes size the mask's rotation or size.
      *
      * It is read on every tick, so it should return a mask that is kept rather than build a new one. It may return another one while the
-     * actor is in the scene, which collisions are detected with from the next tick on.
+     * actor is in the scene. Collisions are detected with that one from the next tick of the [CollisionManager] on. If it is replaced during
+     * such a tick, by a [CollisionDetector] that was told of a collision, the detectors told after that one may still miss it.
      */
     val collisionMask: CollisionMask
 }

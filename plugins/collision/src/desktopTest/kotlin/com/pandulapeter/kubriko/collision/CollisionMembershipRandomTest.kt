@@ -146,9 +146,17 @@ class CollisionMembershipRandomTest {
                 if (areMasksReplaced) masked.random(random).let { it.collisionMask = newMask() }
                 instances.shuffled(random).forEach { instance ->
                     val scene = instance.scene
+                    // Those that got another mask during the tick, which the detectors told later may or may not go by already.
+                    val changed = mutableListOf<Collidable>()
                     detectors.forEach { detector ->
                         detector.reports.clear()
                         detector.reaction = { reported ->
+                            if (areMasksReplaced && random.nextInt(4) == 0) {
+                                masked.random(random).let {
+                                    it.collisionMask = newMask()
+                                    changed += it
+                                }
+                            }
                             if (random.nextInt(4) == 0) {
                                 when (random.nextInt(4)) {
                                     0 -> instance.real.actorManager.remove(detector)
@@ -163,11 +171,12 @@ class CollisionMembershipRandomTest {
                         }
                     }
                     instance.real.tick()
-                    detectors.forEach { detector ->
+                    fun List<List<Collidable>>.withoutChanged() = map { reported -> reported.filter { actor -> changed.none { it === actor } } }.filter { it.isNotEmpty() }
+                    detectors.filter { detector -> changed.none { it === detector } }.forEach { detector ->
                         val expected = if (scene.none { it === detector }) emptyList() else detector.collidableTypes.map { type ->
                             scene.filterIsInstance<Collidable>().filter { it !== detector && type.isInstance(it) && detector.isCollidingWith(it) }
-                        }.filter { it.isNotEmpty() }
-                        assertEquals(expected.names(), detector.reports.names(), "$name: what $detector heard of")
+                        }
+                        assertEquals(expected.withoutChanged().names(), detector.reports.withoutChanged().names(), "$name: what $detector heard of")
                     }
                     instance.awaitLists("$name, after the callbacks")
                 }
