@@ -91,11 +91,6 @@ internal inline fun validateNewActorId(actorId: String, isTaken: (String) -> Boo
 }
 
 /**
- * [this] Scene's Actors with the one called [actorId] changed by [change].
- */
-internal fun List<SceneActorEntry>.withActorChanged(actorId: String, change: (SceneActorEntry) -> SceneActorEntry) = map { if (it.id == actorId) change(it) else it }
-
-/**
  * The Actor called [actorId] in a Scene a command has validated it in.
  */
 internal fun List<SceneActorEntry>.requireActor(actorId: String) = first { it.id == actorId }

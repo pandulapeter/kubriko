@@ -30,7 +30,9 @@ public object SetActorsState : WriteCommand<SetActorsState.Input> {
 
     override fun retainedBytes(input: Input): Long = input.actors.sumOf { retainedBytesOf(it.state) }
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingLayoutOf(input.scene) { change(context, input) }
+
+    private suspend fun change(context: CommandContext, input: Input): Applied {
         val previous = context.replaceStates(input.scene, input.actors)
         return Applied(inverse = Invocation(SetActorsState, input.copy(actors = previous)))
     }

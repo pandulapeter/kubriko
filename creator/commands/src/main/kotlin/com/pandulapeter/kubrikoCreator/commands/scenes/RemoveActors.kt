@@ -30,7 +30,9 @@ public object RemoveActors : WriteCommand<RemoveActors.Input> {
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingLayoutOf(input.scene) { change(context, input) }
+
+    private suspend fun change(context: CommandContext, input: Input): Applied {
         val removed = context.removeActors(input.scene, input.actorIds)
         return Applied(inverse = Invocation(RestoreActors, RestoreActors.Input(input.scene, removed)))
     }

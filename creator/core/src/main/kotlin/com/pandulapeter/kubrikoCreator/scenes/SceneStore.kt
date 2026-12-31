@@ -197,6 +197,13 @@ public class SceneStore(
     public fun read(name: String): String? = cached(name)?.text
 
     /**
+     * The text of the Scene [name] if it isn't what [write] would write for its Actors, or null if it is, or
+     * if there is no such file to read. Only a Scene written elsewhere is laid out again to tell, once, so callers run it
+     * off the main thread.
+     */
+    public fun textLaidOutElsewhere(name: String): String? = cached(name)?.takeIf { !it.isInOwnLayout }?.text
+
+    /**
      * The Actors of the Scene [name], or null if it doesn't exist or isn't a Scene file.
      */
     public fun actors(name: String): List<SceneActorEntry>? = cached(name)?.actors
@@ -280,7 +287,7 @@ public class SceneStore(
         val length: Long,
         val lastModified: Long,
         parse: (String) -> List<SceneActorEntry>,
-        knownActors: List<SceneActorEntry>? = null,
+        private val knownActors: List<SceneActorEntry>? = null,
     ) {
         private val parsed by lazy {
             knownActors?.let { Result.success(it) } ?: try {
@@ -299,6 +306,7 @@ public class SceneStore(
             )
         }
         val isValid by lazy { actors != null && problem == null }
+        val isInOwnLayout by lazy { knownActors != null || actors?.let { SceneDocument.format(it).withLineBreaksOf(text) } == text }
 
         /**
          * Parses the Scene and checks it now, off the main thread, so that validating a command there doesn't.

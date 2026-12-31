@@ -42,7 +42,9 @@ public object SetSceneSettings : WriteCommand<SetSceneSettings.Input> {
 
     override fun retainedBytes(input: Input): Long = 0
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingLayoutOf(input.scene) { change(context, input) }
+
+    private suspend fun change(context: CommandContext, input: Input): Applied {
         val actors = context.readScene(input.scene)
         val index = SceneSettingsState.indexIn(actors)
         val previous = actors.getOrNull(index)?.state

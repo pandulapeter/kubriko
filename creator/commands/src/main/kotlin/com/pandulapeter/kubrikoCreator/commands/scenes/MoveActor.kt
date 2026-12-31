@@ -35,11 +35,14 @@ public object MoveActor : WriteCommand<MoveActor.Input> {
 
     override fun retainedBytes(input: Input): Long = 0
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
-        val actors = context.readScene(input.scene)
-        val (x, y) = checkNotNull(SceneDocument.positionOf(actors.requireActor(input.actorId).state))
-        context.writeScene(input.scene, actors.withActorChanged(input.actorId) { it.copy(state = checkNotNull(SceneDocument.withPosition(it.state, input.x, input.y))) })
-        return Applied(inverse = Invocation(MoveActor, input.copy(x = x, y = y)))
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingLayoutOf(input.scene) { change(context, input) }
+
+    private suspend fun change(context: CommandContext, input: Input): Applied {
+        val state = context.readScene(input.scene).requireActor(input.actorId).state
+        val moved = SetActorsState.ActorState(input.actorId, checkNotNull(SceneDocument.withPosition(state, input.x, input.y)))
+        val previous = context.replaceStates(input.scene, listOf(moved)).single()
+        // The state as it was, since its position alone would leave the rest laid out as Kubriko Creator does.
+        return Applied(inverse = Invocation(SetActorState, SetActorState.Input(input.scene, input.actorId, previous.state)))
     }
 
     @Serializable

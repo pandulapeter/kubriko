@@ -32,7 +32,9 @@ public object SetActorValues : WriteCommand<SetActorValues.Input> {
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingLayoutOf(input.scene) { change(context, input) }
+
+    private suspend fun change(context: CommandContext, input: Input): Applied {
         val previous = context.changeActorValues(input.scene, listOf(input.changes)).single()
         return Applied(
             inverse = Invocation(SetActorState, SetActorState.Input(input.scene, input.actorId, previous.state)),

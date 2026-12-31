@@ -10,16 +10,15 @@
 package com.pandulapeter.kubrikoCreator.commands.actorTypes
 
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
-import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.actors.HexColorSerializer
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.sprites.sheetOfSprite
 import kotlinx.coroutines.withContext
@@ -61,16 +60,17 @@ public object SetAppearance : WriteCommand<SetAppearance.Input> {
         val inherited = if (followsSprite) input.inherited + AppearancePart.SIZE else input.inherited
         fun <T> partOf(part: AppearancePart, own: T?) = own.takeIf { part !in inherited }
         val drawn = if (input.sprite?.isEmpty() == true) definition.withoutSprite() else definition.copy(sprite = input.sprite ?: partOf(AppearancePart.SPRITE, definition.sprite))
-        context.requireBlockTypes.put(
-            drawn.copy(
-                shape = input.shape ?: partOf(AppearancePart.SHAPE, definition.shape),
-                color = input.color ?: partOf(AppearancePart.COLOR, definition.color),
-                tintsSprite = input.tintsSprite ?: partOf(AppearancePart.SPRITE, definition.tintsSprite),
-                width = width ?: partOf(AppearancePart.SIZE, definition.width),
-                height = height ?: partOf(AppearancePart.SIZE, definition.height),
-            ),
-        )
-        return Applied(inverse = Invocation(SetAppearance, inverseOf(input, definition)))
+        return context.keepingTypes {
+            context.requireBlockTypes.put(
+                drawn.copy(
+                    shape = input.shape ?: partOf(AppearancePart.SHAPE, definition.shape),
+                    color = input.color ?: partOf(AppearancePart.COLOR, definition.color),
+                    tintsSprite = input.tintsSprite ?: partOf(AppearancePart.SPRITE, definition.tintsSprite),
+                    width = width ?: partOf(AppearancePart.SIZE, definition.width),
+                    height = height ?: partOf(AppearancePart.SIZE, definition.height),
+                ),
+            )
+        }
     }
 
     /**
@@ -83,30 +83,6 @@ public object SetAppearance : WriteCommand<SetAppearance.Input> {
             ?.takeIf { sheet -> imageSize == null || sheet.problemWithImage(imageSize.first, imageSize.second) == null }
             ?.let { it.frameWidth to it.frameHeight }
             ?: imageSize
-    }
-
-    /**
-     * Gives back every part [input] changes as [definition] has it, the size with the sprite, which it may follow.
-     */
-    private fun inverseOf(input: Input, definition: ActorTypeDefinition): Input {
-        val changesSprite = input.sprite != null || input.tintsSprite != null || AppearancePart.SPRITE in input.inherited
-        val changed = buildList {
-            if (input.shape != null || AppearancePart.SHAPE in input.inherited) add(AppearancePart.SHAPE)
-            if (input.color != null || AppearancePart.COLOR in input.inherited) add(AppearancePart.COLOR)
-            if (changesSprite) add(AppearancePart.SPRITE)
-            if (changesSprite || input.width != null || input.height != null || AppearancePart.SIZE in input.inherited) add(AppearancePart.SIZE)
-        }
-        fun <T> partOf(part: AppearancePart, own: T?) = own.takeIf { part in changed }
-        return Input(
-            actorType = input.actorType,
-            shape = partOf(AppearancePart.SHAPE, definition.shape),
-            sprite = partOf(AppearancePart.SPRITE, definition.sprite),
-            color = partOf(AppearancePart.COLOR, definition.color),
-            tintsSprite = partOf(AppearancePart.SPRITE, definition.tintsSprite),
-            width = partOf(AppearancePart.SIZE, definition.width),
-            height = partOf(AppearancePart.SIZE, definition.height),
-            inherited = changed,
-        )
     }
 
     override fun mergeKey(input: Input): Any? {

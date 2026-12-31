@@ -214,6 +214,7 @@ import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.GameSettings
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
+import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.sprites.SpritePalette
 import com.pandulapeter.kubrikoCreator.sprites.SpriteSheet
 import com.pandulapeter.kubrikoCreator.sprites.pixels.Pixel
@@ -661,7 +662,7 @@ class EveryWriteCommandTest {
         types.put(game.withDescription("Two\nlines."))
         types.putCustomEvent(CustomEventDefinition("Hit", parameters = listOf(PropertyDefinition.Number("damage"), PropertyDefinition.ActorType("target", "Ghost")), description = "Two\nlines."))
         types.replaceDefinitions(DefinitionKinds.CAST, put = listOf(smith.copy(portrait = "drawable/gone.png", values = listOf(PropertyDefinition.Text("speed", "fast")), description = "Two\nlines.")))
-        context.scenes.write("main", sceneActors + SceneActorEntry("Ghost", """{"speed":"fast"}""", "not an ID!"))
+        context.scenes.write("main", SceneDocument.format(sceneActors + SceneActorEntry("Ghost", """{"speed":"fast"}""", "not an ID!")).replace(",\n", " ,\n\n    "))
         listOf("main", "other", "worlds/ice").forEach { context.scenes.descriptions.set(it, "Two\nlines.") }
         val root = context.project.rootDirectory
         File(root, "gradle.properties").appendText("game.name : My \\\n    Game\ngame.frameRate = fast\n")

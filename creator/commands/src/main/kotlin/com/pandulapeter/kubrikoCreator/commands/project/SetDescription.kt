@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateType
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.commands.scenes.missingScene
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -62,14 +63,12 @@ public object SetDescription : WriteCommand<SetDescription.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val description = input.description.ifBlank { null }
-        val previous = if (input.type != null) {
+        if (input.type != null) {
             val definition = checkNotNull(context.requireBlockTypes[input.type])
-            context.requireBlockTypes.put(definition.withDescription(description))
-            definition.description
-        } else {
-            withContext(context.ioDispatcher) {
-                context.scenes.descriptions.of(input.scene!!).also { context.scenes.descriptions.set(input.scene, description) }
-            }
+            return context.keepingTypes { context.requireBlockTypes.put(definition.withDescription(description)) }
+        }
+        val previous = withContext(context.ioDispatcher) {
+            context.scenes.descriptions.of(input.scene!!).also { context.scenes.descriptions.set(input.scene, description) }
         }
         return Applied(inverse = Invocation(SetDescription, input.copy(description = previous.orEmpty())))
     }

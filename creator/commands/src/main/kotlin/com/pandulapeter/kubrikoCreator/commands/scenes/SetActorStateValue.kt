@@ -41,7 +41,9 @@ internal object SetActorStateValue : WriteCommand<SetActorStateValue.Input> {
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingLayoutOf(input.scene) { change(context, input) }
+
+    private suspend fun change(context: CommandContext, input: Input): Applied {
         val state = context.readScene(input.scene).requireActor(input.actorId).state
         val previous = context.replaceStates(input.scene, listOf(SetActorsState.ActorState(input.actorId, checkNotNull(ActorStateEdits.withValue(state, input.key, input.value))))).single()
         return Applied(inverse = Invocation(SetActorState, SetActorState.Input(input.scene, input.actorId, previous.state)))

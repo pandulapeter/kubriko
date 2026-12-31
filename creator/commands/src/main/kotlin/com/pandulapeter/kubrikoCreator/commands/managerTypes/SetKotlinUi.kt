@@ -13,12 +13,12 @@ import com.pandulapeter.kubrikoCreator.actors.FollowedType
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
-import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireManagerType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateManagerType
+import com.pandulapeter.kubrikoCreator.commands.keepingTypes
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.serialization.KSerializer
@@ -40,8 +40,7 @@ public object SetKotlinUi : WriteCommand<SetKotlinUi.Input> {
 
     override suspend fun apply(context: CommandContext, input: Input): Applied {
         val definition = context.requireManagerType(input.managerType)
-        context.requireBlockTypes.put(definition.copy(kotlinUi = input.code.takeIf { it.isNotBlank() }))
-        return Applied(inverse = Invocation(SetKotlinUi, input.copy(code = definition.kotlinUi.orEmpty())))
+        return context.keepingTypes { context.requireBlockTypes.put(definition.copy(kotlinUi = input.code.takeIf { it.isNotBlank() })) }
     }
 
     override fun mergeKey(input: Input): Any? = input.managerType to name

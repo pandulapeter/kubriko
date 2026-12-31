@@ -31,7 +31,9 @@ public object PlaceActor : WriteCommand<PlaceActor.Input> {
 
     override fun retainedBytes(input: Input): Long = 0
 
-    override suspend fun apply(context: CommandContext, input: Input): Applied {
+    override suspend fun apply(context: CommandContext, input: Input): Applied = context.keepingLayoutOf(input.scene) { change(context, input) }
+
+    private suspend fun change(context: CommandContext, input: Input): Applied {
         val id = when (val placed = context.placeActors(input.scene, listOf(input.placement))) {
             is Placed.Done -> placed.actors.single().id
             is Placed.Failed -> return Applied.failed(placed.rejection)
