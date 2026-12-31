@@ -43,7 +43,7 @@ internal class AudioTestStateHolderImpl(
     )
     override val kubriko = _kubriko.asStateFlow()
 
-    override fun stopMusic() = audioTestManager.stopMusicBeforeDispose()
+    override fun setMusicWanted(isWanted: Boolean) = audioTestManager.setMusicWanted(isWanted)
 
     override fun dispose() = kubriko.value.dispose()
 }

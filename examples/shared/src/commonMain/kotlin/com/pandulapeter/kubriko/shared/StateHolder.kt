@@ -26,9 +26,10 @@ interface StateHolder {
     val backNavigationIntent: Flow<Unit> get() = emptyFlow()
 
     /**
-     * The music would stop after dispose() is called, but, due to the crossfade transition, that might be just a bit too late.
+     * Called with false when the demo is left, since dispose() is only called after the crossfade transition, a bit too late to stop the
+     * music, and with true when it is opened, which may be while it is still fading out: what was playing has to continue then.
      */
-    fun stopMusic() = Unit
+    fun setMusicWanted(isWanted: Boolean) = Unit
 
     /**
      * Can be used to hook into back navigation. Returns if the event was consumed.

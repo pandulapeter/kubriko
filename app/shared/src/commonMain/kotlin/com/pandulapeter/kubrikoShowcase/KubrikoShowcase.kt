@@ -82,7 +82,6 @@ fun KubrikoShowcase(
                             onFullscreenModeToggled = onFullscreenModeToggled,
                         ) == false
                     ) {
-                        activeStateHolder.stopMusic()
                         showcaseSession.select(null)
                     }
                 } catch (_: CancellationException) {
@@ -105,12 +104,7 @@ fun KubrikoShowcase(
                         allShowcaseEntries = ShowcaseEntry.entries,
                         session = showcaseSession,
                         selectedShowcaseEntry = showcaseSession.selectedEntry.value,
-                        onShowcaseEntrySelected = { showcaseEntry ->
-                            if (showcaseEntry != showcaseSession.selectedEntry.value) {
-                                activeStateHolder?.stopMusic()
-                                showcaseSession.select(showcaseEntry)
-                            }
-                        },
+                        onShowcaseEntrySelected = showcaseSession::select,
                         activeKubrikoInstance = activeStateHolder.collectKubriko(),
                         isInFullscreenMode = isInFullscreenMode,
                         onFullscreenModeToggled = onFullscreenModeToggled,

@@ -179,7 +179,7 @@ internal class BlockysJourneyGameStateHolderImpl(
         _kubriko.asStateFlow()
     }
 
-    override fun stopMusic() = audioManager.stopMusicBeforeDispose()
+    override fun setMusicWanted(isWanted: Boolean) = audioManager.setMusicWanted(isWanted)
 
     override val backNavigationIntent = MutableSharedFlow<Unit>(
         extraBufferCapacity = 1,

@@ -26,6 +26,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -38,8 +39,17 @@ class ShowcaseEntryHoppingTest {
 
     private class FakeStateHolder(val instance: Kubriko?) : StateHolder {
         override val kubriko: Flow<Kubriko?> = if (instance == null) emptyFlow() else flowOf(instance)
+        var isMusicWanted = true
+            private set
+        var isDisposed = false
+            private set
+
+        override fun setMusicWanted(isWanted: Boolean) {
+            isMusicWanted = isWanted
+        }
 
         override fun dispose() {
+            isDisposed = true
             instance?.dispose()
         }
     }
@@ -80,14 +90,15 @@ class ShowcaseEntryHoppingTest {
     }
 
     @Test
-    fun onlyTheSelectedEntryIsHandedOn() = runTest {
+    fun onlyTheSelectedEntryIsHandedOnAndHeard() = runTest {
         repeat(SEED_COUNT) { seed -> hopBetweenEntries(seed) }
     }
 
     private fun TestScope.hopBetweenEntries(seed: Int) {
         val random = Random(seed)
+        val stateHolders = mutableListOf<FakeStateHolder>()
         val session = ShowcaseSession { entry, _ ->
-            FakeStateHolder(if (entry in entriesWithoutKubriko) null else Kubriko.newInstance())
+            FakeStateHolder(if (entry in entriesWithoutKubriko) null else Kubriko.newInstance()).also(stateHolders::add)
         }
         val activeKubriko = ActiveKubriko(this, session)
         val fadingEntries = mutableSetOf<ShowcaseEntry>()
@@ -106,6 +117,10 @@ class ShowcaseEntryHoppingTest {
                 fadingEntries -= setOfNotNull(entry)
             }
             val selectedStateHolder = session.selectedEntry.value?.let(session::holderFor) as FakeStateHolder?
+            stateHolders.filterNot { it.isDisposed }.forEach { stateHolder ->
+                assertEquals(stateHolder === selectedStateHolder, stateHolder.isMusicWanted, "$message: the music")
+            }
+
             val selectedKubriko = selectedStateHolder?.instance
             activeKubriko.frame()
             assertTrue(activeKubriko.value.let { it == null || it === selectedKubriko }, "$message: another entry's instance")

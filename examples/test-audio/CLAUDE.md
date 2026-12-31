@@ -18,7 +18,7 @@ Audio playback works on Android and Desktop (JVM) only.
 - Streaming music playback via `MusicManager`: play, pause, stop, and looping for two MP3 tracks
 - Resource URI construction across platforms (web requires special path rewriting — see `ResourceLoader.kt`)
 - Loading-progress reporting (`musicManager.getLoadingProgress(uri)`) with a `LoadingIndicator` while tracks load
-- Graceful stop-before-dispose: `stopMusicBeforeDispose()` must be called before `kubriko.dispose()` to avoid
+- Graceful stop-before-dispose: `setMusicWanted(false)` must be called before `kubriko.dispose()` to avoid
   audible cutoffs during the cross-fade navigation transition in the Showcase app
 
 ## Module structure
@@ -50,8 +50,8 @@ implementation/
   its track plays.
 - The `webRootPathName` parameter threads through `StateHolder` → `Manager` → `ResourceLoader` to handle
   the Showcase web app's path-prefix quirk; normal apps can pass `""`.
-- `stopMusicBeforeDispose()` sets a `MutableStateFlow<Boolean>` flag; a coroutine in `onInitialize` reacts
-  to it by stopping both tracks. The flag is cleared when the viewport regains focus.
+- `setMusicWanted(isWanted)` sets a `MutableStateFlow<Boolean>` flag; a coroutine in `onInitialize` reacts
+  to it by pausing the tracks that play, and by playing those on if the entry is selected again before it is disposed.
 
 ## Resource files
 

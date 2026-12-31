@@ -40,9 +40,16 @@ internal class ShowcaseSession(
     /** Whether the compact welcome screen shows its "more details" section. */
     var isWelcomeMoreInfoVisible by mutableStateOf(false)
 
-    /** Selects [entry] (`null` for the welcome screen), creating its [StateHolder] before the frame that shows it. */
+    /**
+     * Selects [entry] (`null` for the welcome screen), creating its [StateHolder] before the frame that shows it. The music of the entry
+     * that is left stops right away, and that of one selected again while it was still fading out resumes.
+     */
     fun select(entry: ShowcaseEntry?) {
-        entry?.let(::holderFor)
+        val previousEntry = _selectedEntry.value
+        if (entry == previousEntry) return
+        val stateHolder = entry?.let(::holderFor)
+        previousEntry?.let { stateHolders[it]?.setMusicWanted(false) }
+        stateHolder?.setMusicWanted(true)
         _selectedEntry.value = entry
     }
 

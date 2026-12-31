@@ -19,7 +19,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -34,7 +33,7 @@ internal class AudioManager(
     private val musicManager by manager<MusicManager>()
     private val soundManager by manager<SoundManager>()
     private val soundUrisToPlay = MutableStateFlow<Set<String>>(emptySet())
-    private val shouldStopMusic = MutableStateFlow(false)
+    private val isMusicWanted = MutableStateFlow(true)
 
     @OptIn(FlowPreview::class)
     override fun onInitialize(kubriko: Kubriko) {
@@ -43,11 +42,11 @@ internal class AudioManager(
         combine(
             stateManager.isFocused.debounce(100.milliseconds),
             userPreferencesManager.isMusicEnabled,
-            shouldStopMusic,
-        ) { isFocused, isMusicEnabled, shouldStopMusic ->
-            Triple(isFocused, isMusicEnabled, shouldStopMusic)
-        }.onEach { (isFocused, isMusicEnabled, shouldStopMusic) ->
-            if (isMusicEnabled && isFocused && !shouldStopMusic) {
+            isMusicWanted,
+        ) { isFocused, isMusicEnabled, isMusicWanted ->
+            Triple(isFocused, isMusicEnabled, isMusicWanted)
+        }.onEach { (isFocused, isMusicEnabled, isMusicWanted) ->
+            if (isMusicEnabled && isFocused && isMusicWanted) {
                 musicManager.play(
                     uri = getResourceUri(URI_MUSIC, webRootPathName),
                     shouldLoop = true,
@@ -56,10 +55,6 @@ internal class AudioManager(
                 musicManager.pause(getResourceUri(URI_MUSIC, webRootPathName))
             }
         }.launchIn(scope)
-        stateManager.isFocused
-            .filter { it }
-            .onEach { shouldStopMusic.update { false } }
-            .launchIn(scope)
     }
 
     override fun onUpdate(deltaTimeInMilliseconds: Int) {
@@ -82,7 +77,7 @@ internal class AudioManager(
 
     fun playHoverSoundEffect() = playSoundEffect(URI_SOUND_HOVER)
 
-    fun stopMusicBeforeDispose() = shouldStopMusic.update { true }
+    fun setMusicWanted(isWanted: Boolean) = isMusicWanted.update { isWanted }
 
     private fun playSoundEffect(uri: String) {
         if (userPreferencesManager.areSoundEffectsEnabled.value) {

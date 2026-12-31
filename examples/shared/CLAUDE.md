@@ -19,7 +19,7 @@ The single shared interface every example's state holder implements. It defines:
 
 - `val kubriko: Flow<Kubriko?>` — the active `Kubriko` instance, exposed as a `Flow` so the debug menu in the Showcase shell can observe and attach to it. Nullable to signal "not yet initialized".
 - `val backNavigationIntent: Flow<Unit>` — emits whenever the example wants to trigger back navigation (e.g. after the user confirms exit). Default returns `emptyFlow()`.
-- `fun stopMusic()` — called by the Showcase shell just before a crossfade transition begins, so music stops slightly earlier than `dispose()` to avoid the audio cutting out mid-fade. Default is no-op.
+- `fun setMusicWanted(isWanted)` — called by the Showcase shell with false just before a crossfade transition begins, so music stops slightly earlier than `dispose()`, and with true whenever the example is selected, which may be while it is still fading out: what was playing continues then. Default is no-op.
 - `fun navigateBack(isInFullscreenMode, onFullscreenModeToggled): Boolean` — hook for the system back gesture/button; returns `true` if the event was consumed (e.g. to pause instead of exit). Default returns `false`.
 - `fun dispose()` — releases all Kubriko instances and associated resources.
 

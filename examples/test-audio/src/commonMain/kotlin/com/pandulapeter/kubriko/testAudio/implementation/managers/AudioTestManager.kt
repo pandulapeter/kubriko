@@ -27,13 +27,12 @@ import androidx.compose.ui.unit.dp
 import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.audioPlayback.MusicManager
 import com.pandulapeter.kubriko.manager.Manager
-import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.shared.ui.LocalInfoPanelVisibility
 import com.pandulapeter.kubriko.testAudio.implementation.ui.MusicControls
 import com.pandulapeter.kubriko.testAudio.implementation.utilities.getResourceUri
 import com.pandulapeter.kubriko.uiComponents.InfoPanel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -47,27 +46,27 @@ internal class AudioTestManager(
     webRootPathName: String,
 ) : Manager() {
     private val musicManager by manager<MusicManager>()
-    private val stateManager by manager<StateManager>()
     private val isTrack1Playing = mutableStateOf(false)
     private val isTrack2Playing = mutableStateOf(false)
     private val isTrack1Looping = mutableStateOf(true)
     private val isTrack2Looping = mutableStateOf(true)
     private val track1Uri = getResourceUri(URI_MUSIC_1, webRootPathName)
     private val track2Uri = getResourceUri(URI_MUSIC_2, webRootPathName)
-    private val shouldStopMusic = MutableStateFlow(false)
+    private val isMusicWanted = MutableStateFlow(true)
+    private var interruptedTrackUris = emptyList<String>()
 
     override fun onInitialize(kubriko: Kubriko) {
         musicManager.preload(track1Uri, track2Uri)
-        shouldStopMusic
-            .filter { it }
-            .onEach {
-                musicManager.stop(track1Uri)
-                musicManager.stop(track2Uri)
+        isMusicWanted
+            .drop(1)
+            .onEach { isWanted ->
+                if (isWanted) {
+                    interruptedTrackUris.forEach { musicManager.play(it, shouldLoop = if (it == track1Uri) isTrack1Looping.value else isTrack2Looping.value) }
+                } else {
+                    interruptedTrackUris = listOf(track1Uri, track2Uri).filter(musicManager::isPlaying)
+                    interruptedTrackUris.forEach(musicManager::pause)
+                }
             }
-            .launchIn(scope)
-        stateManager.isFocused
-            .filter { it }
-            .onEach { shouldStopMusic.update { false } }
             .launchIn(scope)
     }
 
@@ -76,7 +75,7 @@ internal class AudioTestManager(
         isTrack2Playing.value = musicManager.isPlaying(track2Uri)
     }
 
-    fun stopMusicBeforeDispose() = shouldStopMusic.update { true }
+    fun setMusicWanted(isWanted: Boolean) = isMusicWanted.update { isWanted }
 
     private fun togglePlayback(uri: String, isPlaying: Boolean, shouldLoop: Boolean) = if (isPlaying) musicManager.pause(uri) else musicManager.play(uri, shouldLoop)
 
