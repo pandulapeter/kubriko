@@ -17,6 +17,7 @@ import com.pandulapeter.kubriko.audioPlayback.implementation.MusicPlayer
 import com.pandulapeter.kubriko.audioPlayback.implementation.createMusicPlayer
 import com.pandulapeter.kubriko.audioPlayback.implementation.musicPauseDelayOnFocusLoss
 import com.pandulapeter.kubriko.audioPlayback.implementation.onManagerDisposed
+import com.pandulapeter.kubriko.audioPlayback.implementation.playableVolume
 import com.pandulapeter.kubriko.logger.Logger
 import com.pandulapeter.kubriko.manager.StateManager
 import kotlinx.collections.immutable.persistentMapOf
@@ -157,12 +158,8 @@ internal class MusicManagerImpl(
         } while (getVolume(uri) != volume)
     }
 
-    /** NaN, which no player takes, plays silently, as in [SoundManager.play]. */
-    private fun MusicPlayer.setPlayableVolume(music: Any, leftVolume: Float, rightVolume: Float) = setVolume(
-        cachedMusic = music,
-        leftVolume = if (leftVolume.isNaN()) 0f else leftVolume,
-        rightVolume = if (rightVolume.isNaN()) 0f else rightVolume,
-    )
+    private fun MusicPlayer.setPlayableVolume(music: Any, leftVolume: Float, rightVolume: Float) =
+        setVolume(music, playableVolume(leftVolume), playableVolume(rightVolume))
 
     private fun issue(uri: String, command: Command) = lastCommands.update { it.putting(uri, command) }
 

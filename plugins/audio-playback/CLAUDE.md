@@ -48,7 +48,7 @@ Calls arrive from the game's thread and from coroutines, so any of them can meet
 - `pause()`, `stop()`, and `unload()` thereby also call off a `play()` still waiting for its load; losing focus doesn't, so music asked for during a short focus change still starts
 - `stop()` rewinds a loaded track whether it is playing, paused or was never started; `play(shouldRestart = true)` rewinds a paused track too
 - On focus loss, music is paused via `debounce(musicPauseDelayOnFocusLoss)`. Focus regain does **not** auto-resume — the game must call `play()` again
-- `setVolume(uri, volume)` stores per-URI volume; applied at once to a loaded track, and just before each start; NaN reaches the player as 0
+- `setVolume(uri, volume)` stores per-URI volume; applied at once to a loaded track, and just before each start; the player gets it through `playableVolume` (clamped to 0 to 1, NaN as 0), since Android ignores any other and keeps the volume before
 - `unloadAll()` disposes every loaded player (stopping any that play) and clears the cache, without disposing the manager; `play()` after it triggers a fresh load
 
 ## SoundManager Internals

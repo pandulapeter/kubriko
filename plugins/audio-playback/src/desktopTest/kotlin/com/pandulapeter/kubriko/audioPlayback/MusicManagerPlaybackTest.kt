@@ -171,6 +171,19 @@ class MusicManagerPlaybackTest {
     }
 
     @Test
+    fun aVolumeOutOfRangeReachesThePlayerAsTheNearestOneInIt() {
+        musicManager.setDefaultVolume(2f, -1f)
+        musicManager.play(URI)
+        kubriko.tickUntil { musicPlayer.playCount(URI) == 1 }
+        assertEquals(1f to 0f, musicPlayer.volume(URI))
+
+        musicManager.setVolume(URI, -1f, 2f)
+
+        assertEquals(0f to 1f, musicPlayer.volume(URI))
+        assertEquals(-1f to 2f, musicManager.getVolume(URI))
+    }
+
+    @Test
     fun anUnloadedTrackIsDisposedEvenIfTheGameIsDisposedRightAfter() = assertDisposedAfter { musicManager.unload(URI) }
 
     @Test

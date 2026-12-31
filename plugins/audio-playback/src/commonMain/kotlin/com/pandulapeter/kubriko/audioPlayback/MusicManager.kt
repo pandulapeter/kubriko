@@ -102,7 +102,7 @@ sealed class MusicManager(
     abstract fun unload(uri: String)
 
     /**
-     * Sets the volume for the music associated with the given [uri]. A channel given NaN is silent.
+     * Sets the volume for the music associated with the given [uri]. A volume outside 0.0 to 1.0 plays as the nearer of the two, and NaN silently.
      *
      * @param uri The identifier of the music file.
      * @param leftVolume The volume for the left channel (0.0 to 1.0).
@@ -111,7 +111,7 @@ sealed class MusicManager(
     abstract fun setVolume(uri: String, leftVolume: Float, rightVolume: Float)
 
     /**
-     * Sets the default volume for all new music playbacks. A channel given NaN is silent.
+     * Sets the default volume for all new music playbacks. A volume outside 0.0 to 1.0 plays as the nearer of the two, and NaN silently.
      *
      * @param leftVolume The default volume for the left channel (0.0 to 1.0).
      * @param rightVolume The default volume for the right channel (0.0 to 1.0).

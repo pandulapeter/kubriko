@@ -10,6 +10,7 @@
 package com.pandulapeter.kubriko.audioPlayback
 
 import com.pandulapeter.kubriko.audioPlayback.implementation.SoundPlayer
+import com.pandulapeter.kubriko.audioPlayback.implementation.playableVolume
 import com.pandulapeter.kubriko.logger.Logger
 import com.pandulapeter.kubriko.testFixtures.ManualKubriko
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko

@@ -15,6 +15,7 @@ import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.audioPlayback.implementation.AudioCache
 import com.pandulapeter.kubriko.audioPlayback.implementation.SoundPlayer
 import com.pandulapeter.kubriko.audioPlayback.implementation.createSoundPlayer
+import com.pandulapeter.kubriko.audioPlayback.implementation.playableVolume
 import com.pandulapeter.kubriko.logger.Logger
 import com.pandulapeter.kubriko.manager.StateManager
 import kotlinx.coroutines.launch
@@ -107,8 +108,3 @@ internal class SoundManagerImpl(
         soundPlayer = null
     }
 }
-
-/**
- * [volume] within what every platform's player takes, from 0 to 1: NaN, which no player takes, plays silently.
- */
-internal fun playableVolume(volume: Float) = if (volume.isNaN()) 0f else volume.coerceIn(0f, 1f)
