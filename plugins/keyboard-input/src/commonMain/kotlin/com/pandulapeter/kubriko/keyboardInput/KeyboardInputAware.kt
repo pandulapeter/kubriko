@@ -21,7 +21,8 @@ interface KeyboardInputAware : Actor {
 
     /**
      * Called on every tick while at least one key is held down, and once with an empty set after the last one is released.
-     * A key pressed and released between two ticks is reported for one tick.
+     * A key pressed and released between two ticks is reported for one tick, however far apart they are, even if the
+     * [com.pandulapeter.kubriko.helpers.TickSource] was stopped meanwhile.
      *
      * It receives no delta time, so movement belongs in `Dynamic.update()`, with this only storing what is held.
      *
