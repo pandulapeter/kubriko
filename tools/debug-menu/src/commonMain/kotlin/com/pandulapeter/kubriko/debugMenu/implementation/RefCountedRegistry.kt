@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * Keeps one value per key alive for as long as at least one holder has acquired that key.
  *
  * The value is created on the first [acquire] of a key and released when the matching last [release] happens.
- * A key [create] returns `null` for stays without a value, and is asked for again by its next [acquire].
+ * A key [create] returns `null` for stays without a value, though its holders are counted, until a later [acquire] of it gets one.
  * Keys are compared with [equals]. Only used from the main thread (composition effects), so it does no locking.
  */
 internal class RefCountedRegistry<K : Any, V : Any>(
@@ -31,14 +31,11 @@ internal class RefCountedRegistry<K : Any, V : Any>(
     val values: StateFlow<PersistentMap<K, V>> = _values.asStateFlow()
 
     fun acquire(key: K) {
-        val entry = entries[key]
-        if (entry == null) {
-            val value = create(key) ?: return
-            entries[key] = Entry(value, 1)
-            _values.value = _values.value.putting(key, value)
-        } else {
-            entry.count++
+        val entry = entries.getOrPut(key) { Entry() }
+        if (entry.value == null) {
+            entry.value = create(key)?.also { _values.value = _values.value.putting(key, it) }
         }
+        entry.count++
     }
 
     fun release(key: K) {
@@ -47,12 +44,12 @@ internal class RefCountedRegistry<K : Any, V : Any>(
         if (entry.count <= 0) {
             entries.remove(key)
             _values.value = _values.value.removing(key)
-            release(entry.value)
+            entry.value?.let(release)
         }
     }
 
-    private class Entry<V>(
-        val value: V,
-        var count: Int,
-    )
+    private class Entry<V : Any> {
+        var value: V? = null
+        var count = 0
+    }
 }

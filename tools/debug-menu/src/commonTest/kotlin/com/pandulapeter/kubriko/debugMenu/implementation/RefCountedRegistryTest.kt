@@ -18,11 +18,12 @@ import kotlin.test.assertTrue
 class RefCountedRegistryTest {
 
     private var createCount = 0
+    private var canCreate = true
     private val released = mutableListOf<Any>()
     private val registry = RefCountedRegistry<Any, Any>(
         create = {
             createCount++
-            Any()
+            if (canCreate) Any() else null
         },
         release = { released.add(it) },
     )
@@ -65,6 +66,32 @@ class RefCountedRegistryTest {
         assertNull(registry.values.value[first])
         assertNotNull(registry.values.value[second])
         assertEquals(1, released.size)
+    }
+
+    @Test
+    fun aKeyWithoutAValueIsReleasedWithoutOne() {
+        val key = Any()
+        canCreate = false
+        registry.acquire(key)
+        assertTrue(registry.values.value.isEmpty())
+        registry.release(key)
+        assertTrue(released.isEmpty())
+    }
+
+    @Test
+    fun aValueCreatedByALaterAcquireOutlivesTheHolderThatGotNone() {
+        val key = Any()
+        canCreate = false
+        registry.acquire(key)
+        canCreate = true
+        registry.acquire(key)
+        val value = assertNotNull(registry.values.value[key])
+        registry.release(key)
+        assertEquals(value, registry.values.value[key])
+        assertTrue(released.isEmpty())
+        registry.release(key)
+        assertNull(registry.values.value[key])
+        assertEquals(listOf(value), released)
     }
 
     @Test
