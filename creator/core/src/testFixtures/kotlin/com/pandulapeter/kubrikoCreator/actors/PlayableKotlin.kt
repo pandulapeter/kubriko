@@ -28,14 +28,27 @@ object PlayableKotlin {
     val text = """
         package $PACKAGE
 
+        import androidx.compose.ui.geometry.Offset
         import androidx.compose.ui.input.key.Key
+        import androidx.compose.ui.input.pointer.PointerId
         import com.pandulapeter.kubriko.actor.traits.Dynamic
         import com.pandulapeter.kubriko.actor.traits.Positionable
+        import com.pandulapeter.kubriko.collision.Collidable
+        import com.pandulapeter.kubriko.collision.CollisionDetector
+        import com.pandulapeter.kubriko.collision.mask.CircleCollisionMask
         import com.pandulapeter.kubriko.creator.BlockSentence
         import com.pandulapeter.kubriko.creator.EventSentence
+        import com.pandulapeter.kubriko.gamepadInput.GamepadButton
+        import com.pandulapeter.kubriko.gamepadInput.GamepadInputAware
+        import com.pandulapeter.kubriko.gamepadInput.GamepadInputManager
+        import com.pandulapeter.kubriko.gamepadInput.GamepadState
+        import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
         import com.pandulapeter.kubriko.keyboardInput.KeyboardInputAware
         import com.pandulapeter.kubriko.manager.Manager
+        import com.pandulapeter.kubriko.pointerInput.PointerInputAware
         import kotlinx.collections.immutable.ImmutableSet
+        import kotlinx.collections.immutable.PersistentMap
+        import kotlinx.collections.immutable.persistentMapOf
         import kotlinx.collections.immutable.persistentSetOf
 
         class Clockwork : Manager() {
@@ -70,8 +83,11 @@ object PlayableKotlin {
             }
         }
 
-        abstract class Nestling : Positionable, Dynamic, KeyboardInputAware {
+        private val gamepad = GamepadInputManager.newInstance().gamepads.first()
+
+        abstract class Nestling : Positionable, Dynamic, Collidable, KeyboardInputAware, PointerInputAware, GamepadInputAware {
             abstract var volume: Float
+            override val collisionMask = CircleCollisionMask(initialRadius = 20f.sceneUnit)
 
             init {
                 volume = 2f
@@ -80,6 +96,21 @@ object PlayableKotlin {
                 onKeyPressed(Key.Spacebar)
                 handleActiveKeys(persistentSetOf(Key.Spacebar))
                 onKeyReleased(Key.Spacebar)
+                handleActivePointers(persistentMapOf())
+                onPointerPressed(PointerId(0L), Offset.Zero)
+                onPointerReleased(PointerId(0L), Offset.Zero)
+                onPointerOffsetChanged(null, Offset.Zero)
+                onPointerDrag(Offset.Zero)
+                onPointerZoom(Offset.Zero, 2f)
+                onPointerEnteringTheViewport()
+                onPointerLeavingTheViewport()
+                handleGamepadState(gamepad)
+                onGamepadButtonPressed(gamepad, GamepadButton.SOUTH)
+                onGamepadButtonReleased(gamepad, GamepadButton.SOUTH)
+                onGamepadConnected(gamepad)
+                onGamepadDisconnected(gamepad)
+                (this as CollisionDetector).onCollisionDetected(listOf(this))
+                onRemoved()
             }
 
             fun chirp() = onChirped(1f)
@@ -94,6 +125,32 @@ object PlayableKotlin {
             override fun handleActiveKeys(activeKeys: ImmutableSet<Key>) = Unit
 
             override fun onKeyReleased(key: Key) = Unit
+
+            override fun handleActivePointers(pointers: PersistentMap<PointerId, Offset>) = Unit
+
+            override fun onPointerPressed(pointerId: PointerId, screenOffset: Offset) = Unit
+
+            override fun onPointerReleased(pointerId: PointerId, screenOffset: Offset) = Unit
+
+            override fun onPointerOffsetChanged(pointerId: PointerId?, screenOffset: Offset) = Unit
+
+            override fun onPointerDrag(screenOffset: Offset) = Unit
+
+            override fun onPointerZoom(position: Offset, factor: Float) = Unit
+
+            override fun onPointerEnteringTheViewport() = Unit
+
+            override fun onPointerLeavingTheViewport() = Unit
+
+            override fun handleGamepadState(gamepad: GamepadState) = Unit
+
+            override fun onGamepadButtonPressed(gamepad: GamepadState, button: GamepadButton) = Unit
+
+            override fun onGamepadButtonReleased(gamepad: GamepadState, button: GamepadButton) = Unit
+
+            override fun onGamepadConnected(gamepad: GamepadState) = Unit
+
+            override fun onGamepadDisconnected(gamepad: GamepadState) = Unit
         }
     """.trimIndent() + "\n"
 }

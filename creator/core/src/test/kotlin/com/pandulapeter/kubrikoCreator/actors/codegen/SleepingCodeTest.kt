@@ -44,7 +44,7 @@ class SleepingCodeTest {
     @Test
     fun whatReachesItFromOutsideAsksWhetherItIsAwake() {
         val code = generate(bat.copy(events = listOf(hit, press)))
-        assertContains(code, "    override fun onCollisionDetected(collidables: List<Collidable>) {\n        if (!_isAwake()) return\n")
+        assertContains(code, "    override fun onCollisionDetected(collidables: List<Collidable>) {\n        if (_isIdle) return\n        if (!_isAwake()) return\n")
         assertContains(code, "    override fun onKeyPressed(key: Key) {\n        if (_isIdle) return\n        if (!_isAwake()) return\n")
         assertContains(code, "    override fun update(")
         assertContains(generate(bat.copy(isSolid = true, events = listOf(hit))), "_collideWith(other: Collidable) {\n        if (_isIdle) return\n        if (!_isAwake()) return\n")

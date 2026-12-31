@@ -79,7 +79,7 @@ internal object KeyEventCode {
      *
      * @param interactLine What pressing the interaction key does after its pressed Events, if the Actor interacts.
      * @param isAsleep What tells that the Actor sleeps, if it ever does: a release it sleeps through runs nothing, but still ends
-     *   the press it heard.
+     *   the press it heard. The first of [releaseGuards] comes before that is asked.
      * @return The functions it overrode.
      */
     fun StringBuilder.appendPairedKeyDispatches(
@@ -123,6 +123,7 @@ internal object KeyEventCode {
         if (releasedCalls.isEmpty()) return setOf("onKeyPressed")
         appendLine()
         appendLine("    override fun onKeyReleased(key: Key) {")
+        releaseGuards.take(1).forEach(::appendLine)
         if (isAsleep != null) {
             appendLine("        if ($isAsleep) {")
             appendLine("            when (key) {")
@@ -131,7 +132,7 @@ internal object KeyEventCode {
             appendLine("            return")
             appendLine("        }")
         }
-        releaseGuards.forEach(::appendLine)
+        releaseGuards.drop(1).forEach(::appendLine)
         appendLine("        when (key) {")
         keys.order(releasedCalls.keys).forEach { key ->
             appendLine("            Key.$key -> if (${pressedField(key)}) {")

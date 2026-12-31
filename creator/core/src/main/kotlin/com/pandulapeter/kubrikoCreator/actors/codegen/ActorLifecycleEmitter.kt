@@ -71,6 +71,11 @@ internal class ActorLifecycleEmitter(
         if (features.mayStay) appendLine(SceneStayingCode.REMOVED_GUARD)
         appendLine("        $LEFT_FIELD = true")
         appendCall(features.kotlinParent, "onRemoved")
+        val tellsOthers = features.countedTypes.isNotEmpty() || features.interactor != null || features.usesCamera || watches.isNotEmpty()
+        if (features.kotlinParent != null && tellsOthers) {
+            appendLine("        // Its parent may call this as it is constructed, before it was ever added.")
+            appendLine("        if (!this::${features.lookups.first().substringBefore(": ")}.isInitialized) return")
+        }
         if (features.countedTypes.isNotEmpty()) appendLine("        ${ActorCountCode.STOP_CALL}")
         // Removed by Kotlin or with its Scene rather than by a Block, so what it was offered hears it left reach here.
         features.interactor?.let { appendLine("        ${InteractionCode.endLineOf(interactorGuard)}") }

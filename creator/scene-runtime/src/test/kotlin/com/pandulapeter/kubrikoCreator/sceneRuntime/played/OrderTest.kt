@@ -261,12 +261,14 @@ class OrderTest {
 
     @Test
     fun aHandWrittenParentMayCallWhatItsActorsHearWhileItIsConstructed() = playableGameTest {
+        val registrar = manager<Registrar>()
+        advanceFrames()
         val hatchling = unplaced(Hatchling.metadata)
         val fledgling = unplaced(Fledgling.metadata)
         hatchling.chirp()
         add(hatchling, fledgling)
         hatchling.chirp()
-        assertEquals(List(6) { 0f }, with(hatchling) { listOf(chirps, presses, releases, holds, frames, starts) }, "It hears nothing before it started.")
+        assertEquals(List(7) { 0f }, with(hatchling) { listOf(chirps, presses, releases, holds, frames, starts, bumps) }, "It hears nothing before it started.")
         advanceFrames()
         listOf(hatchling::chirp, fledgling::chirp).forEach { it() }
         press(Key.Spacebar)
@@ -276,7 +278,12 @@ class OrderTest {
         listOf(hatchling, fledgling).forEach {
             assertEquals(listOf(0f, 1f, 1f, 1f, 1f), with(it) { listOf(volume, chirps, presses, releases, starts) })
             assertEquals(2f, it.frames)
+            assertTrue(it.bumps > 0f)
         }
+        assertEquals(1f, registrar.nestless, "Only before they came.")
+        remove(hatchling, fledgling)
+        advanceFrames()
+        assertEquals(2f to 2f, registrar.fallen to registrar.nestless)
     }
 
     @Test

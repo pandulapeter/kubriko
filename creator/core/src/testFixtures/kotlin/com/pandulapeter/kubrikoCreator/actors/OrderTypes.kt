@@ -205,15 +205,18 @@ object OrderTypes {
     )
 
     /**
-     * Counts the [mayfly]s that came, went, said farewell, and [HATCHED], and the frames without any, and those there as one came, together in its `gathered`. Every frame adds to its `eggs` too.
+     * Counts the [mayfly]s that came, went, said farewell, and [HATCHED], and the frames without any, and those there as one came, together in
+     * its `gathered`. It also counts the [hatchling]s that left (`fallen`) and the frames without any (`nestless`), and every frame adds to
+     * its `eggs`.
      */
     val registrar = ManagerTypeDefinition(
         name = "Registrar",
-        properties = numbers("births", "deaths", "farewells", "emptyFrames", "eggs", "hatched", "gathered"),
+        properties = numbers("births", "deaths", "farewells", "emptyFrames", "eggs", "hatched", "gathered", "fallen", "nestless"),
         events = listOf(
             EventDefinition(EventType.ACTOR_ADDED, otherActorType = "Mayfly", blocks = listOf(BlockDefinition.ChangeNumber("births"), BlockDefinition.WithActors("Mayfly"), BlockDefinition.ChangeNumber("gathered"), BlockDefinition.End)),
             EventDefinition(EventType.ACTOR_REMOVED, otherActorType = "Mayfly", blocks = listOf(BlockDefinition.ChangeNumber("deaths"))),
-            EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(ConditionDefinition.ActorCount("Mayfly")), BlockDefinition.ChangeNumber("emptyFrames"), BlockDefinition.End, BlockDefinition.ChangeNumber("eggs"))),
+            EventDefinition(EventType.ACTOR_REMOVED, otherActorType = "Hatchling", blocks = listOf(BlockDefinition.ChangeNumber("fallen"))),
+            EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.If(ConditionDefinition.ActorCount("Mayfly")), BlockDefinition.ChangeNumber("emptyFrames"), BlockDefinition.End, BlockDefinition.If(ConditionDefinition.ActorCount("Hatchling")), BlockDefinition.ChangeNumber("nestless"), BlockDefinition.End, BlockDefinition.ChangeNumber("eggs"))),
             EventDefinition(EventType.CUSTOM_EVENT, customEvent = HATCHED, blocks = listOf(BlockDefinition.ChangeNumber("hatched"))),
         ),
     )
@@ -225,23 +228,25 @@ object OrderTypes {
         name = "Hatchling",
         parent = "${PlayableKotlin.PACKAGE}.Nestling",
         states = listOf("nesting"),
-        properties = numbers("volume", "chirps", "presses", "releases", "holds", "frames", "starts"),
+        properties = numbers("volume", "chirps", "presses", "releases", "holds", "frames", "starts", "bumps"),
         events = listOf(
             EventDefinition(EventType.CUSTOM_EVENT, customEvent = "${PlayableKotlin.PACKAGE}.Nestling.onChirped", blocks = listOf(BlockDefinition.ChangeNumber("chirps"))),
             EventDefinition(EventType.STATE_STARTED, state = "nesting", blocks = listOf(BlockDefinition.ChangeNumber("starts"))),
             EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE, blocks = listOf(BlockDefinition.ChangeNumber("presses"))),
             EventDefinition(EventType.KEY_RELEASED, key = KeyChoice.SPACE, blocks = listOf(BlockDefinition.ChangeNumber("releases"))),
             EventDefinition(EventType.KEY_HELD, key = KeyChoice.SPACE, blocks = listOf(BlockDefinition.ChangeNumber("holds"))),
+            EventDefinition(EventType.COLLISION, otherActorType = "Hatchling", blocks = listOf(BlockDefinition.ChangeNumber("bumps"))),
             EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.ChangeNumber("frames"))),
         ),
     )
 
     /**
-     * A [hatchling] whose own Events run too.
+     * A [hatchling] whose own Events run too, and which sleeps far off screen, so that the whole family asks whether it is awake.
      */
     val fledgling = ActorTypeDefinition(
         name = "Fledgling",
         parent = "Hatchling",
+        sleepsFarAway = true,
         events = listOf(
             EventDefinition(EventType.CUSTOM_EVENT, customEvent = "${PlayableKotlin.PACKAGE}.Nestling.onChirped", blocks = listOf(BlockDefinition.RunParentEvent)),
             EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.RunParentEvent)),

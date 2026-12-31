@@ -387,7 +387,8 @@ internal class ActorClassEmitter(
     }
 
     /**
-     * What ends anything that reaches the Actor from outside its update: not having started, having been removed, or being asleep.
+     * What ends anything that reaches the Actor from outside its update: not having started, having been removed, or being asleep, in
+     * that order: only one that started surely has what tells whether it sleeps.
      */
     private val outsideGuards = listOf(IDLE_GUARD) + listOfNotNull(SleepingCode.GUARD.takeIf { features.asksWhetherAwake })
 
@@ -444,7 +445,10 @@ internal class ActorClassEmitter(
         imports += COLLIDABLE_IMPORT
         appendLine()
         appendLine("    override fun onCollisionDetected(collidables: List<Collidable>) {")
-        if (features.asksWhetherAwake && !features.isSolid) appendLine(SleepingCode.GUARD)
+        when {
+            features.isSolid -> appendLine(IDLE_GUARD)
+            features.asksWhetherAwake -> outsideGuards.forEach(::appendLine)
+        }
         appendLine("        for (index in collidables.indices) {")
         if (features.isSolid) {
             appendLine("            val other = collidables[index]")
