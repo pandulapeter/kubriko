@@ -14,9 +14,11 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
  * overrides name each by its [key].
  *
  * @param parameters Its parameters' names and types, with the packages of the types, which its file may not import.
+ * @param isPolled Whether its Manager calls it on every frame, whether or not anything changed.
  */
 internal data class InputFunction(
     val name: String,
     val parameters: List<Pair<String, String>>,
     val key: String = name,
+    val isPolled: Boolean = false,
 )

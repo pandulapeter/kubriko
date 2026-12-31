@@ -23,6 +23,7 @@ import com.pandulapeter.kubriko.sceneEditor.Editable
 import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
 import com.pandulapeter.kubriko.types.SceneOffset
 import kotlinx.coroutines.CancellationException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 import kotlin.test.assertTrue
 
@@ -103,13 +104,27 @@ internal class WallReading {
     @Volatile
     var isBroken = false
 
+    /**
+     * How many were begun.
+     */
+    val count = AtomicInteger()
+
+    /**
+     * What tells how many Scenes were asked for, so that one replaced by another stops waiting, many of which would keep the
+     * threads Kubriko adds Actors on, and doesn't break off, which would count as missing.
+     */
+    @Volatile
+    var loadCount: () -> Int = { 0 }
+
     val metadata: List<EditableMetadata<*>> = GeneratedActorTypes.metadata.map { if (it === Wall.metadata) walls() else it }
 
     private fun walls() = EditableMetadata(
         typeId = Wall.metadata.typeId,
         deserializeState = { state ->
-            while (isWaiting) Thread.sleep(1)
-            if (isBroken) throw CancellationException("The download broke off.")
+            count.incrementAndGet()
+            val load = loadCount()
+            while (isWaiting && load == loadCount()) Thread.sleep(1)
+            if (isBroken && load == loadCount()) throw CancellationException("The download broke off.")
             Wall.metadata.deserializeState(state)
         },
         instantiate = Wall.metadata.instantiate,

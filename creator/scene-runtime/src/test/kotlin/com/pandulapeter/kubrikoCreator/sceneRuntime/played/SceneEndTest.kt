@@ -20,8 +20,6 @@ import com.example.playable.generated.Lemming
 import com.example.playable.generated.Wall
 import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.actor.Actor
-import com.pandulapeter.kubriko.collision.CollisionManager
-import com.pandulapeter.kubriko.gameTesting.GameTest
 import com.pandulapeter.kubriko.gameTesting.gameTest
 import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.manager.ActorManager
@@ -30,6 +28,7 @@ import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
 import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
 
@@ -288,11 +287,8 @@ class SceneEndTest {
         scenes.goTo(VALLEY)
         advanceFrames(FRAMES_HELD)
         val frames = lemming.frames
-        // As though it had been asked for ten seconds earlier.
-        GeneratedScenes::class.java.getDeclaredField("_heldSince").run {
-            isAccessible = true
-            setLong(scenes, getLong(scenes) - 10_000_000_000L)
-        }
+        // As though it had been held that long.
+        scenes.hasBeenHeldForTenSeconds()
         advanceFrames(4)
         assertEquals(listOf(frames + 3f, frames + 3f), listOf(lemming.frames, other.frames))
         reading.isWaiting = false
@@ -331,6 +327,7 @@ class SceneEndTest {
         val added = place(Lemming.metadata)
         advanceFrames(3)
         assertEquals(3f, added.frames)
+        assertFalse(scenes.isHeld(last.first()), "Nobody is any more.")
     }
 
     @Test
@@ -354,60 +351,11 @@ class SceneEndTest {
         }
     }
 
-    /**
-     * Plays until a Scene after the one [sceneChanges] counts is settled, which may be the same again.
-     */
-    private fun GameTest.awaitChange(sceneChanges: Int) {
-        val scenes = manager<GeneratedScenes>()
-        advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { scenes.sceneChanges > sceneChanges && scenes.isSceneSettled }
-    }
-
-    /**
-     * Plays until [first] and [second] are updated again, which happens to both on the same frame, and holds three frames later still.
-     */
-    private fun GameTest.goOnTogether(first: Lemming, second: Lemming) {
-        val difference = first.frames - second.frames
-        val frames = first.frames
-        advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) {
-            assertEquals(difference, first.frames - second.frames)
-            first.frames > frames
-        }
-        val framesNow = first.frames
-        advanceFrames(3)
-        assertEquals(framesNow + 3f, first.frames)
-        assertEquals(difference, first.frames - second.frames)
-    }
-
-    private fun heldGameTest(block: GameTest.(WallReading) -> Unit) {
-        val reading = WallReading()
-        try {
-            playableGameTest(metadata = reading.metadata) { block(reading) }
-        } finally {
-            reading.isWaiting = false
-        }
-    }
-
     private companion object {
-        const val CLIFF = "Cliff"
-        const val VALLEY = "Valley"
         const val PIT = "Pit"
-        const val HEATH = "Heath"
-        const val TO_VALLEY = 2f
         const val TO_BEYOND = 3f
         const val WAY_COUNT = 8
-        const val WAY_EVERY_FRAME = 1f
         const val WAY_WALL = 4f
         const val WAY_ASTRAY = 9f
-        const val FRAMES_HELD = 20
     }
-}
-
-/**
- * Plays until the collision plugin knows the Actors that touch a Wall, and the Walls, which it lists on threads of its own.
- */
-internal fun GameTest.awaitCollisions() = advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) {
-    val collisions = manager<CollisionManager>()
-    val touching = collisions.collisionDetectors.value.filter { it is Lemming || it is Acrobat }
-    touching.toSet() == allActors().filter { it is Lemming || it is Acrobat }.toSet() &&
-        collisions.collidables.value.filterIsInstance<Wall>().toSet() == actors<Wall>().toSet()
 }

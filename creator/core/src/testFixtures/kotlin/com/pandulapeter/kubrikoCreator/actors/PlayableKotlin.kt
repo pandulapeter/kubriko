@@ -23,7 +23,8 @@ object PlayableKotlin {
 
     /**
      * `Clockwork` has a function that takes time, as many frames as it is told, and `Horizon` an expensive one, which
-     * Blocks check only every so often. A `Nestling` calls everything its types override as it is constructed.
+     * Blocks check only every so often. A `Nestling` calls everything its types override as it is constructed, and a `Swimmer`
+     * counts the frames it is told of the keys held on.
      */
     val text = """
         package $PACKAGE
@@ -50,6 +51,16 @@ object PlayableKotlin {
         import kotlinx.collections.immutable.PersistentMap
         import kotlinx.collections.immutable.persistentMapOf
         import kotlinx.collections.immutable.persistentSetOf
+
+        abstract class Swimmer : KeyboardInputAware {
+            private var frames = 0
+
+            fun strokes() = frames
+
+            override fun handleActiveKeys(activeKeys: ImmutableSet<Key>) {
+                if (activeKeys.isNotEmpty()) frames++
+            }
+        }
 
         class Clockwork : Manager() {
             private var turnsLeft = 0f

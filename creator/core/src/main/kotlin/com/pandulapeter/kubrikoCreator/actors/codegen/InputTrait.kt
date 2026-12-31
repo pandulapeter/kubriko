@@ -29,7 +29,7 @@ internal enum class InputTrait(
         packageName = "com.pandulapeter.kubriko.keyboardInput",
         managerName = "KeyboardInputManager",
         functions = listOf(
-            InputFunction("handleActiveKeys", listOf("activeKeys" to "kotlinx.collections.immutable.ImmutableSet<androidx.compose.ui.input.key.Key>")),
+            InputFunction("handleActiveKeys", listOf("activeKeys" to "kotlinx.collections.immutable.ImmutableSet<androidx.compose.ui.input.key.Key>"), isPolled = true),
             InputFunction("onKeyPressed", listOf("key" to "androidx.compose.ui.input.key.Key")),
             InputFunction("onKeyReleased", listOf("key" to "androidx.compose.ui.input.key.Key")),
         ),
@@ -39,7 +39,7 @@ internal enum class InputTrait(
         packageName = "com.pandulapeter.kubriko.pointerInput",
         managerName = "PointerInputManager",
         functions = listOf(
-            InputFunction("handleActivePointers", listOf("pointers" to "kotlinx.collections.immutable.PersistentMap<$POINTER_ID, $OFFSET>")),
+            InputFunction("handleActivePointers", listOf("pointers" to "kotlinx.collections.immutable.PersistentMap<$POINTER_ID, $OFFSET>"), isPolled = true),
             InputFunction("onPointerPressed", listOf("pointerId" to POINTER_ID, "screenOffset" to OFFSET)),
             InputFunction("onPointerPressed", BUTTON_PARAMETERS, key = "onPointerPressed(button)"),
             InputFunction("onPointerReleased", listOf("pointerId" to POINTER_ID, "screenOffset" to OFFSET)),
@@ -56,7 +56,7 @@ internal enum class InputTrait(
         packageName = "com.pandulapeter.kubriko.gamepadInput",
         managerName = "GamepadInputManager",
         functions = listOf(
-            InputFunction("handleGamepadState", listOf("gamepad" to GAMEPAD_STATE)),
+            InputFunction("handleGamepadState", listOf("gamepad" to GAMEPAD_STATE), isPolled = true),
             InputFunction("onGamepadButtonPressed", listOf("gamepad" to GAMEPAD_STATE, "button" to GAMEPAD_BUTTON)),
             InputFunction("onGamepadButtonReleased", listOf("gamepad" to GAMEPAD_STATE, "button" to GAMEPAD_BUTTON)),
             InputFunction("onGamepadConnected", listOf("gamepad" to GAMEPAD_STATE)),
@@ -85,6 +85,11 @@ internal enum class InputTrait(
         fun isHeardBy(parent: KotlinParent?) = parent != null && entries.any { input -> input.functions.any { it.key in parent.overrides } }
 
         /**
+         * Whether [parent] hears input on every frame, which it doesn't while the next Scene is on its way ([SceneHoldCode]).
+         */
+        fun isPolledBy(parent: KotlinParent?) = parent != null && entries.any { input -> input.functions.any { it.isPolled && it.key in parent.overrides } }
+
+        /**
          * The line running what [parent] does in [function], an input function without overloads, if anything, outside the
          * Scene editor.
          */
@@ -103,7 +108,7 @@ internal enum class InputTrait(
                 input.functions.filter { it.key !in written && it.key in parent.overrides }.forEach { function ->
                     appendLine()
                     appendLine("    override fun ${function.name}(${function.parameters.joinToString { (name, type) -> "$name: $type" }}) {")
-                    appendLine(StartsCode.IDLE_GUARD)
+                    appendLine(if (function.isPolled) SceneHoldCode.UPDATE_GUARD else StartsCode.IDLE_GUARD)
                     appendLine(callLine(function.name, function.parameters.joinToString { it.first }))
                     appendLine("    }")
                 }

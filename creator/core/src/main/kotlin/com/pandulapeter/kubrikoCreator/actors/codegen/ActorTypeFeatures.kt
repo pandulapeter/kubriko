@@ -243,7 +243,7 @@ internal class ActorTypeFeatures(
     /**
      * Whether the Actors do anything that waits while the next Scene is on its way ([SceneHoldCode]).
      */
-    val isHeldWithScene = isDynamic || collisionEvents.isNotEmpty()
+    val isHeldWithScene = isDynamic || collisionEvents.isNotEmpty() || offersInteraction || InputTrait.isPolledBy(kotlinParent)
 
     /**
      * Whether the masks this Kubriko can have are its boxes and ovals, resized in place, which one without them has only

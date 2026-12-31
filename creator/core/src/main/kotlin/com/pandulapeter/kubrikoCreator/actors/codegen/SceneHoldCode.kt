@@ -17,9 +17,9 @@ import com.pandulapeter.kubrikoCreator.actors.GeneratedNames
  * each frame until then, and cost a life each time.
  *
  * `GeneratedScenes` alone knows it, as the game's time when the Scene was asked for, and until when the Actors were added who leave,
- * since Kubriko tells them that they left only after those of the next Scene may have started. A class asks in two places: as it is
- * updated, and as it collides, where it doesn't matter which of the two is held, so that one that stays when the Scene changes isn't
- * hit again either.
+ * since Kubriko tells them that they left only after those of the next Scene may have started. A class asks in whatever runs
+ * on every frame: its update, its collisions, where it doesn't matter which of the two is held, so that one that stays when the Scene
+ * changes isn't hit again either, what it offers one that interacts, and the keys, pointers, and gamepads a hand-written parent is told of.
  * Nothing is asked inside an Event, so all that began on that frame ends, those of other Actors included, and whatever isn't an update or
  * a collision is heard: keys, custom Events, the end of a conversation, being removed. An Actor of a Scene that couldn't be read is where
  * it was, as after a pause.
@@ -31,7 +31,9 @@ internal object SceneHoldCode {
     private const val FIELD = "_sceneHold"
     private const val IS_HELD_FUNCTION = "isHeld"
     private const val HELD_AT_FIELD = "_heldAt"
-    private const val HELD_SINCE_FIELD = "_heldSince"
+    private const val HELD_FOR_FIELD = "_heldForInNanoseconds"
+    private const val LAST_FRAME_FIELD = "_lastHeldFrame"
+    private const val FRAME_OVER_FIELD = "_isAskingFrameOver"
     private const val HELD_BEFORE_FIELD = "_heldBefore"
 
     /**
@@ -39,7 +41,8 @@ internal object SceneHoldCode {
      */
     const val FIELD_LINE = "    private var $FIELD: $NAME? = null"
     const val LOOKUP_LINE = "        $FIELD = $NAME.of(kubriko)"
-    const val UPDATE_GUARD = "        if (${StartsCode.IDLE_FIELD} || $FIELD?.$IS_HELD_FUNCTION(this) == true) return"
+    const val IS_HELD = "$FIELD?.$IS_HELD_FUNCTION(this) == true"
+    const val UPDATE_GUARD = "        if (${StartsCode.IDLE_FIELD} || $IS_HELD) return"
     const val IS_COLLISION_HELD = "$FIELD?.$IS_HELD_FUNCTION(this, other) == true"
 
     /**
@@ -67,12 +70,14 @@ internal object SceneHoldCode {
      * What it sets as a saved game's Scene is asked for, in which nobody stays.
      */
     const val NOBODY_STAYS_FIELD = "_isHoldingAll"
-    private const val LIMIT = "LONGEST_HOLD_IN_MILLISECONDS"
+    private const val LIMIT = "LONGEST_HOLD_IN_NANOSECONDS"
+    private const val FRAME_LIMIT = "LONGEST_HELD_FRAME_IN_NANOSECONDS"
 
     /**
-     * How long a Scene is held at most, in real time. A download that hangs can take minutes to fail, and the game goes on beside it.
+     * How long a Scene is held at most, in real time. A download that hangs can take minutes to fail, and the game goes on beside it. No
+     * frame counts for more than a tenth of a second, as the time the game spends in the background isn't the download's.
      */
-    const val LIMIT_LINE = "        private const val $LIMIT = 10_000L"
+    const val LIMIT_LINES = "        private const val $LIMIT = 10_000_000_000L\n        private const val $FRAME_LIMIT = 100_000_000L"
 
     fun generate(packageName: String) = GeneratedFile.withHeader(
         "",
@@ -120,11 +125,18 @@ internal object SceneHoldCode {
             |
             |
             |    /**
-            |     * The game's time as the next Scene was asked for, or -1 while nobody is held, and when that was.
+            |     * The game's time as the next Scene was asked for, or -1 while nobody is held, and how long they have been, up to the last frame.
             |     */
             |    @Volatile
             |    private var $HELD_AT_FIELD = -1L
-            |    private var $HELD_SINCE_FIELD = kotlin.time.TimeSource.Monotonic.markNow()
+            |    private var $HELD_FOR_FIELD = 0L
+            |    private var $LAST_FRAME_FIELD = kotlin.time.TimeSource.Monotonic.markNow()
+            |
+            |    /**
+            |     * Whether the frame it was asked for on is over, which the game's time doesn't tell where the next one takes no time.
+            |     */
+            |    @Volatile
+            |    private var $FRAME_OVER_FIELD = false
             |
             |    /**
             |     * Those held were added before this time of the game's: anybody until that Scene is there, and then those of the last one, whom
@@ -145,7 +157,7 @@ internal object SceneHoldCode {
             |    override fun $IS_HELD_FUNCTION(actor: Actor, other: Actor?): Boolean {
             |        // Another thread may end it meanwhile.
             |        val heldAt = $HELD_AT_FIELD
-            |        return heldAt >= 0 && metadataManager.totalRuntimeInMilliseconds != heldAt && (_isLeaving(actor) || (other != null && _isLeaving(other)))
+            |        return heldAt >= 0 && ($FRAME_OVER_FIELD || metadataManager.totalRuntimeInMilliseconds != heldAt) && (_isLeaving(actor) || (other != null && _isLeaving(other)))
             |    }
             |
             |    private fun _isLeaving(actor: Actor): Boolean {
@@ -158,16 +170,21 @@ internal object SceneHoldCode {
             |    private fun $HOLD_FUNCTION() {
             |        if ($HELD_AT_FIELD >= 0 && $HELD_BEFORE_FIELD == Long.MAX_VALUE) return
             |        $HELD_BEFORE_FIELD = Long.MAX_VALUE
-            |        $HELD_SINCE_FIELD = kotlin.time.TimeSource.Monotonic.markNow()
+            |        $HELD_FOR_FIELD = 0L
+            |        $LAST_FRAME_FIELD = kotlin.time.TimeSource.Monotonic.markNow()
+            |        $FRAME_OVER_FIELD = false
             |        $HELD_AT_FIELD = metadataManager.totalRuntimeInMilliseconds
             |    }
             |
             |    /**
-            |     * Ends that once nobody of the last Scene is left, or lets it go on if the next one couldn't be read, or isn't after so long.
+            |     * Runs on every frame of that, after the Actors, and ends it once nobody of the last Scene is left, or lets it go on if the next one couldn't be read, or isn't after so long.
             |     */
             |    private fun _releaseScene() = _withLoadLock {
             |        val isOver = $OVER_FIELD || ($HELD_BEFORE_FIELD != Long.MAX_VALUE && ${SceneLoadingCode.SCENE_SETTLED_FIELD})
-            |        if (isOver || $HELD_SINCE_FIELD.elapsedNow().inWholeMilliseconds >= $LIMIT) $HELD_AT_FIELD = -1L
+            |        $HELD_FOR_FIELD += $LAST_FRAME_FIELD.elapsedNow().inWholeNanoseconds.coerceAtMost($FRAME_LIMIT)
+            |        $LAST_FRAME_FIELD = kotlin.time.TimeSource.Monotonic.markNow()
+            |        $FRAME_OVER_FIELD = true
+            |        if (isOver || $HELD_FOR_FIELD >= $LIMIT) $HELD_AT_FIELD = -1L
             |        $OVER_FIELD = false
             |    }
     """.trimMargin()

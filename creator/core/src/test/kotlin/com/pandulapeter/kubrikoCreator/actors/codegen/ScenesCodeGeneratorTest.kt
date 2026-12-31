@@ -24,7 +24,7 @@ class ScenesCodeGeneratorTest {
         val code = ScenesCodeGenerator.generate("com.example.game", isSaving = true)
         assertContains(code, "            if (_isGoingAnew || scene == currentScene) return\n")
         assertContains(code, "    internal val firstScene: String? = null,\n")
-        assertContains(code, "            if (!_isGoingAnew && loading?.isActive != true && !(!_isHoldOver && _heldAt == metadataManager.totalRuntimeInMilliseconds)) load(scene, isFirst = false)\n")
+        assertContains(code, "            if (!_isGoingAnew && loading?.isActive != true && !(!_isHoldOver && _heldAt == metadataManager.totalRuntimeInMilliseconds) && !_hasJustFailed(scene)) load(scene, isFirst = false)\n")
         assertContains(code, "        shownScene = loadedScene\n        _arriveAnew()\n")
         assertFalse("_arriveAnew" in this.code)
         assertEquals(3, code.split("_isGoingAnew = false").size - 1, "It starts so, and ends once the Scene arrives or can't.")
@@ -75,7 +75,7 @@ class ScenesCodeGeneratorTest {
     @Test
     fun aSceneThatCouldNotBeLoadedIsReportedOnceAndTriedAgainOnlyASecondAfterUntilAnySceneLoads() {
         assertContains(code, "    private val _failedScenes = kotlin.collections.HashMap<String, kotlin.time.TimeSource.Monotonic.ValueTimeMark>()\n")
-        assertContains(code, "            val failedAt = _failedScenes[scene]\n            if (failedAt == null || failedAt.elapsedNow().inWholeMilliseconds >= 1_000) load(scene, isFirst = false)\n")
+        assertContains(code, "            if (!_hasJustFailed(scene)) load(scene, isFirst = false)\n")
         assertContains(code, "                    _failedScenes.put(scene, kotlin.time.TimeSource.Monotonic.markNow()) != null\n                }\n                if (isReported) return@launch\n                Logger.log(")
         assertContains(code, "                loading = null\n                _failedScenes.clear()\n")
         assertEquals(1, Regex("Logger\\.log\\(").findAll(code).count())
@@ -88,7 +88,7 @@ class ScenesCodeGeneratorTest {
         assertContains(code, "                    .sortedBy { it !is SceneSettings }\n")
         assertContains(code, "        if (isInSceneEditor) return\n        // The game may have told of its instance itself.\n")
         assertContains(code, "        if (firstScene != null) _withLoadLock { load(firstScene, isFirst = true) }\n")
-        assertContains(code, "    fun restart() {\n        if (isInSceneEditor) return\n        _withLoadLock {\n            val scene = currentScene ?: return\n            if (loading?.isActive != true && !(!_isHoldOver && _heldAt == metadataManager.totalRuntimeInMilliseconds)) load(scene, isFirst = false)\n        }\n    }\n")
+        assertContains(code, "    fun restart() {\n        if (isInSceneEditor) return\n        _withLoadLock {\n            val scene = currentScene ?: return\n            if (loading?.isActive != true && !(!_isHoldOver && _heldAt == metadataManager.totalRuntimeInMilliseconds) && !_hasJustFailed(scene)) load(scene, isFirst = false)\n        }\n    }\n")
     }
 
     @Test

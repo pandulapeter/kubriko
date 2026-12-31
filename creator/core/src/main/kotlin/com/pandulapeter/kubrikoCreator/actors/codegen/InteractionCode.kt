@@ -104,6 +104,8 @@ internal object InteractionCode {
         appendLine("    ${overrides}fun _offer($INTERACTOR_PARAMETER: Actor): Boolean {")
         appendLine("        if (${StartsCode.IDLE_FIELD}) return false")
         if (asksWhetherAwake) appendLine("${SleepingCode.GUARD} false")
+        // What it offered before stays, so that nobody leaves reach and comes back if that Scene can't be read.
+        appendLine("        if (${SceneHoldCode.IS_HELD}) return $OFFERED_FIELD")
         appendLine("        $OFFERED_FIELD = false")
         callLinesOf(EventType.OFFER_INTERACTION, guard = null).forEach { appendLine("        $it") }
         appendLine("        return $OFFERED_FIELD")

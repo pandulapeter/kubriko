@@ -45,6 +45,17 @@ class InputTraitTest {
     }
 
     @Test
+    fun whatIsToldOnEveryFrameWaitsWhileTheNextSceneIsOnItsWay() {
+        fun guardOf(function: String) = buildString { appendInputOverrides(parent(setOf(function)), written = emptySet()) }.lines().single { it.endsWith("return") }.trim()
+        listOf("handleActiveKeys", "handleActivePointers", "handleGamepadState").forEach {
+            assertEquals("if (_isIdle || _sceneHold?.isHeld(this) == true) return", guardOf(it))
+            assertTrue(InputTrait.isPolledBy(parent(setOf(it))))
+        }
+        assertEquals("if (_isIdle) return", guardOf("onKeyReleased"))
+        assertFalse(InputTrait.isPolledBy(parent(setOf("onKeyReleased"))))
+    }
+
+    @Test
     fun overloadsAreKnownByTheirParameterCount() {
         assertEquals("onPointerPressed", InputTrait.POINTER.keyOf("onPointerPressed", 2))
         assertEquals("onPointerPressed(button)", InputTrait.POINTER.keyOf("onPointerPressed", 4))

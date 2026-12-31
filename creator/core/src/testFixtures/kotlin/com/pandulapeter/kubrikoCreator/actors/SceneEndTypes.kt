@@ -91,17 +91,23 @@ object SceneEndTypes {
         events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf(BlockDefinition.ChangeNumber("frames"), BlockDefinition.SendEvent(DRUMMED)))),
     )
 
-    val all: List<BlockTypeDefinition> = listOf(lemming, wall, acrobat, circus)
+    /**
+     * Extends a hand-written class that hears the keys held on every frame.
+     */
+    val otter = ActorTypeDefinition(name = "Otter", parent = "${PlayableKotlin.PACKAGE}.Swimmer")
+
+    val all: List<BlockTypeDefinition> = listOf(lemming, wall, acrobat, circus, otter)
 
     val customEvents: List<CustomEventDefinition> = listOf(CustomEventDefinition(DRUMMED))
 
     /**
-     * Each has a [wall], whose reading a test can slow down and break off: [CLIFF] and [VALLEY] with two [lemming]s at it, [PIT] with two
+     * Each has a [wall], whose reading a test can slow down and break off: [CLIFF], [VALLEY], and [RIDGE] with two [lemming]s at it, [PIT] with two
      * that restart it on their first frame, and [HEATH] alone.
      */
     val scenes: Map<String, List<SceneActorEntry>> = mapOf(
         CLIFF to twoAtAWall,
         VALLEY to twoAtAWall,
+        RIDGE to twoAtAWall,
         PIT to listOf(entry("Lemming", "first", LEAPING), entry("Lemming", "second", LEAPING), entry("Wall", "wall")),
         HEATH to listOf(entry("Wall", "wall")),
     )
@@ -109,15 +115,16 @@ object SceneEndTypes {
     const val CLIFF = "Cliff"
     const val VALLEY = "Valley"
     const val BEYOND = "Beyond"
+    const val RIDGE = "Ridge"
     const val PIT = "Pit"
     const val HEATH = "Heath"
 
     const val WAY_ASTRAY = 9
 
     /**
-     * The Scenes a [lemming]'s `goal` names from 1 on, of which the last has no file.
+     * The Scenes a [lemming]'s `goal` names from 1 on, of which [BEYOND] has no file.
      */
-    private val goals: List<String> get() = listOf(CLIFF, VALLEY, BEYOND)
+    private val goals: List<String> get() = listOf(CLIFF, VALLEY, BEYOND, RIDGE)
 
     private val twoAtAWall: List<SceneActorEntry> get() = listOf(entry("Lemming", "first", SIZED), entry("Lemming", "second", SIZED), entry("Wall", "wall", SIZED))
 

@@ -48,6 +48,7 @@ class InteractionCodeTest {
             """
             |    override fun _offer(interactor: Actor): Boolean {
             |        if (_isIdle) return false
+            |        if (_sceneHold?.isHeld(this) == true) return _isOffered
             |        _isOffered = false
             |        val other = interactor as? Player ?: return false
             |        onOfferInteraction(other)

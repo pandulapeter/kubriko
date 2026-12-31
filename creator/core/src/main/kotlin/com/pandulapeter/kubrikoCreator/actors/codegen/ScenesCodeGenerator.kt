@@ -256,7 +256,7 @@ public object ScenesCodeGenerator {
             |        const val ${CameraCode.NOT_IN_SCENE} = -1
             """.trimMargin(),
         )
-        appendLine(SceneHoldCode.LIMIT_LINE)
+        appendLine(SceneHoldCode.LIMIT_LINES)
         ActorCountCode.constantsOf(countedTypes).forEach(::appendLine)
         if (!delivery.isEmpty) delivery.constants().forEach(::appendLine)
         appendLine("    }")

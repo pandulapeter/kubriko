@@ -127,20 +127,24 @@ internal object SceneLoadingCode {
             |        if (isInSceneEditor) return
             |        _withLoadLock {
             |            if (${if (isSaving) "_isGoingAnew || " else ""}scene == currentScene) return
-            |            val failedAt = _failedScenes[scene]
-            |            if (failedAt == null || failedAt.elapsedNow().inWholeMilliseconds >= 1_000) load(scene, isFirst = false)
+            |            if (!_hasJustFailed(scene)) load(scene, isFirst = false)
             |        }
             |    }
             |
             |    /**
-            |     * Loads the current Scene again, as it was placed, unless it is still being loaded.
+            |     * Loads the current Scene again, as it was placed, unless it is still being loaded, or couldn't be within the last second.
             |     */
             |    fun restart() {
             |        if (isInSceneEditor) return
             |        _withLoadLock {
             |            val scene = currentScene ?: return
-            |            if (${if (isSaving) "!_isGoingAnew && " else ""}loading?.isActive != true && !${SceneHoldCode.IS_ASKED_NOW}) load(scene, isFirst = false${if (hasCast) ", isRestart = true" else ""})
+            |            if (${if (isSaving) "!_isGoingAnew && " else ""}loading?.isActive != true && !${SceneHoldCode.IS_ASKED_NOW} && !_hasJustFailed(scene)) load(scene, isFirst = false${if (hasCast) ", isRestart = true" else ""})
             |        }
+            |    }
+            |
+            |    private fun _hasJustFailed(scene: String): Boolean {
+            |        val failedAt = _failedScenes[scene] ?: return false
+            |        return failedAt.elapsedNow().inWholeMilliseconds < 1_000
             |    }
             |
             |    /**
