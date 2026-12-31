@@ -104,6 +104,7 @@ class CommittingWhatIsTypedTest {
             runOnIdle { shown.controller.selection.openCode(GAME, line = 1, column = 11) }
             waitUntil(timeoutMillis = 5_000) { onAllNodes(hasSetTextAction() and hasText("class Game", substring = true)).fetchSemanticsNodes().isNotEmpty() }
             waitForIdle()
+            mainClock.autoAdvance = false
             onNodeWithContentDescription(GAME).performTextInput("Loop")
         }
         assertEquals(listOf("class GameLoop\n"), committed.toList())
