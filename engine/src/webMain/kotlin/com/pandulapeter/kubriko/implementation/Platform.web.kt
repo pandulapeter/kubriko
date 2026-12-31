@@ -22,6 +22,8 @@ internal actual fun getPlatform(): MetadataManager.Platform = MetadataManager.Pl
     userAgent = window.navigator.userAgent,
 )
 
+internal actual fun identityHashOf(any: Any) = any.hashCode()
+
 /**
  * A message between the two ports of a channel is a task of its own, so the browser can take input and draw before it.
  * Unlike timers and animation frames, messages are neither clamped to a minimum delay nor held back in a hidden tab.

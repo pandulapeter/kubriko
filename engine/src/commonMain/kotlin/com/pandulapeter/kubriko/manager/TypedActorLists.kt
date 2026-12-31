@@ -56,22 +56,22 @@ internal class TypedActorLists {
 
     /**
      * Applies a batch that left [scene] behind. [added] are the new actors in it, and [moved] the ones that were taken out and
-     * put back at the end by the same batch, which neither [added] nor [removed] tells.
+     * put back at the end by the same batch, which neither [added] nor [removed] tells. [previous] is the scene before it, whose
+     * members know who left.
      */
     fun update(
         added: Collection<Actor>,
         removed: Collection<Actor>,
         moved: Collection<Actor>,
+        previous: List<SceneMember?>,
         scene: List<Actor>,
     ) {
         val lists = lists.load()
         if (lists.isEmpty()) return
-        val removedSet = removed.toHashSet()
         lists.values.forEach { list ->
-            if (list.matchesAny(moved)) {
+            if (list.matchesAny(moved) || (list.matchesAny(removed) && !list.removeThoseWhoLeft(previous))) {
                 list.recompute(scene)
             } else {
-                if (list.matchesAny(removed)) list.remove(removedSet)
                 list.append(added)
             }
         }
@@ -96,8 +96,20 @@ internal class TypedActorLists {
             if (matching.isNotEmpty()) _actors.publish(_actors.value.addingAll(matching))
         }
 
-        fun remove(removed: Set<Actor>) {
-            _actors.publish(_actors.value.removingAll { (it as Actor) in removed })
+        /**
+         * Goes through both lists together, as they are in the same order. Returns false, having changed nothing, if this one was started
+         * from another scene than [previous], which leaves it to be recomputed.
+         */
+        fun removeThoseWhoLeft(previous: List<SceneMember?>): Boolean {
+            val remaining = ArrayList<T>()
+            var index = 0
+            for (actor in _actors.value) {
+                while (index < previous.size && previous[index]?.actor !== actor) index++
+                val member = previous.getOrNull(index) ?: return false
+                if (member.isInScene) remaining.add(actor)
+            }
+            _actors.publish(remaining.toPersistentList())
+            return true
         }
 
         private fun matching(candidates: Collection<Actor>): List<T> {

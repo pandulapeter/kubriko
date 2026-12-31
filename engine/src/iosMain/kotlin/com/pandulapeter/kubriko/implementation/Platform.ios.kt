@@ -12,11 +12,16 @@ package com.pandulapeter.kubriko.implementation
 import com.pandulapeter.kubriko.manager.MetadataManager
 import kotlinx.coroutines.yield
 import platform.UIKit.UIDevice
+import kotlin.experimental.ExperimentalNativeApi
+import kotlin.native.identityHashCode
 
 internal actual fun getDefaultFocusDebounce() = 0L
 
 internal actual fun getPlatform(): MetadataManager.Platform = MetadataManager.Platform.IOS(
     iOSVersion = UIDevice.currentDevice.systemVersion,
 )
+
+@OptIn(ExperimentalNativeApi::class)
+internal actual fun identityHashOf(any: Any) = any.identityHashCode()
 
 internal actual suspend fun yieldToPlatform() = yield()

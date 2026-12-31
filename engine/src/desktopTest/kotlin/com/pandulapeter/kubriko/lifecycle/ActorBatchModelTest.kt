@@ -79,6 +79,22 @@ class ActorBatchModelTest {
         override fun hashCode() = key
     }
 
+    /** Changes what it equals without its hash code telling. */
+    private class CollidingActor(id: String, journal: Journal, var key: Int) : TestActor(id, journal), Marked {
+        override fun equals(other: Any?) = other is CollidingActor && other.key == key
+
+        override fun hashCode() = 1
+    }
+
+    /** Has another hash code whenever it is asked, as if another thread changed it between any two looks. */
+    private class RestlessActor(id: String, journal: Journal) : TestActor(id, journal), Marked {
+        private var hash = 0
+
+        override fun equals(other: Any?) = other === this
+
+        override fun hashCode() = hash++
+    }
+
     private open class FirstUnique(id: String, journal: Journal) : TestActor(id, journal), Unique
 
     private class DerivedUnique(id: String, journal: Journal) : FirstUnique(id, journal), Marked
@@ -151,7 +167,7 @@ class ActorBatchModelTest {
             batch.forEachIndexed { index, operation ->
                 when (operation) {
                     is Operation.Add -> add(flattened[index], added, removed)
-                    is Operation.Remove -> flatten(operation.actors).orEmpty().asReversed().forEach { remove(it, removed) }
+                    is Operation.Remove -> flatten(operation.actors, isLeaving = true).orEmpty().asReversed().forEach { remove(it, removed) }
                     Operation.RemoveAll -> scene.toList().forEach { remove(it, removed) }
                 }
             }
@@ -161,12 +177,14 @@ class ActorBatchModelTest {
         private fun isNameRefused(actors: List<Actor>) = actors.filterIsInstance<RefusingActor>().any { it.refusals.removeFirst() }
 
         /** Null if one of the groups can't be read, which drops the whole operation and nothing else. */
-        private fun flatten(actors: List<Actor>): List<Actor>? {
+        private fun flatten(actors: List<Actor>, isLeaving: Boolean = false): List<Actor>? {
             val result = ArrayList<Actor>()
             val queue = ArrayList(actors)
             while (queue.isNotEmpty()) {
                 val actor = queue.removeAt(0)
-                if (actor in result) continue
+                // Each of several equal ones that are in the scene can leave it.
+                val isKnown = if (isLeaving && scene.any { it === actor }) result.any { it === actor } else actor in result
+                if (isKnown) continue
                 result += actor
                 queue += when (actor) {
                     is FreshGroup -> actor.reads.removeFirst()
@@ -192,7 +210,7 @@ class ActorBatchModelTest {
         }
 
         private fun remove(actor: Actor, removed: MutableList<Actor>) {
-            val index = scene.indexOf(actor)
+            val index = scene.indexOfFirst { it === actor }.takeIf { it >= 0 } ?: scene.indexOf(actor)
             if (index >= 0) removed += scene.removeAt(index)
         }
     }
@@ -200,9 +218,10 @@ class ActorBatchModelTest {
     private class Pool(private val random: Random, journal: Journal) {
         private var latestKey = 100
         private val keyed = List(6) { KeyedActor("keyed$it", journal, key = it) } + List(6) { KeyedActor("copy$it", journal, key = it) }
+        private val colliding = List(4) { CollidingActor("colliding$it", journal, key = it) }
         private val actors = List(8) { TestActor("plain$it", journal) } +
             List(8) { DynamicActor("dynamic$it", journal) } +
-            keyed +
+            keyed + colliding + List(2) { RestlessActor("restless$it", journal) } +
             List(2) { FirstUnique("first$it", journal) } + List(2) { DerivedUnique("derived$it", journal) } + List(2) { SecondUnique("second$it", journal) } +
             List(3) { EqualUnique("equal$it", journal) } +
             List(3) { NamedActor("named$it", journal) } + RefusingActor("refusing", journal) +
@@ -221,12 +240,12 @@ class ActorBatchModelTest {
             else -> listOf(Operation.Add(pick()), Operation.RemoveAll, Operation.Add(pick()))
         }
 
-        /** Gives one of the actors, and the one equal to it, a hash code of its own. */
+        /** Makes an actor, or all that are equal to it, equal to nobody else, or to another one. */
         fun changeAKey() {
             val changed = keyed.random(random)
-            val equals = keyed.filter { it == changed }
-            latestKey++
-            equals.forEach { it.key = latestKey }
+            val key = if (random.nextBoolean()) keyed.random(random).key else ++latestKey
+            if (random.nextBoolean()) changed.key = key else keyed.filter { it == changed }.forEach { it.key = key }
+            colliding.random(random).key = random.nextInt(colliding.size + 2)
         }
     }
 

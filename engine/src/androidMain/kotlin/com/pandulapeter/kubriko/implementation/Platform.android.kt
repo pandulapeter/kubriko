@@ -19,4 +19,6 @@ internal actual fun getPlatform(): MetadataManager.Platform = MetadataManager.Pl
     androidSdkVersion = Build.VERSION.SDK_INT,
 )
 
+internal actual fun identityHashOf(any: Any) = System.identityHashCode(any)
+
 internal actual suspend fun yieldToPlatform() = yield()

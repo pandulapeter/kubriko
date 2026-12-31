@@ -32,4 +32,6 @@ internal actual fun getPlatform(): MetadataManager.Platform = when {
     )
 }
 
+internal actual fun identityHashOf(any: Any) = System.identityHashCode(any)
+
 internal actual suspend fun yieldToPlatform() = yield()
