@@ -10,6 +10,7 @@
 package com.pandulapeter.kubriko
 
 import com.pandulapeter.kubriko.helpers.TickSource
+import com.pandulapeter.kubriko.helpers.ViewportFrameTickSource
 import com.pandulapeter.kubriko.implementation.AttachedViewports
 import com.pandulapeter.kubriko.logger.Logger
 import com.pandulapeter.kubriko.manager.ActorManager
@@ -26,6 +27,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filterNot
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.plus
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicReference
@@ -91,6 +96,13 @@ internal class KubrikoImpl(
         stateManager.initializeInternal(this)
         viewportManager.initializeInternal(this)
         tickSource.initializeInternal(this)
+        if ((tickSource as? ViewportFrameTickSource)?.shouldPauseOnFocusLoss == true) {
+            // The frame loops only see the focus when a display frame arrives, which may not happen before it is back.
+            stateManager.isFocused
+                .filterNot { it }
+                .onEach { attachedViewports.timeline.restart() }
+                .launchIn(this + Dispatchers.Main)
+        }
         log(
             message = "Kubriko instance created with ${managers.size} Managers.",
             details = managers.joinToString { it::class.simpleName.orEmpty() },
