@@ -13,15 +13,16 @@ Object-pooled particle system. Emitters spawn short-lived particles backed by re
 
 ## Key Files
 
-- `src/commonMain/.../ParticleManagerImpl.kt` — owns the pools keyed by `KClass<ParticleState>`, emits and ages particles, and owns the batches
+- `src/commonMain/.../ParticleManagerImpl.kt` — owns the pools keyed by `KClass<ParticleState>`, emits and ages particles
 - `src/commonMain/.../ParticleEmitter.kt` — trait interface implemented by emitter Actors; also defines `ParticleState` and `Mode`
 - `src/commonMain/.../implementation/ActiveEmitters.kt` — the emitters of the scene, each with the fraction of a particle it carries over
 - `src/commonMain/.../implementation/ParticlePool.kt` — the finished states of one exact class, kept for reuse
+- `src/commonMain/.../implementation/ParticleBatches.kt` — the batches in the scene, on their way out of it, and spare
 - `src/commonMain/.../implementation/ParticleBatch.kt` — internal `Visible` actor that draws every live particle of one `drawingOrder`
 
 ## Batching
 
-One `ParticleBatch` exists per distinct `drawingOrder`, created lazily and kept for the lifetime of the manager, so particles still interleave correctly with the rest of the scene. Each batch has three buffers: the tick thread fills the one neither published nor being drawn (`beginFrame` ages and recycles, `addParticle` appends, `endFrame` publishes it with one volatile write) while the render thread only reads the published list, claiming it in `drawnList` first, since a background `TickSource` can tick more than once during a draw.
+One `ParticleBatch` exists per distinct `drawingOrder` in use, so particles still interleave correctly with the rest of the scene. `ParticleBatches` owns them. An empty batch stays for its order to be used again, but a game may give every particle an order of its own (sorted by its position), so once the empty ones outnumber the occupied ones by more than a few dozen, all but the oldest leave the scene in one removal (each costs a walk over the scene). They are reused for other orders, but only from the second tick on after they left: the scene sorts its actors every 100 ms at best, and would draw a batch whose order changed in place where it was. Each batch has three buffers: the tick thread fills the one neither published nor being drawn (`beginFrame` ages and recycles, `addParticle` appends, `endFrame` publishes it with one volatile write) while the render thread only reads the published list, claiming it in `drawnList` first, since a background `TickSource` can tick more than once during a draw.
 
 When `ActorManager.removeAll()` (or any removal) takes a batch out of the scene, the manager re-adds it on the next tick — even while paused — and drops (recycles) its live particles at that point, so a scene reset also clears the particles on screen. A pending state keeps the batch from being queued twice while its re-add is in flight.
 

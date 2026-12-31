@@ -13,7 +13,7 @@ import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.manager.actorsOfType
 import com.pandulapeter.kubriko.particles.implementation.ActiveEmitters
-import com.pandulapeter.kubriko.particles.implementation.ParticleBatch
+import com.pandulapeter.kubriko.particles.implementation.ParticleBatches
 import com.pandulapeter.kubriko.particles.implementation.ParticlePool
 import com.pandulapeter.kubriko.particles.implementation.recycle
 import kotlin.reflect.KClass
@@ -33,51 +33,18 @@ internal class ParticleManagerImpl(
     private val activeEmitters = ActiveEmitters()
     private val pools = mutableMapOf<KClass<out ParticleEmitter.ParticleState>, ParticlePool>()
 
-    /**
-     * One rendering actor per distinct drawingOrder, created lazily and kept (re-added if removed) for the lifetime of
-     * the manager. There are very few distinct values in practice, so a linear scan keyed on the Float
-     * avoids boxing it as a map key on every emission.
-     */
-    private val batches = ArrayList<ParticleBatch>()
+    private val batches by autoInitializingLazy { ParticleBatches(actorManager) }
 
     private fun poolOf(stateType: KClass<out ParticleEmitter.ParticleState>) = pools.getOrPut(stateType) { ParticlePool(capacity = cacheSize) }
 
-    private fun batchFor(drawingOrder: Float): ParticleBatch {
-        for (i in batches.indices) {
-            // Not ==, which is never true for NaN; adding 0 makes -0 equal 0.
-            if ((batches[i].drawingOrder + 0f).compareTo(drawingOrder + 0f) == 0) {
-                return batches[i]
-            }
-        }
-        return ParticleBatch(drawingOrder).also { batch ->
-            batches.add(batch)
-            attach(batch)
-        }
-    }
-
-    private fun attach(batch: ParticleBatch) {
-        batch.markPending()
-        actorManager.add(batch)
-    }
-
     override fun onUpdate(deltaTimeInMilliseconds: Int) {
-        // ActorManager.removeAll() also removes the batches: their particles are dropped like any other removed actor,
-        // and the batch itself comes back so later particles are drawn again. Done while paused too, as a reset scene
-        // may be paused.
-        for (i in batches.indices) {
-            val batch = batches[i]
-            if (batch.attachmentState == ParticleBatch.DETACHED) {
-                batch.dropAll()
-                attach(batch)
-            }
-        }
+        // Done while paused too, as a reset scene may be paused.
+        batches.followScene()
         // A paused scene neither ages, emits nor recycles anything, so preparing the buffers would only
         // copy every live particle into the other one to publish the same render list again. Leaving the
         // current one published keeps the particles on screen and following the camera.
         if (!stateManager.isRunning.value) return
-        for (i in batches.indices) {
-            batches[i].beginFrame(deltaTimeInMilliseconds)
-        }
+        batches.beginFrame(deltaTimeInMilliseconds)
         activeEmitters.follow(particleEmitters.value)
         for (emitterIndex in 0 until activeEmitters.size) {
             val emitter = activeEmitters[emitterIndex]
@@ -122,11 +89,9 @@ internal class ParticleManagerImpl(
                         return@repeat
                     }
                 }
-                batchFor(state.drawingOrder).addParticle(state)
+                batches.batchFor(state.drawingOrder).addParticle(state)
             }
         }
-        for (i in batches.indices) {
-            batches[i].endFrame()
-        }
+        batches.endFrame()
     }
 }

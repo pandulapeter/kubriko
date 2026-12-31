@@ -21,12 +21,16 @@ import kotlin.concurrent.Volatile
 
 /**
  * Draws every live particle that shares one [drawingOrder] in a single actor, so spawning and
- * recycling never add or remove an actor per particle. One batch exists per distinct
- * [drawingOrder] to preserve interleaving with the rest of the scene.
+ * recycling never add or remove an actor per particle. [ParticleBatches] keeps one for each
+ * [drawingOrder] in use, to preserve interleaving with the rest of the scene.
  */
-internal class ParticleBatch(
-    override val drawingOrder: Float,
-) : Visible {
+internal class ParticleBatch : Visible {
+
+    /** Only to be changed while the batch is out of the scene, which sorts its actors now and then rather than on every frame. */
+    override var drawingOrder = 0f
+
+    /** Whether the batch was already out of the scene on the previous tick. Only used by [ParticleBatches] for one that leaves. */
+    var isSparedNextTick = false
 
     override val body = BoxBody()
     override val shouldClip = false
@@ -45,6 +49,7 @@ internal class ParticleBatch(
     private var drawnList: List<ParticleEmitter.ParticleState>? = null
     private val buffers = Array(3) { ArrayList<ParticleEmitter.ParticleState>() }
     private var working = buffers[0]
+    val isEmpty get() = renderList.isEmpty()
 
     private var viewportManager: ViewportManager? = null
 

@@ -19,7 +19,7 @@ import kotlin.test.assertEquals
 
 /** Ticks from a background `TickSource` that overtake a draw, forced here by ticking from within a particle's own draw. */
 class ParticleBatchConcurrencyTest {
-    private val batch = ParticleBatch(drawingOrder = 0f)
+    private val batch = ParticleBatch()
     private val drawScope = drawingNothing(DrawScope::class.java)
 
     private var areParticlesAlive = true
