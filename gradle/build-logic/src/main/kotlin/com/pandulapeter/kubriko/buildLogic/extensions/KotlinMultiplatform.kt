@@ -89,7 +89,7 @@ private fun Project.disableBrowserAndSimulatorTests() {
     tasks.matching { it.name.startsWith("wasmJsTestTest") && it.name.endsWith("ExecutableCompileSync") }.configureEach { enabled = false }
 }
 
-/** Runs them in headless Chrome, with the time limits of `gradle/karma.config.d`. */
+/** Runs them in headless Chrome, with the time limits and the WebGL of `gradle/karma.config.d`. */
 private fun Project.configureBrowserTests() = tasks.withType(KotlinJsTest::class.java).configureEach {
     useKarma {
         useChromeHeadless()

@@ -19,6 +19,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import com.pandulapeter.kubriko.manager.MetadataManager
 import kotlinx.browser.window
 import org.w3c.dom.events.WheelEvent
+import org.w3c.dom.pointerevents.PointerEvent
 
 internal actual fun setPointerPosition(
     platform: MetadataManager.Platform,
@@ -37,12 +38,23 @@ internal actual fun Modifier.gestureDetector(
         onDragDetected(pan)
         onZoomDetected(centroid, zoom)
     }
+}.onPointerEvent(PointerEventType.Press) {
+    (it.nativeEvent as? PointerEvent)?.let(::captureMouse)
 }.onPointerEvent(PointerEventType.Scroll) {
     val change = it.changes.first()
     onZoomDetected(
         change.position,
         scrollZoomFactor(change.scrollDelta.y * (it.nativeEvent as? WheelEvent).pixelsPerDeltaUnit(), 0.005f),
     )
+}
+
+/**
+ * Has the canvas hear of the mouse, wherever it goes, until its last button is released, as a desktop window does. Compose captures
+ * only a touch, so a button released outside the canvas would stay held until the mouse came back. The browser may refuse, such as
+ * for a canvas already removed.
+ */
+private fun captureMouse(event: PointerEvent) {
+    js("if (event.pointerType === 'mouse') { try { event.target.setPointerCapture(event.pointerId) } catch (e) {} }")
 }
 
 /** Compose passes the browser's raw `deltaY` on, whatever unit its `deltaMode` says it is in. */

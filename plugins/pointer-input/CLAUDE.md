@@ -88,6 +88,9 @@ coroutine, while raw pointer events arrive synchronously in the event loop.
 - **Web mouse buttons** (checked in headless Chrome): Compose cancels `contextmenu`, so a right click opens no menu, but
   not the back and forward buttons' `mouseup`, whose default action navigates the browser's history; the plugin leaves
   that to the page (the README shows how), since the Showcase's own navigation relies on that history.
+- **Web mouse capture**: the browser sends a mouse's events to whatever it is over, and Compose captures only touches, so the web
+  `gestureDetector` captures the mouse on its first press (`captureMouse`), which the browser undoes with the last release.
+  Without it a button released outside the canvas stays held until the mouse is back. `MouseCaptureTest` (`webTest`) holds it.
 - Scroll-to-zoom factor (`scrollZoomFactor`): `exp(-delta · k)`, k = 0.05 per wheel notch on Desktop/iOS and 0.005 per pixel on the Web (line/page delta modes converted to pixels first); always > 0 and symmetric (the exponent is clamped to ±10).
 
 ## Cursor control (`tryToMoveHoveringPointer`)
