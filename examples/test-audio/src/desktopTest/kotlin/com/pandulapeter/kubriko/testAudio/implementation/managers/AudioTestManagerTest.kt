@@ -9,23 +9,37 @@
  */
 package com.pandulapeter.kubriko.testAudio.implementation.managers
 
+import com.pandulapeter.kubriko.helpers.extensions.get
+import com.pandulapeter.kubriko.manager.Manager
+import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.testFixtures.ManualKubriko
 import com.pandulapeter.kubriko.testFixtures.RecordingMusicPlayer
 import com.pandulapeter.kubriko.testFixtures.awaitCondition
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AudioTestManagerTest {
+
+    /** Tells which coroutines the instance runs: every playback starts in one of its own, in no order. */
+    private class CoroutineObserver : Manager() {
+        val jobs: Set<Job> get() = scope.coroutineContext.job.children.toSet()
+    }
+
     private val musicPlayer = RecordingMusicPlayer()
     private val audioTestManager = AudioTestManager(webRootPathName = "")
+    private val coroutineObserver = CoroutineObserver()
     private val track1Uri = audioTestManager.track1Uri
     private val track2Uri = audioTestManager.track2Uri
     private lateinit var kubriko: ManualKubriko
 
     private fun start() {
-        kubriko = newManualKubriko(musicPlayer.musicManager, audioTestManager)
+        kubriko = newManualKubriko(musicPlayer.musicManager, audioTestManager, coroutineObserver)
     }
 
     @AfterTest
@@ -33,43 +47,99 @@ class AudioTestManagerTest {
 
     private fun play(uri: String) = audioTestManager.togglePlayback(uri, isPlaying = false, shouldLoop = true)
 
+    private fun awaitLoaded(uri: String) = awaitCondition {
+        runBlocking { musicPlayer.musicManager.getLoadingProgress(uri).first() } == 1f
+    }
+
+    /** Waits until every playback asked for since [earlierJobs] has started or was called off. */
+    private fun awaitPlaybacksSince(earlierJobs: Set<Job>) {
+        val playbacks = coroutineObserver.jobs - earlierJobs
+        awaitCondition { playbacks.all { it.isCompleted } }
+    }
+
+    /** Leaves the entry and selects it again while track 2 plays, whose playback is the last one to be asked for. */
+    private fun hop() {
+        audioTestManager.setMusicWanted(false)
+        awaitCondition { musicPlayer.playingUris.isEmpty() }
+        val earlierJobs = coroutineObserver.jobs
+        audioTestManager.setMusicWanted(true)
+        awaitCondition { track2Uri in musicPlayer.playingUris }
+        awaitPlaybacksSince(earlierJobs)
+    }
+
+    private fun setFocused(isFocused: Boolean) {
+        val stateManager = kubriko.kubriko.get<StateManager>()
+        // Only a viewport sets it, through the engine's internals.
+        stateManager.javaClass.getMethod("updateFocus", Boolean::class.javaPrimitiveType).invoke(stateManager, isFocused)
+        awaitCondition { stateManager.isFocused.value == isFocused }
+    }
+
     @Test
     fun onlyTheTrackThatPlayedContinuesOnceMusicIsWantedAgain() {
         start()
         play(track1Uri)
         play(track2Uri)
-        kubriko.tickUntil { musicPlayer.playingUris == setOf(track1Uri, track2Uri) }
-        kubriko.tick()
+        awaitCondition { musicPlayer.playingUris == setOf(track1Uri, track2Uri) }
         audioTestManager.togglePlayback(track1Uri, isPlaying = true, shouldLoop = true)
 
-        audioTestManager.setMusicWanted(false)
-        awaitCondition { musicPlayer.playingUris.isEmpty() }
-        audioTestManager.setMusicWanted(true)
-        awaitCondition { track2Uri in musicPlayer.playingUris }
+        hop()
 
         assertEquals(setOf(track2Uri), musicPlayer.playingUris)
     }
 
     @Test
-    fun aTrackThatIsStillStartingWaitsUntilMusicIsWantedAgain() {
+    fun aTrackThatIsStillLoadingWaitsUntilMusicIsWantedAgain() {
         musicPlayer.holdLoading(track1Uri)
         start()
         play(track2Uri)
+        awaitCondition { track2Uri in musicPlayer.playingUris }
+        val earlierJobs = coroutineObserver.jobs
         play(track1Uri)
-        kubriko.tickUntil { track2Uri in musicPlayer.playingUris }
 
         audioTestManager.setMusicWanted(false)
         awaitCondition { musicPlayer.playingUris.isEmpty() }
         musicPlayer.finishLoading(track1Uri)
-        musicPlayer.musicManager.play(OTHER_URI)
-        awaitCondition { OTHER_URI in musicPlayer.playingUris }
-        assertEquals(setOf(OTHER_URI), musicPlayer.playingUris)
+        awaitPlaybacksSince(earlierJobs)
+        assertEquals(emptySet(), musicPlayer.playingUris)
 
         audioTestManager.setMusicWanted(true)
-        awaitCondition { musicPlayer.playingUris == setOf(OTHER_URI, track1Uri, track2Uri) }
+        awaitCondition { musicPlayer.playingUris == setOf(track1Uri, track2Uri) }
     }
 
-    private companion object {
-        const val OTHER_URI = "other.mp3"
+    @Test
+    fun aTrackThatFailedToLoadIsNotPlayedLater() {
+        musicPlayer.holdLoading(track1Uri)
+        start()
+        play(track2Uri)
+        awaitCondition { track2Uri in musicPlayer.playingUris }
+        val earlierJobs = coroutineObserver.jobs
+        play(track1Uri)
+        musicPlayer.failLoading(track1Uri)
+        awaitLoaded(track1Uri)
+        awaitPlaybacksSince(earlierJobs)
+        musicPlayer.finishLoading(track1Uri)
+
+        hop()
+
+        assertEquals(setOf(track2Uri), musicPlayer.playingUris)
+    }
+
+    @Test
+    fun aTrackThatLostTheFocusWhileLoadingIsNotPlayedLater() {
+        musicPlayer.holdLoading(track1Uri)
+        start()
+        val earlierJobs = coroutineObserver.jobs
+        play(track1Uri)
+        setFocused(false)
+        musicPlayer.finishLoading(track1Uri)
+        awaitLoaded(track1Uri)
+        awaitPlaybacksSince(earlierJobs)
+        setFocused(true)
+        play(track2Uri)
+        awaitCondition { track2Uri in musicPlayer.playingUris }
+
+        hop()
+
+        assertEquals(setOf(track2Uri), musicPlayer.playingUris)
     }
 }

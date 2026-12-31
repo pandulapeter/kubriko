@@ -22,7 +22,7 @@ import kotlin.coroutines.intrinsics.startCoroutineUninterceptedOrReturn
  * Only for modules that depend on the audio playback plugin. Its player is internal there, hence the reflection.
  */
 class RecordingMusicPlayer {
-    private val loadGates = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
+    private val loadGates = ConcurrentHashMap<String, CompletableDeferred<Boolean>>()
     private val _playingUris: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /**
@@ -36,17 +36,24 @@ class RecordingMusicPlayer {
     val musicManager: MusicManager = createMusicManager()
 
     /**
-     * Keeps [uri] loading until [finishLoading]. Has to be called before it is first asked for.
+     * Keeps [uri] loading until [finishLoading] or [failLoading]. Has to be called before it is first asked for.
      */
     fun holdLoading(uri: String) {
         loadGates[uri] = CompletableDeferred()
     }
 
     /**
-     * Lets [uri] load after [holdLoading].
+     * Lets [uri] load after [holdLoading] or [failLoading].
      */
     fun finishLoading(uri: String) {
-        loadGates.getValue(uri).complete(Unit)
+        loadGates.put(uri, CompletableDeferred(true))?.complete(true)
+    }
+
+    /**
+     * Makes the load of [uri] that is held by [holdLoading] fail, and every other until [finishLoading].
+     */
+    fun failLoading(uri: String) {
+        loadGates.getValue(uri).complete(false)
     }
 
     private fun createMusicManager(): MusicManager {
@@ -79,8 +86,7 @@ class RecordingMusicPlayer {
     /** The loaded track is its own [uri], which the player is then called with. */
     private fun load(uri: String, continuation: Continuation<Any?>): Any? {
         val block: suspend () -> Any? = {
-            loadGates[uri]?.await()
-            uri
+            if (loadGates[uri]?.await() == false) null else uri
         }
         return block.startCoroutineUninterceptedOrReturn(continuation)
     }

@@ -33,6 +33,7 @@ import com.pandulapeter.kubriko.testAudio.implementation.utilities.getResourceUr
 import com.pandulapeter.kubriko.uiComponents.InfoPanel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
@@ -54,8 +55,11 @@ internal class AudioTestManager(
     val track2Uri = getResourceUri(URI_MUSIC_2, webRootPathName)
     private val isMusicWanted = MutableStateFlow(true)
 
-    /** The tracks that were asked to play, but haven't been heard yet. */
-    private val startingTrackUris = MutableStateFlow(emptySet<String>())
+    /**
+     * The tracks last asked to play rather than to pause or stop. It only tells which ones are about to be heard while they are loading:
+     * later one that is silent failed to load, ended, or lost the focus.
+     */
+    private val requestedTrackUris = MutableStateFlow(emptySet<String>())
     private var interruptedTrackUris = emptyList<String>()
 
     override fun onInitialize(kubriko: Kubriko) {
@@ -67,7 +71,7 @@ internal class AudioTestManager(
                     interruptedTrackUris.forEach { play(it, shouldLoop = if (it == track1Uri) isTrack1Looping.value else isTrack2Looping.value) }
                 } else {
                     val trackUris = listOf(track1Uri, track2Uri)
-                    interruptedTrackUris = trackUris.filter { it in startingTrackUris.value || musicManager.isPlaying(it) }
+                    interruptedTrackUris = trackUris.filter { isStillLoadingToPlay(it) || musicManager.isPlaying(it) }
                     trackUris.forEach(::pause)
                 }
             }
@@ -75,30 +79,29 @@ internal class AudioTestManager(
     }
 
     override fun onUpdate(deltaTimeInMilliseconds: Int) {
-        isTrack1Playing.value = isPlaying(track1Uri)
-        isTrack2Playing.value = isPlaying(track2Uri)
+        isTrack1Playing.value = musicManager.isPlaying(track1Uri)
+        isTrack2Playing.value = musicManager.isPlaying(track2Uri)
     }
 
     fun setMusicWanted(isWanted: Boolean) = isMusicWanted.update { isWanted }
 
-    private fun isPlaying(uri: String) = musicManager.isPlaying(uri).also { isPlaying ->
-        if (isPlaying && uri in startingTrackUris.value) startingTrackUris.update { it - uri }
-    }
+    private suspend fun isStillLoadingToPlay(uri: String) =
+        uri in requestedTrackUris.value && musicManager.getLoadingProgress(uri).first() < 1f
 
     fun togglePlayback(uri: String, isPlaying: Boolean, shouldLoop: Boolean) = if (isPlaying) pause(uri) else play(uri, shouldLoop)
 
     private fun play(uri: String, shouldLoop: Boolean) {
-        startingTrackUris.update { it + uri }
+        requestedTrackUris.update { it + uri }
         musicManager.play(uri, shouldLoop)
     }
 
     private fun pause(uri: String) {
-        startingTrackUris.update { it - uri }
+        requestedTrackUris.update { it - uri }
         musicManager.pause(uri)
     }
 
     private fun stop(uri: String) {
-        startingTrackUris.update { it - uri }
+        requestedTrackUris.update { it - uri }
         musicManager.stop(uri)
     }
 
