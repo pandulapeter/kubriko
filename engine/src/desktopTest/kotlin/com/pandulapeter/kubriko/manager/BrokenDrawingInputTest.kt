@@ -376,8 +376,8 @@ class BrokenDrawingInputTest {
             val name = "Seed $seed at $origin, frame $frame, broken: ${actors.filter { it.brokenValues.isNotEmpty() }}"
             val picture = try {
                 stage.draw(actors, banners)
-            } catch (exception: Exception) {
-                throw AssertionError("$name: drawing threw $exception", exception)
+            } catch (throwable: Throwable) {
+                throw AssertionError("$name: drawing threw $throwable", throwable)
             }
             assertEquals(emptyList(), stage.wronglyAsleep, "$name: actors that sleep")
             val healthy = actors.filter { it.brokenValues.isEmpty() }

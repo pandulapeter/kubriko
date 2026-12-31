@@ -68,6 +68,9 @@ class ImageBitmapExtensionsTest {
         assertEquals(0xFF00FF00.toInt(), bitmap.meanArgb(left = 2, top = 0, width = 2, height = 2))
         assertEquals(0xFFFF0000.toInt(), bitmap.meanArgb(left = -5, top = 0, width = 7, height = 9))
         assertEquals(0, bitmap.meanArgb(left = 4, top = 0, width = 2, height = 2))
+        assertEquals(0xFF00FF00.toInt(), bitmap.meanArgb(left = 2, top = 1, width = Int.MAX_VALUE, height = Int.MAX_VALUE))
+        assertEquals(0, bitmap.meanArgb(left = Int.MAX_VALUE, top = 0, width = Int.MAX_VALUE, height = 2))
+        assertEquals(0, bitmap.meanArgb(left = Int.MIN_VALUE, top = 0, width = -1, height = 2))
     }
 
     @Test

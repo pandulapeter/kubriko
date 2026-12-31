@@ -57,8 +57,9 @@ internal fun requireArgbPixels(pixels: IntArray, width: Int, height: Int) {
 fun ImageBitmap.meanArgb(left: Int = 0, top: Int = 0, width: Int = this.width, height: Int = this.height): Int {
     val startX = maxOf(left, 0)
     val startY = maxOf(top, 0)
-    val regionWidth = minOf(left + width, this.width) - startX
-    val regionHeight = minOf(top + height, this.height) - startY
+    // As Longs, since a size of Int.MAX_VALUE from anywhere but the edge would overflow.
+    val regionWidth = (left.toLong() + width).coerceIn(0L, this.width.toLong()).toInt() - startX
+    val regionHeight = (top.toLong() + height).coerceIn(0L, this.height.toLong()).toInt() - startY
     if (regionWidth <= 0 || regionHeight <= 0) return 0
     val columnStep = (regionWidth + MEAN_COLOR_SAMPLES_PER_AXIS - 1) / MEAN_COLOR_SAMPLES_PER_AXIS
     val rowStep = (regionHeight + MEAN_COLOR_SAMPLES_PER_AXIS - 1) / MEAN_COLOR_SAMPLES_PER_AXIS
