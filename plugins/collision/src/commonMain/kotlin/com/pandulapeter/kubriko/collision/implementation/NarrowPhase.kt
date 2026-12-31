@@ -387,6 +387,11 @@ private fun checkPolygonToPolygonCollision(
             contactsFound++
         }
     }
+    // Far from the center, rounding may put both points of polygons that barely overlap above the face.
+    if (contactsFound == 0) {
+        incidentFaceVertexXs.copyInto(contactVectorXs)
+        incidentFaceVertexYs.copyInto(contactVectorYs)
+    }
     val firstContactVector = SceneOffset(contactVectorXs[0].sceneUnit, contactVectorYs[0].sceneUnit)
     val contactPoint: SceneOffset
     val penetration: SceneUnit
