@@ -48,8 +48,8 @@ internal class WebMusicPlayer private constructor(
             audioContext?.let { context ->
                 if (context.state == WebAudioUnlocker.STATE_SUSPENDED) {
                     context.resumeIgnoringRejection()
-                    WebAudioUnlocker.register(context)
                 }
+                WebAudioUnlocker.register(context)
             }
             startedAt = (audioContext?.currentTime ?: 0.0) - pausedAt
             isPlaying = true

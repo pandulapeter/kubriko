@@ -15,44 +15,37 @@ import kotlinx.browser.window
 import org.w3c.dom.events.Event
 
 /**
- * Resumes [AudioContext]s that the browser's autoplay policy created suspended, on the first user gesture after they
- * were registered.
+ * Resumes the registered [AudioContext]s that are not running on every user gesture: the ones the browser's autoplay policy
+ * created suspended, and the ones iOS Safari interrupted for a call or Siri. The latter are not always resumed by the browser
+ * as the interruption ends, and may be left suspended.
  */
 internal object WebAudioUnlocker {
     const val STATE_SUSPENDED = "suspended"
-    private const val STATE_RUNNING = "running"
-    private const val STATE_CLOSED = "closed"
+    private const val STATE_INTERRUPTED = "interrupted"
 
     /** A touch `pointerdown` grants no user activation, only the `pointerup` / `touchend` that follows it does. */
     private val activationEvents = arrayOf("pointerdown", "pointerup", "keydown", "touchend")
-    private val pendingContexts = mutableListOf<AudioContext>()
+    private val contexts = mutableListOf<AudioContext>()
     private val gestureListener: (Event) -> Unit = { onGesture() }
 
+    /** To be undone by [unregister] before the [context] is closed. */
     fun register(context: AudioContext) {
-        if (pendingContexts.contains(context)) return
-        if (pendingContexts.isEmpty()) {
+        if (contexts.contains(context)) return
+        if (contexts.isEmpty()) {
             activationEvents.forEach { window.addEventListener(it, gestureListener, true) }
         }
-        pendingContexts.add(context)
+        contexts.add(context)
     }
 
     fun unregister(context: AudioContext) {
-        if (pendingContexts.remove(context) && pendingContexts.isEmpty()) {
+        if (contexts.remove(context) && contexts.isEmpty()) {
             removeListeners()
         }
     }
 
-    private fun onGesture() {
-        val iterator = pendingContexts.iterator()
-        while (iterator.hasNext()) {
-            val context = iterator.next()
-            when (context.state) {
-                STATE_SUSPENDED -> context.resumeIgnoringRejection()
-                STATE_RUNNING, STATE_CLOSED -> iterator.remove()
-            }
-        }
-        if (pendingContexts.isEmpty()) {
-            removeListeners()
+    private fun onGesture() = contexts.forEach { context ->
+        if (context.state == STATE_SUSPENDED || context.state == STATE_INTERRUPTED) {
+            context.resumeIgnoringRejection()
         }
     }
 
@@ -60,7 +53,10 @@ internal object WebAudioUnlocker {
     private fun removeListeners() = activationEvents.forEach { window.removeEventListener(it, gestureListener, true) }
 }
 
-/** Closing a context rejects a pending `resume()`, which would otherwise surface as an uncaught promise rejection. */
+/**
+ * Closing a context rejects a pending `resume()`, and so may an interruption, which would otherwise surface as an uncaught
+ * promise rejection.
+ */
 internal fun AudioContext.resumeIgnoringRejection() {
     resume().catch { null }
 }
