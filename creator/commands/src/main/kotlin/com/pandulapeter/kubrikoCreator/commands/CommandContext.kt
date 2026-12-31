@@ -9,7 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
-import com.pandulapeter.kubrikoCreator.actors.AudioFolderIndex
+import com.pandulapeter.kubrikoCreator.actors.AudioFolders
+import com.pandulapeter.kubrikoCreator.actors.FolderIndex
 import com.pandulapeter.kubrikoCreator.actors.FontFiles
 import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.actors.ResourceKind
@@ -132,7 +133,7 @@ public class CommandContext(
      * The folders of the game's own `files` folders, which sounds and music are kept in, as of the last resource scan
      * and the commands' changes since.
      */
-    public val audioFolders: AudioFolderIndex = AudioFolderIndex { scenes.resourcesDirectory }
+    public val audioFolders: FolderIndex = FolderIndex { AudioFolders.foldersBeside(scenes.resourcesDirectory) }
 
     /**
      * The sidebar's folders of sprites, whose writes are recorded as Kubriko Creator's own with the Scenes'.

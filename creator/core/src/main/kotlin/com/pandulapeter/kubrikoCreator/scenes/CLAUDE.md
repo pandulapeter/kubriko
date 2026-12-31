@@ -21,7 +21,7 @@ The Scene files, read and written by `SceneStore`, without the project's classes
 - A Scene's settings (bounds, background, camera start, music, and whether the game's view fits the bounds) are an Actor
   (`SceneSettings`, `Unique` and `Editable`), not a file of their own, so they are placed, edited, and undone like any
   other; a Scene without one keeps the screen's edges.
-- `SceneStore` knows the Scene names from its last `refresh` (each resource scan) and its own writes, and parses each
+- `SceneStore` knows the Scenes' names and folders from its last `refresh` (each resource scan) and its own writes, and parses each
   Scene the refresh reads and each it writes, so validating on the main thread reads and parses nothing; what writes
   acts on the folder as it is (`scanNames`), so `create_scene` and `rename_scene` don't overwrite a Scene made outside
   Creator since, and type renames reach it.

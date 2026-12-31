@@ -45,11 +45,20 @@ internal fun CommandContext.validateFreeFilePath(path: String, moved: String? = 
 internal fun CommandContext.validateNewFilePath(path: String, moved: String? = null): Rejection? = validateFreeFilePath(path, moved) ?: validateProjectFolderToMake(path)
 
 /**
- * Why the folder of the new file or document at [path] can't be made, if it isn't there: [folderSpelledOtherwise], by the folders
- * on the disk, of which it lists those [path] leads through. A file isn't moved there either when it is all its folder holds,
- * since macOS and Windows would leave the folder's name as it is.
+ * Why the folder of the new file or document at [path] can't be made, if it isn't there, by those the last resource scan found
+ * something in: [folderSpelledOtherwise]. A file isn't moved there either when it is all its folder holds, since macOS and
+ * Windows would leave the folder's name as it is.
  */
 internal fun CommandContext.validateProjectFolderToMake(path: String): Rejection? {
+    val paths = scannedResources().orEmpty().values.flatMap { resources -> resources.map { it.relativePath } } + documents.paths()
+    return folderSpelledOtherwise(FolderPaths.parentOf(path), paths.mapTo(HashSet(), FolderPaths::parentOf).withParents())
+}
+
+/**
+ * [validateProjectFolderToMake] by the folders on the disk, which a change asks before it is made: those holding nothing the last
+ * resource scan knows are there too. Blocks, listing the folders [path] leads through.
+ */
+internal fun CommandContext.validateProjectFolderOnDisk(path: String): Rejection? {
     val folder = FolderPaths.parentOf(path).ifEmpty { return null }
     val beside = setOf(folder).withParents().flatMapTo(HashSet()) { wanted ->
         val parent = FolderPaths.parentOf(wanted)

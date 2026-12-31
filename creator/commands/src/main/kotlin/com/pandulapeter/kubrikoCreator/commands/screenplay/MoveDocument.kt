@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.code.validateProjectFolderOnDisk
 import com.pandulapeter.kubrikoCreator.commands.undoneByFollowing
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.screenplay.DocumentNaming
@@ -56,6 +57,7 @@ public object MoveDocument : WriteCommand<MoveDocument.Input> {
         if (!input.newDocument.equals(input.document, ignoreCase = true) && context.documents.fileOf(input.newDocument).exists()) {
             return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_TAKEN, input.newDocument))
         }
+        if (isFollowed) context.validateProjectFolderOnDisk(input.newDocument)?.let { return@withContext Applied.failed(it) }
         if (!context.documents.move(input.document, input.newDocument)) return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_NOT_MOVED, input.document))
         val applied = Applied(inverse = Invocation(MoveDocument, Input(input.newDocument, input.document)))
         if (isFollowed) context.withMentionsFollowed(listOf(PathMove(input.document, input.newDocument)), applied) else applied

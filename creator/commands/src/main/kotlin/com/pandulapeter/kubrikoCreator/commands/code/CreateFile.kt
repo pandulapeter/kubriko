@@ -45,6 +45,7 @@ public object CreateFile : WriteCommand<CreateFile.Input> {
         if (context.codeFiles.read(input.path) != CodeFile.Gone || context.codeFiles.fileOf(input.path)?.exists() == true) {
             return@withContext Applied.failed(Rejection(CommandProblem.FILE_TAKEN, input.path))
         }
+        context.validateProjectFolderOnDisk(input.path)?.let { return@withContext Applied.failed(it) }
         try {
             context.editing(listOf(input.path)) { context.codeFiles.write(input.path, input.text) }
         } catch (exception: IOException) {

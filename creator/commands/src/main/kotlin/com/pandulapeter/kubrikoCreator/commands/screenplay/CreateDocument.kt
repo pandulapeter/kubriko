@@ -16,6 +16,7 @@ import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.code.validateProjectFolderOnDisk
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import kotlinx.coroutines.withContext
@@ -35,6 +36,7 @@ public object CreateDocument : WriteCommand<CreateDocument.Input> {
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input.text)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
+        context.validateProjectFolderOnDisk(input.document)?.let { return@withContext Applied.failed(it) }
         if (!context.documents.create(input.document, input.text)) return@withContext Applied.failed(Rejection(CommandProblem.DOCUMENT_TAKEN, input.document))
         Applied(inverse = Invocation(DeleteDocument, DeleteDocument.Input(input.document)))
     }

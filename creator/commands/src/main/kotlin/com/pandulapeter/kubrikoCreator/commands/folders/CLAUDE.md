@@ -22,7 +22,8 @@
   it since is refused rather than taken; and restoring a folder accepts one still on disk, since a file nothing lists
   keeps its directory.
 - Something new isn't put in a folder named like one that is there but for its capitals (`folderSpelledOtherwise`),
-  whichever kind it is: a Mac and Windows have one folder for both, git and Linux two.
+  whichever kind it is: a Mac and Windows have one folder for both, git and Linux two. Validating asks what the last scan
+  found; `apply` looks on the disk for documents and other files, whose empty folders no scan knows.
 - What puts something in a real folder goes through `removingFoldersMade`, so its undo takes the folders it made along
   (a new type through `putNewType`), which `EveryWriteCommandTest` tries every command naming a folder on.
 - A Scene file that can't be moved (Windows refuses while the game has it open) fails the rename before anything else
@@ -30,7 +31,7 @@
 - **Sounds' and music's folders** are the real ones of the game's own `files` folders, every source set's together
   (`AudioFolders`), named from `files` (`sounds/enemies`), since the game reads audio by its path; a folder holding only
   the other kind's files, or inside one that does, isn't the group's, and the Scenes folder is no one's. Validating
-  reads them from `AudioFolderIndex` (the last scan and Creator's own changes since), never from the disk. Renaming one
+  reads them from `FolderIndex` (the last scan and Creator's own changes since), never from the disk. Renaming one
   moves its files, finding them on disk (its undo comes before the next scan), and follows each as `rename_resource`
   would; deleting one deletes each file through `delete_resource`, both kinds, and its last step looks for audio on disk
   rather than in the scan the deletes before it left behind.

@@ -168,6 +168,23 @@ class SceneStoreTest {
     }
 
     @Test
+    fun theFoldersAreThoseOfTheLastRefreshAndCreatorsChangesSince() {
+        val store = SceneStore(root, homeDirectory = levels) { scanned }
+        File(levels, "empty").mkdirs()
+        assertEquals(setOf("empty"), store.folders())
+        store.refresh()
+        File(levels, "outside").mkdirs()
+        store.write("caves/deep/1", "[]")
+        store.createFolder("worlds")
+        assertEquals(setOf("caves", "caves/deep", "empty", "worlds"), store.folders())
+        store.deleteFolder("empty")
+        store.deleteFolder("caves")
+        assertEquals(setOf("caves", "caves/deep", "worlds"), store.folders())
+        store.refresh()
+        assertEquals(setOf("caves", "caves/deep", "outside", "worlds"), store.folders())
+    }
+
+    @Test
     fun newScenesGoWhereTheGameLoadsThemFromEvenWhenAnotherModuleHasScenesOrNoneHasAny() {
         val home = File(root, "game/src/commonMain/composeResources/files/scenes")
         val store = SceneStore(root, homeDirectory = home) { scanned }

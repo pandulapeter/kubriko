@@ -66,6 +66,7 @@ public object RenameFile : WriteCommand<RenameFile.Input> {
         val file = context.codeFiles.fileOf(input.path)?.takeIf { it.isFile } ?: return@withContext Applied.failed(Rejection(CommandProblem.FILE_MISSING, input.path))
         val target = context.codeFiles.fileOf(input.newPath) ?: return@withContext Applied.failed(Rejection(CommandProblem.FILE_NOT_RENAMED, input.path))
         if (!input.newPath.equals(input.path, ignoreCase = true) && target.exists()) return@withContext Applied.failed(Rejection(CommandProblem.FILE_TAKEN, input.newPath))
+        if (isFollowed) context.validateProjectFolderOnDisk(input.newPath)?.let { return@withContext Applied.failed(it) }
         val namers = if (isFollowed) context.filesNamingClassOf(input) else emptyList()
         val isMoved = try {
             ProjectRoot.requirePresent(context.project.rootDirectory)

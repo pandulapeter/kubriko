@@ -115,11 +115,14 @@ class FolderCapitalsTest {
         write("screenplay/hero.md", "# Hero\n")
         File(root, "empty").mkdirs()
         val context = context()
-        assertEquals(taken("screenplay"), context.rejection(CreateDocument, CreateDocument.Input("Screenplay/notes.md", "")))
-        assertEquals(taken("empty"), context.rejection(CreateDocument, CreateDocument.Input("Empty/notes.md", "")))
+        assertEquals(taken("screenplay"), CreateDocument.apply(context, CreateDocument.Input("Screenplay/notes.md", "")).failure)
+        assertEquals(taken("empty"), CreateDocument.apply(context, CreateDocument.Input("Empty/notes.md", "")).failure)
+        assertEquals(null, CreateDocument.apply(context, CreateDocument.Input("notes.md", "")).failure)
+        assertEquals(taken("empty"), MoveDocument.apply(context, MoveDocument.Input("notes.md", "Empty/notes.md")).failure)
         assertEquals(null, CreateFile.apply(context, CreateFile.Input("lists/first.txt", "")).failure)
-        assertEquals(taken("lists"), context.rejection(CreateFile, CreateFile.Input("Lists/second.txt", "")))
-        assertEquals(null, context.rejection(CreateFile, CreateFile.Input("lists/second.txt", "")))
+        assertEquals(taken("lists"), CreateFile.apply(context, CreateFile.Input("Lists/second.txt", "")).failure)
+        assertEquals(taken("empty"), RenameFile.apply(context, RenameFile.Input("lists/first.txt", "Empty/first.txt")).failure)
+        assertEquals(null, CreateFile.apply(context, CreateFile.Input("lists/second.txt", "")).failure)
     }
 
     @Test

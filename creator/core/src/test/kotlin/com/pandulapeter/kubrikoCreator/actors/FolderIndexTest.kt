@@ -14,14 +14,14 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class AudioFolderIndexTest {
+class FolderIndexTest {
     @Test
     fun theFoldersAreThoseOfTheLastRefreshAndTheChangesSince() {
         val composeResources = File(testDirectory(), "src/commonMain/composeResources")
         File(composeResources, "files/sounds/enemies").mkdirs()
         File(composeResources, "files/scenes/levels").mkdirs()
         File(composeResources.parentFile.parentFile, "desktopMain/composeResources/files/desktop").mkdirs()
-        val index = AudioFolderIndex { composeResources }
+        val index = FolderIndex { AudioFolders.foldersBeside(composeResources) }
         assertEquals(setOf("desktop", "sounds", "sounds/enemies"), index.folders())
         index.refresh()
         File(composeResources, "files/outside").mkdirs()

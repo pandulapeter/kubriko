@@ -9,17 +9,14 @@
  */
 package com.pandulapeter.kubrikoCreator.actors
 
-import java.io.File
-
 /**
- * The audio folders of the game's own module ([AudioFolders.foldersBeside]) as of the last [refresh] and Kubriko
- * Creator's own changes since, so that validating a command reads nothing, while the changes themselves act on the
- * folders as they are.
+ * The real folders of one kind of file as of the last [refresh] and Kubriko Creator's own changes since, so that validating
+ * a command reads nothing, while the changes themselves act on the folders as they are.
  *
- * @param composeResources The `composeResources` folder new sounds and music go to.
+ * @param walk Finds the folders on the disk, as paths, empty ones too. Blocks.
  */
-public class AudioFolderIndex(
-    private val composeResources: () -> File,
+public class FolderIndex(
+    private val walk: () -> Set<String>,
 ) {
     private val lock = Any()
 
@@ -31,14 +28,14 @@ public class AudioFolderIndex(
      * The folders, empty ones too, as of the last [refresh] and the changes since (before the first refresh, as they are
      * now, which walks them).
      */
-    public fun folders(): Set<String> = known ?: AudioFolders.foldersBeside(composeResources())
+    public fun folders(): Set<String> = known ?: walk()
 
     /**
      * Finds the folders again. Blocks, so callers run it off the main thread.
      */
     public fun refresh() {
         synchronized(lock) { changesDuringWalk.clear() }
-        val walked = AudioFolders.foldersBeside(composeResources())
+        val walked = walk()
         synchronized(lock) { known = changesDuringWalk.fold(walked) { folders, change -> change(folders) } }
     }
 

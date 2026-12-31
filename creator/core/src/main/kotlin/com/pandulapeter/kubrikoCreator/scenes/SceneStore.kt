@@ -9,6 +9,8 @@
  */
 package com.pandulapeter.kubrikoCreator.scenes
 
+import com.pandulapeter.kubrikoCreator.actors.FolderIndex
+import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
@@ -77,6 +79,7 @@ public class SceneStore(
     private var knownNames: List<String>? = null
     private val addedDuringWalk = HashSet<String>()
     private val removedDuringWalk = HashSet<String>()
+    private val folderIndex = FolderIndex { foldersIn(sceneDirectory) }
     private val recordedChanges = ConcurrentLinkedQueue<SceneChange>()
 
     /**
@@ -112,6 +115,7 @@ public class SceneStore(
         }
         val files = sceneFiles()
         files.forEach { cached(it)?.parseNow() }
+        folderIndex.refresh()
         val walked = files.map(::nameOf)
         beforeIndexing()
         synchronized(indexLock) {
@@ -124,6 +128,7 @@ public class SceneStore(
         removedDuringWalk -= name
         addedDuringWalk += name
         knownNames = knownNames?.let { names -> if (names.binarySearch(name) >= 0) names else (names + name).sorted() }
+        FolderPaths.parentOf(name).takeIf { it.isNotEmpty() }?.let(folderIndex::onCreated)
     }
 
     private fun onRemoved(name: String) = synchronized(indexLock) {
@@ -133,14 +138,16 @@ public class SceneStore(
     }
 
     /**
-     * Every folder of the Scenes folder, as paths (`levels/forest`), empty ones too.
+     * Every folder of the Scenes folder, as paths (`levels/forest`), empty ones too, as of the last [refresh] and Creator's own
+     * changes since (before the first refresh, as they are now).
      */
-    public fun folders(): Set<String> = foldersIn(sceneDirectory)
+    public fun folders(): Set<String> = folderIndex.folders()
 
     @EditorMutation
     public fun createFolder(path: String) {
         ProjectRoot.requirePresent(rootDirectory)
         if (File(sceneDirectory, path).mkdirs()) recordedChanges += SceneChange.FoldersChanged
+        folderIndex.onCreated(path)
     }
 
     /**
@@ -150,6 +157,7 @@ public class SceneStore(
     public fun deleteFolder(path: String) {
         val folder = File(sceneDirectory, path)
         if (folder.isDirectory && folder.walkTopDown().none { it.isFile } && folder.deleteRecursively()) recordedChanges += SceneChange.FoldersChanged
+        if (!folder.exists()) folderIndex.onDeleted(path)
     }
 
     /**
