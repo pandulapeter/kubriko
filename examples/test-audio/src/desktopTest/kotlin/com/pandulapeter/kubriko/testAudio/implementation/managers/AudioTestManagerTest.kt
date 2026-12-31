@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubriko.testAudio.implementation.managers
 
+import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.manager.Manager
 import com.pandulapeter.kubriko.manager.StateManager
@@ -19,7 +20,10 @@ import com.pandulapeter.kubriko.testFixtures.newManualKubriko
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,6 +35,23 @@ class AudioTestManagerTest {
         val jobs: Set<Job> get() = scope.coroutineContext.job.children.toSet()
     }
 
+    /** Keeps every thread of the instance's coroutines busy from its start until [release], so that none of them has begun by then. */
+    private class ThreadOccupier : Manager() {
+        private val threadCount = Runtime.getRuntime().availableProcessors().coerceAtLeast(2)
+        private val occupied = CountDownLatch(threadCount)
+        val release = CountDownLatch(1)
+
+        override fun onInitialize(kubriko: Kubriko) {
+            repeat(threadCount) {
+                scope.launch {
+                    occupied.countDown()
+                    release.await(5, TimeUnit.SECONDS)
+                }
+            }
+            occupied.await(5, TimeUnit.SECONDS)
+        }
+    }
+
     private val musicPlayer = RecordingMusicPlayer()
     private val audioTestManager = AudioTestManager(webRootPathName = "")
     private val coroutineObserver = CoroutineObserver()
@@ -38,8 +59,8 @@ class AudioTestManagerTest {
     private val track2Uri = audioTestManager.track2Uri
     private lateinit var kubriko: ManualKubriko
 
-    private fun start() {
-        kubriko = newManualKubriko(musicPlayer.musicManager, audioTestManager, coroutineObserver)
+    private fun start(vararg earlierManagers: Manager) {
+        kubriko = newManualKubriko(*earlierManagers, musicPlayer.musicManager, audioTestManager, coroutineObserver)
     }
 
     @AfterTest
@@ -88,6 +109,19 @@ class AudioTestManagerTest {
     }
 
     @Test
+    fun aTrackIsSilencedEvenIfTheEntryIsLeftBeforeAnyCoroutineBegan() {
+        val threadOccupier = ThreadOccupier()
+        start(threadOccupier)
+        val earlierJobs = coroutineObserver.jobs
+        play(track1Uri)
+        audioTestManager.setMusicWanted(false)
+        threadOccupier.release.countDown()
+
+        awaitPlaybacksSince(earlierJobs)
+        awaitCondition { musicPlayer.playingUris.isEmpty() }
+    }
+
+    @Test
     fun aTrackThatIsStillLoadingWaitsUntilMusicIsWantedAgain() {
         musicPlayer.holdLoading(track1Uri)
         start()
@@ -128,9 +162,12 @@ class AudioTestManagerTest {
     fun aTrackThatLostTheFocusWhileLoadingIsNotPlayedLater() {
         musicPlayer.holdLoading(track1Uri)
         start()
+        play(track2Uri)
+        awaitCondition { track2Uri in musicPlayer.playingUris }
         val earlierJobs = coroutineObserver.jobs
         play(track1Uri)
         setFocused(false)
+        awaitCondition { musicPlayer.playingUris.isEmpty() }
         musicPlayer.finishLoading(track1Uri)
         awaitLoaded(track1Uri)
         awaitPlaybacksSince(earlierJobs)

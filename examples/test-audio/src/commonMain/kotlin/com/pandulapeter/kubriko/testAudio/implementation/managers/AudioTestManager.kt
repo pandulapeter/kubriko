@@ -32,7 +32,6 @@ import com.pandulapeter.kubriko.testAudio.implementation.ui.MusicControls
 import com.pandulapeter.kubriko.testAudio.implementation.utilities.getResourceUri
 import com.pandulapeter.kubriko.uiComponents.InfoPanel
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -65,7 +64,6 @@ internal class AudioTestManager(
     override fun onInitialize(kubriko: Kubriko) {
         musicManager.preload(track1Uri, track2Uri)
         isMusicWanted
-            .drop(1)
             .onEach { isWanted ->
                 if (isWanted) {
                     interruptedTrackUris.forEach { play(it, shouldLoop = if (it == track1Uri) isTrack1Looping.value else isTrack2Looping.value) }
