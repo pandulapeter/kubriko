@@ -181,7 +181,8 @@ class PanelSplitterTest {
     fun aBottomPanelKeepsAFewLinesAndLeavesTheEditorAboveItSomeRoom() {
         assertEquals(80.dp, clampedPanelHeight(10.dp, 600.dp))
         assertEquals(200.dp, clampedPanelHeight(200.dp, 600.dp))
-        assertEquals(360.dp, clampedPanelHeight(500.dp, 600.dp))
+        assertEquals(1_000.dp * 0.6f, clampedPanelHeight(900.dp, 1_000.dp))
+        assertEquals(240.dp, clampedPanelHeight(500.dp, 600.dp))
         assertEquals(80.dp, clampedPanelHeight(200.dp, 100.dp))
     }
 
