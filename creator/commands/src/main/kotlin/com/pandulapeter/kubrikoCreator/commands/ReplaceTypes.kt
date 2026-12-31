@@ -10,6 +10,8 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NameTransform
+import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireBlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.requireType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateType
@@ -31,6 +33,8 @@ internal object ReplaceTypes : WriteCommand<ReplaceTypes.Input> {
     override fun targets(context: CommandContext, input: Input) = input.definitions.mapTo(LinkedHashSet()) { CommandTarget.BlockType(it.name) }
 
     override fun validate(context: CommandContext, input: Input) = input.definitions.firstNotNullOfOrNull { context.validateType(it.name, allowsProject = true) }
+
+    override fun withNames(input: Input, transform: NameTransform): Input = Input(input.definitions.map { it.withNames(transform) })
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 

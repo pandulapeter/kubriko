@@ -82,7 +82,7 @@ class FollowKotlinWordsTest {
     }
 
     @Test
-    fun earlierStepsCanStillBeUndoneAndAreFollowedAgain() = runTest {
+    fun earlierStepsCanStillBeUndoneAndCallTheFunctionByItsNewName() = runTest {
         val blockTypes = blockTypesController(repository = repository)
         blockTypes.reload()
         val commands = CommandExecutor(commandContext(blockTypes = blockTypes), testScope())
@@ -94,10 +94,44 @@ class FollowKotlinWordsTest {
         commands.dispatch(Invocation(FollowKotlinWords, NoInput))
         assertIs<CommandOutcome.Success>(commands.step(isUndo = true))
         assertIs<CommandOutcome.Success>(commands.step(isUndo = true))
-        assertEquals(ball, blockTypes["Ball"])
-        commands.dispatch(Invocation(FollowKotlinWords, NoInput))
         assertEquals(typeCalling("Ball", "game.hum"), blockTypes["Ball"])
+        assertFalse(FollowKotlinWords.isNeeded(commands.context))
         assertIs<CommandOutcome.Success>(commands.step(isUndo = false))
+    }
+
+    @Test
+    fun whatIsUndoneAndRedoneCallsTheFunctionItCalledWhoeverHasItsNameNow() = runTest {
+        val rest = KotlinWord("game.rest", null, "Words.kt", emptyList(), "Rest")
+        fun singCalled(name: String) = sing.copy(qualifiedName = "game.$name")
+        fun restCalled(name: String) = rest.copy(qualifiedName = "game.$name")
+        listOf(
+            listOf(listOf(singCalled("hum"), rest), listOf(singCalled("hum"), restCalled("sing"))) to "hum",
+            listOf(listOf(singCalled("t"), rest), listOf(singCalled("t"), restCalled("sing")), listOf(singCalled("rest"), restCalled("sing"))) to "rest",
+            listOf(listOf(singCalled("hum"), rest), listOf(singCalled("hum"), rest, sing.copy(sentence = "Shout"))) to "hum",
+        ).forEach { (reads, name) ->
+            val repository = FakeBlockTypeRepository(listOf(ball)).apply { words = listOf(sing, rest) }
+            val blockTypes = blockTypesController(repository = repository)
+            blockTypes.reload()
+            val commands = CommandExecutor(commandContext(blockTypes = blockTypes), testScope())
+            val now = typeCalling("Ball", "game.$name")
+            commands.dispatch(Invocation(SetAppearance, SetAppearance.Input("Ball", width = 7f)))
+            commands.dispatch(Invocation(EditBlock, EditBlock.Input("Ball", eventIndex = 0, blockIndex = 0, BlockDefinition.RemoveSelf)))
+            commands.dispatch(Invocation(RemoveBlock, RemoveBlock.Input("Ball", eventIndex = 0, blockIndex = 0)))
+            commands.dispatch(Invocation(DeleteActorType, DeleteActorType.Input("Ball")))
+            reads.forEach {
+                repository.words = it
+                blockTypes.reload()
+                if (FollowKotlinWords.isNeeded(commands.context)) commands.dispatch(Invocation(FollowKotlinWords, NoInput))
+            }
+            repeat(2) {
+                while (commands.history.value.undoable.isNotEmpty()) assertIs<CommandOutcome.Success>(commands.step(isUndo = true))
+                assertEquals(now, blockTypes["Ball"])
+                assertIs<CommandOutcome.Success>(commands.step(isUndo = false))
+                assertEquals(now.copy(width = 7f), blockTypes["Ball"])
+                while (commands.history.value.redoable.isNotEmpty()) assertIs<CommandOutcome.Success>(commands.step(isUndo = false))
+                assertEquals(null, blockTypes["Ball"])
+            }
+        }
     }
 
     @Test

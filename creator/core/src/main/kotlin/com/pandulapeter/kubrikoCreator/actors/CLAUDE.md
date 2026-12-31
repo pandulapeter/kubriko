@@ -209,7 +209,7 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   of an undo keeps naming what is no longer there.
 - **Shared ones** (`ProjectCustomBlocks`) are generated into every Actor type calling one, so they see only what every
   Actor type has. Commands reach them through a stand-in type named `project` (`standIn`), which `BlockTypes.get` and
-  `put` resolve and only the Event, Block, and custom Block commands accept; `withStandIn` is how references and cleanup
+  `put` resolve and only the Event, Block, and custom Block commands accept; `typesWithStandIns` is how references and cleanup
   reach their calls. A reload keeps their order, since Event indices address them. They start no
   Timer, whose finishing only a type's own Event can tell (a Wait does what one is wanted for), and have no Kotlin body,
   since a hand-written function with words (`KotlinWord`) is a Block of every type already.
@@ -237,7 +237,9 @@ Kotlin and `actors.store` reads and writes `.kubriko/`; the model never imports 
   Blocks takes both (`KotlinWord.withEventsOf`).
 - **Words are followed** through what each computer last saw of them (`KotlinWordHistory`), and only where one function alone can be
   the renamed one. The Blocks are rewritten a second after the files settled (`FollowKotlinWords`), so what judges the project in
-  between reads them as followed (`ProjectModel.withWordsFollowed`).
+  between reads them as followed (`ProjectModel.withWordsFollowed`). Another function may take the old name, so an undo step knows
+  how many renames had been seen when what it holds was there, and follows the later ones as it puts that back
+  (`KotlinWordHistory.renamingSince`); a conversation's turn puts back files, whose Blocks call whatever has the name.
 - **Custom Events** share the custom Blocks' parameter model. One whose receivers would send it again at once is refused
   (`CustomEventGraph`), and so is a Send in a custom Block that an added Event runs (`isRunOffTheFrame`), since one
   function for every caller can't wait for the next frame.

@@ -263,7 +263,7 @@ public class CommandExecutor(
         val target = applied.target ?: applied.broughtBack?.let { CommandTarget.Scene(it.scene, it.actors.map { actor -> actor.id }) } ?: invocation.target(context)
         val revision = changeLog.record(invocation.commandName, target, origin, isByAi)
         applied.inverse?.let { inverse ->
-            val entry = HistoryEntry(inverse.copy(isRestoring = true), invocation.restoring(), origin?.conversationId, revision, isByAi, mergePart = applied.mergePart)
+            val entry = HistoryEntry(inverse.restoring(typesBefore), invocation.restoring(typesBefore), origin?.conversationId, revision, isByAi, mergePart = applied.mergePart)
             undoHistory.record(entry, typesBefore)
         }
         if (!isByAi || applied.result != JsonNull) return AppliedChange(CommandOutcome.Success(applied.result), target)
@@ -363,7 +363,7 @@ public class CommandExecutor(
     private suspend fun stepHistory(isUndo: Boolean): Stepped? {
         val history = undoHistory.current
         val entry = (if (isUndo) history.undoable else history.redoable).lastOrNull() ?: return null
-        val invocation = if (isUndo) entry.revert else entry.reapply
+        val invocation = (if (isUndo) entry.revert else entry.reapply).withWordsFollowed(context.model)
         val remaining = if (isUndo) history.copy(undoable = history.undoable.dropLast(1)) else history.copy(redoable = history.redoable.dropLast(1))
         fun drop(rejection: Rejection): Stepped {
             undoHistory.current = if (isUndo) history.copy(undoable = withoutNewestAndItsTargets(history.undoable)) else history.copy(redoable = withoutNewestAndItsTargets(history.redoable))
@@ -385,8 +385,8 @@ public class CommandExecutor(
         val stepped = if (applied.isUnchanged) {
             entry
         } else {
-            applied.inverse?.copy(isRestoring = true)?.let { inverse ->
-                val (revert, reapply) = if (isUndo) invocation to inverse else inverse to invocation
+            applied.inverse?.restoring(typesBefore)?.let { inverse ->
+                val (revert, reapply) = if (isUndo) entry.revert to inverse else inverse to entry.reapply
                 HistoryEntry(revert, reapply, entry.conversationId, entry.revision, isByAi = entry.isByAi, commandName = entry.commandName)
             }?.let { undoHistory.withContentHashes(it, typesBefore) }
         }

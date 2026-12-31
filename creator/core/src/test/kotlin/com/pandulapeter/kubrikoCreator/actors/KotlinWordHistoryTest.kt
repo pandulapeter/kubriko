@@ -83,6 +83,28 @@ class KotlinWordHistoryTest {
     }
 
     @Test
+    fun whatIsPutBackCallsTheFunctionItCalledWhoeverHasItsNameNow() {
+        val a = word("game.a", "Act")
+        val b = word("game.b", "Bow")
+        fun List<KotlinWord>.renamed(from: String, to: String) = map { if (it.qualifiedName == "game.$from") it.copy(qualifiedName = "game.$to") else it }
+        fun callsAfter(vararg reads: List<KotlinWord>, since: Int = 0) = reads.fold(KotlinWordHistory().after(listOf(a, b))) { history, words -> history.after(words) }.let { history ->
+            val calling = type.copy(events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = listOf("a", "b").map { BlockDefinition.CallBlock("game.$it") }), EventDefinition(EventType.CUSTOM_EVENT, customEvent = "game.a")))
+            val renamed = history.renamingSince(since)?.let(calling::withNames) ?: calling
+            assertEquals((renamed.events.first().blocks.first() as BlockDefinition.CallBlock).block, renamed.events.last().customEvent)
+            renamed.events.first().blocks.map { (it as BlockDefinition.CallBlock).block.substringAfter('.') }
+        }
+        val both = listOf(a, b)
+        val new = word("game.a", "New")
+        assertEquals(listOf("b", "c"), callsAfter(both.renamed("b", "c"), both.renamed("b", "c").renamed("a", "b")), "Another took the name by a rename.")
+        assertEquals(listOf("b", "a"), callsAfter(both.renamed("a", "t"), both.renamed("a", "t").renamed("b", "a"), both.renamed("a", "t").renamed("b", "a").renamed("t", "b")), "They were swapped.")
+        val hum = both.renamed("a", "hum")
+        assertEquals(listOf("hum", "a"), callsAfter(hum, hum + new, hum, hum.renamed("b", "a")), "A new one had the name between.")
+        assertEquals(listOf("a", "b"), callsAfter(hum, hum + new, since = 1), "It called the new one.")
+        assertEquals(listOf("a", "b"), callsAfter(hum, both), "It is back.")
+        assertEquals(listOf("a", "b"), callsAfter(listOf(a.copy(sentence = "Bow"), b.copy(sentence = "Act"))), "At once, their sentences may be what was swapped.")
+    }
+
+    @Test
     fun anEventsFunctionIsFollowedWithTheValuesItsBlocksRead() {
         val hit = word("game.Creature.onHit", "When hit by {force}", "force").copy(isEvent = true)
         val struck = word("game.Creature.onStruck", "When hit by {power}", "power").copy(isEvent = true)

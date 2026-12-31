@@ -10,6 +10,9 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
+import com.pandulapeter.kubrikoCreator.actors.KotlinWordHistory
+import com.pandulapeter.kubrikoCreator.actors.NameTransform
+import com.pandulapeter.kubrikoCreator.actors.ProjectModel
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 
 /**
@@ -19,12 +22,15 @@ import com.pandulapeter.kubrikoCreator.context.RelationSubject
  *   rather than being a new one.
  * @param asked What the user saw when asking for it, whose indexes its input has. An AI's has none, since it read the type
  *   itself.
+ * @param renameCount How many renames of hand-written functions had been seen ([KotlinWordHistory.renamed]) when what it puts back
+ *   was there.
  */
 public data class Invocation<I>(
     val command: WriteCommand<I>,
     val input: I,
     val isRestoring: Boolean = false,
     val asked: Asked? = null,
+    internal val renameCount: Int = 0,
 ) {
     internal val commandName get() = command.commandName(input)
 
@@ -75,9 +81,17 @@ public data class Invocation<I>(
     internal fun followed(type: FollowedType): Invocation<I>? = command.followed(input, type)?.let { copy(input = it) }
 
     /**
-     * This as a step of the history, which finds what its undo left, whatever the user saw when asking for it.
+     * This as a step of the history, which finds what its undo left, whatever the user saw when asking for it. What it puts back
+     * was there in [model].
      */
-    internal fun restoring() = copy(isRestoring = true, asked = null)
+    internal fun restoring(model: ProjectModel) = copy(isRestoring = true, asked = null, renameCount = model.wordHistory.renamed.size)
+
+    /**
+     * This putting back Blocks that call the hand-written functions they called, whatever those are called now.
+     */
+    internal fun withWordsFollowed(model: ProjectModel) = model.wordHistory.renamingSince(renameCount)?.let(::withNames) ?: this
+
+    internal fun withNames(transform: NameTransform) = copy(input = command.withNames(input, transform))
 
     internal suspend fun validateCall(context: CommandContext) = command.validateCall(context, input)
 

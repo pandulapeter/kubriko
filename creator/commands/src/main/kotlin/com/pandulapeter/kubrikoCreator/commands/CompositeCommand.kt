@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
+import com.pandulapeter.kubrikoCreator.actors.NameTransform
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
@@ -41,6 +42,8 @@ internal object CompositeCommand : WriteCommand<CompositeCommand.Input> {
      * Follows each part from what was shown, before any of them is made ([asOneStep]).
      */
     override fun followed(input: Input, type: FollowedType): Input? = input.copy(parts = input.parts.map { it.followed(type) ?: return null })
+
+    override fun withNames(input: Input, transform: NameTransform): Input = input.copy(parts = input.parts.map { it.withNames(transform) })
 
     override fun retainedBytes(input: Input): Long = input.parts.sumOf { it.retainedBytes }
 

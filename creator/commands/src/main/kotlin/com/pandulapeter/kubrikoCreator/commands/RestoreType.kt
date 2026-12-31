@@ -11,6 +11,8 @@ package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
+import com.pandulapeter.kubrikoCreator.actors.NameTransform
+import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.isTypeNameTakenElsewhere
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateRestoredTypeName
@@ -33,6 +35,8 @@ internal object RestoreType : WriteCommand<RestoreType.Input> {
     override fun target(context: CommandContext, input: Input) = CommandTarget.BlockType(input.definition.name)
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateRestoredTypeName(input.definition.name, input.wasNameTakenElsewhere)
+
+    override fun withNames(input: Input, transform: NameTransform): Input = input.copy(definition = input.definition.withNames(transform))
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 

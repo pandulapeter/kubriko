@@ -37,10 +37,12 @@ import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameCustomBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameState
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetCustomBlockKotlinBody
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetParent
 import com.pandulapeter.kubrikoCreator.commands.cast.CreateCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.DeleteCastMember
 import com.pandulapeter.kubrikoCreator.commands.cast.RenameCastMember
+import com.pandulapeter.kubrikoCreator.commands.code.WriteCode
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.DeleteCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.customEvents.RenameCustomEvent
@@ -83,8 +85,10 @@ import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneSettings
 import com.pandulapeter.kubrikoCreator.commands.scenes.SetSceneValues
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.DeletePage
+import com.pandulapeter.kubrikoCreator.commands.screenplay.EditDocument
 import com.pandulapeter.kubrikoCreator.commands.screenplay.EditPage
 import com.pandulapeter.kubrikoCreator.commands.screenplay.MovePage
+import com.pandulapeter.kubrikoCreator.project.withUnixLineBreaks
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
@@ -103,7 +107,7 @@ import kotlin.time.Duration.Companion.hours
 /**
  * Makes, undoes, and redoes long random runs of commands on a small project, whose few names make most of them meet one
  * another. Every step has to put every file back byte for byte, a refused one has to change nothing, none may be
- * refused since nothing changes outside Creator but the name of a Kotlin function, which the Blocks follow, and reading
+ * refused since nothing changes outside Creator but the names of Kotlin functions, which the Blocks follow, and reading
  * the project again has to find what is in memory.
  * `KUBRIKO_STRESS=1` runs many more seeds.
  */
@@ -130,10 +134,11 @@ class CommandHistoryRandomTest {
         val beginning = ArrayDeque(BEGINNING)
         while (madeCount < COMMAND_COUNT) {
             if (beginning.isEmpty() && random.nextInt(12) == 0) {
-                context.renameKotlinFunction()
-                steps += "The Kotlin function was renamed."
-                executor.followKotlinFunction()
-                differences(states[position], context.contents())?.let { return "Following the function changed $it\n${steps.joinToString("\n")}" }
+                repeat(random.nextInt(1, 4)) {
+                    steps += "The Kotlin functions became ${context.renameKotlinFunction(random)}."
+                    executor.followKotlinFunctions()
+                    differences(states[position], context.contents())?.let { return "Following them changed $it\n${steps.joinToString("\n")}" }
+                }
             }
             val choice = if (beginning.isEmpty()) random.nextInt(20) else 0
             val problem = if (choice < 16) {
@@ -156,7 +161,7 @@ class CommandHistoryRandomTest {
                 val isUndo = choice < 19
                 val name = executor.history.value.run { if (isUndo) nextUndoCommandName else nextRedoCommandName }
                 val outcome = executor.step(isUndo)
-                executor.followKotlinFunction()
+                executor.followKotlinFunctions()
                 if (outcome != null) steps += "${if (isUndo) "Undo" else "Redo"} $name -> ${if (outcome is CommandOutcome.Success) "made" else outcome}"
                 if (outcome == null) {
                     null
@@ -173,7 +178,7 @@ class CommandHistoryRandomTest {
         while (executor.history.value.undoable.isNotEmpty()) {
             val name = executor.history.value.nextUndoCommandName
             val outcome = executor.step(isUndo = true)
-            executor.followKotlinFunction()
+            executor.followKotlinFunctions()
             steps += "Undo $name -> ${if (outcome is CommandOutcome.Success) "made" else outcome}"
             position--
             if (outcome !is CommandOutcome.Success) return "It was refused.\n${steps.joinToString("\n")}"
@@ -183,20 +188,28 @@ class CommandHistoryRandomTest {
     }
 
     /**
-     * As someone does in another editor, to a name the function never had.
+     * As someone does in another editor, to a name that is free, which any of the others may have had. The one no Block calls
+     * comes and goes too.
+     *
+     * @return The names of the functions, by their sentences.
      */
-    private suspend fun CommandContext.renameKotlinFunction() {
-        val number = kotlinFunction.substringAfter(FUNCTION).toInt() + 1
-        declareKotlinFunction(project.rootDirectory, number)
+    private suspend fun CommandContext.renameKotlinFunction(random: Random): Map<String, String> {
+        val names = kotlinFunctions.toMutableMap()
+        if (UNCALLED in names && random.nextInt(3) == 0) names -= UNCALLED else names[(CALLED + UNCALLED).random(random)] = (FUNCTIONS - names.values.toSet()).random(random)
+        declareKotlinFunctions(project.rootDirectory, names)
         blockTypes!!.reload()
+        return names
     }
 
-    private val CommandContext.kotlinFunction get() = blockTypes!!.model.value.words.single().qualifiedName
+    /**
+     * What each hand-written function is called, by its sentence, which stays the same.
+     */
+    private val CommandContext.kotlinFunctions get() = blockTypes!!.model.value.words.associate { it.sentence to it.qualifiedName }
 
-    private fun declareKotlinFunction(root: File, number: Int) = File(root, "src/commonMain/kotlin/game/Words.kt").apply { parentFile.mkdirs() }
-        .writeText("package game\n\n@BlockSentence(\"Sing\")\nfun ${FUNCTION.substringAfter('.')}$number() {}\n")
+    private fun declareKotlinFunctions(root: File, names: Map<String, String>) = File(root, WORDS).apply { parentFile.mkdirs() }
+        .writeText("package game\n" + names.entries.joinToString("") { (sentence, name) -> "\n@BlockSentence(\"$sentence\")\nfun ${name.substringAfter('.')}() {}\n" })
 
-    private suspend fun CommandExecutor.followKotlinFunction() {
+    private suspend fun CommandExecutor.followKotlinFunctions() {
         if (FollowKotlinWords.isNeeded(context)) assertIs<CommandOutcome.Success>(execute(Invocation(FollowKotlinWords, NoInput)))
     }
 
@@ -206,10 +219,16 @@ class CommandHistoryRandomTest {
         ?.joinToString("\n") { "$it, expected\n${expected[it]}\nbut found\n${found[it]}" }
 
     /**
-     * Every file, by its path, and what is in memory, whatever the Kotlin function is called now, which the checksums
-     * of the generated files are made with.
+     * Every file, by its path, and what is in memory, with each Kotlin function by its sentence, whatever it is called now, which
+     * the checksums of the generated files are made with, and their imports in order of.
      */
-    private suspend fun CommandContext.contents(): Map<String, String> = writtenContents().mapValues { (_, text) -> text.replace(FUNCTION_NAME, "sing").replace(CHECKSUM, "") }
+    private suspend fun CommandContext.contents(): Map<String, String> {
+        val sentences = kotlinFunctions.entries.associate { (sentence, name) -> name.substringAfter('.') to sentence }
+        return (writtenContents() - WORDS).mapValues { (path, text) ->
+            val named = text.replace(FUNCTION_NAME) { sentences[it.value] ?: it.value }.replace(CHECKSUM, "")
+            if ("/generated/" in path) named.split('\n').partition { it.startsWith("import ") }.let { (imports, others) -> imports.sorted() + others }.joinToString("\n") else named
+        }
+    }
 
     private suspend fun CommandContext.writtenContents(): Map<String, String> {
         blockTypes!!.awaitWrites()
@@ -228,12 +247,14 @@ class CommandHistoryRandomTest {
         File(root, "src/commonMain/composeResources/files/scenes").apply { mkdirs() }.resolve("two.json")
             .writeText("[ {\"typeId\": \"Ant\",\r\n   \"state\": \"{ \\\"body\\\": {\\\"position\\\":{\\\"x\\\":1,\\\"y\\\":2.50}} }\"} ,\n\n {\"typeId\":\"Bat\",\"state\":\"{\\\"body\\\":{}}\"}]")
         File(root, "src/commonMain/composeResources/files/scenes/three.json").writeText(SceneDocument.format(listOf("Ant", "Bat").map { SceneActorEntry(it, "{}", it) }).replace("\n", "\r\n"))
-        declareKotlinFunction(root, number = 0)
+        declareKotlinFunctions(root, CALLED.zip(FUNCTIONS).toMap())
+        listOf(CODE to "package game\r\n\nfun one() = 1\r\nfun two() = 2\nfun three() = 3\n", DOCUMENT to "# Notes\n\nOne.\r\nTwo.\nThree.\r\nFour.").forEach { (path, text) -> File(root, path).apply { parentFile.mkdirs() }.writeText(text) }
         File(root, SceneDescriptions.FILE).writeText("{\"descriptions\":{ \"two\": \"The cave.\",\r\n \"one\": \"\" }}")
         File(root, "screenplay").apply { mkdirs() }.resolve("mixed.md").writeText("# Mixed\r\n\nThe [Ant](../.kubriko/actors/Ant.json) waits.\r\nThe [Bat](../.kubriko/actors/Bat.json) flies.\n")
         return commandContext(
             blockTypes = blockTypesController(repository = checkNotNull(BlockTypeStore.open(root))),
             rootDirectory = root,
+            documents = listOf(DOCUMENT),
             scannedSpriteFiles = { SpriteFiles(drawable.listFiles().orEmpty().associateBy { "drawable/${it.name}" }) },
         ).also {
             it.blockTypes!!.reload()
@@ -279,14 +300,14 @@ class CommandHistoryRandomTest {
             4 -> BlockDefinition.SwitchState(state)
             5 -> BlockDefinition.Log("{$property} of {${GAME_TYPES.first()}.$property}")
             6 -> BlockDefinition.CallBlock(CUSTOM_BLOCKS.pick())
-            7, 8 -> BlockDefinition.CallBlock(kotlinFunction)
+            7, 8 -> BlockDefinition.CallBlock(kotlinFunctions.getValue(CALLED.pick()))
             9 -> BlockDefinition.If(ConditionDefinition.Number(property, Comparison.LESS_OR_EQUAL, NumberValue.Fixed(number)))
             else -> BlockDefinition.SendEvent(customEvent)
         }
         val eventIndex = definition?.events.orEmpty().indices.toList().pickOr(0)
         val blockIndex = definition?.events?.getOrNull(eventIndex)?.blocks.orEmpty().indices.toList().pickOr(0)
         val writing = "# Page\n\nThe [$actorType](${"../".repeat(page.count { it == '/' } + 1)}.kubriko/actors/${types.actorType(actorType)?.folder?.ifEmpty { null }?.let { "$it/" }.orEmpty()}$actorType.json) waits $number times.\n"
-        return when (random.nextInt(60)) {
+        return when (random.nextInt(65)) {
             0, 1, 2 -> Invocation(CreateActorType, ActorTypeDefinition(ACTOR_TYPES.pick(), sprite = sprite.takeIf { random.nextBoolean() }).withFolder(folder))
             3, 4 -> Invocation(RenameActorType, RenameActorType.Input(actorType, ACTOR_TYPES.pick()))
             5 -> Invocation(DeleteActorType, DeleteActorType.Input(actorType))
@@ -363,17 +384,43 @@ class CommandHistoryRandomTest {
                 2 -> Invocation(RestoreActor, RestoreActor.Input(scene, random.nextInt(actors.size + 1), actorType, STATE_BY_HAND))
                 else -> Invocation(MoveCustomEventToFolder, MoveCustomEventToFolder.Input(customEvent, folder))
             }
+            60, 61 -> {
+                val known = File(project.rootDirectory, CODE).takeIf { it.isFile }?.readText()?.withUnixLineBreaks()
+                Invocation(WriteCode, WriteCode.Input(CODE, if (known != null && random.nextInt(6) == 0) null else withLinesEdited(known ?: "package game\n", random), known, hasWindowsLineBreaks = random.nextBoolean()))
+            }
+            62 -> Invocation(EditDocument, EditDocument.Input(DOCUMENT, withLinesEdited(File(project.rootDirectory, DOCUMENT).readText().withUnixLineBreaks(), random)))
+            63, 64 -> {
+                val (owner, customBlock) = types.types.value.flatMap { declaring -> declaring.events.filter { it.type.isCustomBlock }.map { declaring.name to it.name!! } }.pickOr("Rules" to "hop")
+                Invocation(SetCustomBlockKotlinBody, SetCustomBlockKotlinBody.Input(owner, customBlock, isKotlin = random.nextInt(3) > 0))
+            }
             57, 58 -> Invocation(SetKotlinUi, SetKotlinUi.Input(managerType, if (random.nextInt(4) == 0) "" else "Text(\"$number\")"))
             else -> if (random.nextBoolean()) Invocation(RenameFolder, RenameFolder.Input(group, existingFolder, listOf("wild", "tame").pick())) else Invocation(DeleteFolder, DeleteFolder.Input(group, existingFolder))
         }
     }
 
+    /**
+     * [text] with some of its lines changed, removed, or followed by another.
+     */
+    private fun withLinesEdited(text: String, random: Random): String = text.split('\n').flatMap { line ->
+        when (random.nextInt(8)) {
+            0 -> listOf("// ${random.nextInt(100)}")
+            1 -> emptyList()
+            2 -> listOf(line, "// ${random.nextInt(100)}")
+            else -> listOf(line)
+        }
+    }.joinToString("\n")
+
     private companion object {
         const val SEED_COUNT = 8
         const val STRESS_SEED_COUNT = 200
         const val COMMAND_COUNT = 60
-        const val FUNCTION = "game.sing"
-        val FUNCTION_NAME = Regex("sing\\d+")
+        const val WORDS = "src/commonMain/kotlin/game/Words.kt"
+        const val CODE = "src/commonMain/kotlin/game/Loop.kt"
+        const val DOCUMENT = "docs/notes.md"
+        val FUNCTIONS = List(4) { "game.sing$it" }
+        val FUNCTION_NAME = Regex("sing\\d")
+        val CALLED = listOf("Sing", "Shout")
+        const val UNCALLED = "Rest"
         val CHECKSUM = Regex("Checksum: [0-9a-f]+")
         const val STATE_BY_HAND = """{ "body": {"position": {"x":3, "y":4.50, "z":1}} }"""
 
@@ -391,6 +438,7 @@ class CommandHistoryRandomTest {
             Invocation(PlaceActors, PlaceActors.Input("wild/one", List(3) { PlaceActors.Placement("Bat", it * 10f, 5f) })),
             Invocation(AddEvent, AddEvent.Input("Ant", EventType.EVERY_FRAME)),
             Invocation(AddEvent, AddEvent.Input("Bat", EventType.COLLISION, otherActorType = "Ant")),
+            Invocation(AddEvent, AddEvent.Input("Rules", EventType.CUSTOM_BLOCK, name = "hop")),
             Invocation(CreatePage, CreatePage.Input("hero", "# Hero\n\nThe [Ant](../.kubriko/actors/Ant.json) waits.\n")),
             Invocation(CreateCastMember, CreateCastMember.Input("Smith", "Ant")),
         )

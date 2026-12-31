@@ -13,8 +13,10 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ConversationBlock
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
+import com.pandulapeter.kubrikoCreator.actors.NameTransform
 import com.pandulapeter.kubrikoCreator.actors.blockKey
 import com.pandulapeter.kubrikoCreator.actors.withBlockReplaced
+import com.pandulapeter.kubrikoCreator.actors.withNames
 import com.pandulapeter.kubrikoCreator.commands.Applied
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
@@ -60,6 +62,8 @@ public object EditBlock : WriteCommand<EditBlock.Input> {
         val now = type.now.events.getOrNull(found.eventIndex)?.blocks?.getOrNull(found.blockIndex) ?: return null
         return FollowedEdit(BlockDefinition.serializer(), type.now.blockKey(found.eventIndex, found.blockIndex), shown, input.block, now) { found.copy(block = it) }
     }
+
+    override fun withNames(input: Input, transform: NameTransform): Input = input.copy(block = input.block.withNames(transform))
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input)
 

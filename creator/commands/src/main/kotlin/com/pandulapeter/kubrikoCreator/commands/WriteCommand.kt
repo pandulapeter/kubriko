@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.commands
 
 import com.pandulapeter.kubrikoCreator.actors.FollowedType
+import com.pandulapeter.kubrikoCreator.actors.NameTransform
 
 /**
  * A command that changes the project. It is validated before it is applied, and applying it returns the command that
@@ -86,6 +87,11 @@ public interface WriteCommand<I> : EditorCommand<I> {
      * before.
      */
     public suspend fun restore(context: CommandContext, input: I): Applied = apply(context, input)
+
+    /**
+     * [input], held by an undo step, with the Blocks it puts back naming things as [transform] has them.
+     */
+    public fun withNames(input: I, transform: NameTransform): I = input
 
     /**
      * Consecutive changes with the same non-null key are undone together, so that typing into one field is a single step.

@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.commands
 
+import com.pandulapeter.kubrikoCreator.actors.NameTransform
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -30,6 +31,8 @@ internal object UndoRename : WriteCommand<UndoRename.Input> {
     override fun targets(context: CommandContext, input: Input) = input.undo.targets(context)
 
     override fun validate(context: CommandContext, input: Input) = input.undo.validate(context)
+
+    override fun withNames(input: Input, transform: NameTransform): Input = input.copy(undo = input.undo.withNames(transform))
 
     override fun retainedBytes(input: Input): Long = input.undo.retainedBytes + retainedBytesOf(input.left)
 

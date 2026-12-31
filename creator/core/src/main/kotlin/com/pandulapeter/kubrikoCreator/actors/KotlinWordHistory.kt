@@ -10,6 +10,7 @@
 package com.pandulapeter.kubrikoCreator.actors
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 /**
  * What the project's hand-written functions ([KotlinWord]) were, so that Blocks follow one renamed outside Kubriko Creator, and
@@ -18,12 +19,15 @@ import kotlinx.serialization.Serializable
  * @param words Every word there was, as last seen, those that are gone first.
  * @param renames The names of words that became another one, by the old name.
  * @param parameterRenames The same for the parameters of a word, by its name.
+ * @param renamed The renames seen each time while Kubriko Creator ran, in order: what is put back from before some of them follows
+ *   those ([renamingSince]), whatever is called by the old names now.
  */
 @Serializable
 public data class KotlinWordHistory(
     val words: List<Known> = emptyList(),
     val renames: Map<String, String> = emptyMap(),
     val parameterRenames: Map<String, Map<String, String>> = emptyMap(),
+    @Transient val renamed: List<Map<String, String>> = emptyList(),
 ) {
     /**
      * @param shape What tells it from other words whatever it and its parameters are called: its sentence, types, and result.
@@ -66,7 +70,19 @@ public data class KotlinWordHistory(
             val known = parameterRenames[old.name].orEmpty() - new.parameters.toSet() + changed
             if (known.isEmpty()) parameters -= new.name else parameters[new.name] = known
         }
-        return KotlinWordHistory(gone.takeLast(MAX_GONE) + now, renames + renamed.associate { (old, new) -> old.name to new.name }, parameters)
+        val renamedNow = renamed.associate { (old, new) -> old.name to new.name }
+        return KotlinWordHistory(gone.takeLast(MAX_GONE) + now, renames + renamedNow, parameters, if (renamedNow.isEmpty()) this.renamed else this.renamed + renamedNow)
+    }
+
+    /**
+     * What calls the words what they are called now where they are named as when the first [count] of [renamed] had been seen, or
+     * null when none was since.
+     */
+    public fun renamingSince(count: Int): NameTransform? = renamed.drop(count).ifEmpty { null }?.let { later ->
+        NameTransform { use ->
+            val isWord = KotlinWord.isNamedBy(use.name) && (use.kind == NamedKind.CUSTOM_BLOCK || use.kind == NamedKind.CUSTOM_EVENT)
+            if (isWord) later.fold(use.name) { name, renames -> renames[name] ?: name } else use.name
+        }
     }
 
     /**
