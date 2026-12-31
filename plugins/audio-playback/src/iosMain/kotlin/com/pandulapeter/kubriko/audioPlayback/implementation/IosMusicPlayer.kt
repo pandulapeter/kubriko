@@ -16,15 +16,27 @@ import platform.darwin.NSIntegerMax
 
 /**
  * Plays one track, whose calls come from several threads. Once disposed it never starts again.
+ *
+ * @param isSessionInterrupted Whether the system keeps the app from playing for now.
  */
 @OptIn(ExperimentalForeignApi::class)
-internal class IosMusicPlayer(private val audioPlayer: AVAudioPlayer) {
+internal class IosMusicPlayer(
+    private val audioPlayer: AVAudioPlayer,
+    private val isSessionInterrupted: () -> Boolean,
+) {
     private val lock = NSLock()
 
     /** Only touched while holding [lock]. */
     private var isDisposed = false
 
-    val isPlaying get() = lock.withLock { audioPlayer.isPlaying() }
+    /** Whether the game last asked for the track to play. Only touched while holding [lock]. */
+    private var shouldPlay = false
+
+    /** Whether the track is silent only until the interruption ends. Only touched while holding [lock]. */
+    private var isInterrupted = false
+
+    /** An interrupted track counts as playing, so that a pause or a loss of the focus reaches it. */
+    val isPlaying get() = lock.withLock { audioPlayer.isPlaying() || isInterrupted }
 
     fun play(shouldLoop: Boolean, shouldRestart: Boolean) = lock.withLock {
         if (!isDisposed) {
@@ -32,6 +44,21 @@ internal class IosMusicPlayer(private val audioPlayer: AVAudioPlayer) {
             if (shouldRestart) {
                 rewind()
             }
+            shouldPlay = true
+            if (!audioPlayer.isPlaying()) {
+                isInterrupted = !audioPlayer.play() && isSessionInterrupted()
+            }
+        }
+    }
+
+    /** The system has paused the track by now if it was playing. One that has played to its end is back at its start. */
+    fun onInterruptionBegan() = lock.withLock {
+        isInterrupted = isInterrupted || (shouldPlay && (audioPlayer.isPlaying() || audioPlayer.currentTime > 0.0))
+    }
+
+    fun onInterruptionEnded() = lock.withLock {
+        if (isInterrupted) {
+            isInterrupted = false
             if (!audioPlayer.isPlaying()) {
                 audioPlayer.play()
             }
@@ -39,6 +66,7 @@ internal class IosMusicPlayer(private val audioPlayer: AVAudioPlayer) {
     }
 
     fun pause() = lock.withLock {
+        forgetPlaying()
         if (audioPlayer.isPlaying()) {
             audioPlayer.pause()
         }
@@ -65,7 +93,13 @@ internal class IosMusicPlayer(private val audioPlayer: AVAudioPlayer) {
         rewind()
     }
 
+    private fun forgetPlaying() {
+        shouldPlay = false
+        isInterrupted = false
+    }
+
     private fun rewind() {
+        forgetPlaying()
         if (audioPlayer.isPlaying()) {
             audioPlayer.stop()
         }
