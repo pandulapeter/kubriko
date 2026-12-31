@@ -26,7 +26,8 @@ description: Commit message conventions for the Kubriko repo. MANDATORY — invo
     that is better than `main`'s and that both reads left standing, say in the report what it does not cover, and land that.
   - A landing compiles the desktop alone. A change to another platform's source sets compiles that one first, with
     `.githooks/gradle :<module>:build` (`:app:android:assembleDebug` or `:app:web:compileKotlinWasmJs` for the app's own), one
-    to published API runs `checkKotlinAbi`, and one to the web bridge `node engine/src/webMain/checkTriangleBridge.mjs`.
+    to published API, or that adds a class to a published module (an internal one shows in the dump too), runs
+    `checkKotlinAbi`, and one to the web bridge `node engine/src/webMain/checkTriangleBridge.mjs`.
   - "FqNames can't be derived from DirtyData" is a stale incremental cache, not a code error: run it again, with
     `-Pkotlin.incremental=false` if it repeats.
   - A rebase conflict in a `CLAUDE.md` or a `strings.xml` keeps every sentence and key of both sides.
