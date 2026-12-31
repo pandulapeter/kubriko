@@ -22,7 +22,7 @@ import com.pandulapeter.kubrikoCreator.commands.CompositeCommand
 import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
-import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
+import com.pandulapeter.kubrikoCreator.project.withEachLineBreakOf
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -92,7 +92,7 @@ internal suspend fun CommandContext.kotlinBodyFilesOfRenamedType(type: BlockType
                 val text = file.readText()
                 val changed = (KotlinBodies.withSignature(text, type.name, name, KotlinBodies.signatureOf(newName, name, block.parameters, block.result)) ?: text)
                     .replace(Regex("^" + Regex.escape(oldImport) + "$", RegexOption.MULTILINE), newImport)
-                    .withLineBreaksOf(text)
+                    .withEachLineBreakOf(text)
                 files[oldPath] = null
                 files[newPath] = changed.toByteArray()
                 null
@@ -137,7 +137,7 @@ internal suspend fun CommandContext.kotlinBodyFilesAfter(
                 val file = File(project.rootDirectory, oldPath).takeIf { it.isFile } ?: return@withContext null
                 if (newPath != oldPath && File(project.rootDirectory, newPath).isAnotherFileThan(file)) return@withContext Rejection(CommandProblem.KOTLIN_BODY_FILE_TAKEN, newPath)
                 val text = file.readText()
-                val changed = KotlinBodies.withSignature(text, typeName, oldName, signature, renamedParameters)?.withLineBreaksOf(text) ?: return@withContext null
+                val changed = KotlinBodies.withSignature(text, typeName, oldName, signature, renamedParameters)?.withEachLineBreakOf(text) ?: return@withContext null
                 if (newPath != oldPath) files[oldPath] = null
                 files[newPath] = changed.toByteArray()
                 null

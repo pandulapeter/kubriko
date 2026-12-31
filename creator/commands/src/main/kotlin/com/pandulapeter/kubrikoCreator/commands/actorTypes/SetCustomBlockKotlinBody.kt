@@ -26,7 +26,7 @@ import com.pandulapeter.kubrikoCreator.commands.ReplaceFiles
 import com.pandulapeter.kubrikoCreator.commands.ReplaceTypes
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
-import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
+import com.pandulapeter.kubrikoCreator.project.withEachLineBreakOf
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -99,7 +99,7 @@ public object SetCustomBlockKotlinBody : WriteCommand<SetCustomBlockKotlinBody.I
         val changed = try {
             withContext(context.ioDispatcher) {
                 val text = File(context.project.rootDirectory, path).readText()
-                KotlinBodies.withSignature(text, typeName, name, signature)?.withLineBreaksOf(text)?.takeIf { it != text }
+                KotlinBodies.withSignature(text, typeName, name, signature)?.withEachLineBreakOf(text)?.takeIf { it != text }
             }
         } catch (_: IOException) {
             null

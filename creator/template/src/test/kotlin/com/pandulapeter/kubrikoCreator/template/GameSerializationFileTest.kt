@@ -47,6 +47,12 @@ class GameSerializationFileTest {
     }
 
     @Test
+    fun mixedLineBreaksAreKept() {
+        val mixed = template.replaceFirst("\n", "\r\n")
+        assertEquals(checkNotNull(GameSerializationFile.withMetadataOf(template, "Spark")).replaceFirst("\n", "\r\n"), GameSerializationFile.withMetadataOf(mixed, "Spark"))
+    }
+
+    @Test
     fun aFileWithoutTheTemplatesLineIsLeftToTheUser() {
         assertNull(GameSerializationFile.withMetadataOf("object GameSerialization", "Spark"))
     }

@@ -208,6 +208,15 @@ class KubrikoBuildFilesTest {
     }
 
     @Test
+    fun filesMixingLineBreaksKeepThem() {
+        val files = listOf(catalog, build)
+        files.forEach { it.writeText(it.readText().replaceFirst("\n", "\r\n")) }
+        source("Ball.kt", "import com.pandulapeter.kubriko.keyboardInput.KeyboardInputAware\n")
+        assertEquals(listOf("plugin-keyboard-input"), sync()?.addedArtifacts)
+        assertEquals(listOf(1, 1), files.map { it.readText().split("\r\n").size - 1 })
+    }
+
+    @Test
     fun theMavenLocalBlockIsFoundInWindowsSettings() {
         settings.writeText(SETTINGS.replace("\n", "\r\n"))
         sync(version = "0.9.0-creator", useMavenLocal = true)

@@ -14,7 +14,7 @@ import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.GameIdentity
 import com.pandulapeter.kubrikoCreator.project.ProjectInspector
-import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
+import com.pandulapeter.kubrikoCreator.project.withEachLineBreakOf
 import com.pandulapeter.kubrikoCreator.project.withUnixLineBreaks
 import java.io.File
 
@@ -130,7 +130,7 @@ public class GameTargets(
         val raw = file.readText()
         val text = raw.withUnixLineBreaks()
         val changed = change(text)
-        if (changed != text) file.writeTextAtomically(changed.withLineBreaksOf(raw))
+        if (changed != text) file.writeTextAtomically(changed.withEachLineBreakOf(raw))
         return IosTarget.bundleIdentifierLinesOf(text)
     }
 

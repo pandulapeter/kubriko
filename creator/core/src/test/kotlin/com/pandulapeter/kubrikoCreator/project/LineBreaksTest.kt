@@ -45,4 +45,32 @@ class LineBreaksTest {
         }
         assertEquals(original, original.withUnixLineBreaks().withEachLineBreakOf(original).takeIf { "\r\n" in original } ?: original, "Seed $seed")
     }
+
+    @Test
+    fun theLinesBetweenTwoEditsKeepTheirLineBreaksWhenTheirNumberChanges() {
+        assertEquals("x\r\nb\nc\nnew\nd\n", "x\nb\nc\nnew\nd\n".withEachLineBreakOf("a\r\nb\nc\nd\n"))
+        assertEquals("x\nb\r\nc\r\nnew\r\nd\r\n", "x\nb\nc\nnew\nd\n".withEachLineBreakOf("a\nb\r\nc\r\nd\r\n"))
+        val long = (0..3_000).map { "Line $it" + if (it % 3 == 0) "\r\n" else "\n" }
+        val edited = listOf("New.\r\n") + long.subList(0, 5) + long.subList(7, 2_990) + "More.\n" + long.subList(2_990, 3_001)
+        assertEquals(edited.joinToString(""), edited.joinToString("").withUnixLineBreaks().withEachLineBreakOf(long.joinToString("")))
+    }
+
+    @Test
+    fun whateverIsEditedInSeveralPlacesLeavesEveryOtherLineBreakAsItWas() = repeat(2_000) { seed ->
+        val random = Random(seed)
+        val original = List(random.nextInt(1, 12)) { "line$it${if (random.nextInt(8) == 0) "\r" else ""}." + if (random.nextBoolean()) "\r\n" else "\n" }
+        val edited = original.flatMapIndexed { index, line ->
+            when (random.nextInt(8)) {
+                0 -> emptyList()
+                1 -> listOf("changed$index\n")
+                2 -> listOf(line, "new$index\n")
+                3 -> List(random.nextInt(1, 4)) { "new$index.$it\n" }
+                else -> listOf(line)
+            }
+        }
+        val written = edited.joinToString("").withUnixLineBreaks().withEachLineBreakOf(original.joinToString(""))
+        assertEquals(edited.joinToString("").withUnixLineBreaks(), written.withUnixLineBreaks(), "Seed $seed")
+        val writtenLines = written.split('\n').map { "$it\n" }.toSet()
+        if (original.any { it.endsWith("\r\n") }) assertEquals(emptyList(), edited.filter { it in original && it !in writtenLines }, "Seed $seed")
+    }
 }

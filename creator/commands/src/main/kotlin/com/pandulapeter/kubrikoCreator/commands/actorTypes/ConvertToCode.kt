@@ -21,7 +21,7 @@ import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.englishWith
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
-import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
+import com.pandulapeter.kubrikoCreator.project.withEachLineBreakOf
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -73,7 +73,7 @@ public object ConvertToCode : WriteCommand<ConvertToCode.Input> {
         return try {
             withContext(context.ioDispatcher) {
                 val file = File(context.project.rootDirectory, serialization.path)
-                context.editing(listOf(serialization.path)) { file.writeTextAtomically(checkNotNull(serialization.after).withLineBreaksOf(file.readText())) }
+                context.editing(listOf(serialization.path)) { file.writeTextAtomically(checkNotNull(serialization.after).withEachLineBreakOf(file.readText())) }
             }
             Applied(inverse = null, isRewritingFiles = true)
         } catch (exception: IOException) {

@@ -27,6 +27,7 @@ import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
+import com.pandulapeter.kubrikoCreator.template.GameSerializationFile
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
 import kotlinx.coroutines.test.TestScope
@@ -91,6 +92,14 @@ class CodeConversionTest {
         assertEquals(listOf("Spark"), controller.convertedNames.value)
         assertFalse(File(source, "generated/Spark.kt").exists())
         assertContains(controller.takenNames, "Spark")
+    }
+
+    @Test
+    fun aGameSerializationMixingLineBreaksKeepsThem() = runTest {
+        val (context, _) = project(spark, serializationText = template.replaceFirst("\n", "\r\n"))
+        val shown = context.shown("Spark")
+        assertNull(ConvertToCode.apply(context, ConvertToCode.Input("Spark", shown.id)).failure)
+        assertEquals(checkNotNull(GameSerializationFile.withMetadataOf(template, "Spark")).replaceFirst("\n", "\r\n"), serialization.readText())
     }
 
     @Test

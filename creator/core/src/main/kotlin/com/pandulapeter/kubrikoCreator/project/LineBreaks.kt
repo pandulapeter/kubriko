@@ -28,33 +28,47 @@ public fun String.withUnixLineBreaks(): String = replace("\r\n", "\n")
 public fun String.withLineBreaksOf(original: String): String = if ("\r\n" in original) withUnixLineBreaks().replace("\n", "\r\n") else this
 
 /**
- * [this], edited from [original], with the line breaks its lines have there, so that editing one line of a text mixing Unix and
- * Windows line breaks leaves the others as they are. What is new gets the line break of the line before it.
+ * [this], edited from [original], with the line breaks its lines have there, so that editing some lines of a text mixing Unix and
+ * Windows line breaks leaves the others as they are. As many lines in place of others get theirs, and any other new one that of
+ * the line before it.
  */
 public fun String.withEachLineBreakOf(original: String): String {
-    if ("\r\n" !in original) return this
+    if (original == original.withLineBreaksOf(original)) return withLineBreaksOf(original)
     val lines = withUnixLineBreaks().split('\n')
     val oldLines = original.withUnixLineBreaks().split('\n')
     val oldBreaks = original.split('\n').dropLast(1).map { if (it.endsWith('\r')) "\r\n" else "\n" }
-    val shorter = minOf(lines.size, oldLines.size)
-    val sameBefore = (0 until shorter).firstOrNull { lines[it] != oldLines[it] } ?: shorter
-    val added = lines.size - oldLines.size
-    val sameAfter = (0 until shorter - sameBefore).firstOrNull { lines[lines.lastIndex - it] != oldLines[oldLines.lastIndex - it] } ?: (shorter - sameBefore)
+    val oldIndices = oldIndicesOf(lines, oldLines)
     var lineBreak = oldBreaks.first()
     return buildString(length + lines.size) {
         lines.forEachIndexed { index, line ->
             append(line)
             if (index < lines.lastIndex) {
-                val oldIndex = when {
-                    index < sameBefore || added == 0 -> index
-                    index >= lines.size - sameAfter -> index - added
-                    else -> null
-                }
-                lineBreak = oldIndex?.let(oldBreaks::getOrNull) ?: lineBreak
+                lineBreak = oldBreaks.getOrNull(oldIndices[index]) ?: lineBreak
                 append(lineBreak)
             }
         }
     }
+}
+
+/**
+ * Which of [oldLines] each of [lines] is, or is in place of, or -1 for one more.
+ */
+private fun oldIndicesOf(lines: List<String>, oldLines: List<String>): IntArray {
+    val indices = IntArray(lines.size) { -1 }
+    var next = 0
+    var oldNext = 0
+    fun fillGap(end: Int, oldEnd: Int) {
+        if (end - next == oldEnd - oldNext) for (offset in 0 until end - next) indices[next + offset] = oldNext + offset
+    }
+    keptLines(oldLines, lines).forEachIndexed { oldIndex, index ->
+        if (index < 0) return@forEachIndexed
+        fillGap(index, oldIndex)
+        indices[index] = oldIndex
+        next = index + 1
+        oldNext = oldIndex + 1
+    }
+    fillGap(lines.size, oldLines.size)
+    return indices
 }
 
 /**

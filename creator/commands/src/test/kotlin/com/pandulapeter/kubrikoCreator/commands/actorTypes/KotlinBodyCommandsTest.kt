@@ -29,6 +29,7 @@ import com.pandulapeter.kubrikoCreator.commands.assertRoundTrip
 import com.pandulapeter.kubrikoCreator.commands.blockTypesController
 import com.pandulapeter.kubrikoCreator.commands.commandContext
 import com.pandulapeter.kubrikoCreator.commands.managerTypes.DeleteManagerType
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.RenameManagerType
 import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.sun.nio.file.ExtendedOpenOption
@@ -141,6 +142,28 @@ class KotlinBodyCommandsTest {
         context.assertRoundTrip(Invocation(SetCustomBlockKotlinBody, SetCustomBlockKotlinBody.Input("Game", "half", isKotlin = true))) { context.file().readText() }
         SetCustomBlockKotlinBody.apply(context, SetCustomBlockKotlinBody.Input("Game", "half", isKotlin = true))
         assertTrue("fun Game.half(of: Float, label: String): Float {\n    return of" in context.file().readText())
+    }
+
+    @Test
+    fun aKotlinBodyMixingLineBreaksKeepsThemAndComesBackAsItWas() = runTest {
+        val value = half.copy(parameters = listOf(PropertyDefinition.Number("value", 4f)))
+        val text = KotlinBodies.textOf(location, "Game", "half", half.parameters, half.result, null).split("\n").withIndex().joinToString("") { (index, line) -> line + if (index % 2 == 0) "\r\n" else "\n" }
+        val renamed = text.replace("half(of: Float)", "half(value: Float)")
+        val writeInKotlin = Invocation(SetCustomBlockKotlinBody, SetCustomBlockKotlinBody.Input("Game", "half", isKotlin = true))
+        listOf(
+            Triple(half.copy(kotlinBody = true), Invocation(EditParameter, EditParameter.Input("Game", "half", "of", value.parameters.single())), renamed),
+            Triple(value, writeInKotlin, renamed),
+            Triple(half.copy(kotlinBody = true), Invocation(RenameManagerType, RenameManagerType.Input("Game", "World")), text.replace("generated.Game", "generated.World").replace("fun Game.", "fun World.")),
+        ).forEach { (block, invocation, expected) ->
+            val context = context(game.copy(events = listOf(block)))
+            val folder = context.file().parentFile.apply { mkdirs() }
+            context.file().writeText(text)
+            assertEquals(listOf(expected), context.assertRoundTrip(invocation) { folder.listFiles().orEmpty().map { it.readText() } }, invocation.commandName)
+        }
+        val context = context(game)
+        context.file().apply { parentFile.mkdirs() }.writeText(text)
+        writeInKotlin.apply(context)
+        assertEquals(text, context.file().readText(), "Its declaration is up to date.")
     }
 
     @Test

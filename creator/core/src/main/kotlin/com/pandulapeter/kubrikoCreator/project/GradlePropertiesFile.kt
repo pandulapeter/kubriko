@@ -33,6 +33,6 @@ public object GradlePropertiesFile {
         val file = File(rootDirectory, NAME)
         val raw = if (file.isFile) file.readText() else ""
         val changed = change(raw.withUnixLineBreaks())
-        if (changed != raw.withUnixLineBreaks()) file.writeTextAtomically(changed.withLineBreaksOf(raw))
+        if (changed != raw.withUnixLineBreaks()) file.writeTextAtomically(changed.withEachLineBreakOf(raw))
     }
 }

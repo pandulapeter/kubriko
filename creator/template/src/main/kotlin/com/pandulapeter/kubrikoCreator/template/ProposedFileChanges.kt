@@ -12,7 +12,7 @@ package com.pandulapeter.kubrikoCreator.template
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.allOrNothing
-import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
+import com.pandulapeter.kubrikoCreator.project.withEachLineBreakOf
 import com.pandulapeter.kubrikoCreator.project.withUnixLineBreaks
 import java.io.File
 import java.io.IOException
@@ -27,7 +27,7 @@ private fun ProposedFileChange.writeTo(file: File, raw: String) {
         null -> Files.deleteIfExists(file.toPath())
         else -> {
             file.parentFile?.mkdirs()
-            file.writeTextAtomically(after.withLineBreaksOf(raw))
+            file.writeTextAtomically(after.withEachLineBreakOf(raw))
         }
     }
 }

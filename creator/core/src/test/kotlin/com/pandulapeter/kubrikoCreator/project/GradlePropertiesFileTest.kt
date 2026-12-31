@@ -37,6 +37,9 @@ class GradlePropertiesFileTest {
         assertEquals("a=1\nb=2\n", GradlePropertiesFile.read(root))
         GradlePropertiesFile.update(root) { it.replace("b=2", "b=3") }
         assertEquals("a=1\r\nb=3\r\n", file.readText())
+        file.writeText("a=1\r\nb=2\nc=3\r\n")
+        GradlePropertiesFile.update(root) { it.replace("b=2", "b=3") }
+        assertEquals("a=1\r\nb=3\nc=3\r\n", file.readText())
     }
 
     @Test

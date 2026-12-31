@@ -153,7 +153,7 @@ public class KubrikoBuildFiles(
     private fun write(path: String, before: String, after: String) {
         if (after == before) return
         val file = File(rootDirectory, path)
-        ownWrites.editing(listOf(file), writers = emptySet()) { file.writeTextAtomically(after.withLineBreaksOf(file.readText())) }
+        ownWrites.editing(listOf(file), writers = emptySet()) { file.writeTextAtomically(after.withEachLineBreakOf(file.readText())) }
     }
 
     public companion object {

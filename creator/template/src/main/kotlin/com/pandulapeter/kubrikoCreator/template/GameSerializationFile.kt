@@ -9,7 +9,7 @@
  */
 package com.pandulapeter.kubrikoCreator.template
 
-import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
+import com.pandulapeter.kubrikoCreator.project.withEachLineBreakOf
 
 /**
  * The template's `GameSerialization.kt`, which registers the Actor types a game's Scenes can hold: the block-built ones
@@ -33,6 +33,6 @@ public object GameSerializationFile {
         var insertAt = anchor + 1
         while (insertAt < lines.size && lines[insertAt].trim().endsWith(".metadata,")) insertAt++
         val indent = lines[anchor].takeWhile { it.isWhitespace() }
-        return (lines.subList(0, insertAt) + (indent + entry) + lines.subList(insertAt, lines.size)).joinToString("\n").withLineBreaksOf(text)
+        return (lines.subList(0, insertAt) + (indent + entry) + lines.subList(insertAt, lines.size)).joinToString("\n").withEachLineBreakOf(text)
     }
 }

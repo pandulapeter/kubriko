@@ -311,6 +311,19 @@ class GameTargetsTest {
     }
 
     @Test
+    fun mixedLineBreaksAreKept() {
+        fun String.mixed() = substringBeforeLast("\n}") + "\r\n}" + substringAfterLast("\n}")
+        buildFile.writeText(newBuild.mixed())
+        val off = turn(GameTarget.WEB, isOn = false)
+        assertEquals(off.changes.single().after!!.mixed(), buildFile.readText())
+        turn(GameTarget.IOS, isOn = true)
+        val configuration = file("iosApp/Configuration/Config.xcconfig")
+        configuration.writeText("A=1\r\nPRODUCT_BUNDLE_IDENTIFIER=com.example.mygame\nB=1\r\n")
+        targets.writeApplicationId("com.example.other")
+        assertEquals("A=1\r\nPRODUCT_BUNDLE_IDENTIFIER=com.example.other\nB=1\r\n", configuration.readText())
+    }
+
+    @Test
     fun theFilesATargetAddsNeedNoUpgrade() {
         turn(GameTarget.ANDROID, isOn = true)
         turn(GameTarget.IOS, isOn = true)
