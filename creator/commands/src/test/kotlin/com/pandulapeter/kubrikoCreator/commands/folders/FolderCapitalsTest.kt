@@ -11,6 +11,7 @@ package com.pandulapeter.kubrikoCreator.commands.folders
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.AudioFiles
+import com.pandulapeter.kubrikoCreator.actors.ManagerTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
@@ -18,9 +19,11 @@ import com.pandulapeter.kubrikoCreator.commands.Invocation
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.code.CreateFile
 import com.pandulapeter.kubrikoCreator.commands.code.RenameFile
 import com.pandulapeter.kubrikoCreator.commands.commandContext
+import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
 import com.pandulapeter.kubrikoCreator.commands.resources.AddResource
 import com.pandulapeter.kubrikoCreator.commands.resources.RenameResource
 import com.pandulapeter.kubrikoCreator.commands.resources.newResourcePathsOf
@@ -71,6 +74,16 @@ class FolderCapitalsTest {
         assertEquals(LookupProblem.FOLDER_MISSING_SIMILAR, context.rejection(MoveToFolder, MoveToFolder.Input("Wall", "Foes"))?.reason)
         assertEquals(CommandProblem.FOLDER_EXISTS, context.rejection(CreateFolder, CreateFolder.Input(FolderGroup.ACTOR_TYPES, "Foes"))?.reason)
         assertEquals(null, context.rejection(MoveToFolder, MoveToFolder.Input("Wall", "foes")))
+    }
+
+    @Test
+    fun aNewTypeGoesToTheFolderThatIsThere() = runTest {
+        val context = context()
+        CreateFolder.apply(context, CreateFolder.Input(FolderGroup.MANAGER_TYPES, "rules"))
+        assertEquals(taken("foes"), context.rejection(CreateActorType, ActorTypeDefinition("Cat", folder = "Foes")))
+        assertEquals(taken("rules"), context.rejection(CreateManagerType, ManagerTypeDefinition("Score", folder = "Rules")))
+        assertEquals(null, context.rejection(CreateActorType, ActorTypeDefinition("Cat", folder = "foes")))
+        assertEquals(null, context.rejection(CreateManagerType, ManagerTypeDefinition("Score", folder = "rules")))
     }
 
     @Test

@@ -16,6 +16,8 @@ import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandTarget
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.validateFolderToMake
 import com.pandulapeter.kubrikoCreator.commands.putNewType
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -29,6 +31,7 @@ public object CreateActorType : WriteCommand<ActorTypeDefinition> {
     override fun target(context: CommandContext, input: ActorTypeDefinition): CommandTarget? = CommandTarget.BlockType(input.name)
 
     override fun validate(context: CommandContext, input: ActorTypeDefinition): Rejection? = context.validateNewTypeName(input.name, BlockTypeKind.ACTOR)
+        ?: context.validateFolderToMake(FolderGroup.ACTOR_TYPES, input.folder)
         ?: context.validateContents(input)
 
     override fun retainedBytes(input: ActorTypeDefinition): Long = retainedBytesOf(input)

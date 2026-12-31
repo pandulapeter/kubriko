@@ -18,6 +18,8 @@ import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.WriteCommand
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateContents
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.validateNewTypeName
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.validateFolderToMake
 import com.pandulapeter.kubrikoCreator.commands.putNewType
 import com.pandulapeter.kubrikoCreator.commands.retainedBytesOf
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
@@ -31,6 +33,7 @@ public object CreateManagerType : WriteCommand<ManagerTypeDefinition> {
     override fun target(context: CommandContext, input: ManagerTypeDefinition): CommandTarget? = CommandTarget.BlockType(input.name)
 
     override fun validate(context: CommandContext, input: ManagerTypeDefinition): Rejection? = context.validateNewTypeName(input.name, BlockTypeKind.MANAGER)
+        ?: context.validateFolderToMake(FolderGroup.MANAGER_TYPES, input.folder)
         ?: context.validateContents(input)
 
     override fun retainedBytes(input: ManagerTypeDefinition): Long = retainedBytesOf(input)
