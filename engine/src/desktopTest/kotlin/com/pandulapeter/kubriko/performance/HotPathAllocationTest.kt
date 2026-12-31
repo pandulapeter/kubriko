@@ -30,6 +30,7 @@ import com.pandulapeter.kubriko.helpers.extensions.rad
 import com.pandulapeter.kubriko.helpers.extensions.rotateAround
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.implementation.FrameTickScheduler
+import com.pandulapeter.kubriko.implementation.TickTimeline
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.readUnboxed
 import com.pandulapeter.kubriko.newTestKubriko
@@ -187,6 +188,30 @@ class HotPathAllocationTest {
         }
         assertTrue(bytes < 1, "$bytes B per 300 FrameTickScheduler frames")
         assertTrue(sink != 0L)
+    }
+
+    @Test
+    fun schedulingSeveralViewportsThatSleepDoesNotAllocate() {
+        val timeline = TickTimeline()
+        val schedulers = Array(2) { FrameTickScheduler(timeline) }
+        val targetFrameRate = TargetFrameRate.Limit(30)
+        var frameTime = 0L
+        var sink = 0L
+        var sleepCount = 0
+        val bytes = measureAllocatedBytesPerRun(warmUpRuns = 2_000, measuredRuns = 1_000) {
+            for (i in 0 until 300) {
+                val scheduler = schedulers[i % 2]
+                frameTime += 4
+                sink += scheduler.onFrame(frameTime, frameTime, canTick = true, targetFrameRate = targetFrameRate)
+                val sleep = scheduler.sleepBeforeNextFrame(frameTime, targetFrameRate)
+                if (sleep > 0L) {
+                    scheduler.onSlept(sleep)
+                    sleepCount++
+                }
+            }
+        }
+        assertTrue(bytes < 1, "$bytes B per 300 frames of two viewports")
+        assertTrue(sink != 0L && sleepCount > 0)
     }
 
     @Test

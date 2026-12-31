@@ -33,6 +33,10 @@ import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.manager.ViewportManager
 import com.pandulapeter.kubriko.testFixtures.awaitCondition
 import com.pandulapeter.kubriko.types.TargetFrameRate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -52,21 +56,15 @@ class SeveralViewportsTest {
     private val kubriko = Kubriko.newInstance(ViewportManager.newInstance(initialTargetFrameRate = TargetFrameRate.DisplayDefault), tickCounter)
     private val runtime get() = kubriko.get<MetadataManager>().totalRuntimeInMilliseconds
 
-    private class Frames(private val scene: ImageComposeScene) {
+    /** Frames [FRAME_TIME] apart. With a [scheduler], what the loops sleep passes in the time of the frames too. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private class Frames(private val scene: ImageComposeScene, private val scheduler: TestCoroutineScheduler?) {
         private var count = 0L
 
-        fun render(times: Int = 1) = repeat(times) { scene.render(count++ * FRAME_TIME * 1_000_000L).close() }
-
-        /** Renders in real time, which the loops' sleep is measured in, and returns how much of it passed. */
-        fun renderInRealTime(milliseconds: Long): Long {
-            val start = System.nanoTime()
-            var now = start
-            while (now - start < milliseconds * 1_000_000L) {
-                Thread.sleep(FRAME_TIME)
-                now = System.nanoTime()
-                scene.render(now).close()
-            }
-            return (now - start) / 1_000_000L
+        fun render(times: Int = 1) = repeat(times) {
+            scheduler?.advanceTimeBy(FRAME_TIME)
+            scheduler?.runCurrent()
+            scene.render(count++ * FRAME_TIME * 1_000_000L).close()
         }
 
         fun renderUntil(condition: () -> Boolean) = awaitCondition {
@@ -75,10 +73,11 @@ class SeveralViewportsTest {
         }
     }
 
-    private fun show(content: @Composable () -> Unit, test: Frames.() -> Unit) {
-        val scene = ImageComposeScene(width = 800, height = 400) { Row { content() } }
+    private fun show(content: @Composable () -> Unit, scheduler: TestCoroutineScheduler? = null, test: Frames.() -> Unit) {
+        val dispatcher = if (scheduler == null) Dispatchers.Unconfined else StandardTestDispatcher(scheduler)
+        val scene = ImageComposeScene(width = 800, height = 400, coroutineContext = dispatcher) { Row { content() } }
         try {
-            Frames(scene).test()
+            Frames(scene, scheduler).test()
         } finally {
             scene.close()
             kubriko.dispose()
@@ -109,15 +108,16 @@ class SeveralViewportsTest {
     @Test
     fun theGameKeepsToItsFrameRateLimit() {
         kubriko.get<ViewportManager>().setTargetFrameRate(TargetFrameRate.Limit(10))
-        show({ repeat(2) { Viewport(size = 100) } }) {
-            renderInRealTime(milliseconds = 500)
+        show({ repeat(2) { Viewport(size = 100) } }, TestCoroutineScheduler()) {
+            renderUntil { runtime > 0L }
+            render(50)
             val startRuntime = runtime
             val startTicks = tickCounter.ticks
-            val elapsed = renderInRealTime(milliseconds = 2_000)
+            render(250)
+            val elapsed = 250 * FRAME_TIME
             val ticks = tickCounter.ticks - startTicks
-            assertTrue(startRuntime > 0L, "The game has started")
-            assertTrue(ticks <= elapsed / 100 + 2, "$ticks ticks in $elapsed ms")
-            assertTrue(abs(elapsed - (runtime - startRuntime)) <= 300, "${runtime - startRuntime} ms of game time in $elapsed ms")
+            assertTrue(ticks in 39..41, "$ticks ticks in $elapsed ms")
+            assertTrue(abs(elapsed - (runtime - startRuntime)) <= 100 + FRAME_TIME, "${runtime - startRuntime} ms of game time in $elapsed ms")
         }
     }
 
