@@ -23,6 +23,11 @@ interface Group : Actor {
 
     /**
      * The list of actors belonging to this group.
+     *
+     * Read when an addition or removal of the group is applied, not when it is asked for: on the background thread that applies it, or
+     * on the thread calling `start()` for operations issued before that. Don't change the list itself while the group may be in the
+     * middle of being added or removed: replace it by another one instead. If reading it fails, that one addition or removal (every
+     * actor passed to the same call) is dropped, and the ActorManager logs it if its logging is enabled.
      */
     val actors: List<Actor>
 }

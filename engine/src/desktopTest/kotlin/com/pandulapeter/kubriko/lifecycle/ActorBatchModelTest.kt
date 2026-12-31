@@ -14,19 +14,18 @@ import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.actor.traits.Disposable
 import com.pandulapeter.kubriko.actor.traits.Dynamic
 import com.pandulapeter.kubriko.actor.traits.Group
+import com.pandulapeter.kubriko.actor.traits.Identifiable
 import com.pandulapeter.kubriko.actor.traits.Unique
-import com.pandulapeter.kubriko.testFixtures.Blocker
-import com.pandulapeter.kubriko.testFixtures.awaitProcessed
+import com.pandulapeter.kubriko.testFixtures.applyAsOneBatch
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
 import com.pandulapeter.kubriko.testFixtures.recordingUncaughtExceptions
 import org.junit.Assume
-import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 import kotlin.reflect.KClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 /**
  * Puts random batches of operations on actors of every odd kind through the scene and through a naive model of the documented rules,
@@ -104,6 +103,43 @@ class ActorBatchModelTest {
         override val actors: List<Actor> get() = List(2) { DynamicActor("$id.${childCount++}", journal) }.also(reads::addLast)
     }
 
+    private class NamedActor(id: String, journal: Journal) : TestActor(id, journal), Identifiable {
+        override var name: String? = null
+    }
+
+    /** Never keeps its name, so it is given one on every addition, and refuses it now and then. Keeps which it did for the model. */
+    private class RefusingActor(id: String, journal: Journal) : TestActor(id, journal), Identifiable {
+        val refusals = ArrayDeque<Boolean>()
+        private var namingCount = 0
+        override var name: String?
+            get() = null
+            set(_) {
+                val isRefused = namingCount++ % 3 == 2
+                refusals.addLast(isRefused)
+                if (isRefused) throw IllegalStateException("$id refused its name")
+            }
+    }
+
+    /** Can't be read every now and then, or only halfway. Keeps what each read gave, null for a failed one, for the model. */
+    private class FailingGroup(id: String, journal: Journal, private val children: List<Actor>) : TestActor(id, journal), Group {
+        val reads = ArrayDeque<List<Actor>?>()
+        private var readCount = 0
+        override val actors: List<Actor>
+            get() {
+                val outcome = readCount++ % 4
+                reads.addLast(children.takeIf { outcome < 2 })
+                return when (outcome) {
+                    0, 1 -> children
+                    2 -> throw IllegalStateException("$id has no children right now")
+                    else -> object : AbstractList<Actor>() {
+                        override val size = children.size
+
+                        override fun get(index: Int) = if (index == 0) children[0] else throw ConcurrentModificationException()
+                    }
+                }
+            }
+    }
+
     /** The rules as the documentation states them, with nothing done to make them fast. */
     private class Model {
         val scene = ArrayList<Actor>()
@@ -111,25 +147,33 @@ class ActorBatchModelTest {
         fun apply(batch: List<Operation>): List<String> {
             val added = ArrayList<Actor>()
             val removed = ArrayList<Actor>()
-            val flattened = batch.map { if (it is Operation.Add) flatten(it.actors) else emptyList() }
+            val flattened = batch.map { if (it is Operation.Add) flatten(it.actors)?.takeUnless(::isNameRefused).orEmpty() else emptyList() }
             batch.forEachIndexed { index, operation ->
                 when (operation) {
                     is Operation.Add -> add(flattened[index], added, removed)
-                    is Operation.Remove -> flatten(operation.actors).asReversed().forEach { remove(it, removed) }
+                    is Operation.Remove -> flatten(operation.actors).orEmpty().asReversed().forEach { remove(it, removed) }
                     Operation.RemoveAll -> scene.toList().forEach { remove(it, removed) }
                 }
             }
             return added.map { "added $it" } + removed.flatMap { listOf("disposed $it", "removed $it") }
         }
 
-        private fun flatten(actors: List<Actor>): List<Actor> {
+        private fun isNameRefused(actors: List<Actor>) = actors.filterIsInstance<RefusingActor>().any { it.refusals.removeFirst() }
+
+        /** Null if one of the groups can't be read, which drops the whole operation and nothing else. */
+        private fun flatten(actors: List<Actor>): List<Actor>? {
             val result = ArrayList<Actor>()
             val queue = ArrayList(actors)
             while (queue.isNotEmpty()) {
                 val actor = queue.removeAt(0)
                 if (actor in result) continue
                 result += actor
-                if (actor is Group) queue += if (actor is FreshGroup) actor.reads.removeFirst() else actor.actors
+                queue += when (actor) {
+                    is FreshGroup -> actor.reads.removeFirst()
+                    is FailingGroup -> actor.reads.removeFirst() ?: return null
+                    is Group -> actor.actors
+                    else -> emptyList()
+                }
             }
             return result
         }
@@ -161,8 +205,11 @@ class ActorBatchModelTest {
             keyed +
             List(2) { FirstUnique("first$it", journal) } + List(2) { DerivedUnique("derived$it", journal) } + List(2) { SecondUnique("second$it", journal) } +
             List(3) { EqualUnique("equal$it", journal) } +
+            List(3) { NamedActor("named$it", journal) } + RefusingActor("refusing", journal) +
             listOf("added", "disposed", "removed").map { TestActor("throwsWhen${it.replaceFirstChar(Char::uppercase)}", journal, throwsIn = it) }
-        private val groups = List(3) { GroupActor("group$it", journal, List(3) { actors.random(random) }) } + FreshGroup("fresh", journal)
+        private val failing = FailingGroup("failing", journal, List(3) { actors.random(random) })
+        private val groups = List(3) { GroupActor("group$it", journal, List(3) { actors.random(random) }) } + FreshGroup("fresh", journal) +
+            failing + GroupActor("nesting", journal, listOf(actors.random(random), failing, actors.random(random)))
 
         private fun pick() = List(1 + random.nextInt(4)) { if (random.nextInt(8) == 0) groups.random(random) else actors.random(random) }
 
@@ -199,29 +246,25 @@ class ActorBatchModelTest {
                 if (random.nextInt(4) == 0) pool.changeAKey()
                 val batch = pool.batch()
                 val name = "Seed $seed, batch $index"
-                val blocker = Blocker()
-                actorManager.add(blocker)
-                assertTrue(blocker.entered.await(5, TimeUnit.SECONDS), "$name: the blocker never ran.")
-                batch.forEach { operation ->
-                    when (operation) {
-                        is Operation.Add -> actorManager.add(operation.actors)
-                        is Operation.Remove -> actorManager.remove(operation.actors)
-                        Operation.RemoveAll -> actorManager.removeAll()
+                actorManager.applyAsOneBatch(name) {
+                    batch.forEach { operation ->
+                        when (operation) {
+                            is Operation.Add -> actorManager.add(operation.actors)
+                            is Operation.Remove -> actorManager.remove(operation.actors)
+                            Operation.RemoveAll -> actorManager.removeAll()
+                        }
+                    }
+                    when (index) {
+                        BATCH_COUNT / 3 -> track(KeyedActor::class)
+                        BATCH_COUNT / 2 -> track(FirstUnique::class)
                     }
                 }
-                when (index) {
-                    BATCH_COUNT / 3 -> track(KeyedActor::class)
-                    BATCH_COUNT / 2 -> track(FirstUnique::class)
-                }
-                blocker.release.countDown()
-                actorManager.awaitProcessed()
-                actorManager.remove(blocker)
-                actorManager.awaitProcessed()
                 instance.tick()
 
                 assertEquals(model.apply(batch), journal.events, "$name: what happened")
                 journal.events.clear()
                 assertSameActors(model.scene, actorManager.allActors.value, "$name: the scene")
+                model.scene.filterIsInstance<NamedActor>().forEach { assertNotNull(it.name, "$name: the name of $it") }
                 assertSameActors(model.scene.filterIsInstance<Dynamic>(), actorManager.activeDynamicActors.value, "$name: what is updated")
                 typed.forEach { (type, actors) -> assertSameActors(model.scene.filter(type::isInstance), actors(), "$name: every ${type.simpleName}") }
             }

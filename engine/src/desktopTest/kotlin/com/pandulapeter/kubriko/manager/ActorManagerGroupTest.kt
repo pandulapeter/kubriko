@@ -11,9 +11,13 @@ package com.pandulapeter.kubriko.manager
 
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.actor.traits.Group
+import com.pandulapeter.kubriko.actor.traits.Identifiable
+import com.pandulapeter.kubriko.actor.traits.Unique
 import com.pandulapeter.kubriko.testFixtures.CountingActor
+import com.pandulapeter.kubriko.testFixtures.applyAsOneBatch
 import com.pandulapeter.kubriko.testFixtures.awaitProcessed
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
+import com.pandulapeter.kubriko.testFixtures.recordingUncaughtExceptions
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -100,5 +104,109 @@ class ActorManagerGroupTest {
 
         assertEquals(listOf<Actor>(second), actorManager.allActors.value.toList())
         assertEquals(1, shared.removed.get())
+    }
+
+    /** Changes its list while that is being read, as another thread would. */
+    private class ChangingGroup(child: Actor) : Actor, Group {
+        var isChanging = true
+        private val changer = object : Actor {
+            override fun hashCode(): Int {
+                if (isChanging) actors.add(CountingActor())
+                return 1
+            }
+
+            override fun equals(other: Any?) = this === other
+        }
+        override val actors: MutableList<Actor> = mutableListOf(child, changer, CountingActor())
+    }
+
+    private class UnnameableActor : Actor, Identifiable {
+        override var name: String?
+            get() = null
+            set(_) = throw IllegalStateException("No name for this one")
+    }
+
+    @Test
+    fun aGroupThatChangesWhileItIsAddedCostsNoOtherOperation(): Unit = recordingUncaughtExceptions { recorded ->
+        val before = CountingActor()
+        val child = CountingActor()
+        val after = CountingActor()
+
+        actorManager.applyAsOneBatch {
+            actorManager.add(before)
+            actorManager.add(ChangingGroup(child))
+            actorManager.add(after)
+        }
+
+        assertEquals(listOf<Actor>(before, after), actorManager.allActors.value.toList())
+        assertEquals(0, child.added.get())
+        assertEquals(emptyList(), recorded.toList())
+    }
+
+    @Test
+    fun aGroupThatGivesANullChildCostsNoOtherOperation() {
+        val child = CountingActor()
+        val other = CountingActor()
+
+        @Suppress("UNCHECKED_CAST")
+        val group = TestGroup().apply { actors = listOf(child, null) as List<Actor> }
+
+        actorManager.applyAsOneBatch {
+            actorManager.add(group)
+            actorManager.add(other)
+        }
+
+        assertEquals(listOf<Actor>(other), actorManager.allActors.value.toList())
+        assertEquals(0, child.added.get())
+    }
+
+    @Test
+    fun aGroupThatChangesWhileItIsRemovedStaysWholeAndCostsNoOtherOperation() {
+        val child = CountingActor()
+        val group = ChangingGroup(child).apply { isChanging = false }
+        val other = CountingActor()
+        val newcomer = CountingActor()
+        actorManager.add(group, other)
+        actorManager.awaitProcessed()
+        group.isChanging = true
+
+        actorManager.applyAsOneBatch {
+            actorManager.remove(group)
+            actorManager.remove(other)
+            actorManager.add(newcomer)
+        }
+
+        val scene = actorManager.allActors.value
+        assertTrue(group in scene && child in scene && newcomer in scene && other !in scene)
+        assertEquals(0, child.removed.get())
+        assertEquals(1, other.removed.get())
+    }
+
+    @Test
+    fun anActorThatRefusesItsNameCostsNoOtherOperation() {
+        val sibling = CountingActor()
+
+        // A unique actor has its batch applied in the other way.
+        listOf(CountingActor(), object : CountingActor(), Unique {}).forEachIndexed { index, other ->
+            actorManager.applyAsOneBatch {
+                actorManager.add(sibling, UnnameableActor())
+                actorManager.add(other)
+            }
+            assertEquals(index + 1, actorManager.allActors.value.size)
+            assertEquals(1, other.added.get())
+        }
+
+        assertEquals(0, sibling.added.get())
+    }
+
+    @Test
+    fun aGroupThatFailsBeforeTheStartCostsNoOtherOperation() = newManualKubriko(shouldStart = false).use { unstarted ->
+        val other = CountingActor()
+        unstarted.actorManager.add(ChangingGroup(CountingActor()))
+        unstarted.actorManager.add(other)
+
+        unstarted.tickSource.start()
+
+        assertEquals(listOf<Actor>(other), unstarted.actorManager.allActors.value.toList())
     }
 }

@@ -37,6 +37,27 @@ fun ActorManager.awaitProcessed(timeoutInMilliseconds: Long = 5_000) {
     }
 }
 
+/**
+ * Has everything [operations] issues on this [ActorManager] applied as one batch, and returns once it is. Nothing but an addition
+ * joins the batch, so one of additions only stays that, which the engine applies in a way of its own; an [awaitProcessed] right
+ * after the operations would add a removal to it.
+ *
+ * Fails, with [name] in the message, if the batch is lost. The limits of [awaitProcessed] apply.
+ */
+fun ActorManager.applyAsOneBatch(name: String = "The batch", operations: () -> Unit) {
+    val opening = Blocker()
+    val closing = Blocker().apply { release.countDown() }
+    add(opening)
+    if (!opening.entered.await(5, TimeUnit.SECONDS)) fail("$name: the processor never got to it.")
+    operations()
+    add(closing)
+    opening.release.countDown()
+    if (!closing.entered.await(5, TimeUnit.SECONDS)) fail("$name: it was never applied.")
+    awaitProcessed()
+    remove(opening, closing)
+    awaitProcessed()
+}
+
 private class Sentinel : Actor {
     val removed = CountDownLatch(1)
 

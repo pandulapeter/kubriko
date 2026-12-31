@@ -151,13 +151,14 @@ internal class ActorBatchProcessor(
     private fun flattenActors(initialActors: List<Actor>): List<Actor> {
         val result = ArrayList<Actor>()
         val visited = HashSet<Actor>()
-        val queue = ArrayDeque(initialActors)
+        // A list that another thread changes meanwhile can give a null that its type rules out.
+        val queue = ArrayDeque<Actor?>(initialActors)
         while (queue.isNotEmpty()) {
-            val current = queue.removeFirst()
+            val current = checkNotNull(queue.removeFirst()) { "A list of actors changed while it was read." }
             if (!visited.add(current)) continue
             result.add(current)
             if (current is Group) {
-                for (child in current.actors) {
+                for (child: Actor? in current.actors) {
                     if (child !in visited) {
                         queue.addLast(child)
                     }
@@ -168,13 +169,34 @@ internal class ActorBatchProcessor(
     }
 
     /**
-     * Flattens every addition before choosing how to apply the batch, and only once: [Group.actors] may build new
+     * The actors one operation is about, or none if finding them out fails in the game's own code ([Group.actors] throws, or changes
+     * while it is read), so that this costs that operation alone and never the rest of the batch. Unlike a failed callback it isn't
+     * rethrown, as it can be a race that shows once in many games, and would end the app there.
+     */
+    private inline fun actorsOfOperation(name: String, find: () -> List<Actor>): List<Actor> = try {
+        find()
+    } catch (e: Exception) {
+        log(
+            "$name dropped: its actors could not be read.",
+            e.stackTraceToString(),
+        )
+        emptyList()
+    }
+
+    /**
+     * Prepares every addition before choosing how to apply the batch, and only once: [Group.actors] may build new
      * children on each read, and the ones applied have to be the ones checked.
      */
     private fun processBatch(batch: List<Operation>) {
-        val flattenedAdditions = batch.map { if (it is Operation.Add) flattenActors(it.actors) else emptyList() }
-        val onlyAppends = batch.all { it is Operation.Add } && flattenedAdditions.none { actors -> actors.any { it is Unique } }
-        if (onlyAppends) appendActors(flattenedAdditions) else rebuildActors(batch, flattenedAdditions)
+        val additions = batch.map { operation ->
+            if (operation is Operation.Add) {
+                actorsOfOperation("Addition") { newcomersOf(flattenActors(operation.actors)).also(::nameIdentifiables) }
+            } else {
+                emptyList()
+            }
+        }
+        val onlyAppends = batch.all { it is Operation.Add } && additions.none { actors -> actors.any { it is Unique } }
+        if (onlyAppends) appendActors(additions) else rebuildActors(batch, additions)
     }
 
     /**
@@ -183,12 +205,11 @@ internal class ActorBatchProcessor(
      * actors belongs in stays as it is.
      */
     @OptIn(ExperimentalAtomicApi::class)
-    private fun appendActors(flattenedAdditions: List<List<Actor>>) {
+    private fun appendActors(additions: List<List<Actor>>) {
         val publishedList = ownedActors.load() ?: return
         refreshMembership(publishedList, publishedList)
         val newlyAdded = ArrayList<Actor>()
-        for (actors in flattenedAdditions) {
-            nameIdentifiables(actors)
+        for (actors in additions) {
             for (actor in actors) {
                 val hash = actor.hashCode()
                 if (actor !in membership) {
@@ -243,15 +264,15 @@ internal class ActorBatchProcessor(
     }
 
     @OptIn(ExperimentalAtomicApi::class)
-    private fun rebuildActors(batch: List<Operation>, flattenedAdditions: List<List<Actor>>) {
+    private fun rebuildActors(batch: List<Operation>, additions: List<List<Actor>>) {
         val publishedList = ownedActors.load() ?: return
         refreshMembership(publishedList, publishedList)
         // One working copy for the whole batch, so a batch of individual calls stays linear.
         val rebuild = SceneRebuild(publishedList, membership)
         for ((index, operation) in batch.withIndex()) {
             when (operation) {
-                is Operation.Add -> rebuild.add(newcomersOf(flattenedAdditions[index]).also(::nameIdentifiables))
-                is Operation.Remove -> rebuild.remove(flattenActors(operation.actors).asReversed())
+                is Operation.Add -> rebuild.add(additions[index])
+                is Operation.Remove -> rebuild.remove(actorsOfOperation("Removal") { flattenActors(operation.actors) }.asReversed())
                 is Operation.RemoveAll -> rebuild.removeAll()
                 is Operation.Track -> Unit
             }
@@ -283,8 +304,9 @@ internal class ActorBatchProcessor(
 
     /** What is left of [actors] with only the last [Unique] one of each class, after all others. */
     private fun newcomersOf(actors: List<Actor>): List<Actor> {
+        if (actors.none { it is Unique }) return actors
         val (uniques, others) = actors.partition { it is Unique }
-        return if (uniques.isEmpty()) others else others + uniques.associateBy { it::class }.values
+        return others + uniques.associateBy { it::class }.values
     }
 
     /**
