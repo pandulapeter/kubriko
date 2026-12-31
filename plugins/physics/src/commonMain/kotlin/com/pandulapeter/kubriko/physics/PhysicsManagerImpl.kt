@@ -122,10 +122,10 @@ internal class PhysicsManagerImpl(
 
     /**
      * Advances the simulation by one [FIXED_TIME_STEP_IN_MILLISECONDS] of real time: in several steps at a simulation speed above 1, since joints
-     * and contacts are only stable in steps that aren't longer than at the usual speed.
+     * and contacts are only stable in steps that aren't noticeably longer than at the usual speed.
      */
     private fun advance(bodies: List<PhysicsBody>, joints: List<Joint>, speed: Float) {
-        val stepCount = ceil(abs(speed)).toInt().coerceIn(1, MAXIMUM_STEPS_PER_TIME_STEP)
+        val stepCount = ceil(abs(speed) - SPEED_TOLERANCE).toInt().coerceIn(1, MAXIMUM_STEPS_PER_TIME_STEP)
         repeat(stepCount) { step(bodies, joints, FIXED_TIME_STEP_IN_MILLISECONDS * speed / 100f / stepCount) }
     }
 
@@ -185,6 +185,7 @@ internal class PhysicsManagerImpl(
             if (b.invMass == 0f) {
                 continue
             }
+            b.stopIfTooSlow()
             b.move(b.velocity.scalar(dt))
             b.turn((b.angularVelocity * dt).raw.rad)
             // force/torque are intentionally NOT cleared per sub-step: they must apply across every sub-step
@@ -277,6 +278,12 @@ internal class PhysicsManagerImpl(
 
         /** A simulationSpeed that a game eases to 0 goes on shrinking for long after it moves nothing, until 32 bits can't divide by it any more. */
         const val MINIMUM_SPEED = 1e-6f
+
+        /**
+         * How far a simulationSpeed may be above a whole number without taking one more step. One that a game eases to 1 often ends a little
+         * above it, by what 32 bits round off, and would cost twice as much from then on.
+         */
+        const val SPEED_TOLERANCE = 0.001f
 
         /** Bounds the cost of a high simulationSpeed: above 4, the steps get longer instead of more. */
         const val MAXIMUM_STEPS_PER_TIME_STEP = 4

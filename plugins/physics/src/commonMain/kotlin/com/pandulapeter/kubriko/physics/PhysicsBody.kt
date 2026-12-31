@@ -32,6 +32,12 @@ import kotlin.math.sqrt
 /** In radians: below it, not even the slowest turn loses more than a fraction of a percent of its speed. */
 private const val EXACT_ROTATION_LIMIT = 256f
 
+/** A body that is slower after a usual step stands still. */
+private val MINIMUM_VELOCITY = 0.1f.sceneUnit
+
+/** A body that turns slower after a usual step doesn't turn. */
+private val MINIMUM_ANGULAR_VELOCITY = 0.01f.sceneUnit
+
 /**
  * Represents a physical body in the physics simulation.
  *
@@ -115,7 +121,7 @@ class PhysicsBody(
     var velocity = velocity
         set(value) {
             // TODO: Make the minimum velocity configurable
-            field = if (abs(value.length()) < 0.1f.sceneUnit * stepScale) SceneOffset.Zero else value
+            field = if (value.length() < MINIMUM_VELOCITY * stepScale) SceneOffset.Zero else value
         }
 
     /**
@@ -142,7 +148,7 @@ class PhysicsBody(
     var angularVelocity = angularVelocity
         set(value) {
             // TODO: Make the minimum angular velocity configurable
-            field = if (abs(value) < 0.01f.sceneUnit * stepScale) SceneUnit.Zero else value
+            field = if (abs(value) < MINIMUM_ANGULAR_VELOCITY * stepScale) SceneUnit.Zero else value
         }
 
     /**
@@ -294,6 +300,23 @@ class PhysicsBody(
         stepShare = share
         velocityBeforeStep = velocity
         angularVelocityBeforeStep = angularVelocity
+    }
+
+    /**
+     * Stops the body at the end of a step shorter than a usual one if it is too slow to count and a usual step would leave it so too. The
+     * limits of the setters shrink with the step, so without this a body that a drag slows down would go on for much longer in slow motion.
+     * One that starts to fall is as slow, but a usual step would make it faster.
+     */
+    internal fun stopIfTooSlow() {
+        if (stepScale == 1f || stepScale == 0f) return
+        if (velocity.length() < MINIMUM_VELOCITY && (velocityBeforeStep + (velocity - velocityBeforeStep).scalar(1f / stepScale)).length() < MINIMUM_VELOCITY) {
+            velocity = SceneOffset.Zero
+        }
+        if (abs(angularVelocity) < MINIMUM_ANGULAR_VELOCITY &&
+            abs(angularVelocityBeforeStep + (angularVelocity - angularVelocityBeforeStep) / stepScale) < MINIMUM_ANGULAR_VELOCITY
+        ) {
+            angularVelocity = SceneUnit.Zero
+        }
     }
 
     /**

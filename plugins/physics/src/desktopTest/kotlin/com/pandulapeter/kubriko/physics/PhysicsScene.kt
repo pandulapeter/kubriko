@@ -60,14 +60,17 @@ internal class PhysicsScene(val real: ManualKubriko, val physicsManager: Physics
     private val uncoveredTimeField = physicsManager.javaClass.getDeclaredField("accumulatedTimeInMilliseconds").apply { isAccessible = true }
 
     /** Runs [action] once, as the manager begins the step with that [number] from now on, whatever tick it falls into. */
-    fun beforeStep(number: Int, action: () -> Unit) {
+    fun beforeStep(number: Int, action: () -> Unit) = beforeEveryStep { if (it == number) action() }
+
+    /** Runs [action] whenever the manager begins a step from now on, with the number of that step. */
+    fun beforeEveryStep(action: (number: Int) -> Unit) {
         val arbiters = object : ArrayList<Arbiter>() {
             private var stepCount = 0
 
             // Every step begins with an empty list of contacts.
             override fun clear() {
                 super.clear()
-                if (++stepCount == number) action()
+                action(++stepCount)
             }
         }
         physicsManager.javaClass.getDeclaredField("arbiters").apply { isAccessible = true }.set(physicsManager, arbiters)

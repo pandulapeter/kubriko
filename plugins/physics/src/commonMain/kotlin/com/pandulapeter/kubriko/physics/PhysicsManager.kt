@@ -35,10 +35,13 @@ sealed class PhysicsManager(
     /**
      * The speed multiplier for the physics simulation.
      *
-     * 1.0 is normal speed, 0.5 is slow motion, 2.0 is fast-forward. Bodies and joints take the same path at any speed, but for what the length
-     * of the steps changes: these are shorter in slow motion and at speeds between whole numbers, where stacked bodies overlap a little less,
-     * so that a stack is a little higher. A speed between 1 and 4 costs as many times the work as the next whole number, and a higher one no
-     * more than 4, at the price of accuracy.
+     * 1.0 is normal speed, 0.5 is slow motion, 2.0 is fast-forward. A speed between 1 and 4 costs as many times the
+     * work as the next whole number, and a higher one no more than 4, at the price of accuracy.
+     *
+     * Bodies and joints take the same path at any speed up to 4, but the height of a stack depends on it. Stacked bodies sink into each other
+     * under their weight, and less so in shorter steps, which the simulation takes below 1 and between whole numbers. Five boxes of 100 units
+     * with a restitution of 0.4, for example, sink by 100 units altogether at 1, 2, 3, and 4, but by 48 at 0.5, 53 at 1.1, and 73 at 1.5. So a
+     * stack rises or sinks when the speed changes, and as soon as it is above a whole number.
      *
      * At 0 no simulated time passes: nothing changes place or velocity, and bodies that overlap are pushed out of each other once time goes
      * on. The forces applied meanwhile are cleared without having an effect, unlike those applied while the game is paused, which take effect

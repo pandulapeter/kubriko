@@ -39,14 +39,17 @@ class PhysicsAllocationTest {
     }
 
     @Test
-    fun pushedBodiesOnJointsCostNoAllocationInFramesOfAnyLength() = withPushedChain { scene, push ->
-        var frame = 0
+    fun pushedBodiesOnJointsCostNoAllocationInFramesOfAnyLengthAtAnySpeed() = withPushedChain { scene, push ->
+        listOf(1f, 0.1f, 2f).forEach { speed ->
+            scene.physicsManager.simulationSpeed.value = speed
+            var frame = 0
 
-        val allocated = measureAllocatedBytesPerRun {
-            push()
-            scene.real.tick(1 + frame++ % 40)
+            val allocated = measureAllocatedBytesPerRun {
+                push()
+                scene.real.tick(1 + frame++ % 40)
+            }
+
+            assertTrue(allocated < 32, "Measured $allocated B/tick at a speed of $speed.")
         }
-
-        assertTrue(allocated < 32, "Measured $allocated B/tick.")
     }
 }
