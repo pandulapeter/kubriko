@@ -96,6 +96,8 @@ detected), joint blow-up (springs overshoot rest length), and stuck/repeating co
   making it weaker at low frame rates.
   Gating the clear on `didStep` matters above the sub-step rate (>~62 FPS), where a tick can add to the
   accumulator without running a step: the force must survive to the tick that steps, not be cleared unapplied.
+- **A tick works on one snapshot of the bodies and joints**: a body added meanwhile would otherwise be stepped for
+  part of the tick, and lose its force to the clearing.
 - Because `force` persists across sub-steps, **drag is integrated straight into velocity** in
   `applyLinearDrag` rather than routed through `body.force` (which would let it accumulate across sub-steps).
   Gravity was always applied directly to velocity each sub-step and is unaffected.

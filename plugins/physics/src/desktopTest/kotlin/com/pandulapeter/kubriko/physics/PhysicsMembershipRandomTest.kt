@@ -161,6 +161,46 @@ class PhysicsMembershipRandomTest {
     }
 
     @Test
+    fun aForceSetBeforeABodyIsAddedIsApplied() {
+        val instance = newPhysicsScene(hasGravity = false)
+        instance.real.use { kubriko ->
+            val ball = circle(x = 0f).apply { applyForce(SceneOffset(1_000f.sceneUnit, 0f.sceneUnit)) }
+            kubriko.actorManager.add(Crate(ball))
+            instance.awaitLists()
+            kubriko.tick()
+            assertTrue(ball.velocity.x.raw > 0f, "The ball moves at ${ball.velocity}")
+        }
+    }
+
+    @Test
+    fun aBodyAddedInTheMiddleOfATickHasItsForceAppliedForTheWholeNextOne() {
+        val instance = newPhysicsScene(hasGravity = false)
+        instance.real.use { kubriko ->
+            val push = SceneOffset(1_000f.sceneUnit, 0f.sceneUnit)
+            val present = circle(x = 1_000f)
+            val newcomer = circle(x = 5_000f)
+            kubriko.actorManager.add(Crate(present))
+            instance.awaitLists()
+            kubriko.tick()
+            var isAdded = false
+            instance.beforeStep(2) {
+                newcomer.applyForce(push)
+                kubriko.actorManager.add(Crate(newcomer))
+                instance.awaitLists()
+                isAdded = true
+            }
+
+            present.applyForce(push)
+            kubriko.tick(32)
+            assertTrue(isAdded, "Nothing was added during the tick.")
+            kubriko.tick(32)
+
+            assertTrue(present.velocity.x.raw > 0f)
+            assertEquals(present.velocity, newcomer.velocity)
+        }
+    }
+
+    @Test
     fun aBodyThatTwoActorsHoldFallsLikeAnyOther() {
         val instance = newPhysicsScene()
         instance.real.use { kubriko ->

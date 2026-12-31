@@ -17,6 +17,7 @@ import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.physics.implementation.Arbiter
 import com.pandulapeter.kubriko.physics.implementation.SweepAndPrune
+import com.pandulapeter.kubriko.physics.joints.Joint
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneUnit
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -64,6 +65,9 @@ internal class PhysicsManagerImpl(
         if (!stateManager.isRunning.value || deltaTimeInMilliseconds <= 0) {
             return
         }
+        // One snapshot for the whole tick: a body added meanwhile is neither stepped nor has its forces cleared before the next one.
+        val bodies = rigidBodies.value
+        val currentJoints = joints.value
         // Fixed-timestep accumulator: the tick's real time is split into constant FIXED_TIME_STEP_IN_MILLISECONDS
         // sub-steps, each advancing simulationSpeed times that quantum, so integration stays stable at any frame rate.
         accumulatedTimeInMilliseconds += minOf(deltaTimeInMilliseconds, MAXIMUM_ACCUMULATED_DELTA_IN_MILLISECONDS)
@@ -71,7 +75,7 @@ internal class PhysicsManagerImpl(
         var stepsRemaining = MAXIMUM_SUB_STEPS_PER_TICK
         var didStep = false
         while (accumulatedTimeInMilliseconds >= FIXED_TIME_STEP_IN_MILLISECONDS && stepsRemaining > 0) {
-            step(subStepDt)
+            step(bodies, currentJoints, subStepDt)
             accumulatedTimeInMilliseconds -= FIXED_TIME_STEP_IN_MILLISECONDS
             stepsRemaining--
             didStep = true
@@ -79,7 +83,7 @@ internal class PhysicsManagerImpl(
         // Forces apply across every sub-step and are cleared once per tick, only when a step ran, so a force set
         // on a tick that ran no step survives to the one that does.
         if (didStep) {
-            clearForcesAndTorques()
+            clearForcesAndTorques(bodies)
         }
         // Spiral-of-death guard: if the simulation is still more than a whole step behind after exhausting
         // the per-tick budget (a long stall, or a frame rate below ~7.5 FPS), drop the backlog rather than
@@ -89,8 +93,7 @@ internal class PhysicsManagerImpl(
         }
     }
 
-    private fun clearForcesAndTorques() {
-        val bodies = rigidBodies.value
+    private fun clearForcesAndTorques(bodies: List<PhysicsBody>) {
         for (i in bodies.indices) {
             val b = bodies[i]
             if (b.invMass == 0f) {
@@ -106,23 +109,22 @@ internal class PhysicsManagerImpl(
      * current positions, integrate, then resolve penetration. Collisions are re-detected every sub-step,
      * which is what prevents tunneling when a tick is split into several steps.
      */
-    private fun step(dt: Float) {
+    private fun step(bodies: List<PhysicsBody>, joints: List<Joint>, dt: Float) {
         for (i in arbiters.indices) {
             arbiterPool.add(arbiters[i])
         }
         arbiters.clear()
         // Integration moves the body, not its mask, so the mask is refreshed before every broad phase;
         // do not hoist this out of step(), or sub-steps would detect collisions at stale positions.
-        syncCollisionMasksWithBodies()
-        broadPhaseCheck()
-        semiImplicit(dt)
+        syncCollisionMasksWithBodies(bodies)
+        broadPhaseCheck(bodies)
+        semiImplicit(bodies, joints, dt)
         for (i in arbiters.indices) {
             arbiters[i].penetrationResolution()
         }
     }
 
-    private fun syncCollisionMasksWithBodies() {
-        val bodies = rigidBodies.value
+    private fun syncCollisionMasksWithBodies(bodies: List<PhysicsBody>) {
         for (i in bodies.indices) {
             val b = bodies[i]
             b.followShapeChanges()
@@ -135,10 +137,9 @@ internal class PhysicsManagerImpl(
         }
     }
 
-    private fun semiImplicit(dt: Float) {
-        applyForces(dt)
-        solve()
-        val bodies = rigidBodies.value
+    private fun semiImplicit(bodies: List<PhysicsBody>, joints: List<Joint>, dt: Float) {
+        applyForces(bodies, dt)
+        solve(joints)
         for (i in bodies.indices) {
             val b = bodies[i]
             if (b.invMass == 0f) {
@@ -151,8 +152,7 @@ internal class PhysicsManagerImpl(
         }
     }
 
-    private fun applyForces(dt: Float) {
-        val bodies = rigidBodies.value
+    private fun applyForces(bodies: List<PhysicsBody>, dt: Float) {
         for (i in bodies.indices) {
             val b = bodies[i]
             if (b.invMass == 0f) {
@@ -167,10 +167,9 @@ internal class PhysicsManagerImpl(
         }
     }
 
-    private fun solve() {
-        val currentJoints = joints.value
-        for (i in currentJoints.indices) {
-            currentJoints[i].applyTension()
+    private fun solve(joints: List<Joint>) {
+        for (i in joints.indices) {
+            joints[i].applyTension()
         }
         for (i in arbiters.indices) {
             arbiters[i].solve()
@@ -199,8 +198,7 @@ internal class PhysicsManagerImpl(
         body.velocity += dragForceVector.scalar(body.invMass).scalar(dt)
     }
 
-    private fun broadPhaseCheck() {
-        val bodies = rigidBodies.value
+    private fun broadPhaseCheck(bodies: List<PhysicsBody>) {
         val pairCount = sweepAndPrune.findPairs(bodies)
         for (k in 0 until pairCount) {
             narrowPhaseCheck(

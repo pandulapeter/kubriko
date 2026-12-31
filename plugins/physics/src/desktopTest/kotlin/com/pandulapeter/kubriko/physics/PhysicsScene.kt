@@ -12,6 +12,7 @@ package com.pandulapeter.kubriko.physics
 import com.pandulapeter.kubriko.actor.Actor
 import com.pandulapeter.kubriko.actor.body.BoxBody
 import com.pandulapeter.kubriko.manager.ActorManager
+import com.pandulapeter.kubriko.physics.implementation.Arbiter
 import com.pandulapeter.kubriko.physics.joints.Joint
 import com.pandulapeter.kubriko.testFixtures.ManualKubriko
 import com.pandulapeter.kubriko.testFixtures.awaitCondition
@@ -38,6 +39,20 @@ internal class PhysicsScene(val real: ManualKubriko, val physicsManager: Physics
             listOfManager("getRigidBodies").distinct() == scene.filterIsInstance<RigidBody>().map { it.physicsBody }.distinct() &&
                 listOfManager("getJoints") == scene.filterIsInstance<JointWrapper>().map { it.physicsJoint }
         }
+    }
+
+    /** Runs [action] once, as the manager begins the step with that [number] from now on, whatever tick it falls into. */
+    fun beforeStep(number: Int, action: () -> Unit) {
+        val arbiters = object : ArrayList<Arbiter>() {
+            private var stepCount = 0
+
+            // Every step begins with an empty list of contacts.
+            override fun clear() {
+                super.clear()
+                if (++stepCount == number) action()
+            }
+        }
+        physicsManager.javaClass.getDeclaredField("arbiters").apply { isAccessible = true }.set(physicsManager, arbiters)
     }
 
     private fun listOfManager(getter: String) =
