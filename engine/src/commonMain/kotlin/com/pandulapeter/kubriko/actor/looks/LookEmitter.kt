@@ -151,14 +151,19 @@ internal object LookEmitter {
      * fringes it [halfFringe] in and out. A ring with no area emits nothing.
      */
     private fun emitRing(batch: TriangleBatch, count: Int, argb: Int, halfFringe: Float, isTextured: Boolean) {
+        // Measured from the first point: far from the origin, a Float rounds products of whole coordinates by more than the area.
+        val originX = ringX[0]
+        val originY = ringY[0]
         var doubleArea = 0f
         var centerX = 0f
         var centerY = 0f
         for (i in 0 until count) {
             val next = if (i + 1 == count) 0 else i + 1
-            doubleArea += ringX[i] * ringY[next] - ringX[next] * ringY[i]
-            centerX += ringX[i]
-            centerY += ringY[i]
+            val x = ringX[i] - originX
+            val y = ringY[i] - originY
+            doubleArea += x * (ringY[next] - originY) - (ringX[next] - originX) * y
+            centerX += x
+            centerY += y
         }
         if (abs(doubleArea) < 1e-9f) return
         centerX /= count
@@ -173,7 +178,7 @@ internal object LookEmitter {
             if (length > 0f) {
                 edgeNormalX[i] = dy / length * outward
                 edgeNormalY[i] = -dx / length * outward
-                inradius = minOf(inradius, (ringX[i] - centerX) * edgeNormalX[i] + (ringY[i] - centerY) * edgeNormalY[i])
+                inradius = minOf(inradius, (ringX[i] - originX - centerX) * edgeNormalX[i] + (ringY[i] - originY - centerY) * edgeNormalY[i])
             } else {
                 edgeNormalX[i] = Float.NaN
                 edgeNormalY[i] = Float.NaN

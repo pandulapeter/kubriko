@@ -9,20 +9,91 @@
  */
 package com.pandulapeter.kubriko.manager
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import com.pandulapeter.kubriko.actor.Actor
+import com.pandulapeter.kubriko.actor.body.BoxBody
+import com.pandulapeter.kubriko.actor.looks.EllipseLook
+import com.pandulapeter.kubriko.actor.looks.RectangleLook
 import com.pandulapeter.kubriko.actor.traits.Dynamic
 import com.pandulapeter.kubriko.actor.traits.Overlay
 import com.pandulapeter.kubriko.actor.traits.Visible
+import com.pandulapeter.kubriko.helpers.extensions.rad
+import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.newTestKubriko
 import com.pandulapeter.kubriko.testFixtures.measureAllocatedBytesPerRun
 import com.pandulapeter.kubriko.testFixtures.registerSkiaGraphics
+import com.pandulapeter.kubriko.types.SceneOffset
+import com.pandulapeter.kubriko.types.SceneSize
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** Single broken values, each with what it must not do to the rest of the scene or to the actor once it is right again. */
 class BrokenDrawingInputCasesTest {
     init {
         registerSkiaGraphics()
+    }
+
+    private fun coveredPixels(actors: List<Visible>, originX: Float = 0f, originY: Float = 0f, zoom: Float = 1f): Int {
+        val bitmap = ImageBitmap(100, 100)
+        val target = CanvasLayerTarget()
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(100f, 100f)) {
+            withTransform({
+                scale(zoom, zoom, Offset.Zero)
+                translate(-originX, -originY)
+            }) {
+                target.drawScope = this
+                BatchedLayerDrawer().draw(actors, target, pixelsPerUnit = zoom, isTextureSampledPerVertex = true)
+            }
+        }
+        return IntArray(100 * 100).also { bitmap.readPixels(it) }.count { it != 0 }
+    }
+
+    private fun at(x: Float, y: Float) = SceneOffset(x.sceneUnit, y.sceneUnit)
+
+    @Test
+    fun smallBatchedActorsFarFromTheOriginAreDrawn() {
+        val missing = mutableListOf<String>()
+        for (origin in listOf(0f, 4_000f, 8_000f, 16_000f, 32_000f, 64_000f, 100_000f)) for (size in listOf(4f, 8f, 16f, 32f)) {
+            listOf(RectangleLook(Color.Red), EllipseLook(Color.Red)).forEach { look ->
+                val invisible = (0 until 200).count { step ->
+                    val actor = TestBatched(look, size = size)
+                    actor.body.position = at(origin + 50f + step * 0.13f, origin + 50f + step * 0.07f)
+                    actor.body.rotation = if (step % 2 == 0) 0f.rad else 0.3f.rad
+                    coveredPixels(listOf(actor), origin, origin) < size * size * 0.5f
+                }
+                if (invisible > 0) missing += "${look::class.simpleName} of $size at $origin: $invisible of 200 positions"
+            }
+        }
+
+        assertEquals(emptyList(), missing)
+    }
+
+    private class PlainRectangle(size: Float) : Actor, Visible {
+        override val body = BoxBody(initialSize = SceneSize(size.sceneUnit, size.sceneUnit))
+
+        override fun DrawScope.draw() = drawRect(Color.Red, size = body.size.raw)
+    }
+
+    @Test
+    fun smallPlainActorsFarFromTheOriginAreDrawn() {
+        val invisible = (0 until 200).count { step ->
+            val actor = PlainRectangle(8f)
+            actor.body.position = at(64_050f + step * 0.13f, 64_050f + step * 0.07f)
+            coveredPixels(listOf(actor), 64_000f, 64_000f) < 32
+        }
+
+        assertEquals(0, invisible)
     }
 
     private fun measureCulling(visibleOrder: Float, overlayOrder: Float): Double {
