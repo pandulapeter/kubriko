@@ -56,6 +56,18 @@ class MusicManagerPlaybackTest {
         kubriko.tickUntil { musicPlayer.stopCount(URI) == 1 }
     }
 
+    /** On iOS it may be a track that comes back once an interruption is over. */
+    @Test
+    fun aPauseAndALossOfTheFocusReachATrackThatDoesNotPlay() {
+        musicManager.preload(URI)
+        kubriko.tickUntil { runBlocking { musicManager.getLoadingProgress(URI).first() } == 1f }
+
+        musicManager.pause(URI)
+        kubriko.tickUntil { musicPlayer.pauseCount(URI) == 1 }
+        kubriko.setFocused(false)
+        kubriko.tickUntil { musicPlayer.pauseCount(URI) == 2 }
+    }
+
     @Test
     fun stopOfAnUnloadedTrackDoesNothing() {
         musicManager.stop(OTHER_URI)
@@ -209,6 +221,7 @@ class MusicManagerPlaybackTest {
 
             @Volatile
             var volume = 1f to 1f
+            val pauseCount = AtomicInteger()
             val stopCount = AtomicInteger()
             val disposeCount = AtomicInteger()
             val playCount = AtomicInteger()
@@ -228,6 +241,8 @@ class MusicManagerPlaybackTest {
         var beforeSetVolume: (() -> Unit)? = null
         private val tracks = ConcurrentHashMap<String, Track>()
         val preloadedUris: Set<String> get() = tracks.keys
+
+        fun pauseCount(uri: String) = tracks[uri]?.pauseCount?.get() ?: 0
 
         fun stopCount(uri: String) = tracks[uri]?.stopCount?.get() ?: 0
 
@@ -256,7 +271,9 @@ class MusicManagerPlaybackTest {
         override fun isPlaying(cachedMusic: Any) = (cachedMusic as Track).isPlaying
 
         override fun pause(cachedMusic: Any) {
-            (cachedMusic as Track).isPlaying = false
+            cachedMusic as Track
+            cachedMusic.isPlaying = false
+            cachedMusic.pauseCount.incrementAndGet()
         }
 
         override fun stop(cachedMusic: Any) {

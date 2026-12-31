@@ -19,7 +19,10 @@ import kotlin.concurrent.Volatile
  * behind the URI is only there because the superclass has to open one.
  */
 @OptIn(ExperimentalForeignApi::class)
-internal class FakeAudioPlayer(uri: String) : AVAudioPlayer(contentsOfURL = NSURL.URLWithString(uri)!!, fileTypeHint = null, error = null) {
+internal class FakeAudioPlayer(
+    uri: String,
+    private val canPlay: () -> Boolean = { true },
+) : AVAudioPlayer(contentsOfURL = NSURL.URLWithString(uri)!!, fileTypeHint = null, error = null) {
 
     @Volatile
     private var isRunning = false
@@ -31,8 +34,8 @@ internal class FakeAudioPlayer(uri: String) : AVAudioPlayer(contentsOfURL = NSUR
     private var loudness = 1f
 
     override fun play(): Boolean {
-        isRunning = true
-        return true
+        isRunning = isRunning || canPlay()
+        return isRunning
     }
 
     override fun pause() {

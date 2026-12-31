@@ -18,10 +18,10 @@ import platform.AVFAudio.AVAudioSessionInterruptionOptionShouldResume
 import platform.AVFAudio.AVAudioSessionInterruptionTypeBegan
 import platform.AVFAudio.AVAudioSessionInterruptionTypeEnded
 import platform.AVFAudio.AVAudioSessionInterruptionTypeKey
-import platform.AVFAudio.AVAudioSessionInterruptionWasSuspendedKey
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
 import platform.Foundation.numberWithUnsignedLong
+import kotlin.concurrent.Volatile
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -30,11 +30,13 @@ import kotlin.test.assertTrue
 
 /** Posts the notifications of the system, which pauses the players itself as an interruption begins. */
 class AudioInterruptionTest {
+    @Volatile
+    private var isAudioTaken = false
     private val audioPlayers = mutableMapOf<String, FakeAudioPlayer>()
     private val musicManager = MusicManagerImpl(
         isLoggingEnabled = false,
         instanceNameForLogging = null,
-        initialMusicPlayer = InterruptibleMusicPlayer { uri -> FakeAudioPlayer(uri).also { audioPlayers[uri] = it } },
+        initialMusicPlayer = InterruptibleMusicPlayer { uri -> FakeAudioPlayer(uri, canPlay = { !isAudioTaken }).also { audioPlayers[uri] = it } },
     )
     private val tickSource = TickSource.manual()
     private val kubriko = Kubriko.newInstance(musicManager, tickSource = tickSource)
@@ -54,14 +56,18 @@ class AudioInterruptionTest {
     }
 
     private fun beginInterruption() {
+        isAudioTaken = true
         audioPlayers.values.forEach { it.pause() }
         post(AVAudioSessionInterruptionTypeKey to AVAudioSessionInterruptionTypeBegan)
     }
 
-    private fun endInterruption() = post(
-        AVAudioSessionInterruptionTypeKey to AVAudioSessionInterruptionTypeEnded,
-        AVAudioSessionInterruptionOptionKey to AVAudioSessionInterruptionOptionShouldResume,
-    )
+    private fun endInterruption() {
+        isAudioTaken = false
+        post(
+            AVAudioSessionInterruptionTypeKey to AVAudioSessionInterruptionTypeEnded,
+            AVAudioSessionInterruptionOptionKey to AVAudioSessionInterruptionOptionShouldResume,
+        )
+    }
 
     private fun post(vararg userInfo: Pair<String?, ULong>) {
         NSNotificationCenter.defaultCenter.postNotificationName(
@@ -119,16 +125,42 @@ class AudioInterruptionTest {
     }
 
     @Test
-    fun aTrackThatEndsAfterTheAppWasSuspendedNoLongerCountsAsPlaying() {
-        play(shouldLoop = false)
+    fun musicStartedDuringAnInterruptionPlaysAfterIt() {
+        musicManager.preload(uri)
+        awaitUntil("The music never loaded") { uri in audioPlayers }
+        beginInterruption()
 
-        post(
-            AVAudioSessionInterruptionTypeKey to AVAudioSessionInterruptionTypeBegan,
-            AVAudioSessionInterruptionWasSuspendedKey to 1UL,
-        )
-        audioPlayer.reachEnd()
-
+        musicManager.play(uri)
+        passTime(milliseconds = 100)
         assertFalse(musicManager.isPlaying(uri))
+        endInterruption()
+
+        assertTrue(audioPlayer.isPlaying(), "The music stayed silent")
+    }
+
+    @Test
+    fun theGameCanBringItsMusicBackAfterAnInterruptionWhoseEndIsNeverTold() {
+        play()
+        beginInterruption()
+        isAudioTaken = false
+
+        musicManager.play(uri)
+
+        awaitUntil("The music never came back") { audioPlayer.isPlaying() }
+    }
+
+    /** That the app was suspended is told as the beginning of an interruption that never ends, once it is back. */
+    @Test
+    fun aTrackThatEndedAfterTheAppWasSuspendedDoesNotComeBackWithTheNextInterruption() {
+        play(shouldLoop = false)
+        post(AVAudioSessionInterruptionTypeKey to AVAudioSessionInterruptionTypeBegan)
+        audioPlayer.reachEnd()
+        assertFalse(musicManager.isPlaying(uri))
+
+        beginInterruption()
+        endInterruption()
+
+        assertFalse(audioPlayer.isPlaying())
     }
 
     @Test

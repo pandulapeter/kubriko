@@ -88,7 +88,7 @@ internal class MusicManagerImpl(
         stateManager.isFocused
             .debounce(musicPauseDelayOnFocusLoss.milliseconds)
             .filterNot { it }
-            .onEach { audioCache.uris.forEach(::pauseIfPlaying) }
+            .onEach { audioCache.uris.forEach(::pauseIfLoaded) }
             .launchIn(scope)
     }
 
@@ -165,13 +165,12 @@ internal class MusicManagerImpl(
 
     override fun pause(uri: String) {
         issue(uri, Command.Pause)
-        pauseIfPlaying(uri)
+        pauseIfLoaded(uri)
     }
 
-    private fun pauseIfPlaying(uri: String) {
-        if (isPlaying(uri)) {
-            audioCache.loaded(uri)?.let { music -> musicPlayer?.pause(music) }
-        }
+    /** Also reaches a track that doesn't play right now, which on iOS may be about to come back after an interruption. */
+    private fun pauseIfLoaded(uri: String) {
+        audioCache.loaded(uri)?.let { music -> musicPlayer?.pause(music) }
     }
 
     override fun stop(uri: String) {

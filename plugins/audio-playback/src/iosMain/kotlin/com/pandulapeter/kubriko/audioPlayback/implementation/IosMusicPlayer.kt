@@ -35,8 +35,7 @@ internal class IosMusicPlayer(
     /** Whether the track is silent only until the interruption ends. Only touched while holding [lock]. */
     private var isInterrupted = false
 
-    /** An interrupted track counts as playing, so that a pause or a loss of the focus reaches it. */
-    val isPlaying get() = lock.withLock { audioPlayer.isPlaying() || isInterrupted }
+    val isPlaying get() = lock.withLock { audioPlayer.isPlaying() }
 
     fun play(shouldLoop: Boolean, shouldRestart: Boolean) = lock.withLock {
         if (!isDisposed) {
@@ -53,7 +52,7 @@ internal class IosMusicPlayer(
 
     /** The system has paused the track by now if it was playing. One that has played to its end is back at its start. */
     fun onInterruptionBegan() = lock.withLock {
-        isInterrupted = isInterrupted || (shouldPlay && (audioPlayer.isPlaying() || audioPlayer.currentTime > 0.0))
+        isInterrupted = shouldPlay && (audioPlayer.isPlaying() || audioPlayer.currentTime > 0.0)
     }
 
     fun onInterruptionEnded() = lock.withLock {

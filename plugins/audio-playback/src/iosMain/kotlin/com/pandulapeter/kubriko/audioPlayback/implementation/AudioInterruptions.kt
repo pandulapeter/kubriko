@@ -13,15 +13,14 @@ import platform.AVFAudio.AVAudioSessionInterruptionNotification
 import platform.AVFAudio.AVAudioSessionInterruptionTypeBegan
 import platform.AVFAudio.AVAudioSessionInterruptionTypeEnded
 import platform.AVFAudio.AVAudioSessionInterruptionTypeKey
-import platform.AVFAudio.AVAudioSessionInterruptionWasSuspendedKey
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
 import kotlin.concurrent.Volatile
 
 /**
  * Tells when the system takes the audio away from the app, for an alarm or a call, and when it gives it back. The end
- * counts whether or not the system suggests to resume, which is meant for apps the user starts the playback in. That the app was
- * suspended is told as a beginning too, once it is back and with no end to come, so that doesn't count.
+ * counts whether or not the system suggests to resume, which is meant for apps the user starts the playback in. It may never
+ * come, so nothing must wait for it but what the system itself silenced.
  */
 internal class AudioInterruptions(onBegan: () -> Unit, onEnded: () -> Unit) {
 
@@ -34,9 +33,8 @@ internal class AudioInterruptions(onBegan: () -> Unit, onEnded: () -> Unit) {
         `object` = null,
         queue = null,
     ) { notification ->
-        fun valueOf(key: String?) = notification?.userInfo?.get(key) as? NSNumber
-        when (valueOf(AVAudioSessionInterruptionTypeKey)?.unsignedLongValue) {
-            AVAudioSessionInterruptionTypeBegan -> if (valueOf(AVAudioSessionInterruptionWasSuspendedKey)?.boolValue != true) {
+        when ((notification?.userInfo?.get(AVAudioSessionInterruptionTypeKey) as? NSNumber)?.unsignedLongValue) {
+            AVAudioSessionInterruptionTypeBegan -> {
                 isInterrupted = true
                 onBegan()
             }
