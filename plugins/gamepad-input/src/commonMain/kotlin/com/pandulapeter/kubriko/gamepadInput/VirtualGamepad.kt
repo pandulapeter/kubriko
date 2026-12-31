@@ -19,7 +19,9 @@ import com.pandulapeter.kubriko.gamepadInput.implementation.RawGamepadState
  * Its values are raw, as a controller's are: the manager applies its dead zone to the sticks and its trigger threshold
  * to the triggers, and reports the changes on the next tick, through the same [GamepadInputAware] calls and
  * [GamepadState] as a controller's. A button pressed and released since the last tick is reported pressed on the next one, and
- * released on the one after it. Change it on the thread the instance ticks on.
+ * released on the one after it. A held one released and pressed again since the last tick is reported released and pressed on
+ * the next one, a trigger set to 0 and pulled again included, so on-screen controls that are read every frame should only set
+ * what has changed rather than let go of everything first. Change it on the thread the instance ticks on.
  *
  * @param index The slot it is connected to.
  */
