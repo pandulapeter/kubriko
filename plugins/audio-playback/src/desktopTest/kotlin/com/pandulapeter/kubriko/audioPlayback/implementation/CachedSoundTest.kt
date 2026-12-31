@@ -19,9 +19,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.testTimeSource
 import java.util.concurrent.CountDownLatch
 import javax.sound.sampled.AudioFormat
-import javax.sound.sampled.AudioSystem
-import javax.sound.sampled.Clip
-import javax.sound.sampled.Line
+import javax.sound.sampled.LineUnavailableException
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -38,20 +36,23 @@ import kotlin.time.Duration.Companion.seconds
 @OptIn(ExperimentalCoroutinesApi::class)
 class CachedSoundTest {
 
-    @Test
-    fun soundWhoseFormatNoClipAcceptsIsAFailedLoad() {
-        val cachedSound = CachedSound.create(
-            audioData = ByteArray(9 * 64),
-            audioFormat = AudioFormat(AudioFormat.Encoding.ULAW, 8000f, 8, 9, 9, 8000f, false),
-            maxSimultaneousStreams = 3,
-        )
+    private fun soundWhoseFormatNoClipAccepts(isClipSupported: Boolean) = CachedSound.create(
+        audioData = ByteArray(64),
+        audioFormat = AudioFormat(44_100f, 16, 1, true, false),
+        maxSimultaneousStreams = 3,
+        isClipSupported = { isClipSupported },
+        newClip = { fakeLine { name, _ -> if (name == "open") throw LineUnavailableException() else null } },
+    )
 
-        if (AudioSystem.isLineSupported(Line.Info(Clip::class.java))) {
-            assertNull(cachedSound)
-        } else {
-            assertNotNull(cachedSound)
-            assertFalse(cachedSound.play(volume = 1f))
-        }
+    @Test
+    fun soundWhoseFormatNoClipAcceptsIsAFailedLoad() = assertNull(soundWhoseFormatNoClipAccepts(isClipSupported = true))
+
+    @Test
+    fun soundLoadedWithoutAnAudioDeviceIsNotAFailedLoad() {
+        val cachedSound = soundWhoseFormatNoClipAccepts(isClipSupported = false)
+
+        assertNotNull(cachedSound)
+        assertFalse(cachedSound.play(volume = 1f))
     }
 
     @Test

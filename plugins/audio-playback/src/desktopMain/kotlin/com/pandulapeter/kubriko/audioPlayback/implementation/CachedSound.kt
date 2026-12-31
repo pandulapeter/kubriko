@@ -176,23 +176,29 @@ internal class CachedSound(
          * `play()` of a failed sound would retry the load.
          */
         @OptIn(DelicateCoroutinesApi::class)
-        fun create(audioData: ByteArray, audioFormat: AudioFormat, maxSimultaneousStreams: Int): CachedSound? {
+        fun create(
+            audioData: ByteArray,
+            audioFormat: AudioFormat,
+            maxSimultaneousStreams: Int,
+            isClipSupported: () -> Boolean = { AudioSystem.isLineSupported(Line.Info(Clip::class.java)) },
+            newClip: () -> Clip = { AudioSystem.getClip() },
+        ): CachedSound? {
             val frameCount = audioData.size / audioFormat.frameSize
             // A clip without a frame never tells that it stopped, and there is nothing to hear.
             if (frameCount == 0) return CachedSound(emptyList(), missingClipCount = 0, duration = Duration.ZERO, scope = GlobalScope, openClip = { null })
-            val clips = List(maxSimultaneousStreams) { openClip(audioData, audioFormat) }.filterNotNull()
-            if (clips.isEmpty() && AudioSystem.isLineSupported(Line.Info(Clip::class.java))) return null
+            val clips = List(maxSimultaneousStreams) { openClip(audioData, audioFormat, newClip) }.filterNotNull()
+            if (clips.isEmpty() && isClipSupported()) return null
             return CachedSound(
                 clips = clips,
                 missingClipCount = if (clips.isEmpty()) maxSimultaneousStreams else 0,
                 duration = (frameCount.toDouble() / audioFormat.frameRate).seconds,
                 scope = GlobalScope + Dispatchers.IO,
-                openClip = { openClip(audioData, audioFormat) },
+                openClip = { openClip(audioData, audioFormat, newClip) },
             )
         }
 
-        private fun openClip(audioData: ByteArray, audioFormat: AudioFormat): Clip? = try {
-            AudioSystem.getClip().apply {
+        private fun openClip(audioData: ByteArray, audioFormat: AudioFormat, newClip: () -> Clip): Clip? = try {
+            newClip().apply {
                 open(
                     AudioInputStream(
                         ByteArrayInputStream(audioData),
