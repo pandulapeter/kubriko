@@ -16,6 +16,7 @@ import com.example.playable.generated.GeneratedProgress
 import com.example.playable.generated.GeneratedScenes
 import com.example.playable.generated.GeneratedStarts
 import com.example.playable.generated.KubrikoWiring
+import com.example.playable.generated.Lantern
 import com.example.playable.generated.Lemming
 import com.example.playable.generated.Wall
 import com.pandulapeter.kubriko.Kubriko
@@ -153,7 +154,7 @@ class SceneEndTest {
     }
 
     @Test
-    fun oneThatStaysGoesOnButIsntHitAgainByWhatLeaves() = heldGameTest { reading ->
+    fun oneThatStaysAndTouchesOthersWaitsAndIsntHitAgainByWhatLeaves() = heldGameTest { reading ->
         val circus = manager<Circus>()
         val scenes = manager<GeneratedScenes>()
         goToScene(HEATH)
@@ -165,10 +166,11 @@ class SceneEndTest {
         val frames = acrobat.frames
         advanceFrames(FRAMES_HELD)
         assertEquals(-1f, circus.lives)
-        assertEquals(frames + FRAMES_HELD, acrobat.frames)
+        assertEquals(frames + 1f, acrobat.frames, "It would go through what it doesn't hear it touches.")
         acrobat.reckless = 0f
         reading.isWaiting = false
         awaitChange(sceneChanges)
+        advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { acrobat.frames > frames + 1f }
         awaitCollisions()
         acrobat.reckless = 1f
         advanceFrames()
@@ -302,16 +304,16 @@ class SceneEndTest {
         progress.save()
         advanceFrames(2)
         goToScene(VALLEY)
-        val acrobat = place(Acrobat.metadata)
+        val lantern = place(Lantern.metadata)
         reading.isWaiting = true
         progress.load()
         advanceFrames(2)
-        val frames = acrobat.frames
+        val frames = lantern.frames
         advanceFrames(FRAMES_HELD)
-        assertEquals(frames, acrobat.frames)
+        assertEquals(frames, lantern.frames)
         reading.isBroken = true
         reading.isWaiting = false
-        advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { acrobat.frames >= frames + 3f }
+        advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { lantern.frames >= frames + 3f }
         goOnTogether(actors<Lemming>().first(), actors<Lemming>().last())
     }
 

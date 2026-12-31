@@ -72,7 +72,7 @@ internal class GeneratedSupportFiles(
     ) {
         fun write(name: String, text: String?) = generatedCode.writeUnlessChangedByHand(name, text, isOverwriting = name in overwriting)
         write(ActorTypeCodeGenerator.REGISTRY_NAME, ActorTypeCodeGenerator.generateRegistry(actorTypeNames, packageName, managerTypes, family.namesWithChildren, ActorCreationCode.typesOf(families, generatedCode.changedByHand), family.cast.values))
-        write(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(packageName, families.countedTypes, CustomEventDelivery.of(receivable + Conversations.standIn(conversations), customEvents, family), hasCast = family.cast.isNotEmpty(), isSaving = pluginManagers.usesSaving, hasStaying = pluginManagers.hasStaying))
+        write(ScenesCodeGenerator.SCENES_NAME, ScenesCodeGenerator.generate(packageName, families.countedTypes, CustomEventDelivery.of(receivable + Conversations.standIn(conversations), customEvents, family), hasCast = family.cast.isNotEmpty(), isSaving = pluginManagers.usesSaving, hasStaying = pluginManagers.hasStaying, hasCollidingStaying = pluginManagers.hasCollidingStaying))
         write(StartsCode.NAME, StartsCode.generate(packageName))
         write(SceneHoldCode.NAME, SceneHoldCode.generate(packageName))
         GeneratedFile.RESOURCES.forEach { write(it, GeneratedFile.fromResource(it, packageName)) }

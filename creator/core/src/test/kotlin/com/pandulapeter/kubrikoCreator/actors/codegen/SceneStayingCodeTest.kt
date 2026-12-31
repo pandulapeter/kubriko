@@ -11,6 +11,10 @@ package com.pandulapeter.kubrikoCreator.actors.codegen
 
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeFamily
+import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventDefinition
+import com.pandulapeter.kubrikoCreator.actors.EventType
+import com.pandulapeter.kubrikoCreator.actors.KeyChoice
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -52,6 +56,23 @@ class SceneStayingCodeTest {
         assertContains(scenes, "                    actorManager.add(managerActors)\n                    actorManager.add(staying)\n")
         assertContains(scenes, "                actorManager.add(_withoutStaying(actors) + _SceneEnd(sceneChanges))\n")
         assertFalse("taying" in ScenesCodeGenerator.generate("com.example.game"))
+    }
+
+    @Test
+    fun oneThatStaysButCollidesStandsStillAndHearsNoPressWhileTheNextSceneIsRead() {
+        fun standing(actorTypes: List<ActorTypeDefinition>) = ScenesCodeGenerator.generate("com.example.game", hasStaying = true, hasCollidingStaying = PluginManagers.of(actorTypes).hasCollidingStaying)
+        val wall = ActorTypeDefinition(name = "Wall")
+        val pressing = hero.copy(events = listOf(EventDefinition(EventType.KEY_PRESSED, key = KeyChoice.SPACE, blocks = listOf(BlockDefinition.RemoveSelf))))
+        val touching = pressing.copy(events = pressing.events + EventDefinition(EventType.COLLISION, otherActorType = "Wall", blocks = listOf(BlockDefinition.RemoveSelf)))
+        val touched = wall.copy(events = listOf(EventDefinition(EventType.COLLISION, otherActorType = "Hero", blocks = listOf(BlockDefinition.RemoveSelf))))
+        assertContains(standing(listOf(pressing, wall)), "?._stayingAs != null) return false\n")
+        listOf(listOf(touching, wall), listOf(pressing, touched), listOf(pressing.copy(isSolid = true))).forEach {
+            assertContains(standing(it), "?._stayingAs != null) return actor is com.pandulapeter.kubriko.collision.Collidable\n")
+        }
+        val guard = "        if (_sceneHold?.isHeld(this) == true) return\n        if (!stateManager.isRunning.value) return\n"
+        assertContains(generate(touching, wall), guard)
+        assertFalse(guard in generate(pressing, wall))
+        assertFalse(guard in generate(touching.copy(staysBetweenScenes = null), wall))
     }
 
     @Test

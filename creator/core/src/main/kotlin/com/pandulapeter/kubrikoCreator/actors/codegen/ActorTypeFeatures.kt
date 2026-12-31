@@ -241,9 +241,15 @@ internal class ActorTypeFeatures(
     val isDynamic = BlockNeed.MOVEMENT in needs
 
     /**
+     * Whether any of them stands still while the next Scene is on its way though it stays, and so takes no notice of a press, which might
+     * take it through what it doesn't collide with then.
+     */
+    val waitsThoughStaying = mayStay && (isCollidable || hasMaskOfParent)
+
+    /**
      * Whether the Actors do anything that waits while the next Scene is on its way ([SceneHoldCode]).
      */
-    val isHeldWithScene = isDynamic || collisionEvents.isNotEmpty() || offersInteraction || InputTrait.isPolledBy(kotlinParent)
+    val isHeldWithScene = isDynamic || collisionEvents.isNotEmpty() || offersInteraction || InputTrait.isPolledBy(kotlinParent) || waitsThoughStaying
 
     /**
      * Whether the masks this Kubriko can have are its boxes and ovals, resized in place, which one without them has only

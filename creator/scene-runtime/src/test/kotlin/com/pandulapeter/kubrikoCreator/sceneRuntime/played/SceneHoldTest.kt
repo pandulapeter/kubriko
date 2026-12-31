@@ -10,7 +10,6 @@
 package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
 import androidx.compose.ui.input.key.Key
-import com.example.playable.generated.Acrobat
 import com.example.playable.generated.Booth
 import com.example.playable.generated.Circus
 import com.example.playable.generated.Dreamer
@@ -19,12 +18,14 @@ import com.example.playable.generated.GeneratedProgress
 import com.example.playable.generated.GeneratedScenes
 import com.example.playable.generated.Hatchling
 import com.example.playable.generated.HatchlingBase
+import com.example.playable.generated.Lantern
 import com.example.playable.generated.Lemming
+import com.example.playable.generated.Marble
 import com.example.playable.generated.Otter
 import com.example.playable.generated.Swallow
 import com.example.playable.generated.Visitor
 import com.pandulapeter.kubriko.actor.Actor
-import com.pandulapeter.kubriko.gameTesting.GameTest
+import com.pandulapeter.kubriko.manager.StateManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -91,6 +92,79 @@ class SceneHoldTest {
         reading.isWaiting = false
         goOnTogether(actors<Lemming>().first(), actors<Lemming>().last())
         family.forEach { assertTrue(it.frames > 0f && it.holds > 0f && it.bumps > 0f) }
+    }
+
+    @Test
+    fun oneThatStaysNeverGoesThroughWhatItTouches() = heldGameTest { reading ->
+        val scenes = manager<GeneratedScenes>()
+        goToScene(CLIFF)
+        val marble = place(Marble.metadata, y = MARBLE_Y)
+        val lantern = place(Lantern.metadata)
+        awaitCollisions()
+        fun assertInPlace() = assertEquals(marblePlaces[marble.frames.toInt()], marble.body.position, "After ${marble.frames} frames.")
+        repeat(12) { round ->
+            // Some of these rounds end in a wall, and all on the turf.
+            repeat(7 * round) {
+                advanceFrames()
+                assertInPlace()
+            }
+            val isFailing = round % 3 == 0
+            val sceneChanges = scenes.sceneChanges
+            reading.isWaiting = true
+            if (isFailing) scenes.goTo(VALLEY) else scenes.restart()
+            val (frames, lanternFrames) = marble.frames to lantern.frames
+            advanceFrames(100)
+            assertEquals(frames to lanternFrames + 100f, marble.frames to lantern.frames)
+            reading.isBroken = isFailing
+            reading.isWaiting = false
+            if (isFailing) advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) { marble.frames > frames } else awaitChange(sceneChanges)
+            assertInPlace()
+            awaitCollisions()
+        }
+        assertTrue(marble.frames > 400f)
+    }
+
+    @Test
+    fun oneThatStandsStillThoughItStaysHearsNoPress() = heldGameTest { reading ->
+        goToScene(CLIFF)
+        val marble = place(Marble.metadata, y = MARBLE_Y)
+        press(Key.Spacebar)
+        reading.isWaiting = true
+        manager<GeneratedScenes>().goTo(VALLEY)
+        advanceFrames()
+        release(Key.Spacebar)
+        press(Key.Spacebar)
+        release(Key.Spacebar)
+        advanceFrames()
+        assertEquals(1f to 1f, marble.presses to marble.releases, "Only what it heard pressed before is released.")
+        reading.isWaiting = false
+        awaitScene(VALLEY)
+        advanceFrames(3)
+        press(Key.Spacebar)
+        advanceFrames()
+        assertEquals(2f, marble.presses)
+    }
+
+    @Test
+    fun aPauseIsNoneOfTheTenSeconds() = heldGameTest { reading ->
+        val scenes = manager<GeneratedScenes>()
+        val state = manager<StateManager>()
+        goToScene(CLIFF)
+        val lemming = actors<Lemming>().first()
+        reading.isWaiting = true
+        scenes.goTo(VALLEY)
+        advanceFrames(2)
+        state.updateIsRunning(false)
+        repeat(120) {
+            scenes.moveLastHeldFrameBack(by = 1_000_000_000L)
+            advanceFrames()
+        }
+        state.updateIsRunning(true)
+        val frames = lemming.frames
+        advanceFrames(FRAMES_HELD)
+        assertEquals(frames, lemming.frames)
+        reading.isWaiting = false
+        awaitScene(VALLEY)
     }
 
     @Test
@@ -185,13 +259,13 @@ class SceneHoldTest {
         val sceneChanges = scenes.sceneChanges
         progress.load()
         awaitChange(sceneChanges)
-        val acrobat = place(Acrobat.metadata)
+        val lantern = place(Lantern.metadata)
         reading.isWaiting = true
         scenes.goTo(VALLEY)
         advanceFrames()
-        val frames = acrobat.frames
+        val frames = lantern.frames
         advanceFrames(FRAMES_HELD)
-        assertEquals(frames + FRAMES_HELD, acrobat.frames)
+        assertEquals(frames + FRAMES_HELD, lantern.frames)
         reading.isWaiting = false
         awaitScene(VALLEY)
     }
@@ -203,26 +277,19 @@ class SceneHoldTest {
     fun aHandWrittenActorLeavesUntilTheNextSceneIsThere() = heldGameTest { reading ->
         val scenes = manager<GeneratedScenes>()
         goToScene(CLIFF)
-        val acrobat = place(Acrobat.metadata)
+        val lantern = place(Lantern.metadata)
         val lemming = actors<Lemming>().first()
         val stranger = object : Actor {}
         reading.isWaiting = true
         val sceneChanges = scenes.sceneChanges
         scenes.goTo(VALLEY)
         advanceFrames()
-        assertTrue(scenes.isHeld(acrobat, stranger))
+        assertTrue(scenes.isHeld(lantern, stranger))
         reading.isWaiting = false
         // No frame passes, so those of the last Scene are held still.
         while (scenes.isReading || scenes.sceneChanges == sceneChanges) Thread.onSpinWait()
         assertTrue(scenes.isHeld(lemming))
-        assertFalse(scenes.isHeld(acrobat, stranger))
-    }
-
-    /**
-     * The kit's own frames always take time, but a display can report two at once.
-     */
-    private fun GameTest.advanceByNothing() {
-        GameTest::class.java.getDeclaredMethod("advance", Int::class.java).apply { isAccessible = true }.invoke(this, 0)
+        assertFalse(scenes.isHeld(lantern, stranger))
     }
 
     private companion object {

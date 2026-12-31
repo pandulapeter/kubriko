@@ -147,6 +147,7 @@ public object ScenesCodeGenerator {
      * @param hasCast Whether the project has a cast, whose members gone for good no Scene has ([CastCode]).
      * @param isSaving Whether the game saves its progress ([SavingCode]).
      * @param hasStaying Whether it has Actors that stay when the Scene changes ([SceneStayingCode]).
+     * @param hasCollidingStaying Whether any of those collides ([SceneHoldCode]).
      */
     internal fun generate(
         packageName: String,
@@ -155,6 +156,7 @@ public object ScenesCodeGenerator {
         hasCast: Boolean = false,
         isSaving: Boolean = false,
         hasStaying: Boolean = false,
+        hasCollidingStaying: Boolean = false,
     ) = GeneratedFile.withHeader("", buildString {
         appendLine("package $packageName.${ActorTypeCodeGenerator.GENERATED_PACKAGE}")
         appendLine()
@@ -244,7 +246,7 @@ public object ScenesCodeGenerator {
         if (countedTypes.isNotEmpty()) appendScenesMembers(countedTypes)
         if (hasCast) appendLine("\n    private lateinit var ${CastCode.FIELD}: ${CastCode.NAME}")
         with(delivery) { appendMembers() }
-        appendLine(SceneLoadingCode.members(delivery, countedTypes, hasCast, isSaving, hasStaying))
+        appendLine(SceneLoadingCode.members(delivery, countedTypes, hasCast, isSaving, hasStaying, hasCollidingStaying))
         appendLine(
             """
             |

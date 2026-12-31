@@ -9,12 +9,15 @@
  */
 package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 
-import com.example.playable.generated.Acrobat
 import com.example.playable.generated.GeneratedScenes
 import com.example.playable.generated.Lemming
-import com.example.playable.generated.Wall
+import com.example.playable.generated.Marble
+import com.pandulapeter.kubriko.collision.Collidable
+import com.pandulapeter.kubriko.collision.CollisionDetector
 import com.pandulapeter.kubriko.collision.CollisionManager
 import com.pandulapeter.kubriko.gameTesting.GameTest
+import com.pandulapeter.kubriko.manager.StateManager
+import com.pandulapeter.kubriko.types.SceneOffset
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -30,6 +33,8 @@ internal const val FRAMES_HELD = 20
  * Plays a game whose Scenes are read as [block] has it.
  */
 internal fun heldGameTest(block: GameTest.(WallReading) -> Unit) {
+    // Played first, as one game can't play within another's test.
+    check(marblePlaces.isNotEmpty())
     val reading = WallReading()
     try {
         playableGameTest(metadata = reading.metadata) { block(reading) }
@@ -39,13 +44,18 @@ internal fun heldGameTest(block: GameTest.(WallReading) -> Unit) {
 }
 
 /**
- * Plays until the collision plugin knows the Actors that touch a Wall, and the Walls, which it lists on threads of its own.
+ * Waits until the collision plugin knows the Actors that touch others, and those they touch. It lists them on threads of its own, for
+ * which a display's frames leave it time, but a test's don't, so the game is paused meanwhile: whoever moved on would go through them.
  */
-internal fun GameTest.awaitCollisions() = advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) {
+internal fun GameTest.awaitCollisions() {
     val collisions = manager<CollisionManager>()
-    val touching = collisions.collisionDetectors.value.filter { it is Lemming || it is Acrobat }
-    touching.toSet() == allActors().filter { it is Lemming || it is Acrobat }.toSet() &&
-        collisions.collidables.value.filterIsInstance<Wall>().toSet() == actors<Wall>().toSet()
+    val state = manager<StateManager>()
+    state.updateIsRunning(false)
+    advanceUntil(timeoutInMilliseconds = Long.MAX_VALUE) {
+        collisions.collisionDetectors.value.toSet() == allActors().filterIsInstance<CollisionDetector>().toSet() &&
+            collisions.collidables.value.toSet() == allActors().filterIsInstance<Collidable>().toSet()
+    }
+    state.updateIsRunning(true)
 }
 
 /**
@@ -100,5 +110,34 @@ internal val GeneratedScenes.loadCount get() = fieldOf("_loads").getInt(this)
  * Whether a Scene is being read, or waits to be.
  */
 internal val GeneratedScenes.isReading get() = fieldOf("loading").get(this) != null
+
+/**
+ * Plays a frame that takes no time, as the second of two a display reports at once. The kit's own always take some.
+ */
+internal fun GameTest.advanceByNothing() {
+    GameTest::class.java.getDeclaredMethod("advance", Int::class.java).apply { isAccessible = true }.invoke(this, 0)
+}
+
+internal const val MARBLE_Y = 2_000f
+
+/**
+ * Where a Marble is after each of its frames where no Scene ever ends, which is where it has to be after as many of them however many
+ * Scenes ended meanwhile, since each has the same cliffs and turf.
+ */
+internal val marblePlaces: List<SceneOffset> by lazy {
+    val places = mutableListOf<SceneOffset>()
+    playableGameTest {
+        goToScene(CLIFF)
+        val marble = place(Marble.metadata, y = MARBLE_Y)
+        awaitCollisions()
+        repeat(MARBLE_FRAMES) {
+            if (marble.frames.toInt() == places.size) places += marble.body.position
+            advanceFrames()
+        }
+    }
+    places
+}
+
+private const val MARBLE_FRAMES = 1_500
 
 private fun fieldOf(name: String) = GeneratedScenes::class.java.getDeclaredField(name).apply { isAccessible = true }

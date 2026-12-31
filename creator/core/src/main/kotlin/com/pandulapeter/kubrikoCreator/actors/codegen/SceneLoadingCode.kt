@@ -88,8 +88,9 @@ internal object SceneLoadingCode {
      * @param hasCast Whether the project has a cast ([CastCode]).
      * @param isSaving Whether the game saves its progress ([SavingCode]), whose Scenes start as it was saved.
      * @param hasStaying Whether Actors may stay when the Scene changes ([SceneStayingCode]).
+     * @param hasCollidingStaying Whether any of those collides ([SceneHoldCode]).
      */
-    fun members(delivery: CustomEventDelivery, countedTypes: List<String>, hasCast: Boolean, isSaving: Boolean, hasStaying: Boolean) = lockMembers(countedTypes, hasCast, isSaving, hasStaying) + """
+    fun members(delivery: CustomEventDelivery, countedTypes: List<String>, hasCast: Boolean, isSaving: Boolean, hasStaying: Boolean, hasCollidingStaying: Boolean) = lockMembers(countedTypes, hasCast, isSaving, hasStaying) + """
             |
             |    /**
             |     * What starts the Actors: the wiring's, or one of its own in a game wired by hand without it.
@@ -197,7 +198,7 @@ internal object SceneLoadingCode {
             |            }
             |        }
             |    }
-    """.trimMargin() + SceneHoldCode.scenesMembers(isSaving, hasStaying) + (if (isSaving) savingMembers(arrivingCode(hasCast, isSaving, hasStaying)) else "") + if (hasStaying) "\n${SceneStayingCode.scenesMembers(hasCast)}" else ""
+    """.trimMargin() + SceneHoldCode.scenesMembers(isSaving, hasStaying, hasCollidingStaying) + (if (isSaving) savingMembers(arrivingCode(hasCast, isSaving, hasStaying)) else "") + if (hasStaying) "\n${SceneStayingCode.scenesMembers(hasCast)}" else ""
 
     private fun arrivingCode(hasCast: Boolean, isSaving: Boolean, hasStaying: Boolean): String {
         // Who stays goes first, so that the cast expects nobody who doesn't come.

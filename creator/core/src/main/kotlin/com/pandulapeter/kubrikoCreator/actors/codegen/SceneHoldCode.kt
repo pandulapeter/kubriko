@@ -70,12 +70,14 @@ internal object SceneHoldCode {
      * What it sets as a saved game's Scene is asked for, in which nobody stays.
      */
     const val NOBODY_STAYS_FIELD = "_isHoldingAll"
+    private const val COLLIDABLE = "com.pandulapeter.kubriko.collision.Collidable"
     private const val LIMIT = "LONGEST_HOLD_IN_NANOSECONDS"
     private const val FRAME_LIMIT = "LONGEST_HELD_FRAME_IN_NANOSECONDS"
 
     /**
      * How long a Scene is held at most, in real time. A download that hangs can take minutes to fail, and the game goes on beside it. No
-     * frame counts for more than a tenth of a second, as the time the game spends in the background isn't the download's.
+     * frame counts for more than a tenth of a second, nor any while the game is paused, as the time the
+     * game spends in the background isn't the download's.
      */
     const val LIMIT_LINES = "        private const val $LIMIT = 10_000_000_000L\n        private const val $FRAME_LIMIT = 100_000_000L"
 
@@ -120,8 +122,9 @@ internal object SceneHoldCode {
      *
      * @param isSaving Whether the game saves its progress ([SavingCode]).
      * @param hasStaying Whether Actors may stay when the Scene changes ([SceneStayingCode]), who aren't held.
+     * @param hasCollidingStaying Whether any of those collides, who is: moving on, it would go through what it no longer touches.
      */
-    fun scenesMembers(isSaving: Boolean, hasStaying: Boolean) = """
+    fun scenesMembers(isSaving: Boolean, hasStaying: Boolean, hasCollidingStaying: Boolean) = """
             |
             |
             |    /**
@@ -152,16 +155,19 @@ internal object SceneHoldCode {
             |    private var $OVER_FIELD = false
             |${if (isSaving && hasStaying) nobodyStaysMember() else ""}
             |    /**
-            |     * Whether [actor] or [other] leaves with its Scene, another one having been asked for on an earlier frame.
+            |     * Whether [actor] or [other] stands still, another Scene having been asked for on an earlier frame.
             |     */
             |    override fun $IS_HELD_FUNCTION(actor: Actor, other: Actor?): Boolean {
             |        // Another thread may end it meanwhile.
             |        val heldAt = $HELD_AT_FIELD
-            |        return heldAt >= 0 && ($FRAME_OVER_FIELD || metadataManager.totalRuntimeInMilliseconds != heldAt) && (_isLeaving(actor) || (other != null && _isLeaving(other)))
+            |        return heldAt >= 0 && ($FRAME_OVER_FIELD || metadataManager.totalRuntimeInMilliseconds != heldAt) && (_standsStill(actor) || (other != null && _standsStill(other)))
             |    }
             |
-            |    private fun _isLeaving(actor: Actor): Boolean {
-            |${if (hasStaying) "        if (${if (isSaving) "!$NOBODY_STAYS_FIELD && " else ""}${SceneStayingCode.stays("actor")}) return false\n" else ""}        return if (actor is ${StartsCode.INTERFACE}) actor.${StartsCode.ADDED_AT_FIELD} < $HELD_BEFORE_FIELD else $HELD_BEFORE_FIELD == Long.MAX_VALUE
+            |    /**
+            |     * Whether [actor] leaves with its Scene${if (hasCollidingStaying) ", or stays and collides, and so waits until the next one is settled" else ""}.
+            |     */
+            |    private fun _standsStill(actor: Actor): Boolean {
+            |${if (hasStaying) "        if (${if (isSaving) "!$NOBODY_STAYS_FIELD && " else ""}${SceneStayingCode.stays("actor")}) return ${if (hasCollidingStaying) "actor is $COLLIDABLE" else "false"}\n" else ""}        return if (actor is ${StartsCode.INTERFACE}) actor.${StartsCode.ADDED_AT_FIELD} < $HELD_BEFORE_FIELD else $HELD_BEFORE_FIELD == Long.MAX_VALUE
             |    }
             |
             |    /**
@@ -181,7 +187,7 @@ internal object SceneHoldCode {
             |     */
             |    private fun _releaseScene() = _withLoadLock {
             |        val isOver = $OVER_FIELD || ($HELD_BEFORE_FIELD != Long.MAX_VALUE && ${SceneLoadingCode.SCENE_SETTLED_FIELD})
-            |        $HELD_FOR_FIELD += $LAST_FRAME_FIELD.elapsedNow().inWholeNanoseconds.coerceAtMost($FRAME_LIMIT)
+            |        if (stateManager.isRunning.value) $HELD_FOR_FIELD += $LAST_FRAME_FIELD.elapsedNow().inWholeNanoseconds.coerceAtMost($FRAME_LIMIT)
             |        $LAST_FRAME_FIELD = kotlin.time.TimeSource.Monotonic.markNow()
             |        $FRAME_OVER_FIELD = true
             |        if (isOver || $HELD_FOR_FIELD >= $LIMIT) $HELD_AT_FIELD = -1L

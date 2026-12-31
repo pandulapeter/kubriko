@@ -241,7 +241,7 @@ public sealed interface BlockDefinition {
 
     @Serializable
     @SerialName("goToScene")
-    @Description("Removes every Actor from the game, but those of types with staysBetweenScenes, and adds the Actors of another Scene instead. Manager types keep their Property values. Going to the Scene already shown or being loaded does nothing; restartScene loads it again. An Actor that leaves with its Scene does nothing more from the next frame on, but a Manager type, or an Actor that stays, asking in an Event that repeats runs all of that Event's Blocks on every frame until the other Scene is there (a life lost each time), so have the Actor that was hit ask, or change first what the Event checks.")
+    @Description("Removes every Actor from the game, but those of types with staysBetweenScenes, and adds the Actors of another Scene instead. Manager types keep their Property values. Going to the Scene already shown or being loaded does nothing; restartScene loads it again. From the next frame on, until the other Scene is there, the Actors that leave stand still, and so do those that stay if they are solid or in a collision Event, on either side. Any other Actor that stays goes on, as Manager types do: one that asks in an Event that repeats runs all of that Event's Blocks on every frame until the other Scene is there (a life lost each time), so have the Actor that was hit ask, or change first what the Event checks.")
     public data class GoToScene(
         @Description("The Scene.")
         @SerialName("scene") val scene: SceneValue = SceneValue.Fixed(""),
@@ -251,7 +251,7 @@ public sealed interface BlockDefinition {
 
     @Serializable
     @SerialName("restartScene")
-    @Description("Removes every Actor from the game, but those of types with staysBetweenScenes, and adds the Actors of the current Scene again, as they were placed. Manager types keep their Property values. An Actor that leaves with its Scene does nothing more from the next frame on, but a Manager type, or an Actor that stays, asking in an Event that repeats runs all of that Event's Blocks on every frame until the Scene is there (a life lost each time), so have the Actor that was hit ask, or change first what the Event checks.")
+    @Description("Removes every Actor from the game, but those of types with staysBetweenScenes, and adds the Actors of the current Scene again, as they were placed. Manager types keep their Property values. From the next frame on, until the Scene is there, the Actors that leave stand still, and so do those that stay if they are solid or in a collision Event, on either side. Any other Actor that stays goes on, as Manager types do: one that asks in an Event that repeats runs all of that Event's Blocks on every frame until the Scene is there (a life lost each time), so have the Actor that was hit ask, or change first what the Event checks.")
     public data object RestartScene : BlockDefinition
 
     @Serializable

@@ -419,7 +419,7 @@ internal class ActorClassEmitter(
         return appendPairedKeyDispatches(
             keys = features.keys,
             callOf = ::callOf,
-            pressGuards = outsideGuards + inputOfParent("onKeyPressed") + "        if (!$STATE_MANAGER_FIELD.isRunning.value) return",
+            pressGuards = pressGuardsAfter(inputOfParent("onKeyPressed")),
             releaseGuards = listOf(IDLE_GUARD) + inputOfParent("onKeyReleased"),
             interactLine = features.interactor?.let { InteractionCode.interactLineOf(interactorGuard) },
             isAsleep = SleepingCode.IS_ASLEEP.takeIf { features.asksWhetherAwake },
@@ -431,10 +431,13 @@ internal class ActorClassEmitter(
      */
     private fun StringBuilder.appendGamepadDispatch(): Set<String> {
         val button = features.interactionButton ?: return emptySet()
-        val guards = outsideGuards + inputOfParent(InteractionCode.GAMEPAD_PRESSED, "gamepad, button") + "        if (!$STATE_MANAGER_FIELD.isRunning.value) return"
+        val guards = pressGuardsAfter(inputOfParent(InteractionCode.GAMEPAD_PRESSED, "gamepad, button"))
         appendButtonDispatch(button, interactorGuard, guards)
         return setOf(InteractionCode.GAMEPAD_PRESSED)
     }
+
+    private fun pressGuardsAfter(parentLines: List<String>) = outsideGuards + parentLines +
+        listOfNotNull("        if (${SceneHoldCode.IS_HELD}) return".takeIf { features.waitsThoughStaying }, "        if (!$STATE_MANAGER_FIELD.isRunning.value) return")
 
     /**
      * The lines running the parent's [function], whose Events may remove the Actor.

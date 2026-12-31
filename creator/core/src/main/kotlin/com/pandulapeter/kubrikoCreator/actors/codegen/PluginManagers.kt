@@ -46,6 +46,7 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
  * @param usesSoundVolume Whether a Block plays a sound at less than full volume ([AudioCodeGenerator.generate]).
  * @param music The music files the Blocks and the Scenes play, by their path from `composeResources`.
  * @param hasStaying Whether Actors of any type stay when the Scene changes ([SceneStayingCode]).
+ * @param hasCollidingStaying Whether any of those is in [collidableActorTypeNames], or has a hand-written parent with a collision mask.
  * @param usesSaving Whether the game saves its progress ([SavingCode]).
  * @param savesBeats Whether it saves by itself as a beat is over ([SavingCode.savesBeats]).
  * @param createdByGame The names of those the game's own Kotlin creates, which another one would replace.
@@ -65,6 +66,7 @@ internal data class PluginManagers(
     val music: Set<String> = emptySet(),
     val sprites: Set<String> = emptySet(),
     val hasStaying: Boolean = false,
+    val hasCollidingStaying: Boolean = false,
     val usesSaving: Boolean = false,
     val savesBeats: Boolean = false,
     val createdByGame: Set<String> = emptySet(),
@@ -118,6 +120,7 @@ internal data class PluginManagers(
                     .flatMap { listOf(definition.name) + family.familyOf(it.otherActorType!!) }
             }
             val solidActorTypeNames = actorTypeNames.filter(family::isSolid)
+            val stayingTypes = actorTypes.filter { family.staysBetweenScenes(it.name) }
             val uses = PluginUse.of(definitions, family = family, customEvents = customEvents)
             val pluginsInUse = uses.mapTo(HashSet()) { it.artifact }
             val properties = definitions.flatMap { definition -> definition.properties + definition.customBlocks.flatMap { it.parameters } }
@@ -129,7 +132,8 @@ internal data class PluginManagers(
             return PluginManagers(
                 collidableActorTypeNames = collidableActorTypeNames + solidActorTypeNames,
                 usesSolids = solidActorTypeNames.isNotEmpty(),
-                hasStaying = actorTypeNames.any(family::staysBetweenScenes),
+                hasStaying = stayingTypes.isNotEmpty(),
+                hasCollidingStaying = stayingTypes.any { it.name in collidableActorTypeNames || it.name in solidActorTypeNames || KotlinParent.of(it, family, kotlinParents)?.hasCollisionMask == true },
                 navigatingActorTypeNames = uses.filter { it.artifact == KubrikoArtifact.NAVIGATION }.mapTo(HashSet()) { it.owner },
                 usesKeyboard = KubrikoArtifact.KEYBOARD_INPUT in pluginsInUse || InputTrait.KEYBOARD.trait in inputTraits,
                 usesPointer = InputTrait.POINTER.trait in inputTraits,

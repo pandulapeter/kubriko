@@ -169,13 +169,16 @@ Generated Kotlin reads like the examples' hand-written code. Each class's KDoc h
   frames, so from the frame after it was asked for until it is there, or couldn't be read, those that leave aren't
   updated, collide with nobody, whichever of the two asks, offer what they did, and hear no keys, pointers, or
   gamepads held in a hand-written parent, and never again once it is there (Kubriko tells them that they left only
-  after the next ones may have started); those that stay go on, except as a saved game is loaded. Every Event of the
-  asking frame still counts: two Actors hit cost two lives, and so does one that touches two Walls (unless the next
-  Scene is there within that frame). Nothing is asked inside an Event, so what began ends. Whatever doesn't run on
-  every frame is heard as ever (key presses, custom Events, removal), so a new way in that does asks `isHeld`. A
-  Manager type, or an Actor that stays, that asks on every frame isn't held, which the two Blocks' descriptions say. A
-  Scene that couldn't be read is looked for again without holding anybody, and none holds for over ten seconds of
-  play. It has a file of its own, for files changed by hand before it.
+  after the next ones may have started); those that stay go on, except as a saved game is loaded, and except those
+  that collide (`waitsThoughStaying`): deaf to walls that leave, one that moved would go through them, so it stands
+  still too, until the next Scene is settled, and hears no press. Every Event of the asking frame still counts: two
+  Actors hit cost two lives, and so does one that touches two Walls (unless the next Scene is there within that
+  frame). Nothing is asked inside an Event, so what began ends. Whatever doesn't run on every frame is heard as ever
+  (key presses, custom Events, removal), so a new way in that does asks `isHeld`, and what a Manager type or a custom
+  Event does to one that stands still is done. A Manager type, or an Actor that stays without colliding, that asks on
+  every frame isn't held, which the two Blocks' descriptions say. A Scene that couldn't be read is looked for again
+  without holding anybody, and none holds for over ten seconds of play. It has a file of its own, for files changed by
+  hand before it.
 - A text's `shownWhen` takes only conditions on Properties, since the `Composable` follows Compose state and nothing
   else; any other a file edited by hand has is never true.
 - An Actor's removed Event runs on the thread of the Block that first sets `isRemoved`, so its Blocks can still use
