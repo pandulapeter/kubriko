@@ -57,6 +57,8 @@ public object WriteCode : WriteCommand<WriteCode.Input> {
             found?.text != input.known -> Applied.failed(Rejection(CommandProblem.CODE_CHANGED, input.path))
             else -> try {
                 val previous = found?.let { context.codeFiles.readExactly(input.path) }
+                // Changed or deleted since it was read, which the undo wouldn't bring back.
+                if (previous?.withUnixLineBreaks() != found?.text) return@withContext Applied.failed(Rejection(CommandProblem.CODE_CHANGED, input.path))
                 context.editing(listOf(input.path)) {
                     input.text?.let { context.codeFiles.write(input.path, it, input.hasWindowsLineBreaks, input.isExact) } ?: context.codeFiles.delete(input.path)
                 }
