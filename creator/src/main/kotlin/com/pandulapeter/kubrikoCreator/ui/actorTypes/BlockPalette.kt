@@ -24,12 +24,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,6 +61,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.WithTooltip
 import com.pandulapeter.kubrikoCreator.ui.components.accentEdge
 import com.pandulapeter.kubrikoCreator.ui.components.flashBackground
 import com.pandulapeter.kubrikoCreator.ui.components.hoverReveal
+import com.pandulapeter.kubrikoCreator.ui.components.rememberFlashStrength
 import com.pandulapeter.kubrikoCreator.ui.components.rememberHoverRevealState
 import com.pandulapeter.kubrikoCreator.ui.components.rememberRightClickMenuState
 import com.pandulapeter.kubrikoCreator.ui.components.revealedWhen
@@ -95,7 +101,8 @@ import org.jetbrains.compose.resources.stringResource
  * The user's own Blocks have a tab whenever there are any ([hasMyBlocks]), even if none can go into the Event, and
  * [unreadableMyBlocks] are named there, since they aren't offered.
  * How a Block gets into the Event lights up once for each new [hintFlashKey]. Where there is little height, everything but the
- * search scrolls with the Blocks, which would have no room left otherwise.
+ * search scrolls with the Blocks, which would have no room left otherwise; that hint is above them then once it lit up, until another
+ * Event is shown ([eventKey]), so that it is seen and nothing moves under the pointer as the first Block is added.
  */
 @Composable
 internal fun BlockPalette(
@@ -113,6 +120,7 @@ internal fun BlockPalette(
     elsewhere: @Composable () -> BlocksElsewhere = { BlocksElsewhere() },
     onElsewhereSelected: (BlockElsewhere) -> Unit = {},
     hintFlashKey: Any? = null,
+    eventKey: Any? = null,
     sentences: TypedSentences? = null,
     hasMyBlocks: Boolean = false,
     unreadableMyBlocks: List<MyBlocks.Unreadable> = emptyList(),
@@ -138,14 +146,16 @@ internal fun BlockPalette(
         val isMyBlocksShown = hasMyBlocks || unreadableMyBlocks.isNotEmpty()
         val tabs = remember(eventType, typeKind, customBlocks, takesTimers, hasOther, isMyBlocksShown) { PaletteTab.availableIn(eventType, typeKind, customBlocks, takesTimers, hasOther, isMyBlocksShown) }
         val entriesOf = { tab: PaletteTab -> paletteEntriesOf(tab, eventType, typeKind, customBlocks, result, hasOther, canWait) }
+        val hintFlash = rememberFlashStrength(hintFlashKey)
         val hint = @Composable {
             Text(
-                modifier = Modifier.fillMaxWidth().flashBackground(hintFlashKey).padding(12.dp),
+                modifier = Modifier.fillMaxWidth().flashBackground(hintFlash).padding(12.dp),
                 text = stringResource(Res.string.block_palette_drag_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        val listed = ListedHint(hint, flashKey = hintFlashKey, isFirst = rememberIsHintFirst(eventKey, hintFlashKey)).takeIf { isShort }
         PaletteSearchField(state.query, onQueryChange = { state.query = it })
         if (state.query.isBlank()) {
             val tab = state.shownOf(tabs, eventType)
@@ -173,7 +183,7 @@ internal fun BlockPalette(
                 customBlocks = customBlocks,
                 dragState = dragState,
                 onBlockSelected = onBlockSelected,
-                hint = hint.takeIf { isShort },
+                hint = listed,
             )
         } else {
             val blocksElsewhere = elsewhere()
@@ -190,7 +200,7 @@ internal fun BlockPalette(
                 customBlocks = customBlocks,
                 dragState = dragState,
                 onBlockSelected = onBlockSelected,
-                hint = hint.takeIf { isShort },
+                hint = listed,
                 elsewhere = BlocksElsewhere(
                     blocks = titledElsewhere.ifEmpty { typedAmong(typed, offeredElsewhere) }
                         .map { match -> blocksElsewhere.blocks.first { it.found.isLike(match.block) }.copy(found = match) },
@@ -205,9 +215,24 @@ internal fun BlockPalette(
 }
 
 /**
+ * Whether the hint lit up since the Event of [eventKey] is shown.
+ */
+@Composable
+private fun rememberIsHintFirst(eventKey: Any?, hintFlashKey: Any?): Boolean {
+    var isFirst by remember(eventKey) { mutableStateOf(false) }
+    if (hintFlashKey != null) isFirst = true
+    return isFirst
+}
+
+/**
+ * How a Block gets into the Event ([content]) among the Blocks, above them if it [isFirst], where each new [flashKey] scrolls to it.
+ */
+private class ListedHint(val content: @Composable () -> Unit, val flashKey: Any?, val isFirst: Boolean)
+
+/**
  * The [blocks] under each other, each named by its category when [isCategoryShown], and under them the ones that work only
  * [elsewhere], or [noneText] without any of either; another [shownKey] starts again from the first. The [category] shown and
- * the [hint] scroll with them, above and under them, when they are given.
+ * the [hint] scroll with them when they are given.
  */
 @Composable
 private fun ColumnScope.PaletteEntries(
@@ -222,16 +247,26 @@ private fun ColumnScope.PaletteEntries(
     onElsewhereSelected: (BlockElsewhere) -> Unit = {},
     writer: SentenceWriter? = null,
     category: (@Composable () -> Unit)? = null,
-    hint: (@Composable () -> Unit)? = null,
-) = key(shownKey) {
+    hint: ListedHint? = null,
+) {
     @Composable
     fun titleOf(found: PaletteBlock, callable: List<CallableCustomBlock>) =
         if (found.isTyped && writer != null) AnnotatedString(writer.sentenceOf(found.block).text()) else paletteTitleOf(found.block, callable)
 
+    val listState = rememberLazyListState()
+    // Not a list of its own for each, which would take the keyboard's focus from the category just chosen.
+    var listedKey by remember { mutableStateOf(shownKey) }
+    if (listedKey != shownKey) {
+        listedKey = shownKey
+        listState.requestScrollToItem(0)
+    }
+    LaunchedEffect(hint?.flashKey) { if (hint?.flashKey != null) listState.requestScrollToItem(0) }
     LazyColumn(
         modifier = Modifier.weight(1f, fill = false),
+        state = listState,
     ) {
-        category?.let { item { Column { it() } } }
+        hint?.takeIf { it.isFirst }?.let { item(key = FIRST_HINT_KEY) { it.content() } }
+        category?.let { item(key = CATEGORY_KEY) { Column { it() } } }
         if (blocks.isEmpty() && elsewhere.blocks.isEmpty()) {
             item {
                 Text(
@@ -244,14 +279,16 @@ private fun ColumnScope.PaletteEntries(
         }
         items(blocks) { found ->
             val block = found.block
-            PaletteEntry(
-                block = block,
-                title = titleOf(found, customBlocks),
-                note = if (isCategoryShown) found.tab.title() else null,
-                customBlocks = customBlocks,
-                dragState = dragState,
-                onClick = { if (!dragState.isClickAfterDrag) onBlockSelected(block) },
-            )
+            key(shownKey) {
+                PaletteEntry(
+                    block = block,
+                    title = titleOf(found, customBlocks),
+                    note = if (isCategoryShown) found.tab.title() else null,
+                    customBlocks = customBlocks,
+                    dragState = dragState,
+                    onClick = { if (!dragState.isClickAfterDrag) onBlockSelected(block) },
+                )
+            }
         }
         if (elsewhere.blocks.isNotEmpty()) {
             item {
@@ -259,16 +296,18 @@ private fun ColumnScope.PaletteEntries(
             }
         }
         items(elsewhere.blocks) { match ->
-            PaletteEntry(
-                block = match.found.block,
-                title = titleOf(match.found, elsewhere.customBlocks),
-                note = match.place.text(),
-                customBlocks = elsewhere.customBlocks,
-                dragState = null,
-                onClick = { onElsewhereSelected(match) },
-            )
+            key(shownKey) {
+                PaletteEntry(
+                    block = match.found.block,
+                    title = titleOf(match.found, elsewhere.customBlocks),
+                    note = match.place.text(),
+                    customBlocks = elsewhere.customBlocks,
+                    dragState = null,
+                    onClick = { onElsewhereSelected(match) },
+                )
+            }
         }
-        hint?.let { item { it() } }
+        hint?.takeUnless { it.isFirst }?.let { item(key = LAST_HINT_KEY) { it.content() } }
     }
 }
 
@@ -428,6 +467,9 @@ private fun PaletteEntry(
 }
 
 private const val ELSEWHERE_ALPHA = 0.85f
+private const val FIRST_HINT_KEY = "first hint"
+private const val CATEGORY_KEY = "category"
+private const val LAST_HINT_KEY = "last hint"
 
 /**
  * How low the palette is when what is around its Blocks would leave them no more than a few rows.

@@ -81,6 +81,7 @@ internal fun EditorPalette(
         hasMyBlocks = scope.kind == BlockTypeKind.ACTOR && !library?.blocks.isNullOrEmpty(),
         unreadableMyBlocks = library?.unreadable.orEmpty().takeIf { scope.kind == BlockTypeKind.ACTOR }.orEmpty(),
         hintFlashKey = eventKey.takeIf { event?.blocks?.isEmpty() == true },
+        eventKey = eventKey,
         elsewhere = {
             remember(scope, event, addableEventTypes, waitedForMyBlocks) {
                 event?.let { blocksElsewhere(it.type, scope.kind, addableEventTypes, waitedFor + waitedForMyBlocks, it.result, hasOther, canWait, areThereActorTypes = scope.actorTypeNames.isNotEmpty()) } ?: BlocksElsewhere()

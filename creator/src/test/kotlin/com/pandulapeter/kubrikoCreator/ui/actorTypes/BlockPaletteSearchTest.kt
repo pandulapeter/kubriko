@@ -9,19 +9,31 @@
  */
 package com.pandulapeter.kubrikoCreator.ui.actorTypes
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import com.pandulapeter.kubrikoCreator.actors.ActorTypeDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.BlockScope
@@ -36,8 +48,10 @@ import com.pandulapeter.kubrikoCreator.actors.TimeBlock
 import com.pandulapeter.kubrikoCreator.testing.saveSnapshot
 import com.pandulapeter.kubrikoCreator.testing.showing
 import com.pandulapeter.kubrikoCreator.testing.uiTest
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalTestApi::class)
 class BlockPaletteSearchTest {
@@ -133,6 +147,61 @@ class BlockPaletteSearchTest {
         assertEquals<BlockDefinition>(TimeBlock.Wait(NumberValue.Fixed(2f)), placed.single().found.block)
         search("sound")
         onAllNodesWithText("Play a sound").assertCountEquals(1)
+    }
+
+    private fun ComposeUiTest.hint() = onNode(hasText("Click a Block", substring = true))
+
+    /**
+     * How strongly the hint is lit up: how far its background is from what is beside it.
+     */
+    private fun ComposeUiTest.hintLight(): Float {
+        val pixels = hint().captureToImage().toPixelMap()
+        val background = pixels[1, 1]
+        val ordinary = onNode(isRoot()).captureToImage().toPixelMap()[1, 1]
+        return abs(background.red - ordinary.red) + abs(background.green - ordinary.green) + abs(background.blue - ordinary.blue)
+    }
+
+    @Test
+    fun howAnEmptyEventGetsItsBlocksIsInSightAndLightsUpOnceInALowPalette() = uiTest(width = 260, height = 290) {
+        var flashKey by mutableStateOf<Any?>(null)
+        showing {
+            BlockPalette(EventType.EVERY_FRAME, null, BlockTypeKind.ACTOR, customBlocks, BlockDragState(onDrop = { _, _ -> }), onBlockSelected = { selected += it }, hintFlashKey = flashKey)
+        }
+        val list = onNode(hasScrollToIndexAction())
+        list.performScrollToIndex(1)
+        waitForIdle()
+        mainClock.autoAdvance = false
+        flashKey = "an empty Event"
+        mainClock.advanceTimeBy(100)
+        saveSnapshot("block-palette-low-hint")
+        hint().assertIsDisplayed()
+        val lit = hintLight()
+        mainClock.advanceTimeBy(5_000)
+        val faded = hintLight()
+        assertTrue(lit > faded + 0.05f, "Lit $lit, faded $faded.")
+        list.performScrollToIndex(6)
+        mainClock.advanceTimeBy(1_000)
+        hint().assertDoesNotExist()
+        list.performScrollToIndex(0)
+        mainClock.advanceTimeBy(100)
+        assertEquals(faded, hintLight(), 0.01f, "It lit up again as it was scrolled into view.")
+    }
+
+    @Test
+    fun aCategoryChosenByKeyboardInALowPaletteKeepsTheFocusAndStartsFromTheFirst() = uiTest(width = 260, height = 320) {
+        showing { BlockPalette(EventType.EVERY_FRAME, null, BlockTypeKind.ACTOR, customBlocks, BlockDragState(onDrop = { _, _ -> }), onBlockSelected = { selected += it }) }
+        val flow = onNodeWithContentDescription("Flow")
+        flow.requestFocus()
+        flow.performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        onNodeWithText("Flow").assertExists()
+        flow.assertIsFocused()
+        val sound = onNodeWithContentDescription("Sound and music")
+        sound.requestFocus()
+        sound.performKeyInput { pressKey(Key.Enter) }
+        waitForIdle()
+        saveSnapshot("block-palette-low-chosen")
+        sound.assertIsFocused().assertIsDisplayed()
     }
 
     @Test
