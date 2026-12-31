@@ -79,7 +79,7 @@ On the web, every audio file is fetched, so its URI has to be same-origin or ser
 ## Technical Details
 
 ### Supported Formats
-- **SFX**: Use WAV files with a sample rate of at most 48 kHz: Android 10 loads none above it.
+- **SFX**: Use WAV files with a sample rate of at most 48 kHz: Android 10 loads none above it. Android also plays only the first megabyte of a sound decoded to 16 bits (about 5.9 seconds of 44.1 kHz stereo, twice that in mono), so play longer ones with `MusicManager`.
 - **Music**: MP3 files at a maximum of 320 kbps are recommended.
 
 ### Volume Control

@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.Flow
  * Audio files are identified using Uri. Use the Compose Resources library to provide Uri-s: Res.getUri("files/sounds/jump.wav").
  *
  * Note: Only WAV files are supported. Keep their sample rate at a maximum of 48 kHz: Android 10 loads none above it.
+ * Android also plays only the first megabyte of a sound decoded to 16 bits (about 5.9 seconds of 44.1 kHz stereo, twice
+ * that in mono), so longer ones belong to [MusicManager].
  *
  * @param isLoggingEnabled Whether to enable logging for this manager.
  * @param instanceNameForLogging Optional name to use for this instance in log messages.
