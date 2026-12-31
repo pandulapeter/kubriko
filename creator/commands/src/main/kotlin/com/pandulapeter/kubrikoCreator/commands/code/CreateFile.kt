@@ -39,7 +39,7 @@ public object CreateFile : WriteCommand<CreateFile.Input> {
 
     override fun retainedBytes(input: Input): Long = retainedBytesOf(input.text)
 
-    override fun validate(context: CommandContext, input: Input): Rejection? = FileNaming.validateNew(input.path, context.knownFolderOf(input.path))?.toRejection() ?: context.validateFreeFilePath(input.path)
+    override fun validate(context: CommandContext, input: Input): Rejection? = FileNaming.validateNew(input.path, context.knownFolderOf(input.path))?.toRejection() ?: context.validateNewFilePath(input.path)
 
     override suspend fun apply(context: CommandContext, input: Input): Applied = withContext(context.ioDispatcher) {
         if (context.codeFiles.read(input.path) != CodeFile.Gone || context.codeFiles.fileOf(input.path)?.exists() == true) {

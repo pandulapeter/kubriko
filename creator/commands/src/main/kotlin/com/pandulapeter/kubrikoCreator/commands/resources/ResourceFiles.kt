@@ -16,6 +16,8 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.validateFolderToMake
 import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.console.ConsoleEntry
 import com.pandulapeter.kubrikoCreator.foundation.moveWithoutReplacing
@@ -78,15 +80,19 @@ internal fun CommandContext.validateExistingResource(path: String): Rejection? {
 
 /**
  * Why [path] can't be a new sprite, font, sound, or music file of the project, as the last resource scan knows them: it names
- * no such file, or one not every platform plays (unless it is [except]'s new name), its name breaks the rules, or the game would mix it up with a file there, apart from [except] (the one
- * being renamed). Reads nothing.
+ * no such file, or one not every platform plays (unless it is [except]'s new name), its name breaks the rules, the game
+ * would mix it up with a file there, apart from [except] (the one being renamed), or its folder with another one
+ * ([validateFolderToMake]). Reads nothing.
  */
 internal fun CommandContext.validateNewResource(path: String, except: String? = null): Rejection? {
     val kind = ResourceKind.of(path)
     if (kind == null || (except == null && path.substringAfterLast('.').lowercase() !in kind.newExtensions)) return Rejection(CommandProblem.RESOURCE_PATH_INVALID, path)
     ResourceKind.validate(path)?.let { return Rejection(it) }
-    return if (knownResourcePaths().orEmpty().any { it != except && areMixedUp(it, path) }) Rejection(CommandProblem.RESOURCE_TAKEN, path) else null
+    return if (knownResourcePaths().orEmpty().any { it != except && areMixedUp(it, path) }) Rejection(CommandProblem.RESOURCE_TAKEN, path) else validateAudioFolderToMake(path)
 }
+
+private fun CommandContext.validateAudioFolderToMake(path: String): Rejection? =
+    ResourceKind.of(path)?.let(FolderGroup::of)?.takeIf { it.isAudio }?.let { validateFolderToMake(it, ResourceKind.audioFolderOf(path)) }
 
 /**
  * Whether the game would mix up the files at [first] and [second]: one path differing only in capital letters, which a

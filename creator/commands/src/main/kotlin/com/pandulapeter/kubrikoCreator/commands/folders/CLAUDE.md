@@ -21,6 +21,8 @@
 - A folder the sidebar shows empty is deleted without asking, as the folder alone (`keepsContents`), so what was put in
   it since is refused rather than taken; and restoring a folder accepts one still on disk, since a file nothing lists
   keeps its directory.
+- Something new isn't put in a folder named like one that is there but for its capitals (`folderSpelledOtherwise`),
+  whichever kind it is: a Mac and Windows have one folder for both, git and Linux two.
 - What puts something in a real folder goes through `removingFoldersMade`, so its undo takes the folders it made along.
 - A Scene file that can't be moved (Windows refuses while the game has it open) fails the rename before anything else
   changes, and a folder rename moves the Scenes it moved back.

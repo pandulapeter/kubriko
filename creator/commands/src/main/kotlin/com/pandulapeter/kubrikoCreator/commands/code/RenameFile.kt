@@ -48,7 +48,7 @@ public object RenameFile : WriteCommand<RenameFile.Input> {
     override fun targets(context: CommandContext, input: Input): Set<CommandTarget> = setOf(CommandTarget.File(input.path), CommandTarget.File(input.newPath))
 
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateFile(input.path)
-        ?: if (input.newPath == input.path) null else FileNaming.validate(input.newPath, context.knownFolderOf(input.newPath))?.toRejection() ?: context.validateFreeFilePath(input.newPath, moved = input.path)
+        ?: if (input.newPath == input.path) null else FileNaming.validate(input.newPath, context.knownFolderOf(input.newPath))?.toRejection() ?: context.validateNewFilePath(input.newPath, moved = input.path)
 
     /**
      * Moves a file back to its path, which the user may have chosen in a way Kubriko Creator wouldn't.

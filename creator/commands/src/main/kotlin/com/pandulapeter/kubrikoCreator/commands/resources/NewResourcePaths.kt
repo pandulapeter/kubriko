@@ -47,9 +47,16 @@ public object NewResourcePaths {
 
 /**
  * Where each of [fileNames], added together, would go among the sprites, fonts, sounds, and music the last resource scan found
- * and those added before it ([NewResourcePaths.of]), or null for one that can't be any.
+ * and those added before it ([NewResourcePaths.of]), in the project's own folder where it writes its name in other capitals,
+ * or null for one that can't be any.
  */
 public fun CommandContext.newResourcePathsOf(fileNames: List<String>): List<String?> {
     val taken = knownResourcePaths().orEmpty().toMutableList()
-    return fileNames.map { fileName -> NewResourcePaths.of(fileName, taken)?.also(taken::add) }
+    return fileNames.map { fileName -> NewResourcePaths.of(fileName, taken)?.let(::inExistingAudioFolder)?.also(taken::add) }
+}
+
+private fun CommandContext.inExistingAudioFolder(path: String): String {
+    val folder = ResourceKind.of(path)?.let(ResourceKind::defaultAudioFolderOf) ?: return path
+    val folders = audioFolders.folders()
+    return if (folder in folders) path else ResourceKind.inAudioFolder(path, folders.firstOrNull { it.equals(folder, ignoreCase = true) } ?: folder)
 }

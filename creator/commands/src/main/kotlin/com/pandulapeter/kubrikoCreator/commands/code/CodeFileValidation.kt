@@ -9,10 +9,13 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.code
 
+import com.pandulapeter.kubrikoCreator.actors.FolderPaths
+import com.pandulapeter.kubrikoCreator.actors.withParents
 import com.pandulapeter.kubrikoCreator.code.CodeLanguage
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
+import com.pandulapeter.kubrikoCreator.commands.folders.folderSpelledOtherwise
 import com.pandulapeter.kubrikoCreator.project.ResourceGroup
 import com.pandulapeter.kubrikoCreator.project.ResourceScanner
 
@@ -33,6 +36,20 @@ internal fun CommandContext.validateFreeFilePath(path: String, moved: String? = 
     codeFiles.fileOf(path) == null -> Rejection(CommandProblem.CODE_UNREADABLE, path)
     scannedResources().orEmpty().values.any { resources -> resources.any { it.relativePath.equals(path, ignoreCase = true) && it.relativePath != moved } } -> Rejection(CommandProblem.FILE_TAKEN, path)
     else -> null
+}
+
+/**
+ * Why no new file can be put at [path], or [moved] be moved there: [validateFreeFilePath], or [validateProjectFolderToMake].
+ */
+internal fun CommandContext.validateNewFilePath(path: String, moved: String? = null): Rejection? = validateFreeFilePath(path, moved) ?: validateProjectFolderToMake(path)
+
+/**
+ * Why the folder of the new file or document at [path] can't be made, if it isn't there, by those the last resource scan found
+ * something in: [folderSpelledOtherwise].
+ */
+internal fun CommandContext.validateProjectFolderToMake(path: String): Rejection? {
+    val paths = scannedResources().orEmpty().values.flatMap { resources -> resources.map { it.relativePath } } + documents.paths()
+    return folderSpelledOtherwise(FolderPaths.parentOf(path), paths.mapTo(HashSet(), FolderPaths::parentOf).withParents())
 }
 
 /**

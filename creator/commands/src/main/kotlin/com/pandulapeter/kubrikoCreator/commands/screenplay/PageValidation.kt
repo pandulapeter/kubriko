@@ -15,6 +15,8 @@ import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.validateFolderToMake
 import com.pandulapeter.kubrikoCreator.commands.toRejection
 import com.pandulapeter.kubrikoCreator.screenplay.Mention
 import com.pandulapeter.kubrikoCreator.screenplay.PageLinks
@@ -70,7 +72,7 @@ private const val MAXIMUM_LISTED_SECTIONS = 12
  */
 internal fun CommandContext.validateNewPageName(name: String, renamed: String? = null): Rejection? = validatePageName(name) ?: when {
     screenplay.existingName(name)?.let { it != renamed } == true -> Rejection(CommandProblem.PAGE_TAKEN, name)
-    else -> null
+    else -> validateFolderToMake(FolderGroup.PAGES, PageNaming.folderOf(name))
 }
 
 /**

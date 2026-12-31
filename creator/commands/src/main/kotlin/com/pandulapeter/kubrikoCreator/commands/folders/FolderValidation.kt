@@ -96,6 +96,21 @@ internal fun CommandContext.validateRestoredFolder(group: FolderGroup, path: Str
 }
 
 /**
+ * Why nothing new of [group] can be in [folder], which is made for it if it isn't there: [folderSpelledOtherwise].
+ */
+internal fun CommandContext.validateFolderToMake(group: FolderGroup, folder: String): Rejection? =
+    if (folder.isEmpty()) null else folderSpelledOtherwise(folder, existingFoldersOf(group))
+
+/**
+ * That a folder of [existing] is named like the missing [folder], or like one it would be in, but for its capital letters: a
+ * Mac or Windows takes them for the same folder, while git and Linux keep two.
+ */
+internal fun folderSpelledOtherwise(folder: String, existing: Set<String>): Rejection? = setOf(folder).withParents()
+    .filter { it !in existing }
+    .firstNotNullOfOrNull { missing -> existing.firstOrNull { it.equals(missing, ignoreCase = true) } }
+    ?.let { Rejection(CommandProblem.FOLDER_EXISTS, it) }
+
+/**
  * The folders a new folder of [group] can't be called like: its own, and for sounds and music, every real folder of
  * `files`, since one the group doesn't show (`music` among the sounds) is still there on disk.
  */

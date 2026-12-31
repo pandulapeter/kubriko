@@ -9,12 +9,15 @@
  */
 package com.pandulapeter.kubrikoCreator.commands.scenes
 
+import com.pandulapeter.kubrikoCreator.actors.FolderPaths
 import com.pandulapeter.kubrikoCreator.actors.NameFlaw
 import com.pandulapeter.kubrikoCreator.commands.CommandContext
 import com.pandulapeter.kubrikoCreator.commands.CommandProblem
 import com.pandulapeter.kubrikoCreator.commands.LookupProblem
 import com.pandulapeter.kubrikoCreator.commands.Rejection
 import com.pandulapeter.kubrikoCreator.commands.SimilarNames
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.folders.validateFolderToMake
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
@@ -33,6 +36,7 @@ internal fun CommandContext.validateScene(name: String): Rejection? = when {
 internal fun CommandContext.validateNewSceneName(name: String, renamed: String? = null): Rejection? = SceneNaming.validate(name)?.let(::Rejection)
     ?: SceneNaming.reservedFolderOf(name)?.let { Rejection(CommandProblem.SCENE_FOLDER_RESERVED, it) }
     ?: validateFreeSceneName(name, renamed)
+    ?: validateFolderToMake(FolderGroup.SCENES, FolderPaths.parentOf(name))
 
 /**
  * Why [name] is taken by another Scene than [renamed], or null if it is free: all that undoing a delete or a rename
