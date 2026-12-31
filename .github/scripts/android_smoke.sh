@@ -9,7 +9,8 @@
 # https://mozilla.org/MPL/2.0/.
 
 # Opens every entry of the Showcase on the one connected Android device or emulator, plays with each a little, and fails if the entry
-# doesn't open, or the app crashes, stops responding, stops drawing, or closes. The app has to be installed: the release build, whose shrinking is worth checking.
+# doesn't open, or the app crashes, stops responding, stops drawing, or closes, and if a game runs on under the notification shade. The app
+# has to be installed: the release build, whose shrinking is worth checking.
 #
 #     android_smoke.sh <folder for the screenshots and the log>
 
@@ -19,6 +20,8 @@ PACKAGE="com.pandulapeter.kubrikoShowcase"
 SECONDS_PER_ENTRY="${SECONDS_PER_ENTRY:-6}"
 DRAWING_ATTEMPTS=15
 DRAWN_FRAMES=5
+# The entry whose pausing is checked, one that draws all the time it runs.
+PAUSING_ENTRY="performance"
 LINKS="app/shared/src/commonMain/kotlin/com/pandulapeter/kubrikoShowcase/implementation/ShowcaseDeeplink.kt"
 mkdir -p "$OUTPUT"
 failures=0
@@ -122,6 +125,30 @@ save_log() {
     return 1
 }
 
+# Whether the app has stopped drawing, once what was under way is drawn.
+is_still() {
+    before=""
+    after=""
+    local attempt
+    for attempt in 1 2 3 4 5; do
+        before=$(drawn_frames)
+        sleep 4
+        after=$(drawn_frames)
+        [ -n "$after" ] && [ "$after" = "$before" ] && return
+    done
+    return 1
+}
+
+# Under the notification shade the Activity stays resumed, so that the engine has to see that the game is covered.
+check_pausing() {
+    local before after
+    adb shell cmd statusbar expand-notifications
+    is_still || fail "$1 kept running under the notification shade (${before:-no} and then ${after:-no} frames)."
+    adb exec-out screencap -p > "$OUTPUT/$1-shade.png"
+    adb shell cmd statusbar collapse
+    is_drawing || fail "$1 didn't go on after the notification shade was closed (${before:-no} and then ${after:-no} frames)."
+}
+
 check() {
     local entry="$1" process="$2" log="$OUTPUT/$1.log"
     save_log "$log" || fail "The log of $entry could not be read to its end."
@@ -168,6 +195,7 @@ for entry in $entries; do
     sleep 2
     play "$entry"
     check_drawing "$entry"
+    [ "$entry" != "$PAUSING_ENTRY" ] || check_pausing "$entry"
     # The system takes five seconds to tell that the app doesn't respond to the last input.
     sleep 5
     check "$entry" "$process"
