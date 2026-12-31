@@ -35,7 +35,9 @@ sealed class PhysicsManager(
     /**
      * The speed multiplier for the physics simulation.
      *
-     * 1.0 is normal speed, 0.5 is slow motion, 2.0 is fast-forward.
+     * 1.0 is normal speed, 0.5 is slow motion, 2.0 is fast-forward. At 0 no simulated time passes: gravity, velocities, and joints
+     * move nothing, though bodies that touch still bounce off and are pushed out of each other. The forces applied meanwhile are cleared
+     * without having an effect, unlike those applied while the game is paused, which take effect after it.
      */
     abstract val simulationSpeed: MutableStateFlow<Float>
 

@@ -49,7 +49,7 @@ class PhysicsMembershipRandomTest {
 
     private class Bundle(override var actors: List<Actor>) : Group
 
-    private fun check(seed: Int, doJointsLeaveBodiesOutsideAlone: Boolean = false) {
+    private fun check(seed: Int) {
         val random = Random(seed)
         fun place() = SceneOffset((random.nextFloat() * 250).sceneUnit, (random.nextFloat() * 250).sceneUnit)
         fun size() = SceneSize((10 + random.nextFloat() * 40).sceneUnit, (10 + random.nextFloat() * 40).sceneUnit)
@@ -135,7 +135,7 @@ class PhysicsMembershipRandomTest {
                     if (isPaused) instance.resume()
                     crates.forEachIndexed { index, crate ->
                         assertEquals(copies[index].physicsBody.state(), crate.physicsBody.state(), "$name: body $index")
-                        if (doJointsLeaveBodiesOutsideAlone && instance.scene.none { it is Crate && it.physicsBody === crate.physicsBody }) {
+                        if (instance.scene.none { it is Crate && it.physicsBody === crate.physicsBody }) {
                             assertEquals(before[index], crate.physicsBody.state(), "$name: body $index, which isn't in the scene")
                         }
                     }
@@ -167,18 +167,10 @@ class PhysicsMembershipRandomTest {
     }
 
     @Test
-    fun aSceneThatChangedIsSimulatedLikeANewOne() = (0 until 12).forEach { check(it) }
+    fun aSceneThatChangedIsSimulatedLikeANewOneAndWhatIsNotInItIsLeftAlone() = (0 until 12).forEach(::check)
 
     @Test
-    fun whatIsNotInTheSceneIsLeftAlone() = (0 until 12).forEach { check(it, doJointsLeaveBodiesOutsideAlone = true) }
-
-    @Test
-    fun aSceneThatChangedIsSimulatedLikeANewOneForManySeeds() = checkManySeeds { check(it) }
-
-    @Test
-    fun whatIsNotInTheSceneIsLeftAloneForManySeeds() = checkManySeeds { check(it, doJointsLeaveBodiesOutsideAlone = true) }
-
-    private fun checkManySeeds(check: (Int) -> Unit) {
+    fun aSceneThatChangedIsSimulatedLikeANewOneAndWhatIsNotInItIsLeftAloneForManySeeds() {
         Assume.assumeTrue(System.getenv("KUBRIKO_STRESS") == "1")
         val firstSeed = Random.nextInt(1_000_000)
         println("Bodies come and go with the seeds from $firstSeed")
@@ -255,6 +247,25 @@ class PhysicsMembershipRandomTest {
             kubriko.tick()
 
             assertEquals(ball.position, rope.object1AttachmentPoint)
+        }
+    }
+
+    @Test
+    fun bothEndsOfAJointFollowBodiesThatAreMovedWhileTheWorldIsFrozen() = listOf(true, false).forEach { isMovedFirst ->
+        val scene = newPhysicsScene()
+        scene.real.use { kubriko ->
+            scene.physicsManager.simulationSpeed.value = 0f
+            val moved = circle(x = 60f)
+            val other = circle(x = 0f)
+            val (first, second) = if (isMovedFirst) moved to other else other to moved
+            val joint = JointToBody(first, second, 50f.sceneUnit, 20f, 0.5f, false, SceneOffset.Zero, SceneOffset.Zero)
+            kubriko.actorManager.add(Crate(moved), Crate(other), RopeActor(joint))
+            scene.awaitLists()
+
+            moved.position = SceneOffset(80f.sceneUnit, 0f.sceneUnit)
+            kubriko.tick()
+
+            assertEquals((80f - 50f) * 20f, joint.calculateTension().raw, "The moved body first: $isMovedFirst")
         }
     }
 

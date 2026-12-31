@@ -61,7 +61,7 @@ Forgetting this leaves rendering and collision detection out of sync.
 ## Simulation Parameters
 
 - `gravity: MutableStateFlow<SceneOffset>` — default `(0, 9.81)` scene units/s²; Y positive = downward
-- `simulationSpeed: MutableStateFlow<Float>` — pure time multiplier (scales the sub-step dt, not the sub-step count)
+- `simulationSpeed: MutableStateFlow<Float>` — pure time multiplier (scales the sub-step dt, not the sub-step count). At 0 the steps still run and clear the forces: actors go on updating, unlike in a pause, so one pushing on every frame would otherwise save up a blow for the moment the speed is raised
 - `penetrationCorrection: Float` (constructor-only, default 0.2) — fraction of overlap corrected per step; too high causes jitter
 
 Simulation pauses when `stateManager.isRunning` is false.
