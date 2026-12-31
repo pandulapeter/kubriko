@@ -39,5 +39,5 @@ public data class HistoryEntry(
     /**
      * About how many bytes the step keeps in memory ([WriteCommand.retainedBytes]), both ways.
      */
-    internal val retainedBytes: Long = revert.retainedBytes + reapply.retainedBytes
+    internal val retainedBytes: Long by lazy { revert.retainedBytes + reapply.retainedBytes }
 }

@@ -21,11 +21,21 @@ public data class CommandHistory(
     val nextRedoCommandName: String? get() = redoable.lastOrNull()?.commandName
 
     /**
-     * [this] with the steps made when what they touch had the content hashes [before] taken for made at [after].
+     * [this] with the steps made when what they touch had the content hashes [before] taken for made at [after]. The
+     * others are kept as they are, since a copy measures again what it holds.
      */
     internal fun withContentHashesChanged(before: Map<CommandTarget, Int?>, after: Map<CommandTarget, Int?>): CommandHistory {
-        fun Map<CommandTarget, Int>.changed() = mapValues { (target, hash) -> after[target]?.takeIf { hash == before[target] } ?: hash }
-        fun List<HistoryEntry>.changed() = map { it.copy(contentHashes = it.contentHashes.changed(), contentHashesBefore = it.contentHashesBefore.changed()) }
+        val changed = before.filter { (target, hash) -> hash != null && after[target].let { it != null && it != hash } }
+        if (changed.isEmpty()) return this
+        fun Map<CommandTarget, Int>.changed() = mapValues { (target, hash) -> after[target]?.takeIf { hash == changed[target] } ?: hash }
+        fun Map<CommandTarget, Int>.isChanged() = any { (target, hash) -> hash == changed[target] }
+        fun List<HistoryEntry>.changed() = map { entry ->
+            if (entry.contentHashes.isChanged() || entry.contentHashesBefore.isChanged()) {
+                entry.copy(contentHashes = entry.contentHashes.changed(), contentHashesBefore = entry.contentHashesBefore.changed())
+            } else {
+                entry
+            }
+        }
         return CommandHistory(undoable.changed(), redoable.changed())
     }
 }
