@@ -9,11 +9,15 @@
  */
 package com.pandulapeter.kubriko.testFixtures
 
+import kotlinx.coroutines.test.runTest
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Runs [block] with a default uncaught-exception handler that records every exception into the list passed to it,
- * then restores the previous handler.
+ * then restores the previous handler. What it recorded doesn't fail a later `runTest`, which reports every exception a
+ * coroutine left uncaught since the one before it, whichever test that was in. So [block] has to wait until the
+ * exceptions it expects are recorded. An exception it didn't record fails this function, or is suppressed by the failure
+ * of [block], if that failed itself.
  *
  * Do not use it inside `runTest`: `kotlinx-coroutines-test` captures coroutine exceptions before the default
  * handler sees them.
@@ -22,9 +26,20 @@ fun <T> recordingUncaughtExceptions(block: (recorded: List<Throwable>) -> T): T 
     val recorded = CopyOnWriteArrayList<Throwable>()
     val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
     Thread.setDefaultUncaughtExceptionHandler { _, throwable -> recorded.add(throwable) }
-    try {
-        return block(recorded)
-    } finally {
-        Thread.setDefaultUncaughtExceptionHandler(previousHandler)
+    val result = runCatching { block(recorded) }
+    Thread.setDefaultUncaughtExceptionHandler(previousHandler)
+    runCatching { discardFromCoroutinesTest(recorded) }.onFailure { leftover ->
+        result.exceptionOrNull()?.addSuppressed(leftover) ?: throw leftover
     }
+    return result.getOrThrow()
+}
+
+/**
+ * An empty `runTest` takes over everything `kotlinx-coroutines-test` has collected, and fails with it as suppressed
+ * exceptions. That failure is passed on if any of them is not among [expected].
+ */
+private fun discardFromCoroutinesTest(expected: List<Throwable>) = try {
+    runTest { }
+} catch (failure: IllegalStateException) {
+    if (failure.suppressed.any { collected -> expected.none { it === collected } }) throw failure else Unit
 }

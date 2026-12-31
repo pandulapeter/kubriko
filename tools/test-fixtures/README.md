@@ -23,6 +23,6 @@ apart from `RecordingMusicPlayer`.
 - `Blocker` - Holds the actor processor inside `onAdded` so several operations land in one batch.
 - `RecordingMusicPlayer` - A real `MusicManager` whose tracks are not heard, but recorded, and can be held while they load. Only for modules that depend on the audio playback plugin, which this one compiles against without passing it on; it reaches the plugin's internal player through reflection.
 - `countRetained` - Counts how many of a list of `WeakReference`s are still reachable, after giving the garbage collector several chances: for leaks over long sessions.
-- `recordingUncaughtExceptions` - Records uncaught exceptions while a block runs.
+- `recordingUncaughtExceptions` - Records uncaught exceptions while a block runs, and keeps those it recorded from failing the next `runTest` of the JVM. A block that expects one waits until it is recorded.
 - `measureAllocatedBytesPerRun` - Measures the calling thread's heap allocation per run of a block, after a JIT warm-up: the median of nine stretches' averages, so the JVM's own one-off allocations don't count.
 - `measureInterpretedAllocatedBytes` - Runs an `InterpretedAllocation` object's measurement in a JVM of its own that only interprets, so an allocation the JIT's escape analysis removes here, and Android's and the web's runtimes never do, still counts. `BareEngineTick` is the tick a plugin's or a game's is compared with.

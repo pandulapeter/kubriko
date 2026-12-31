@@ -17,6 +17,7 @@ import com.pandulapeter.kubriko.actor.traits.Group
 import com.pandulapeter.kubriko.actor.traits.Identifiable
 import com.pandulapeter.kubriko.actor.traits.Unique
 import com.pandulapeter.kubriko.testFixtures.applyAsOneBatch
+import com.pandulapeter.kubriko.testFixtures.awaitCondition
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
 import com.pandulapeter.kubriko.testFixtures.recordingUncaughtExceptions
 import org.junit.Assume
@@ -46,6 +47,7 @@ class ActorBatchModelTest {
     private class Journal {
         val events = ArrayList<String>()
         var scene: () -> List<Actor> = { emptyList() }
+        var hasFailure = false
 
         fun note(event: String, actor: TestActor) {
             events += "$event ${actor.id}"
@@ -62,7 +64,10 @@ class ActorBatchModelTest {
 
         private fun note(event: String) {
             journal.note(event, this)
-            if (throwsIn == event) throw IllegalStateException("$id was $event")
+            if (throwsIn == event) {
+                journal.hasFailure = true
+                throw IllegalStateException("$id was $event")
+            }
         }
 
         override fun toString() = id
@@ -249,7 +254,7 @@ class ActorBatchModelTest {
         }
     }
 
-    private fun check(seed: Int) = recordingUncaughtExceptions { _ ->
+    private fun check(seed: Int) = recordingUncaughtExceptions { recorded ->
         newManualKubriko().use { instance ->
             val random = Random(seed)
             val journal = Journal()
@@ -261,6 +266,7 @@ class ActorBatchModelTest {
 
             fun <T : Any> track(type: KClass<T>) = actorManager.actorsOfType(type).let { typed[type] = { it.value } }
             track(Marked::class)
+            var failedBatchCount = 0
             repeat(BATCH_COUNT) { index ->
                 if (random.nextInt(4) == 0) pool.changeAKey()
                 val batch = pool.batch()
@@ -282,11 +288,15 @@ class ActorBatchModelTest {
 
                 assertEquals(model.apply(batch), journal.events, "$name: what happened")
                 journal.events.clear()
+                if (journal.hasFailure) failedBatchCount++
+                journal.hasFailure = false
                 assertSameActors(model.scene, actorManager.allActors.value, "$name: the scene")
                 model.scene.filterIsInstance<NamedActor>().forEach { assertNotNull(it.name, "$name: the name of $it") }
                 assertSameActors(model.scene.filterIsInstance<Dynamic>(), actorManager.activeDynamicActors.value, "$name: what is updated")
                 typed.forEach { (type, actors) -> assertSameActors(model.scene.filter(type::isInstance), actors(), "$name: every ${type.simpleName}") }
             }
+            // Each such batch rethrows its first failure, on another thread.
+            awaitCondition { recorded.size == failedBatchCount }
             instance.dispose()
             assertEquals(model.scene.map { "disposed $it" }, journal.events.filter { "is in the scene" !in it }, "Seed $seed: what disposing did")
         }

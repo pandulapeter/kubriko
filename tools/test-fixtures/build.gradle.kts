@@ -23,6 +23,7 @@ kotlin {
             compileOnly(projects.plugins.audioPlayback)
             api(libs.kotlin.test)
             api(libs.kotlin.test.junit)
+            implementation(libs.kotlinx.coroutines.test)
         }
     }
 }
