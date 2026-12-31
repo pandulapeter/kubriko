@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.graphics.Color
@@ -29,6 +28,7 @@ import com.pandulapeter.kubriko.shared.ui.LocalInfoPanelVisibility
 import com.pandulapeter.kubriko.uiComponents.theme.KubrikoTheme
 import com.pandulapeter.kubrikoShowcase.implementation.ShowcaseEntry
 import com.pandulapeter.kubrikoShowcase.implementation.ShowcaseSession
+import com.pandulapeter.kubrikoShowcase.implementation.collectKubriko
 import com.pandulapeter.kubrikoShowcase.implementation.deeplink
 import com.pandulapeter.kubrikoShowcase.implementation.processDeeplink
 import com.pandulapeter.kubrikoShowcase.implementation.ui.ResourceLoader
@@ -111,7 +111,7 @@ fun KubrikoShowcase(
                                 showcaseSession.select(showcaseEntry)
                             }
                         },
-                        activeKubrikoInstance = activeStateHolder?.kubriko?.collectAsState(null)?.value,
+                        activeKubrikoInstance = activeStateHolder.collectKubriko(),
                         isInFullscreenMode = isInFullscreenMode,
                         onFullscreenModeToggled = onFullscreenModeToggled,
                         isInfoPanelVisible = showcaseSession.isInfoPanelVisible,

@@ -42,10 +42,12 @@ import kotlinx.coroutines.flow.onEach
 internal class DebugMenuManager(
     private val gameKubriko: Kubriko,
 ) : Manager(), Overlay, Unique {
-    private val gameActorManager by lazy { gameKubriko.get<ActorManager>() }
-    private val gameStateManager by lazy { gameKubriko.get<StateManager>() }
-    private val gameMetadataManager by lazy { gameKubriko.get<MetadataManager>() }
-    private val gameViewportManager by lazy { gameKubriko.get<ViewportManager>() }
+    // Not looked up lazily: the game may be disposed before the debug menu starts, and only its Managers can still be read then.
+    private val gameActorManager = gameKubriko.get<ActorManager>()
+    private val gameStateManager = gameKubriko.get<StateManager>()
+    private val gameMetadataManager = gameKubriko.get<MetadataManager>()
+    private val gameViewportManager = gameKubriko.get<ViewportManager>()
+    val gameTargetFrameRate get() = gameViewportManager.targetFrameRate
     private val bodyOverlayColor = Color.Cyan
     private val collisionMaskOverlayColor = Color.Magenta
     override val overlayDrawingOrder = Float.MIN_VALUE
@@ -55,7 +57,7 @@ internal class DebugMenuManager(
             it.removeAll()
             it.add(this)
         }
-        gameViewportManager.targetFrameRate.onEach(kubriko.get<ViewportManager>()::setTargetFrameRate).launchIn(scope)
+        gameTargetFrameRate.onEach(kubriko.get<ViewportManager>()::setTargetFrameRate).launchIn(scope)
         combine(
             snapshotFlow { gameMetadataManager.fps },
             combine(gameActorManager.allActors, gameActorManager.visibleActorsWithinViewport) { all, visible -> all to visible },

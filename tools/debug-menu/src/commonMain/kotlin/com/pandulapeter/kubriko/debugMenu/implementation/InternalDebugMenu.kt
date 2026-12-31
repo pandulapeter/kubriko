@@ -10,7 +10,6 @@
 package com.pandulapeter.kubriko.debugMenu.implementation
 
 import com.pandulapeter.kubriko.Kubriko
-import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.logger.Logger
 import com.pandulapeter.kubriko.manager.ViewportManager
 import com.pandulapeter.kubriko.persistence.PersistenceManager
@@ -80,12 +79,20 @@ internal object InternalDebugMenu {
     }
     private val debugMenuKubrikoRegistry = RefCountedRegistry<Kubriko, Kubriko>(
         create = { kubriko ->
-            Kubriko.newInstance(
-                ViewportManager.newInstance(
-                    initialTargetFrameRate = kubriko.get<ViewportManager>().targetFrameRate.value,
-                ),
-                DebugMenuManager(kubriko),
-            )
+            val debugMenuManager = try {
+                DebugMenuManager(kubriko)
+            } catch (_: IllegalStateException) {
+                // The game is already disposed, so there is nothing to show about it.
+                null
+            }
+            debugMenuManager?.let {
+                Kubriko.newInstance(
+                    ViewportManager.newInstance(
+                        initialTargetFrameRate = it.gameTargetFrameRate.value,
+                    ),
+                    it,
+                )
+            }
         },
         release = Kubriko::dispose,
     )

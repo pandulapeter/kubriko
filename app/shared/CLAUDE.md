@@ -71,6 +71,7 @@ Injected at build time via the `buildkonfig` plugin:
 - `implementation/ShowcaseEntryType.kt` — the menu categories (Games / Demos / Tests / Other) with their title and icon.
 - `implementation/ShowcaseDeeplink.kt` — entry ↔ deeplink mapping.
 - `implementation/ShowcaseEntryFeatures.kt` — which top bar buttons and panels an entry gets (debug menu, info button, logo).
+- `implementation/CollectKubriko.kt` — the instance handed to the debug menu: that of the selected entry's `StateHolder`, or `null`, never the previous entry's, which is disposed once it faded out (the screens and the `-noop` tests have none to replace it with).
 - `implementation/ui/ExampleScreen.kt` — per-entry `ExampleScreen` Composable and its disposal effect.
 - `implementation/ShowcaseSession.kt` — the process-scoped selection, `StateHolder` pool, scene editor connections, info panel visibility and welcome screen "more details" state.
 - `implementation/ui/ShowcaseStateHolders.kt` — `createShowcaseStateHolder`, the factory building each entry's `StateHolder`.

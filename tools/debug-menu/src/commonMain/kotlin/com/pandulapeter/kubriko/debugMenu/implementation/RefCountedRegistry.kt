@@ -19,10 +19,11 @@ import kotlinx.coroutines.flow.asStateFlow
  * Keeps one value per key alive for as long as at least one holder has acquired that key.
  *
  * The value is created on the first [acquire] of a key and released when the matching last [release] happens.
+ * A key [create] returns `null` for stays without a value, and is asked for again by its next [acquire].
  * Keys are compared with [equals]. Only used from the main thread (composition effects), so it does no locking.
  */
 internal class RefCountedRegistry<K : Any, V : Any>(
-    private val create: (K) -> V,
+    private val create: (K) -> V?,
     private val release: (V) -> Unit,
 ) {
     private val entries = mutableMapOf<K, Entry<V>>()
@@ -32,7 +33,7 @@ internal class RefCountedRegistry<K : Any, V : Any>(
     fun acquire(key: K) {
         val entry = entries[key]
         if (entry == null) {
-            val value = create(key)
+            val value = create(key) ?: return
             entries[key] = Entry(value, 1)
             _values.value = _values.value.putting(key, value)
         } else {
