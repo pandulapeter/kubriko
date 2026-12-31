@@ -124,9 +124,12 @@ class PhysicsMembershipRandomTest {
                     val delta = 1 + random.nextInt(if (random.nextBoolean()) 20 else 128)
                     val isPaused = random.nextInt(5) == 0
                     if (isPaused) instance.pause()
+                    val speed = listOf(0f, 0.1f, 1f, 1f, 1f, 3f).random(random)
+                    instance.physicsManager.simulationSpeed.value = speed
                     val reference = newPhysicsScene(copiedScene)
                     try {
                         reference.awaitLists()
+                        reference.physicsManager.simulationSpeed.value = speed
                         reference.uncoveredTimeInMilliseconds = instance.uncoveredTimeInMilliseconds
                         if (isPaused) reference.pause()
                         reference.real.tick(delta)
@@ -165,8 +168,17 @@ class PhysicsMembershipRandomTest {
             restitution = restitution,
             angularVelocity = angularVelocity,
             linearDampening = linearDampening,
-        )
+        ).also { copy ->
+            // Slow motion keeps speeds that are too low to count at a usual one, and what rounding took from the position and the rotation.
+            copy.onStepStarted(share = 0f)
+            copy.velocity = velocity
+            copy.angularVelocity = angularVelocity
+            copy.onStepStarted(share = stepScale)
+            roundedOffFields.forEach { it.setDouble(copy, it.getDouble(this)) }
+        }
     }
+
+    private val roundedOffFields = PhysicsBody::class.java.declaredFields.filter { it.name.startsWith("roundedOff") }.onEach { it.isAccessible = true }
 
     @Test
     fun aSceneThatChangedIsSimulatedLikeANewOneAndWhatIsNotInItIsLeftAlone() = (0 until 12).forEach(::check)

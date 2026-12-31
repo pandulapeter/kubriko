@@ -20,16 +20,17 @@ import org.junit.Assume
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 /**
  * Freezes one of two equal scenes of falling bodies on joints now and then, at a simulation speed of 0, and expects it to go on as the
- * other one, which never was. Pauses it too, which only delays what pushes its bodies meanwhile. None of the bodies touch, since contacts
- * are resolved while frozen too.
+ * other one, which never was. Pauses it too, which only delays what pushes its bodies meanwhile.
  * `KUBRIKO_STRESS=1` tries many more seeds; a failure message starts with the one that reproduces it.
  */
 class PhysicsFreezeRandomTest {
 
-    /** Bodies and joints that are the same for the same [seed]. The bodies are particles, which pass through each other. */
+    /** Bodies and joints that are the same for the same [seed]. Some of the bodies are particles, which pass through each other. */
     private class Playground(seed: Int) {
         private val random = Random(seed)
         val bodies = List(14) { index ->
@@ -38,7 +39,7 @@ class PhysicsFreezeRandomTest {
             } else {
                 BoxCollisionMask(initialPosition = place(), initialSize = SceneSize((10 + random.nextFloat() * 40).sceneUnit, (10 + random.nextFloat() * 40).sceneUnit))
             }
-            PhysicsBody(mask, density = if (index < 3) 0f else 1f, restitution = random.nextFloat(), linearDampening = if (index % 5 == 0) 0.01f else 0f).apply { isParticle = true }
+            PhysicsBody(mask, density = if (index < 3) 0f else 1f, restitution = random.nextFloat(), linearDampening = if (index % 5 == 0) 0.01f else 0f).apply { isParticle = index % 3 == 0 }
         }
         private val joints = List(8) {
             val first = random.nextInt(bodies.size)
@@ -72,21 +73,21 @@ class PhysicsFreezeRandomTest {
         val frozen = Playground(seed)
         steady.scene.real.use {
             frozen.scene.real.use {
-                val speed = listOf(0.25f, 1f, 2f).random(random)
-                listOf(steady, frozen).forEach { playground ->
-                    playground.scene.awaitLists()
-                    playground.scene.physicsManager.simulationSpeed.value = speed
-                }
+                val playgrounds = listOf(steady, frozen)
+                playgrounds.forEach { it.scene.awaitLists() }
+                var speed = 1f
                 var isNothingPending = true
                 repeat(150) { round ->
+                    if (random.nextInt(10) == 0) {
+                        speed = listOf(0.01f, 0.25f, 1f, 1.7f, 4f).random(random)
+                        playgrounds.forEach { it.scene.physicsManager.simulationSpeed.value = speed }
+                    }
                     if (isNothingPending && random.nextInt(6) == 0) {
                         val before = frozen.state
                         frozen.scene.physicsManager.simulationSpeed.value = 0f
-                        val frames = List(1 + random.nextInt(60)) { 1 + random.nextInt(40) }
-                        // Ends at the same part of a step as it began, and with a step, which uses up what was pushed.
-                        for (frame in frames + (32 - frames.sum() % 16)) {
+                        repeat(1 + random.nextInt(60)) {
                             frozen.push(random.nextInt())
-                            frozen.scene.real.tick(frame)
+                            frozen.scene.real.tick(1 + random.nextInt(40))
                         }
                         frozen.scene.physicsManager.simulationSpeed.value = speed
                         assertEquals(before, frozen.state, "Seed $seed, round $round: what freezing changed")
@@ -109,6 +110,44 @@ class PhysicsFreezeRandomTest {
                     assertEquals(steady.state, frozen.state, "Seed $seed, round $round, speed $speed")
                 }
             }
+        }
+    }
+
+    @Test
+    fun overlappingBodiesStayWhereTheyAreWhileFrozenAndArePushedApartAfterwards() {
+        val bodies = List(2) { index ->
+            PhysicsBody(CircleCollisionMask(initialPosition = SceneOffset((index * 10f).sceneUnit, 0f.sceneUnit), initialRadius = 10f.sceneUnit)).apply {
+                velocity = SceneOffset((5f - index * 10f).sceneUnit, 0f.sceneUnit)
+            }
+        }
+        val scene = newPhysicsScene(bodies.map { Crate(it) }, hasGravity = false)
+        scene.real.use {
+            scene.awaitLists()
+            scene.physicsManager.simulationSpeed.value = 0f
+            val before = bodies.map { it.state() }
+            scene.real.tick(count = 100)
+            assertEquals(before, bodies.map { it.state() })
+
+            scene.physicsManager.simulationSpeed.value = 1f
+            scene.real.tick(count = 100)
+            assertTrue(bodies[1].position.x - bodies[0].position.x > 19f.sceneUnit, "They are at ${bodies.map { it.position }}.")
+        }
+    }
+
+    @Test
+    fun aWorldWhoseSpeedIsEasedToZeroAndBackGoesOn() {
+        val playground = Playground(1)
+        playground.scene.real.use { kubriko ->
+            playground.scene.awaitLists()
+            repeat(1_200) {
+                playground.scene.physicsManager.simulationSpeed.value *= 0.9f
+                kubriko.tick()
+            }
+            playground.scene.physicsManager.simulationSpeed.value = 1f
+            val before = playground.state
+            kubriko.tick(count = 10)
+            assertTrue(playground.state.flatten().all { it.isFinite() }, "${playground.state}")
+            assertNotEquals(before, playground.state)
         }
     }
 

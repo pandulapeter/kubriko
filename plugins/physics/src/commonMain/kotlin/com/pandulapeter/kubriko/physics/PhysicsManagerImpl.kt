@@ -71,6 +71,10 @@ internal class PhysicsManagerImpl(
         // One snapshot for the whole tick: a body added meanwhile is neither stepped nor has its forces cleared before the next one.
         val bodies = rigidBodies.value
         val currentJoints = joints.value
+        if (abs(simulationSpeed.value) < MINIMUM_SPEED) {
+            freeze(bodies, currentJoints)
+            return
+        }
         // Fixed-timestep accumulator: the tick's real time is split into constant FIXED_TIME_STEP_IN_MILLISECONDS
         // sub-steps, each advancing simulationSpeed times that quantum, so integration stays stable at any frame rate.
         accumulatedTimeInMilliseconds += minOf(deltaTimeInMilliseconds, MAXIMUM_ACCUMULATED_DELTA_IN_MILLISECONDS)
@@ -94,6 +98,18 @@ internal class PhysicsManagerImpl(
         if (accumulatedTimeInMilliseconds >= FIXED_TIME_STEP_IN_MILLISECONDS) {
             accumulatedTimeInMilliseconds = 0
         }
+    }
+
+    /**
+     * What a tick does while no simulated time passes: nothing changes place or speed, but the masks and the joints follow the bodies that
+     * the game moves, and the forces are cleared, so that a push on every frame doesn't add up to a blow for when the time goes on.
+     */
+    private fun freeze(bodies: List<PhysicsBody>, joints: List<Joint>) {
+        syncCollisionMasksWithBodies(bodies)
+        for (i in joints.indices) {
+            joints[i].updateAttachmentPoints()
+        }
+        clearForcesAndTorques(bodies)
     }
 
     private fun clearForcesAndTorques(bodies: List<PhysicsBody>) {
@@ -124,10 +140,8 @@ internal class PhysicsManagerImpl(
         }
         arbiters.clear()
         val share = (dt / USUAL_STEP_DT).coerceIn(-1f, 1f)
-        if (share != 0f) {
-            for (i in bodies.indices) {
-                bodies[i].onStepStarted(share)
-            }
+        for (i in bodies.indices) {
+            bodies[i].onStepStarted(share)
         }
         // Integration moves the body, not its mask, so the mask is refreshed before every broad phase;
         // do not hoist this out of step(), or sub-steps would detect collisions at stale positions.
@@ -202,7 +216,7 @@ internal class PhysicsManagerImpl(
             bodies[i].isBeingStepped = true
         }
         for (i in joints.indices) {
-            if (share == 0f) joints[i].updateAttachmentPoints() else joints[i].applyTensionToSteppedBodies(share)
+            joints[i].applyTensionToSteppedBodies(share)
         }
         for (i in bodies.indices) {
             bodies[i].isBeingStepped = false
@@ -260,6 +274,9 @@ internal class PhysicsManagerImpl(
 
         /** The dt of a step at the default simulationSpeed, which a joint's constants are meant for. */
         const val USUAL_STEP_DT = FIXED_TIME_STEP_IN_MILLISECONDS / 100f
+
+        /** A simulationSpeed that a game eases to 0 goes on shrinking for long after it moves nothing, until 32 bits can't divide by it any more. */
+        const val MINIMUM_SPEED = 1e-6f
 
         /** Bounds the cost of a high simulationSpeed: above 4, the steps get longer instead of more. */
         const val MAXIMUM_STEPS_PER_TIME_STEP = 4

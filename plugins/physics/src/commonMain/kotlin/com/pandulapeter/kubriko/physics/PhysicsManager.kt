@@ -35,12 +35,14 @@ sealed class PhysicsManager(
     /**
      * The speed multiplier for the physics simulation.
      *
-     * 1.0 is normal speed, 0.5 is slow motion, 2.0 is fast-forward. Bodies and joints take the same path at any
-     * speed, but for what the length of the steps changes: these are shorter in slow motion, where stacked bodies overlap a little less, so
-     * that a stack is a little higher. A speed between 1 and 4 costs as many times the work as the next whole number, and a higher one no more
-     * than 4, at the price of accuracy. At 0 no simulated time passes: gravity, velocities, and joints
-     * move nothing, though bodies that touch still bounce off and are pushed out of each other. The forces applied meanwhile are cleared
-     * without having an effect, unlike those applied while the game is paused, which take effect after it.
+     * 1.0 is normal speed, 0.5 is slow motion, 2.0 is fast-forward. Bodies and joints take the same path at any speed, but for what the length
+     * of the steps changes: these are shorter in slow motion and at speeds between whole numbers, where stacked bodies overlap a little less,
+     * so that a stack is a little higher. A speed between 1 and 4 costs as many times the work as the next whole number, and a higher one no
+     * more than 4, at the price of accuracy.
+     *
+     * At 0 no simulated time passes: nothing changes place or velocity, and bodies that overlap are pushed out of each other once time goes
+     * on. The forces applied meanwhile are cleared without having an effect, unlike those applied while the game is paused, which take effect
+     * after it.
      */
     abstract val simulationSpeed: MutableStateFlow<Float>
 
