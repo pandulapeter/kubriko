@@ -57,10 +57,12 @@ import com.pandulapeter.kubrikoCreator.testing.uiTest
 import com.pandulapeter.kubrikoCreator.ui.LocalBeatPlaying
 import com.pandulapeter.kubrikoCreator.ui.LocalPlaceOpening
 import com.pandulapeter.kubrikoCreator.ui.LocalUsageFinder
+import com.pandulapeter.kubrikoCreator.ui.OddWindow
 import com.pandulapeter.kubrikoCreator.ui.PlaceOpening
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.ActorTypeHighlight
 import com.pandulapeter.kubrikoCreator.ui.actorTypes.EditedType
 import com.pandulapeter.kubrikoCreator.ui.components.PanelLayout
+import com.pandulapeter.kubrikoCreator.ui.resize
 import com.pandulapeter.kubrikoCreator.ui.theme.ThemeChoice
 import com.pandulapeter.kubrikoCreator.ui.withSelection
 import com.pandulapeter.kubrikoCreator.workspace.Reveal
@@ -252,6 +254,16 @@ class StoryOverviewTest {
         chooseInMenuOf("Listening", "Move down")
         chooseInMenuOf("Listening", "Delete the beat")
         assertEquals(listOf<Any?>(MoveEvent.Input("Chronicle", 1, 0), MoveEvent.Input("Chronicle", 1, 2), DeleteBeat.Input("Listening")), inputs)
+    }
+
+    @Test
+    fun aBeatsNameBeingTypedStaysWhenTheMapFoldsUnderTheOutline() = showingStory {
+        rowOf("Crossroads").performClick()
+        press(Key.F2)
+        onNode(hasSetTextAction() and isFocused()).performTextReplacement("Waiting")
+        resize(OddWindow(460, 700))
+        waitForIdle()
+        onNode(hasSetTextAction() and hasText("Waiting")).assertExists()
     }
 
     @Test

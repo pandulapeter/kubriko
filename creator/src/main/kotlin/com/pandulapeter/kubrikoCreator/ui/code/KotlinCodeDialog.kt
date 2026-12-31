@@ -38,6 +38,7 @@ import org.jetbrains.compose.resources.stringResource
  * Edits Kotlin that is part of a type rather than a file of its own, in the code editor. What is typed is saved as a file's is,
  * when it is asked for or left ([CodeEditorState]), so that nothing is generated from an unfinished line.
  *
+ * @param onCodeChange Saves the code, also once what it belongs to is gone, so what is typed has to be kept then as well.
  * @param hint What the code does, and what it can use.
  * @param names What the code can name, each put at the caret by clicking it.
  */
@@ -72,8 +73,8 @@ internal fun KotlinCodeDialog(
         maxWidth = 860.dp,
         onDismiss = close,
         text = {
-            // What the code belongs to may be gone by the time the dialog is, so only closing it saves.
-            CodeLeaving(state, title, savesWhenGone = false)
+            // Also when the dialog goes without being closed: what can't be saved then, as its Block is gone, is kept as a refused edit.
+            CodeLeaving(state, title)
             Column(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

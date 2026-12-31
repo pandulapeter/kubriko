@@ -98,7 +98,7 @@ class KotlinCodeDialogTest {
     }
 
     @Test
-    fun aBuildSavesWhatIsTypedButABlockThatIsGoneTakesItAlong() = uiTest(width = 760, height = 620) {
+    fun aBuildSavesWhatIsTypedAsDoesTheDialogWhenItGoesWithoutBeingClosed() = uiTest(width = 760, height = 620) {
         showingDialog()
         editor().performTextInput("a")
         waitForIdle()
@@ -108,6 +108,7 @@ class KotlinCodeDialogTest {
         waitForIdle()
         isThere = false
         waitForIdle()
-        assertEquals(1, saved.size)
+        assertEquals(2, saved.size)
+        assertTrue(saved.last().startsWith("ab"), saved.last())
     }
 }

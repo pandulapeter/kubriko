@@ -35,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.ui.components.PanelSplitter
 import com.pandulapeter.kubrikoCreator.ui.components.PanelWidths.Panel
 import com.pandulapeter.kubrikoCreator.ui.components.rememberPanelWidth
 import com.pandulapeter.kubrikoCreator.ui.components.sidePanel
+import com.pandulapeter.kubrikoCreator.ui.rememberMovable
 import com.pandulapeter.kubrikoCreator.workspace.Reveal
 import com.pandulapeter.kubrikoCreator.workspace.RevealedPlace
 
@@ -70,7 +71,7 @@ internal fun StoryOverview(
     val outlineState = remember { StoryOutlineState() }
     val places = LocalPlaceOpening.current
     val open = { row: StoryRow -> places.open(CommandTarget.BlockType(row.storyline.name, eventIndex = row.beat?.eventIndex)) }
-    val outline = @Composable { outlineModifier: Modifier ->
+    val outline = rememberMovable { outlineModifier ->
         StoryOutline(
             modifier = outlineModifier,
             state = outlineState,
@@ -82,7 +83,7 @@ internal fun StoryOverview(
             listState = state.outlineScroll,
         )
     }
-    val map = @Composable { mapModifier: Modifier ->
+    val map = rememberMovable { mapModifier ->
         BoxWithConstraints(mapModifier.background(MaterialTheme.colorScheme.surface)) {
             val detailsHeight = maxHeight / 2
             Column(Modifier.fillMaxSize()) {

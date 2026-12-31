@@ -44,7 +44,7 @@ The editor of Actor types and Manager types.
   anything, so it is parsed off the main thread, up to a length and a depth, once per text (`EditorClipboard`), and a
   paste of something that can't be read, or that a newer Kubriko Creator copied, says so.
 - It folds its details, and then its palette, into tabs beside the Events (`BlockTypeEditorColumns`) before the Blocks
-  lose their room, and Block parameters wrap.
+  lose their room, and Block parameters wrap. What folds shows the tab of the column worked in last.
 - An Event's own fields are the first item of its Blocks' list (`EventBlocks`), so however tall they are they scroll away
   from the Blocks, and what counts the list's items (drops, scrolling to a Block) leaves that one out.
 - An Event added to a child runs the parent's first if it takes the place of one (`AddEvent.Input.runsParentEvent`), and one
