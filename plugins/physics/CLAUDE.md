@@ -123,7 +123,7 @@ object : JointWrapper {
 
 Add the `JointWrapper` actor to the scene alongside the bodies it connects.
 A body that isn't in the scene holds its end where it is but gets no impulse (`isBeingStepped`): it isn't moved, so it would gather
-speed on every step and be flung away once added.
+speed on every step and be flung away once added. Tension doesn't scale with the step's dt, so none is applied at a simulation speed of 0.
 
 ## Explosions
 

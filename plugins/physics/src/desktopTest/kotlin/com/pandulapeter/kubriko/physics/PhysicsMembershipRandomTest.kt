@@ -212,6 +212,41 @@ class PhysicsMembershipRandomTest {
     }
 
     @Test
+    fun aRopeDoesNotGatherSpeedWhileTheWorldIsFrozen() {
+        val instance = newPhysicsScene(hasGravity = false)
+        instance.real.use { kubriko ->
+            instance.physicsManager.simulationSpeed.value = 0f
+            val ball = Crate(PhysicsBody(CircleCollisionMask(initialPosition = SceneOffset(60f.sceneUnit, 0f.sceneUnit), initialRadius = 10f.sceneUnit)))
+            kubriko.actorManager.add(ball, RopeActor(JointToPoint(ball.physicsBody, SceneOffset.Zero, 50f.sceneUnit, 2_000f, 0.0001f, false, SceneOffset.Zero)))
+            instance.awaitLists()
+            val speeds = List(3) {
+                kubriko.tick(count = 60)
+                ball.physicsBody.velocity.x.raw
+            }
+            instance.physicsManager.simulationSpeed.value = 1f
+            kubriko.tick()
+            assertEquals(listOf(0f, 0f, 0f), speeds, "Speeds after each second at simulation speed 0; one tick after going on it is at ${ball.physicsBody.position}")
+        }
+    }
+
+    @Test
+    fun aRopesEndFollowsABodyThatIsMovedWhileTheWorldIsFrozen() {
+        val scene = newPhysicsScene()
+        scene.real.use { kubriko ->
+            scene.physicsManager.simulationSpeed.value = 0f
+            val ball = circle(x = 60f)
+            val rope = JointToPoint(ball, SceneOffset.Zero, 50f.sceneUnit, 20f, 0.5f, false, SceneOffset.Zero)
+            kubriko.actorManager.add(Crate(ball), RopeActor(rope))
+            scene.awaitLists()
+
+            ball.position = SceneOffset(80f.sceneUnit, 0f.sceneUnit)
+            kubriko.tick()
+
+            assertEquals(ball.position, rope.object1AttachmentPoint)
+        }
+    }
+
+    @Test
     fun aForceSetBeforeABodyIsAddedIsApplied() {
         val instance = newPhysicsScene(hasGravity = false)
         instance.real.use { kubriko ->

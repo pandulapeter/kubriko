@@ -139,7 +139,7 @@ internal class PhysicsManagerImpl(
 
     private fun semiImplicit(bodies: List<PhysicsBody>, joints: List<Joint>, dt: Float) {
         applyForces(bodies, dt)
-        applyTensions(bodies, joints)
+        applyTensions(bodies, joints, dt)
         for (i in arbiters.indices) {
             arbiters[i].solve()
         }
@@ -170,13 +170,16 @@ internal class PhysicsManagerImpl(
         }
     }
 
-    private fun applyTensions(bodies: List<PhysicsBody>, joints: List<Joint>) {
+    /**
+     * A joint's impulse doesn't depend on [dt], so at a simulation speed of 0, where nothing moves to ease the tension, there must be none.
+     */
+    private fun applyTensions(bodies: List<PhysicsBody>, joints: List<Joint>, dt: Float) {
         if (joints.isEmpty()) return
         for (i in bodies.indices) {
             bodies[i].isBeingStepped = true
         }
         for (i in joints.indices) {
-            joints[i].applyTensionToSteppedBodies()
+            if (dt == 0f) joints[i].updateAttachmentPoints() else joints[i].applyTensionToSteppedBodies()
         }
         for (i in bodies.indices) {
             bodies[i].isBeingStepped = false
