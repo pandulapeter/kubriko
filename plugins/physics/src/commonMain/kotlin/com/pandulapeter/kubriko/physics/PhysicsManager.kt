@@ -43,6 +43,9 @@ sealed class PhysicsManager(
      * with a restitution of 0.4, for example, sink by 100 units altogether at 1, 2, 3, and 4, but by 48 at 0.5, 53 at 1.1, and 73 at 1.5. So a
      * stack rises or sinks when the speed changes, and as soon as it is above a whole number.
      *
+     * A negative speed plays the motion backwards, as well as the steps allow. It also gives back what dampening took, faster and faster, so it
+     * is only meant for a short while if anything is dampened.
+     *
      * At 0 no simulated time passes: nothing changes place or velocity, and bodies that overlap are pushed out of each other once time goes
      * on. The forces applied meanwhile are cleared without having an effect, unlike those applied while the game is paused, which take effect
      * after it.

@@ -60,6 +60,13 @@ class PhysicsStackSpeedTest {
             assertEquals(expected, restAt(speed).sinksBy, 2f, "At a speed of $speed")
         }
 
+    /** Longer steps have it sink deeper, but every box stays above the floor. */
+    @Test
+    fun aStackStandsAtSpeedsAboveFour() = listOf(5f, 6f, 8f, 12f).forEach { speed ->
+        val sinksBy = restAt(speed).sinksBy
+        assertTrue(sinksBy in 0f..300f, "At a speed of $speed it sinks by $sinksBy.")
+    }
+
     @Test
     fun aSpeedThatIsEasedToAWholeNumberIsAsGoodAsIt() = (1..3).forEach { target ->
         val exact = restAt(target.toFloat())

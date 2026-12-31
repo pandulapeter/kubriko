@@ -17,6 +17,7 @@ import com.pandulapeter.kubriko.physics.joints.JointToBody
 import com.pandulapeter.kubriko.physics.joints.JointToPoint
 import com.pandulapeter.kubriko.types.SceneOffset
 import org.junit.Assume
+import kotlin.math.abs
 import kotlin.math.round
 import kotlin.math.sqrt
 import kotlin.math.tanh
@@ -34,11 +35,11 @@ import kotlin.test.assertTrue
 class PhysicsSpeedRandomTest {
 
     /** Bodies on joints that are the same for the same [seed], but start lower by [nudge]. They are particles, which pass through each other. */
-    private class Machine(seed: Int, nudge: Float = 0f) {
+    private class Machine(seed: Int, nudge: Float = 0f, isDampened: Boolean = true) {
         private val random = Random(seed)
         private val kind = Kind.entries.random(random)
         private val spring = 5 + random.nextFloat() * 55
-        private val dampening = random.nextFloat() * 20
+        private val dampening = random.nextFloat() * if (isDampened) 20 else 0
         private val canGoSlack = random.nextBoolean()
         val bodies = List(if (kind == Kind.CHAIN || kind == Kind.ROPE) 2 + random.nextInt(5) else 1) { index ->
             newBody(x = 60f * (index + 1), y = random.nextFloat() * 10 + nudge).apply {
@@ -61,7 +62,7 @@ class PhysicsSpeedRandomTest {
             List(checkpointCount) { checkpoint ->
                 val speed = speedOf(checkpoint)
                 scene.physicsManager.simulationSpeed.value = speed
-                repeat(round(CHECKPOINT_IN_STEPS / speed).toInt()) {
+                repeat(round(CHECKPOINT_IN_STEPS / abs(speed)).toInt()) {
                     // Weak enough not to turn by more than a radian in a step in the end, which no length of steps could follow.
                     if (kind == Kind.MOTOR) bodies.first().torque = 5_000f.sceneUnit
                     kubriko.tick()
@@ -75,27 +76,29 @@ class PhysicsSpeedRandomTest {
 
     private enum class Kind { PENDULUM, ROPE, CHAIN, MOTOR }
 
-    private fun check(seed: Int) {
-        val exact = Machine(seed).path { 0.02f }
-        val machine = Machine(seed)
-        val usualError = farthest(exact, machine.path { 1f })
+    /** Plays forwards or, with a [direction] of -1, backwards: without dampening there, which would give a machine more and more energy. */
+    private fun check(seed: Int, direction: Int = 1) {
+        val isDampened = direction > 0
+        val exact = Machine(seed, isDampened = isDampened).path { 0.02f * direction }
+        val machine = Machine(seed, isDampened = isDampened)
+        val usualError = farthest(exact, machine.path { 1f * direction })
         val random = Random(seed)
         // Steps that get longer or shorter in the middle of a swing give it some energy or take some, in proportion to their length, so these are short.
         val changingSpeeds = List(4) { SPEEDS.random(random) / 20 }
-        val errors = SPEEDS.associate { speed -> "$speed" to farthest(exact, Machine(seed).path { speed }) } +
-            ("changing" to farthest(exact, Machine(seed).path { changingSpeeds[it * changingSpeeds.size / CHECKPOINT_COUNT] }))
-        println("Seed $seed, $machine: $usualError at 1, $errors")
+        val errors = SPEEDS.associate { speed -> "$speed" to farthest(exact, Machine(seed, isDampened = isDampened).path { speed * direction }) } +
+            ("changing" to farthest(exact, Machine(seed, isDampened = isDampened).path { changingSpeeds[it * changingSpeeds.size / CHECKPOINT_COUNT] * direction }))
+        println("Seed $seed, direction $direction, $machine: $usualError at 1, $errors")
         // The error at 1 may be small by chance, so it is worked out from those at the lower speeds as well.
         val expectedError = maxOf(usualError, errors.getValue("0.5") * 2, errors.getValue("0.25") * 4)
         val limit = expectedError * 3f + 2f
         val farthestSpeed = errors.maxBy { it.value }
         if (farthestSpeed.value > limit) {
             // Now and then a machine is on the edge of two paths, a rope that just goes slack or not, and the least error makes it take the other one.
-            val nudgedError = listOf(-1f, -0.5f, 0.5f, 1f).maxOf { nudge -> farthest(exact, Machine(seed, nudge).path { 0.02f }) }
+            val nudgedError = listOf(-1f, -0.5f, 0.5f, 1f).maxOf { nudge -> farthest(exact, Machine(seed, nudge, isDampened).path { 0.02f * direction }) }
             println("Seed $seed is over the limit of $limit, and a nudge moves it by $nudgedError")
             assertTrue(
                 farthestSpeed.value <= nudgedError * 2f,
-                "Seed $seed, $machine, at a speed of ${farthestSpeed.key}: ${farthestSpeed.value} from the exact path, $expectedError expected at 1, and $nudgedError if nudged",
+                "Seed $seed, direction $direction, $machine, at a speed of ${farthestSpeed.key}: ${farthestSpeed.value} from the exact path, $expectedError expected at 1, and $nudgedError if nudged",
             )
         }
     }
@@ -104,27 +107,30 @@ class PhysicsSpeedRandomTest {
         first.zip(second).maxOf { (one, other) -> one.zip(other).maxOf { (a, b) -> (a - b).length().raw } }
 
     @Test
-    fun jointsTakeTheSamePathAtAnySpeed() = (0 until 16).forEach(::check)
+    fun jointsTakeTheSamePathAtAnySpeed() = (0 until 16).forEach { check(it) }
+
+    @Test
+    fun jointsTakeTheSamePathBackwardsAtAnySpeed() = (0 until 16).forEach { check(it, direction = -1) }
 
     @Test
     fun jointsTakeTheSamePathAtAnySpeedForManySeeds() {
         Assume.assumeTrue(System.getenv("KUBRIKO_STRESS") == "1")
         val firstSeed = Random.nextInt(1_000_000)
         println("Joints are played with the seeds from $firstSeed")
-        repeat(200) { check(firstSeed + it) }
+        repeat(200) { check(firstSeed + it, direction = if (it % 4 == 0) -1 else 1) }
     }
 
     @Test
     fun jointsTakeTheSamePathAThousandTimesSlower() = (0 until 4).forEach { seed ->
-        val usual = Machine(seed).path(checkpointCount = 12) { 1f }
-        val exact = Machine(seed).path(checkpointCount = 12) { 0.02f }
-        val slow = farthest(exact, Machine(seed).path(checkpointCount = 12) { 0.001f })
+        val usual = Machine(seed).path(checkpointCount = 4) { 1f }
+        val exact = Machine(seed).path(checkpointCount = 4) { 0.02f }
+        val slow = farthest(exact, Machine(seed).path(checkpointCount = 4) { 0.001f })
         assertTrue(slow <= farthest(exact, usual) + 0.5f, "Seed $seed: $slow from the exact path, and ${farthest(exact, usual)} at 1")
     }
 
     /** What a rope does to a weight that falls into it, compared to what the laws of physics say rather than to another speed. */
     @Test
-    fun aWeightThatFallsIntoARopeIsHeldAsWellAtAnySpeed() = listOf(1f, 4f, 0.1f, 0.01f, 0.001f).forEach { speed ->
+    fun aWeightThatFallsIntoARopeIsHeldAsWellAtAnySpeed() = listOf(1f, 3f, 4f, 0.1f, 0.01f, 0.001f).forEach { speed ->
         val body = newBody(x = 0f, y = 50f)
         val spring = 20f
         val scene = newPhysicsScene(listOf(Crate(body), RopeActor(JointToPoint(body, SceneOffset.Zero, 50f.sceneUnit, spring, 0f, true, SceneOffset.Zero))))
@@ -174,6 +180,38 @@ class PhysicsSpeedRandomTest {
     fun twoAndFourTimesTheSpeedAreTheSameToTheLastBit() = (0 until 8).forEach { seed ->
         val usual = Machine(seed).path { 1f }
         listOf(2f, 4f).forEach { speed -> assertEquals(usual, Machine(seed).path { speed }, "Seed $seed, at a speed of $speed") }
+    }
+
+    /** The steps get longer there, so the paths differ, but what holds together at 1 has to go on doing so. */
+    @Test
+    fun jointsHoldAtSpeedsAboveFour() = (0 until 24).forEach { seed ->
+        fun reach(speed: Float) = Machine(seed).path(checkpointCount = 150) { speed }.maxOf { places -> places.maxOf { it.length().raw } }
+        val usualReach = reach(1f)
+        val reaches = listOf(5f, 6f, 8f, 12f).associateWith(::reach)
+        println("Seed $seed, ${Machine(seed)} reaches $usualReach at 1, $reaches")
+        // Gravity pulls for longer in a step while a joint gives as much as in a usual one, so it stretches by as many times more.
+        reaches.forEach { (speed, reach) -> assertTrue(reach <= usualReach * speed / 2, "Seed $seed, ${Machine(seed)}: $reach at a speed of $speed, and $usualReach at 1") }
+    }
+
+    /** A drag that takes more than the velocity in a step would turn the body around, faster than before. */
+    @Test
+    fun aDragOnlySlowsABodyDownAtAnySpeed() = listOf(0.1f, 1f, 3f, 5f, 8f, 100f).forEach { speed ->
+        listOf(1f, 30f, 3_000f).forEach { velocity ->
+            val body = newBody(x = 0f, y = 0f).apply {
+                linearDampening = 100f
+                this.velocity = offset(velocity, 0f)
+            }
+            val scene = newPhysicsScene(listOf(Crate(body)), hasGravity = false)
+            scene.real.use { kubriko ->
+                scene.awaitLists()
+                scene.physicsManager.simulationSpeed.value = speed
+                repeat(300) {
+                    val before = body.velocity.x.raw
+                    kubriko.tick()
+                    assertTrue(body.velocity.x.raw in 0f..before, "At a speed of $speed, a velocity of $before becomes ${body.velocity.x}.")
+                }
+            }
+        }
     }
 
     @Test
@@ -282,9 +320,9 @@ class PhysicsSpeedRandomTest {
 
     private companion object {
         /** Those that a checkpoint is a whole number of ticks at. */
-        val SPEEDS = listOf(0.05f, 0.1f, 0.25f, 0.5f, 0.8f, 2f, 4f)
-        const val CHECKPOINT_IN_STEPS = 4
-        const val CHECKPOINT_COUNT = 40
+        val SPEEDS = listOf(0.05f, 0.1f, 0.25f, 0.5f, 0.8f, 1.5f, 2f, 3f, 4f)
+        const val CHECKPOINT_IN_STEPS = 12
+        const val CHECKPOINT_COUNT = 14
 
         fun offset(x: Float, y: Float) = SceneOffset(x.sceneUnit, y.sceneUnit)
 

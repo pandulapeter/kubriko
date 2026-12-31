@@ -234,6 +234,13 @@ internal class PhysicsManagerImpl(
         if (velocityMagnitude == SceneUnit.Zero) {
             return
         }
+        // The part of the velocity that the drag takes in this step. Above a half, as much is left as at a half: a step too long for how strong
+        // the drag is would otherwise turn the body around, faster and faster until its velocity isn't a number any more.
+        val lostPart = velocityMagnitude.raw * body.linearDampening * body.invMass * dt
+        if (lostPart > 0.5f) {
+            body.velocity = body.velocity.scalar(0.25f / lostPart)
+            return
+        }
         val dragForceMagnitude = velocityMagnitude * velocityMagnitude * body.linearDampening
         // Inlined normalization reusing the already computed magnitude instead of normalized(),
         // which would calculate the same square root a second time.
