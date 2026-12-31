@@ -47,6 +47,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class, EditorMutation::class)
 class ProjectOrderTest {
     private val root = testDirectory()
+    private lateinit var store: BlockTypeStore
 
     private fun write(path: String, text: String) = File(root, path).apply { parentFile.mkdirs() }.writeText(text)
 
@@ -77,7 +78,7 @@ class ProjectOrderTest {
         onBuild: () -> Unit = {},
     ): WorkspaceController {
         val ownWrites = OwnWrites()
-        val store = checkNotNull(BlockTypeStore.open(root, ownWrites))
+        store = checkNotNull(BlockTypeStore.open(root, ownWrites))
         val before = ProjectWatcher.snapshot(root, store.generatedPath, ownWrites.generation)
         val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
         return workspaceController(
@@ -123,6 +124,7 @@ class ProjectOrderTest {
         val changes = git("status", "--porcelain")
         assertFalse(File(root, "$GENERATED/Coin.kt").exists(), "The code of a type that is deleted came back. Shown: ${controller.typeNames}, git status:\n$changes")
         assertEquals(listOf("Wall"), controller.typeNames)
+        assertTrue(store.isGeneratedCodeAsLeft(), "Every build would generate the code again.")
     }
 
     @Test

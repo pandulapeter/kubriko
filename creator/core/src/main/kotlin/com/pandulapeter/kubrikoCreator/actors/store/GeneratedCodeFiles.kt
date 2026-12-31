@@ -101,8 +101,9 @@ internal class GeneratedCodeFiles(
                     removed += path
                 }
             }
-            forget(file.nameWithoutExtension)
         }
+        (generatedTexts.keys + _changedByHand.keys).filter { it !in typeNames && it !in GeneratedNames.ALL }.forEach(::forget)
+        kept.entries.removeAll { (name, stamp) -> fileOf(name).stamp != stamp }
         leftoversChangedByHand = keptChangedByHand
         return removed.sorted()
     }
@@ -114,12 +115,13 @@ internal class GeneratedCodeFiles(
     private fun generatedFiles() = directory.listFiles().orEmpty().filter { it.isFile && it.extension == "kt" }
 
     /**
-     * Whether every generated file this store knows, those changed by hand included, is still as it last found it.
+     * Whether every generated file this store knows, those changed by hand and those [kept] included, is still as it last
+     * found it.
      */
     fun areAsLeft() = generatedTexts.all { (name, known) ->
         val file = fileOf(name)
         known.length == file.length() && known.lastModified == file.lastModified()
-    } && _changedByHand.all { (name, stamp) -> fileOf(name).stamp == stamp }
+    } && (_changedByHand.entries + kept.entries).all { (name, stamp) -> fileOf(name).stamp == stamp }
 
     /**
      * Whether there is a generated file this store neither wrote nor [kept] as it is, such as that of a deleted type someone

@@ -389,6 +389,38 @@ class BlockTypeStoreTest {
     }
 
     @Test
+    fun theGeneratedCodeOfATypeRemovedOutsideWithItIsForgotten() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        listOf("Wall", "Door").forEach { store.save(ActorTypeDefinition(name = it)) }
+        store.saveAndRegenerate(ball)
+        File(generated, "Door.kt").appendText("// mine\n")
+        store.regenerateAll()
+        listOf("Wall", "Door").forEach { name -> listOf(File(root, ".kubriko/actors/$name.json"), File(generated, "$name.kt")).forEach { assertTrue(it.delete()) } }
+        store.regenerateAll()
+        assertTrue(store.isGeneratedCodeAsLeft(), "It would be generated again before every build.")
+    }
+
+    @Test
+    fun aSupportFileKeptOnlyForALeftoverIsDeletedOnceThatIs() {
+        optIn()
+        val store = BlockTypeStore.open(root)!!
+        store.save(ActorTypeDefinition(name = "Wall"))
+        store.saveAndRegenerate(playing)
+        val audio = File(generated, "GeneratedAudio.kt")
+        val wall = File(generated, "Wall.kt").apply { appendText("// Uses GeneratedAudio.\n") }
+        store.delete("Wall")
+        store.saveAndRegenerate(ball)
+        assertTrue(audio.isFile && wall.isFile)
+        assertTrue(store.isGeneratedCodeAsLeft())
+        assertTrue(wall.delete())
+        assertFalse(store.isGeneratedCodeAsLeft())
+        store.regenerateAll()
+        assertFalse(audio.exists())
+        assertTrue(store.isGeneratedCodeAsLeft())
+    }
+
+    @Test
     fun generatedCodeNamedLikeATypesButForItsCapitalsIsAsLeft() {
         optIn()
         val store = BlockTypeStore.open(root)!!
