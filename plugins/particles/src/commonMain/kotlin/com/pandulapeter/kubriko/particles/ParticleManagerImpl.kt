@@ -12,10 +12,10 @@ package com.pandulapeter.kubriko.particles
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.manager.actorsOfType
+import com.pandulapeter.kubriko.particles.implementation.ActiveEmitters
 import com.pandulapeter.kubriko.particles.implementation.ParticleBatch
 import com.pandulapeter.kubriko.particles.implementation.ParticlePool
 import com.pandulapeter.kubriko.particles.implementation.recycle
-import kotlinx.collections.immutable.ImmutableList
 import kotlin.reflect.KClass
 
 internal class ParticleManagerImpl(
@@ -27,24 +27,10 @@ internal class ParticleManagerImpl(
     private val actorManager by manager<ActorManager>()
     private val stateManager by manager<StateManager>()
 
-    /**
-     * Mutable holder keyed by emitter: storing Float values directly in the map would box a fresh
-     * Float on every per-frame accumulator write.
-     */
-    private class EmissionAccumulator {
-        var value = 0f
-    }
-
-    private val emissionAccumulators = mutableMapOf<ParticleEmitter<*>, EmissionAccumulator>()
     private val particleEmitters by autoInitializingLazy {
         actorManager.actorsOfType<ParticleEmitter<*>>()
     }
-    /**
-     * The published emitters as the tick walks them: walking the persistent list would allocate an iterator on every
-     * tick, while this copy, refilled only when the list changes, is indexed in O(1).
-     */
-    private val emittersMirror = ArrayList<ParticleEmitter<*>>()
-    private var lastMirroredEmitters: ImmutableList<ParticleEmitter<*>>? = null
+    private val activeEmitters = ActiveEmitters()
     private val pools = mutableMapOf<KClass<out ParticleEmitter.ParticleState>, ParticlePool>()
 
     /**
@@ -92,15 +78,9 @@ internal class ParticleManagerImpl(
         for (i in batches.indices) {
             batches[i].beginFrame(deltaTimeInMilliseconds)
         }
-        val publishedEmitters = particleEmitters.value
-        if (publishedEmitters !== lastMirroredEmitters) {
-            lastMirroredEmitters = publishedEmitters
-            emittersMirror.clear()
-            emittersMirror.addAll(publishedEmitters)
-        }
-        val currentEmitters = emittersMirror
-        for (emitterIndex in currentEmitters.indices) {
-            val emitter = currentEmitters[emitterIndex]
+        activeEmitters.follow(particleEmitters.value)
+        for (emitterIndex in 0 until activeEmitters.size) {
+            val emitter = activeEmitters[emitterIndex]
             val mode = emitter.particleEmissionMode
             val spawnCount = when (mode) {
                 is ParticleEmitter.Mode.Burst -> {
@@ -108,13 +88,10 @@ internal class ParticleManagerImpl(
                     mode.emissionsPerBurst
                 }
 
-                is ParticleEmitter.Mode.Continuous -> {
-                    val accumulator = emissionAccumulators.getOrPut(emitter) { EmissionAccumulator() }
-                    val rawAmount = (mode.getEmissionsPerMillisecond() * deltaTimeInMilliseconds) + accumulator.value
-                    val count = rawAmount.toInt()
-                    accumulator.value = rawAmount - count
-                    count
-                }
+                is ParticleEmitter.Mode.Continuous -> activeEmitters.takeWholeParticles(
+                    index = emitterIndex,
+                    amount = mode.getEmissionsPerMillisecond() * deltaTimeInMilliseconds,
+                )
 
                 ParticleEmitter.Mode.Inactive -> 0
             }
@@ -146,14 +123,6 @@ internal class ParticleManagerImpl(
                     }
                 }
                 batchFor(state.drawingOrder).addParticle(state)
-            }
-        }
-        if (emissionAccumulators.size > currentEmitters.size) {
-            val iterator = emissionAccumulators.iterator()
-            while (iterator.hasNext()) {
-                if (!currentEmitters.contains(iterator.next().key)) {
-                    iterator.remove()
-                }
             }
         }
         for (i in batches.indices) {

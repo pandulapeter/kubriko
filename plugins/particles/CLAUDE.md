@@ -15,6 +15,7 @@ Object-pooled particle system. Emitters spawn short-lived particles backed by re
 
 - `src/commonMain/.../ParticleManagerImpl.kt` — owns the pools keyed by `KClass<ParticleState>`, emits and ages particles, and owns the batches
 - `src/commonMain/.../ParticleEmitter.kt` — trait interface implemented by emitter Actors; also defines `ParticleState` and `Mode`
+- `src/commonMain/.../implementation/ActiveEmitters.kt` — the emitters of the scene, each with the fraction of a particle it carries over
 - `src/commonMain/.../implementation/ParticlePool.kt` — the finished states of one exact class, kept for reuse
 - `src/commonMain/.../implementation/ParticleBatch.kt` — internal `Visible` actor that draws every live particle of one `drawingOrder`
 
@@ -32,7 +33,7 @@ Zero allocations at steady state (`ContinuousEmissionAllocationTest`): `Particle
 
 ## Emission Modes
 
-- **Continuous**: asks its `EmissionRate` (a `fun interface` returning a primitive, so the rate isn't boxed) every tick; accumulator carries fractional particles across frames — e.g. 2.5 particles/frame emits 2 one frame, 3 the next. Stored per-emitter in `emissionAccumulators`. The per-tick batch is **sub-frame staggered**: each particle is pre-aged (one `state.update(preAge)` call before it is added) by the slice of the tick interval it should already have lived — evenly spaced over `[0, delta)`, oldest first. Without this, at low frame rates the whole batch spawns on one instant at the emitter origin and renders as an expanding shell per tick (concentric rings); staggering scatters it along its trajectory into a continuous stream. The pre-age scales with `delta`, so it is negligible at 60 FPS. If a particle's lifetime fully fits inside its catch-up window (`state.update` returns false), it is recycled instead of added.
+- **Continuous**: asks its `EmissionRate` (a `fun interface` returning a primitive, so the rate isn't boxed) every tick; accumulator carries fractional particles across frames — e.g. 2.5 particles/frame emits 2 one frame, 3 the next. Kept per emitter by `ActiveEmitters`, by identity, since an emitter that is a data class changes its `hashCode` while it is in the scene. The per-tick batch is **sub-frame staggered**: each particle is pre-aged (one `state.update(preAge)` call before it is added) by the slice of the tick interval it should already have lived — evenly spaced over `[0, delta)`, oldest first. Without this, at low frame rates the whole batch spawns on one instant at the emitter origin and renders as an expanding shell per tick (concentric rings); staggering scatters it along its trajectory into a continuous stream. The pre-age scales with `delta`, so it is negligible at 60 FPS. If a particle's lifetime fully fits inside its catch-up window (`state.update` returns false), it is recycled instead of added.
 - **Burst**: fires once on the same tick the mode is set, then auto-resets `particleEmissionMode = Inactive`. **Never staggered** — a burst is a single instant by definition.
 
 Emission is gated on `stateManager.isRunning` — particles pause when the game is paused. `onUpdate`
