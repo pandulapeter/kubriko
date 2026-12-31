@@ -9,6 +9,7 @@
  */
 package com.pandulapeter.kubriko.physics
 
+import com.pandulapeter.kubriko.helpers.extensions.rad
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
 import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.physics.joints.Joint
@@ -18,6 +19,7 @@ import com.pandulapeter.kubriko.testFixtures.ManualKubriko
 import com.pandulapeter.kubriko.testFixtures.awaitProcessed
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
 import com.pandulapeter.kubriko.types.SceneOffset
+import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -167,6 +169,25 @@ class PhysicsManagerTest {
         kubriko.tickUntil { right.physicsBody.position.x.raw - left.physicsBody.position.x.raw < 150f }
 
         assertEquals(0f, left.physicsBody.position.x.raw + right.physicsBody.position.x.raw, 1e-2f)
+    }
+
+    @Test
+    fun aJointToAPointIsDampenedAsOneToABodyThatStandsThere() {
+        val random = Random(1)
+        fun randomOffset() = offset(random.nextFloat() * 100f - 50f, random.nextFloat() * 100f - 50f)
+        repeat(100) { round ->
+            val point = randomOffset()
+            val attachment = randomOffset()
+            val body = TestBall(position = randomOffset()).physicsBody.apply {
+                rotation = (random.nextFloat() * 6f).rad
+                velocity = randomOffset()
+                angularVelocity = (random.nextFloat() * 4f - 2f).sceneUnit
+            }
+            val toPoint = JointToPoint(body, point, 50f.sceneUnit, JOINT_CONSTANT, JOINT_DAMPENING, false, attachment)
+            val toBody = JointToBody(body, TestBall(position = point).physicsBody, 50f.sceneUnit, JOINT_CONSTANT, JOINT_DAMPENING, false, attachment, SceneOffset.Zero)
+
+            assertEquals(toBody.rateOfChangeOfExtension().raw, toPoint.rateOfChangeOfExtension().raw, 1e-2f, "Round $round")
+        }
     }
 
     @Test

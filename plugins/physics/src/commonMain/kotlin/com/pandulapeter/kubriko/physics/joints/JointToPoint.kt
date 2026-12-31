@@ -65,6 +65,6 @@ class JointToPoint(
     }
 
     override fun rateOfChangeOfExtension() = -physicsBody.velocity
-        .minus(object1AttachmentPoint.minus(physicsBody.position).cross(physicsBody.angularVelocity.raw))
+        .plus(object1AttachmentPoint.minus(physicsBody.position).cross(physicsBody.angularVelocity.raw))
         .dot((pointAttachedTo - object1AttachmentPoint).normalized())
 }
