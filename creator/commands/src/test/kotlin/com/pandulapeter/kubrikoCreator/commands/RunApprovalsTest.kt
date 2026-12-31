@@ -14,6 +14,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.commands.code.RenameFile
 import com.pandulapeter.kubrikoCreator.commands.game.StartGame
 import com.pandulapeter.kubrikoCreator.commands.project.Build
 import com.pandulapeter.kubrikoCreator.commands.project.Play
@@ -290,6 +291,14 @@ class RunApprovalsTest {
             executor.execute(Invocation(SetAppearance, SetAppearance.Input("PADDLE", width = 20f)))
             executor.context.blockTypes!!.awaitWrites()
         }
+        assertFalse(executor.runApprovals.needsApproval.value)
+    }
+
+    @Test
+    fun codeTheUserRenamedOnlyInCapitalsIsNotAskedAbout() = runTest {
+        val executor = executor()
+        executor.turn { executor.execute(Invocation(RenameFile, RenameFile.Input("src/Game.kt", "src/GAME.kt"))) }
+        assertTrue("GAME.kt" in code.parentFile.list().orEmpty())
         assertFalse(executor.runApprovals.needsApproval.value)
     }
 

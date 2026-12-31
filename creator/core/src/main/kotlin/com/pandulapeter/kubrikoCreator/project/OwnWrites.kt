@@ -109,20 +109,26 @@ public class OwnWrites {
     /**
      * Runs [edit], blocking, which changes some of [files] in place, and notes those it changed (also when it fails
      * halfway) for [writers], with what it found in them ([noteFound]). Unlike the files given to [record], [ProjectWatcher]
-     * still reports these, for the files Creator reads again only because the watcher says so (the build's).
+     * still reports these, for the files Creator reads again only because the watcher says so (the build's). One renamed only
+     * in capitals counts as changed under both its names.
      */
     public fun <T> editing(files: Collection<File>, writers: Set<String> = currentWriters(), edit: () -> T): T {
-        files.forEach(::noteFound)
-        val before = files.associateWith(FileStamp::of)
+        files.filter(::isNamedSo).forEach(::noteFound)
+        val before = files.map { it to stampByNameOf(it) }
         try {
             return edit()
         } finally {
-            before.forEach { (file, stamp) ->
-                val current = FileStamp.of(file)
-                if (current != stamp) attribute(file.absoluteFile, current, writers)
-            }
+            before.forEach { (file, stamp) -> if (stampByNameOf(file) != stamp) attribute(file.absoluteFile, FileStamp.of(file), writers) }
         }
     }
+
+    /**
+     * The stamp of [file], missing too where only a file of the same name in other capitals is there, which macOS and Windows
+     * take for it.
+     */
+    private fun stampByNameOf(file: File) = if (isNamedSo(file)) FileStamp.of(file) else FileStamp.MISSING
+
+    private fun isNamedSo(file: File) = file.absoluteFile.parentFile?.list()?.contains(file.name) != false
 
     /**
      * Notes what [file] holds unless Creator left it so, called right before Creator changes, moves, or deletes it: what

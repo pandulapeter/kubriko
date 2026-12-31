@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypes
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.DeleteActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.SetAppearance
+import com.pandulapeter.kubrikoCreator.commands.code.RenameFile
 import com.pandulapeter.kubrikoCreator.commands.customEvents.CreateCustomEvent
 import com.pandulapeter.kubrikoCreator.commands.scenes.MoveActor
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
@@ -628,6 +629,20 @@ class TurnUndoTest {
         executor.turns.undo("conversation", revision)
         assertEquals(setOf("Ball.json", "BAT.json"), File(root, ".kubriko/actors").list()?.toSet())
         assertEquals(setOf("BAT", "Ball"), executor.context.blockTypes!!.types.value.map { it.name }.toSet())
+        assertNull(executor.widthOf("Ball"))
+    }
+
+    @Test
+    fun aFileTheUserRenamedOnlyInCapitalsDuringTheTurnStaysRenamed() = runTest {
+        val executor = executor()
+        File(root, "lists/first.txt").apply { parentFile.mkdirs() }.writeText("1")
+        val revision = executor.changeLog.revision
+        executor.turns.begin("conversation", revision)
+        executor.setWidth("Ball", 20, assistant)
+        executor.execute(Invocation(RenameFile, RenameFile.Input("lists/first.txt", "lists/First.txt")))
+        executor.turns.end("conversation", revision)
+        executor.turns.undo("conversation", revision)
+        assertEquals(listOf("First.txt"), File(root, "lists").list()?.toList())
         assertNull(executor.widthOf("Ball"))
     }
 
