@@ -65,9 +65,9 @@ class TriangleBatch {
     var textureTileMode = TileMode.Repeated
 
     /**
-     * How [texture] is filtered. [FilterQuality.None] samples the nearest texel, as pixel art wants;
-     * [FilterQuality.Low] interpolates between texels; [FilterQuality.Medium] (the default) and [FilterQuality.High]
-     * also sample mipmaps, so a texture shown smaller than its size averages out instead of shimmering.
+     * How [texture] is filtered: [FilterQuality.None] samples the nearest texel, [FilterQuality.Low] interpolates, and
+     * [FilterQuality.Medium] (the default) and [FilterQuality.High] also sample mipmaps, so a texture shown small does
+     * not shimmer. Android and software rendering have none, and treat both as Low: draw a smaller texture there.
      */
     var textureFilterQuality = FilterQuality.Medium
 

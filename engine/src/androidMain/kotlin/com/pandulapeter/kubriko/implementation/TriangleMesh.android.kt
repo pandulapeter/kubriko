@@ -34,10 +34,9 @@ private val replaceTrianglePaint = Paint().apply {
 }
 
 /**
- * Mipmapped sampling is what lets a pattern average itself away as the camera pulls back instead of aliasing
- * into a shimmer, and the anisotropy is what asks for it: a BitmapShader built any other way samples at
- * SkMipmapMode.kNone whatever the bitmap says about mipmaps, so bilinear is all it ever gets. It is also the
- * right filter for a plane seen at a grazing angle, which a square filter kernel has to blur or alias through.
+ * The right filter for a plane seen at a grazing angle, which a square filter kernel has to blur or alias through. It
+ * brings no mipmaps: a BitmapShader samples only those its image already has, and a Bitmap's image has none, whatever
+ * `setHasMipMap` says.
  */
 private const val MAX_ANISOTROPY = 4
 

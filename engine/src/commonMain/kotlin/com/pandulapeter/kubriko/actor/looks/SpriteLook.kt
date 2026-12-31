@@ -35,7 +35,8 @@ import androidx.compose.ui.unit.IntSize
  * @param tint The color the texture is multiplied by. White, the default, leaves it unchanged.
  * @param filterQuality How the texture is filtered: [FilterQuality.None] for crisp pixel art, [FilterQuality.Low] (the
  *   default, as for `drawImage`) to interpolate, [FilterQuality.Medium] or higher to also average it out when drawn
- *   much smaller than its size.
+ *   much smaller than its size, except on Android and in software rendering. A level of the sprites plugin's
+ *   `TextureMipChain` as the [texture] is averaged out everywhere.
  */
 class SpriteLook(
     texture: ImageBitmap?,
