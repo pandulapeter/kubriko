@@ -31,6 +31,7 @@ internal class ShowcaseSession(
     private val _selectedEntry = mutableStateOf<ShowcaseEntry?>(null)
     val selectedEntry: State<ShowcaseEntry?> = _selectedEntry
     private val stateHolders = mutableMapOf<ShowcaseEntry, StateHolder>()
+    private val shownScreenCounts = mutableMapOf<ShowcaseEntry, Int>()
     private val sceneEditorConnections = mutableMapOf<ShowcaseEntry, SceneEditorConnection>()
 
     /** Whether the examples show their info panel, toggled by the top bar's info button. */
@@ -51,6 +52,7 @@ internal class ShowcaseSession(
         previousEntry?.let { stateHolders[it]?.setMusicWanted(false) }
         stateHolder?.setMusicWanted(true)
         _selectedEntry.value = entry
+        previousEntry?.let(::releaseUnlessUsed)
     }
 
     fun toggleInfoPanelVisibility() {
@@ -70,8 +72,19 @@ internal class ShowcaseSession(
      */
     fun sceneEditorConnectionFor(entry: ShowcaseEntry): SceneEditorConnection = sceneEditorConnections.getOrPut(entry, ::SceneEditorConnection)
 
-    /** Disposes the [StateHolder] of [entry], if it has one, so the next [holderFor] creates a new one. */
-    fun release(entry: ShowcaseEntry) {
-        stateHolders.remove(entry)?.dispose()
+    /** Has to be called when a screen of [entry] enters the composition, and [onScreenHidden] when it leaves. */
+    fun onScreenShown(entry: ShowcaseEntry) {
+        shownScreenCounts[entry] = (shownScreenCounts[entry] ?: 0) + 1
+    }
+
+    fun onScreenHidden(entry: ShowcaseEntry) {
+        val remainingCount = (shownScreenCounts.remove(entry) ?: 0) - 1
+        if (remainingCount > 0) shownScreenCounts[entry] = remainingCount
+        releaseUnlessUsed(entry)
+    }
+
+    /** Disposes the [StateHolder] of [entry] once it is neither selected nor on screen, so the next [holderFor] creates a new one. */
+    private fun releaseUnlessUsed(entry: ShowcaseEntry) {
+        if (!isSelected(entry) && entry !in shownScreenCounts) stateHolders.remove(entry)?.dispose()
     }
 }

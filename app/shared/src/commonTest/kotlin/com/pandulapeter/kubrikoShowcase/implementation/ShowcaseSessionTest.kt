@@ -41,26 +41,26 @@ class ShowcaseSessionTest {
     }
 
     @Test
-    fun holderForReturnsTheSameInstanceUntilReleased() {
+    fun holderForReturnsTheSameInstanceUntilItsScreenIsHidden() {
         val first = session.holderFor(ShowcaseEntry.WALLBREAKER)
         assertSame(first, session.holderFor(ShowcaseEntry.WALLBREAKER))
-        session.release(ShowcaseEntry.WALLBREAKER)
+        session.onScreenHidden(ShowcaseEntry.WALLBREAKER)
         assertNotSame(first, session.holderFor(ShowcaseEntry.WALLBREAKER))
     }
 
     @Test
-    fun releaseDisposesExactlyThatEntrysHolder() {
+    fun hidingAScreenDisposesExactlyThatEntrysHolder() {
         val released = session.holderFor(ShowcaseEntry.WALLBREAKER) as FakeStateHolder
         val kept = session.holderFor(ShowcaseEntry.PHYSICS) as FakeStateHolder
-        session.release(ShowcaseEntry.WALLBREAKER)
+        session.onScreenHidden(ShowcaseEntry.WALLBREAKER)
         assertEquals(1, released.disposeCount)
         assertEquals(0, kept.disposeCount)
         assertSame(kept, session.holderFor(ShowcaseEntry.PHYSICS))
     }
 
     @Test
-    fun releasingAnEntryWithoutAHolderDoesNothing() {
-        session.release(ShowcaseEntry.WALLBREAKER)
+    fun hidingAScreenWithoutAHolderDoesNothing() {
+        session.onScreenHidden(ShowcaseEntry.WALLBREAKER)
         assertTrue(createdStateHolders.isEmpty())
     }
 
@@ -78,11 +78,21 @@ class ShowcaseSessionTest {
     }
 
     @Test
+    fun anEntryShownTwiceIsKeptUntilBothScreensAreHidden() {
+        val holder = session.holderFor(ShowcaseEntry.WALLBREAKER) as FakeStateHolder
+        repeat(2) { session.onScreenShown(ShowcaseEntry.WALLBREAKER) }
+        session.onScreenHidden(ShowcaseEntry.WALLBREAKER)
+        assertEquals(0, holder.disposeCount)
+        session.onScreenHidden(ShowcaseEntry.WALLBREAKER)
+        assertEquals(1, holder.disposeCount)
+    }
+
+    @Test
     fun sceneEditorConnectionOutlivesTheReleasedHolder() {
         val connection = session.sceneEditorConnectionFor(ShowcaseEntry.PHYSICS)
         connection.toggle()
         session.holderFor(ShowcaseEntry.PHYSICS)
-        session.release(ShowcaseEntry.PHYSICS)
+        session.onScreenHidden(ShowcaseEntry.PHYSICS)
         session.holderFor(ShowcaseEntry.PHYSICS)
         assertEquals(listOf(connection, connection), handedConnections)
         assertSame(connection, session.sceneEditorConnectionFor(ShowcaseEntry.PHYSICS))

@@ -144,11 +144,8 @@ internal fun ShowcaseEntry.ExampleScreen(
             windowInsets = windowInsets,
         )
     }
-    DisposableEffect(type) {
-        onDispose {
-            if (!session.isSelected(this@ExampleScreen)) {
-                session.release(this@ExampleScreen)
-            }
-        }
+    DisposableEffect(session, this) {
+        session.onScreenShown(this@ExampleScreen)
+        onDispose { session.onScreenHidden(this@ExampleScreen) }
     }
 }

@@ -31,13 +31,13 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Selects, leaves, and selects entries again at random moments, also while they are still fading out.
+ * Selects, leaves, and selects entries again at random moments, also before their screen is composed, and while it is still fading out.
  * A failure message starts with the seed that reproduces it.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ShowcaseEntryHoppingTest {
 
-    private class FakeStateHolder(val instance: Kubriko?) : StateHolder {
+    private class FakeStateHolder(val entry: ShowcaseEntry, val instance: Kubriko?) : StateHolder {
         override val kubriko: Flow<Kubriko?> = if (instance == null) emptyFlow() else flowOf(instance)
         var isMusicWanted = true
             private set
@@ -90,7 +90,7 @@ class ShowcaseEntryHoppingTest {
     }
 
     @Test
-    fun onlyTheSelectedEntryIsHandedOnAndHeard() = runTest {
+    fun onlyTheSelectedEntryIsHandedOnAndHeardAndOnlyWhatIsUsedIsKept() = runTest {
         repeat(SEED_COUNT) { seed -> hopBetweenEntries(seed) }
     }
 
@@ -98,26 +98,29 @@ class ShowcaseEntryHoppingTest {
         val random = Random(seed)
         val stateHolders = mutableListOf<FakeStateHolder>()
         val session = ShowcaseSession { entry, _ ->
-            FakeStateHolder(if (entry in entriesWithoutKubriko) null else Kubriko.newInstance()).also(stateHolders::add)
+            FakeStateHolder(entry, if (entry in entriesWithoutKubriko) null else Kubriko.newInstance()).also(stateHolders::add)
         }
         val activeKubriko = ActiveKubriko(this, session)
-        val fadingEntries = mutableSetOf<ShowcaseEntry>()
+        val shownEntries = mutableSetOf<ShowcaseEntry>()
 
         repeat(STEP_COUNT) { step ->
             val message = "Seed $seed, step $step"
-            if (random.nextInt(3) == 0) {
-                fadingEntries.randomOrNull(random)?.let { entry ->
-                    fadingEntries -= entry
-                    session.release(entry)
+            when (random.nextInt(4)) {
+                0 -> session.selectedEntry.value?.let { if (shownEntries.add(it)) session.onScreenShown(it) }
+                1 -> shownEntries.filterNot(session::isSelected).randomOrNull(random)?.let {
+                    shownEntries -= it
+                    session.onScreenHidden(it)
                 }
-            } else {
-                session.selectedEntry.value?.let(fadingEntries::add)
-                val entry = selectableEntries.random(random)
-                session.select(entry)
-                fadingEntries -= setOfNotNull(entry)
+                else -> session.select(selectableEntries.random(random))
             }
             val selectedStateHolder = session.selectedEntry.value?.let(session::holderFor) as FakeStateHolder?
-            stateHolders.filterNot { it.isDisposed }.forEach { stateHolder ->
+            val keptStateHolders = stateHolders.filterNot { it.isDisposed }
+            assertEquals(
+                expected = (shownEntries + setOfNotNull(session.selectedEntry.value)).sorted(),
+                actual = keptStateHolders.map { it.entry }.sorted(),
+                message = "$message: the entries kept",
+            )
+            keptStateHolders.forEach { stateHolder ->
                 assertEquals(stateHolder === selectedStateHolder, stateHolder.isMusicWanted, "$message: the music")
             }
 
@@ -131,7 +134,9 @@ class ShowcaseEntryHoppingTest {
         }
 
         activeKubriko.dispose()
-        ShowcaseEntry.entries.forEach(session::release)
+        session.select(null)
+        shownEntries.forEach(session::onScreenHidden)
+        assertTrue(stateHolders.all { it.isDisposed }, "Seed $seed: an entry is still kept")
     }
 
     private companion object {
