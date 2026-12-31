@@ -140,6 +140,20 @@ class GamepadInputManagerTest {
     }
 
     @Test
+    fun aRateWithShorterTicksAmongTheSlowOnesIsPolledInBetweenToo() = withGamepads { kubriko, _, handler, _ ->
+        val polls = AtomicInteger()
+        handler.connect(0)
+        handler.onPoll = { polls.incrementAndGet() }
+        SwingUtilities.invokeAndWait {
+            kubriko.tick(deltaTimeInMilliseconds = 50)
+            kubriko.tick(deltaTimeInMilliseconds = 33)
+        }
+
+        val pollsOfTicks = polls.get()
+        awaitCondition { polls.get() > pollsOfTicks + 1 }
+    }
+
+    @Test
     fun buttonsTappedWhileTheGameIsUnfocusedAreNotReportedOnceItIsBack() = withGamepads { kubriko, manager, handler, actor ->
         val gamepad = handler.connect(0)
         val virtualGamepad = manager.connectVirtualGamepad(1)

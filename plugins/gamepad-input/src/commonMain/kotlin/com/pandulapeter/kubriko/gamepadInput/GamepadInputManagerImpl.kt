@@ -79,6 +79,7 @@ internal class GamepadInputManagerImpl(
 
     /** Whether a button could be pressed and let go of between two ticks, and with it between two polls. */
     private val isTickingSlowly = MutableStateFlow(false)
+    private var ticksSinceSlowOne = TICKS_UNTIL_NOT_SLOW
     private var pollsSinceTick = 0
     private val focusNavigator = GamepadFocusNavigator(gamepads, this)
     /** Scratch storage for applyDeadZone(), which has to return two values without allocating. */
@@ -200,7 +201,12 @@ internal class GamepadInputManagerImpl(
         }
         _connectedGamepadCount.value = connectedCount
         pollsSinceTick = 0
-        isTickingSlowly.value = connectedCount > 0 && deltaTimeInMilliseconds > SLOW_TICK_IN_MILLISECONDS
+        if (deltaTimeInMilliseconds > SLOW_TICK_IN_MILLISECONDS) {
+            ticksSinceSlowOne = 0
+        } else if (ticksSinceSlowOne < TICKS_UNTIL_NOT_SLOW) {
+            ticksSinceSlowOne++
+        }
+        isTickingSlowly.value = connectedCount > 0 && ticksSinceSlowOne < TICKS_UNTIL_NOT_SLOW
         hasFocusNavigationInput.value = isFocusNavigationEnabled && connectedCount > 0 && (focusNavigator.isAnyFocusDirectionHeld() ||
                 focusNavigator.isAnyGamepadPressing(GamepadButton.SOUTH) || focusNavigator.isAnyGamepadPressing(GamepadButton.EAST))
     }
@@ -381,6 +387,9 @@ internal class GamepadInputManagerImpl(
     private companion object {
         /** Ticks no further apart than this see every tap: the shortest ones of a finger take longer. */
         const val SLOW_TICK_IN_MILLISECONDS = 40
+
+        /** A rate the display's frames don't divide into evenly has shorter ticks among the slow ones. */
+        const val TICKS_UNTIL_NOT_SLOW = 30
         const val POLLING_INTERVAL_IN_MILLISECONDS = 16L
         const val MAXIMUM_POLLS_BETWEEN_TICKS = 200
     }
