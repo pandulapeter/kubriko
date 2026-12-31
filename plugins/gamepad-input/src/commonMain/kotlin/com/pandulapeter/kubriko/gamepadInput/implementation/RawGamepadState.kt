@@ -31,7 +31,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 @OptIn(ExperimentalAtomicApi::class)
 internal class RawGamepadState(
     private val triggerThreshold: Float = GamepadInputManager.DEFAULT_TRIGGER_THRESHOLD,
-    private val isListening: () -> Boolean = { true },
+    val isListening: () -> Boolean = { true },
 ) {
     var isConnected = false
     var name: String? = null

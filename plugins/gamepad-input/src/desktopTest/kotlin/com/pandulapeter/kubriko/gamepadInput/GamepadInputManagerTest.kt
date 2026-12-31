@@ -16,10 +16,15 @@ import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.testFixtures.ManualKubriko
 import com.pandulapeter.kubriko.testFixtures.awaitCondition
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Runnable
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import javax.swing.SwingUtilities
 import kotlin.concurrent.thread
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -214,6 +219,31 @@ class GamepadInputManagerTest {
         assertEquals(emptyList(), actor.events)
     }
 
+    /** As on iOS, whose gamepads are only polled on the main thread, for a game that ticks on another one. */
+    @Test
+    fun aButtonLetGoOfWhileUnfocusedIsNotReportedBeforeTheFirstPollOnceTheFocusIsBack() = withGamepads { kubriko, _, handler, actor ->
+        val requestedPolls = LinkedBlockingQueue<Runnable>()
+        handler.isPollableHere = false
+        handler.pollingDispatcher = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = requestedPolls.put(block)
+        }
+        val gamepad = handler.connect(0)
+        handler.onPoll = { gamepad.setButton(GamepadButton.SOUTH, true) }
+        kubriko.tick()
+        requestedPolls.take().run()
+        kubriko.tick()
+        assertEquals(listOf("connected 0", "pressed 0 SOUTH"), actor.events)
+
+        kubriko.setFocused(false)
+        repeat(3) { SwingUtilities.invokeAndWait {} }
+        kubriko.tick()
+        handler.onPoll = { gamepad.setButton(GamepadButton.SOUTH, false) }
+        kubriko.setFocused(true)
+        kubriko.tick(count = 2)
+
+        assertEquals(listOf("connected 0", "pressed 0 SOUTH", "released 0 SOUTH"), actor.events)
+    }
+
     @Test
     fun connectionChangesAreReportedAndCounted() = withGamepads { kubriko, manager, handler, actor ->
         handler.connect(0)
@@ -327,6 +357,12 @@ class GamepadInputManagerTest {
 
     private class FakeGamepadEventHandler : GamepadEventHandler {
         lateinit var gamepads: Array<RawGamepadState>
+
+        @Volatile
+        override var pollingDispatcher: CoroutineDispatcher = Dispatchers.Default
+
+        @Volatile
+        override var isPollableHere = true
 
         fun connect(index: Int) = gamepads[index].also { it.isConnected = true }
 

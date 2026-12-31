@@ -48,7 +48,8 @@ It polls as Jamepad drops SDL's button events and a `GCController`'s handlers an
 and skips a poll while another is running (`isPolling`). A browser and iOS only update the values on the main thread, without a
 history: a tap during a long tick on that thread is lost there.
 
-Each backend is read on one thread only, whichever one the game ticks on. The desktop's tick waits for it (`JamepadRuntime`),
+Each backend is read on one thread only, whichever one the game ticks on. The desktop's tick asks for a poll (`JamepadRuntime`)
+and waits for it for a millisecond at most, or not at all with no gamepad connected, then taking what the previous one found,
 while iOS leaves a tick on another thread than the main one to the polls in between, which then come every 16 ms (`isPollableHere`).
 
 Slots are sticky in every backend: a controller keeps the index it was first given until it disconnects.
@@ -64,8 +65,8 @@ path set on a device that only has one of the two.
 
 Android only reports changes, so nothing tells it what was let go of while the game was in the background. The handler's
 `onFocusLost` therefore clears the raw state and those arrays, the pads staying connected. The manager calls it from
-`StateManager.isFocused`, not from `onUpdate`, which the viewport's tick source doesn't call while unfocused. The other
-platforms read the current values on every poll and have nothing to clear.
+`StateManager.isFocused`, not from `onUpdate`, which the viewport's tick source doesn't call while unfocused. It then releases
+every platform's raw inputs, since the first tick with the focus back may come before a poll.
 
 ## Focus Navigation
 

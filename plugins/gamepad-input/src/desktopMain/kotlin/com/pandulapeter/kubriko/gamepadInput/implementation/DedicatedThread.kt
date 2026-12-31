@@ -12,56 +12,81 @@ package com.pandulapeter.kubriko.gamepadInput.implementation
 import java.util.concurrent.locks.LockSupport
 import kotlin.concurrent.thread
 
-/**
- * Runs what it is given on one thread of its own, whichever one asks, which waits until it is done. Allocates nothing, so that
- * it can be asked on every tick. The thread starts with the first task and lasts as long as the process.
- */
+/** Runs its tasks on one thread of its own, one after the other. It starts with the first one and lasts as long as the process. */
 internal class DedicatedThread(private val name: String) {
 
     private var worker: Thread? = null
-    private var caller: Thread? = null
-    private var failure: Throwable? = null
+    private val requestedTasks = ArrayDeque<Task>()
 
-    /** Written last, by both sides, so that the other one sees the rest. */
-    @Volatile
-    private var task: Runnable? = null
-
-    /** Throws what [task] throws. Must not be called from a task. */
-    @Synchronized
-    fun runAndWait(task: Runnable) {
-        val worker = worker ?: thread(isDaemon = true, name = name, block = ::runTasks).also { worker = it }
-        caller = Thread.currentThread()
-        this.task = task
-        LockSupport.unpark(worker)
-        var wasInterrupted = false
-        while (this.task != null) {
-            LockSupport.park(this)
-            // An interrupted thread can't be parked, and the task can't be left half done.
-            if (Thread.interrupted()) wasInterrupted = true
-        }
-        caller = null
-        if (wasInterrupted) Thread.currentThread().interrupt()
-        failure?.let {
-            failure = null
-            throw it
-        }
+    /** Returns once [action] has run, and throws what it throws. Must not be called from a task. */
+    fun runAndWait(action: Runnable) = Task(action).run {
+        request()
+        await(Long.MAX_VALUE)
+        throwFailure()
     }
 
     private fun runTasks() {
         while (true) {
-            val task = task
-            if (task == null) {
-                LockSupport.park(this)
-                continue
+            val task = synchronized(requestedTasks) { requestedTasks.removeFirstOrNull() }
+            if (task == null) LockSupport.park(this) else task.runAction()
+        }
+    }
+
+    /** Runs [action] whenever requested. Meant to be kept, as neither [request] nor [await] allocates. */
+    inner class Task(private val action: Runnable) {
+
+        @Volatile
+        private var isPending = false
+
+        @Volatile
+        private var waiter: Thread? = null
+
+        @Volatile
+        private var failure: Throwable? = null
+
+        /** Has the task run soon, unless it is still to finish an earlier run. Only one thread may do so at a time. */
+        fun request() {
+            if (isPending) return
+            isPending = true
+            val worker = synchronized(requestedTasks) {
+                requestedTasks.addLast(this)
+                worker ?: thread(isDaemon = true, name = name, block = ::runTasks).also { worker = it }
             }
+            LockSupport.unpark(worker)
+        }
+
+        /** Returns once the requested run has finished, or after [timeoutInNanoseconds]. */
+        fun await(timeoutInNanoseconds: Long) {
+            val startTime = System.nanoTime()
+            var wasInterrupted = false
+            waiter = Thread.currentThread()
+            while (isPending) {
+                val remainingTime = timeoutInNanoseconds - (System.nanoTime() - startTime)
+                if (remainingTime <= 0) break
+                LockSupport.parkNanos(this, remainingTime)
+                // An interrupted thread can't be parked.
+                if (Thread.interrupted()) wasInterrupted = true
+            }
+            waiter = null
+            if (wasInterrupted) Thread.currentThread().interrupt()
+        }
+
+        /** Throws what the latest run threw, once. */
+        fun throwFailure() {
+            failure?.let {
+                failure = null
+                throw it
+            }
+        }
+
+        internal fun runAction() {
             try {
-                task.run()
+                action.run()
             } catch (throwable: Throwable) {
                 failure = throwable
             }
-            val caller = caller
-            this.task = null
-            LockSupport.unpark(caller)
+            isPending = false
+            LockSupport.unpark(waiter)
         }
     }
 }

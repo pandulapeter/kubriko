@@ -9,64 +9,96 @@
  */
 package com.pandulapeter.kubriko.gamepadInput.implementation
 
-import com.studiohartman.jamepad.Configuration
-import com.studiohartman.jamepad.ControllerIndex
-import com.studiohartman.jamepad.ControllerManager
+import com.pandulapeter.kubriko.gamepadInput.implementation.FakeControllerManager.Call
+import com.pandulapeter.kubriko.testFixtures.awaitCondition
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class JamepadEventHandlerTest {
 
-    /** Stands in for SDL, with no gamepad connected. */
-    private class FakeControllerManager : ControllerManager(Configuration().apply { loadNativeLibrary = false }) {
-        val callingThreads: MutableSet<Thread> = ConcurrentHashMap.newKeySet()
-        val calls = mutableListOf<String>()
-
-        // Its constructor asks SDL for the gamepad, and without one it is disconnected.
-        private val disconnectedController = Class.forName("sun.misc.Unsafe").run {
-            val unsafe = getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null)
-            getMethod("allocateInstance", Class::class.java).invoke(unsafe, ControllerIndex::class.java) as ControllerIndex
-        }
-
-        private fun onCalled(call: String) {
-            callingThreads += Thread.currentThread()
-            calls += call
-        }
-
-        override fun initSDLGamepad() = onCalled("init")
-
-        override fun quitSDLGamepad() = onCalled("quit")
-
-        override fun update(): Boolean {
-            onCalled("update")
-            return false
-        }
-
-        override fun getControllerIndex(index: Int): ControllerIndex {
-            callingThreads += Thread.currentThread()
-            return disconnectedController
-        }
-    }
+    private val gamepads = Array(4) { RawGamepadState() }
 
     /** SDL only hears of new gamepads on the thread that initialized it, while the game ticks on any and is polled on others. */
     @Test
     fun theGamepadsAreReadOnTheThreadThatInitializedThem() {
-        val controllerManager = FakeControllerManager()
-        val runtime = JamepadRuntime { controllerManager }
+        val callingThreads = ConcurrentHashMap.newKeySet<Thread>()
+        val calls = ConcurrentHashMap<Call, AtomicInteger>()
+        val updateCount = { calls[Call.UPDATE]?.get() ?: 0 }
+        val runtime = JamepadRuntime {
+            FakeControllerManager {
+                callingThreads += Thread.currentThread()
+                calls.computeIfAbsent(it) { AtomicInteger() }.incrementAndGet()
+            }
+        }
         val handlers = List(2) { JamepadEventHandler(runtime) }
-
-        handlers.forEach { it.startListening(Array(4) { RawGamepadState() }) }
-        handlers.forEach { handler ->
+        val pollAndWait = { handler: JamepadEventHandler ->
+            val previousCount = updateCount()
             handler.poll()
-            thread { handler.poll() }.join()
+            awaitCondition { updateCount() > previousCount }
+            handler.onFocusLost()
+        }
+
+        handlers.forEach { it.startListening(gamepads) }
+        handlers.forEach { handler ->
+            pollAndWait(handler)
+            thread { pollAndWait(handler) }.join()
         }
         handlers[0].stopListening()
         handlers[0].poll()
+        assertEquals(null, calls[Call.QUIT])
         thread { handlers[1].stopListening() }.join()
 
-        assertEquals(listOf("init", "update", "update", "update", "update", "quit"), controllerManager.calls)
-        assertEquals(1, controllerManager.callingThreads.size, "Used on ${controllerManager.callingThreads}.")
+        assertEquals(1, calls[Call.INIT]?.get())
+        assertEquals(4, updateCount())
+        assertEquals(1, calls[Call.QUIT]?.get())
+        assertEquals(1, callingThreads.size, "Used on $callingThreads.")
+    }
+
+    @Test
+    fun aTickGoesOnWhileAPollTakesLong() = withPollThatTakesLong { handler, hasFinished ->
+        handler.poll()
+        assertEquals(1, hasFinished.count, "Waited for a poll with no gamepad connected.")
+
+        gamepads[0].isConnected = true
+        repeat(3) { handler.poll() }
+        assertEquals(1, hasFinished.count, "Waited for all of a long poll with a gamepad connected.")
+    }
+
+    /** The manager then releases the inputs, which a poll that began before would otherwise write again. */
+    @Test
+    fun losingTheFocusWaitsForTheRunningPoll() = withPollThatTakesLong(milliseconds = 50) { handler, hasFinished ->
+        handler.poll()
+        handler.onFocusLost()
+
+        assertEquals(0, hasFinished.count)
+    }
+
+    private fun withPollThatTakesLong(milliseconds: Long = 5_000, test: (JamepadEventHandler, CountDownLatch) -> Unit) {
+        val hasFinished = CountDownLatch(1)
+        val isOver = CountDownLatch(1)
+        val handler = JamepadEventHandler(
+            JamepadRuntime {
+                FakeControllerManager {
+                    if (it == Call.UPDATE) {
+                        isOver.await(milliseconds, TimeUnit.MILLISECONDS)
+                        hasFinished.countDown()
+                    }
+                }
+            },
+        )
+        handler.startListening(gamepads)
+        try {
+            test(handler, hasFinished)
+        } finally {
+            isOver.countDown()
+            handler.stopListening()
+        }
+        assertTrue(gamepads.none { it.isConnected })
     }
 }

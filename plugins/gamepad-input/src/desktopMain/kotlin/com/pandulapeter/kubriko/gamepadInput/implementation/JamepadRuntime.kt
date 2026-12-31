@@ -31,8 +31,13 @@ internal class JamepadRuntime(private val newControllerManager: () -> Controller
     private var referenceCount = 0
     private var isUnavailable = false
 
-    /** Everything else here, and everything of the [ControllerManager], is only to be called in a [task]. */
-    fun runOnThread(task: Runnable) = thread.runAndWait(task)
+    /**
+     * Returns once [action] has run on the [thread]. Everything of the [ControllerManager], [acquire], and [release] are only to
+     * be called there or in a [newTask].
+     */
+    fun runOnThread(action: Runnable) = thread.runAndWait(action)
+
+    fun newTask(action: Runnable) = thread.Task(action)
 
     fun acquire(): ControllerManager? {
         if (controllerManager == null && !isUnavailable) {

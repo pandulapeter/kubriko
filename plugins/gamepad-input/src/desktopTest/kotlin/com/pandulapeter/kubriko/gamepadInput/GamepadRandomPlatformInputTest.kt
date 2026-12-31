@@ -174,7 +174,13 @@ class GamepadRandomPlatformInputTest {
                         kubriko.setFocused(isFocused)
                         // The manager hears of it in events of the main thread that follow.
                         repeat(3) { onMainThread {} }
-                        if (!isFocused) synchronized(pad) { pad.tappedButtons.clear() }
+                        if (!isFocused) {
+                            synchronized(pad) {
+                                pad.tappedButtons.clear()
+                                // What was held then may be let go of by the time the focus is back.
+                                pad.polledButtons.clear()
+                            }
+                        }
                     }
 
                     in 3..7 -> if (pad.isConnected) {

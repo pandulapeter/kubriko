@@ -105,6 +105,7 @@ internal class GamepadInputManagerImpl(
             .filterNot { it }
             .onEach {
                 gamepadEventHandler?.onFocusLost()
+                rawGamepads.forEach { it.releaseInputs() }
                 forgetTaps()
             }
             .launchIn(scope + Dispatchers.Main)
@@ -279,7 +280,7 @@ internal class GamepadInputManagerImpl(
             if (timeSinceTick < LONGEST_TIME_WITHOUT_POLL) {
                 delay(LONGEST_TIME_WITHOUT_POLL - timeSinceTick)
             } else {
-                gamepadEventHandler?.run { withContext(pollingDispatcher) { pollUnlessPolling() } }
+                gamepadEventHandler?.run { withContext(pollingDispatcher) { if (stateManager.isFocused.value) pollUnlessPolling() } }
                 delay(POLLING_INTERVAL)
             }
         }

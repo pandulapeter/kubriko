@@ -25,13 +25,15 @@ internal class JamepadEventHandler(private val runtime: JamepadRuntime) : Gamepa
 
     @Volatile
     private var controllerManager: ControllerManager? = null
+
+    @Volatile
     private var gamepads: Array<RawGamepadState>? = null
     private val slotAssignment = GamepadSlotAssignment(MAX_GAMEPAD_COUNT)
     private val connectedIds = IntArray(DEVICE_INDEX_COUNT)
     private val deviceIndexOfConnectedId = IntArray(DEVICE_INDEX_COUNT)
     private val deviceIndexOfSlot = IntArray(MAX_GAMEPAD_COUNT)
     private val readInstanceIds = IntArray(MAX_GAMEPAD_COUNT) { NO_INSTANCE }
-    private val pollTask = Runnable(::pollOnRuntimeThread)
+    private val pollTask = runtime.newTask(::pollOnRuntimeThread)
 
     @Composable
     override fun isValid() = true
@@ -51,8 +53,20 @@ internal class JamepadEventHandler(private val runtime: JamepadRuntime) : Gamepa
         readInstanceIds.fill(NO_INSTANCE)
     }
 
+    /**
+     * Doesn't wait for the poll without a gamepad, and only for a moment with one: the values are then from the previous poll,
+     * and a button found pressed later stays a tap until a tick reports it.
+     */
     override fun poll() {
-        if (controllerManager != null) runtime.runOnThread(pollTask)
+        if (controllerManager == null) return
+        pollTask.request()
+        if (gamepads?.any { it.isConnected } == true) pollTask.await(LONGEST_WAIT_IN_NANOSECONDS)
+        pollTask.throwFailure()
+    }
+
+    /** Waits for the poll that may be running. Later ones read nothing until the focus is back. */
+    override fun onFocusLost() {
+        if (controllerManager != null) runtime.runOnThread {}
     }
 
     private fun pollOnRuntimeThread() {
@@ -108,6 +122,7 @@ internal class JamepadEventHandler(private val runtime: JamepadRuntime) : Gamepa
     }
 
     private fun RawGamepadState.read(controller: ControllerIndex) {
+        if (!isListening()) return
         leftStickX = controller.getAxisState(ControllerAxis.LEFTX)
         leftStickY = controller.getAxisState(ControllerAxis.LEFTY)
         rightStickX = controller.getAxisState(ControllerAxis.RIGHTX)
@@ -121,6 +136,9 @@ internal class JamepadEventHandler(private val runtime: JamepadRuntime) : Gamepa
     }
 
     private companion object {
+        /** A poll takes some hundredths of this, unless the machine is busy. */
+        const val LONGEST_WAIT_IN_NANOSECONDS = 1_000_000L
+
         /**
          * The Jamepad counterpart of every [GamepadButton], indexed by ordinal. The triggers are null because they are
          * derived from their axes instead.

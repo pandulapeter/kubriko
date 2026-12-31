@@ -43,8 +43,9 @@ internal interface GamepadEventHandler {
     fun poll()
 
     /**
-     * Called on the main thread once the game has lost the focus. A platform that only reports changes hears nothing of what is
-     * let go of meanwhile, so it has to release every input here; one that reads the current values in [poll] has nothing to do.
+     * Called on the main thread once the game has lost the focus, right before the manager releases every input, as a tick may
+     * come before the first poll once the focus is back. What else a platform knows of the inputs is to be forgotten here, and a
+     * poll still running on another thread waited for.
      */
     fun onFocusLost() = Unit
 }
