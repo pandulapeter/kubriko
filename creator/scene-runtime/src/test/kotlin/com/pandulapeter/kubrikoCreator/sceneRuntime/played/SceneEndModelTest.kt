@@ -12,6 +12,8 @@ package com.pandulapeter.kubrikoCreator.sceneRuntime.played
 import androidx.compose.ui.input.key.Key
 import com.example.playable.generated.Acrobat
 import com.example.playable.generated.Booth
+import com.example.playable.generated.Cairn
+import com.example.playable.generated.CairnBase
 import com.example.playable.generated.Circus
 import com.example.playable.generated.Fledgling
 import com.example.playable.generated.GeneratedProgress
@@ -20,6 +22,7 @@ import com.example.playable.generated.Hatchling
 import com.example.playable.generated.Lantern
 import com.example.playable.generated.Lemming
 import com.example.playable.generated.Marble
+import com.example.playable.generated.Menhir
 import com.example.playable.generated.Otter
 import com.example.playable.generated.Swallow
 import com.example.playable.generated.Visitor
@@ -61,6 +64,7 @@ class SceneEndModelTest {
         private lateinit var acrobat: Acrobat
         private lateinit var marble: Marble
         private lateinit var lantern: Lantern
+        private lateinit var cairns: List<CairnBase>
         private val missing = mutableSetOf<String>()
         private val leftWalking = mutableSetOf<Lemming>()
         private var savedScene: String? = null
@@ -78,7 +82,8 @@ class SceneEndModelTest {
             acrobat = unplaced(Acrobat.metadata)
             marble = unplaced(Marble.metadata, y = MARBLE_Y)
             lantern = unplaced(Lantern.metadata)
-            game.placeTogether(acrobat, marble, lantern)
+            cairns = listOf<CairnBase>(unplaced(Cairn.metadata), unplaced(Menhir.metadata))
+            game.placeTogether(acrobat, marble, lantern, *cairns.toTypedArray())
         }
 
         fun step() {
@@ -175,8 +180,8 @@ class SceneEndModelTest {
             }
 
             /**
-             * What might get somebody going who stands still: a frame that takes no time, time spent in another app, and an offer that
-             * changes.
+             * What might get somebody going who stands still: a frame that takes no time, time spent in another app, a press, and an
+             * offer that changes.
              */
             private fun standStill() {
                 if (isOneIn(4)) {
@@ -185,6 +190,11 @@ class SceneEndModelTest {
                     assertEquals(frames, frames(), "On a frame that takes no time.")
                 }
                 if (isOneIn(4)) scenes.moveLastHeldFrameBack(by = 60_000_000_000L)
+                if (isOneIn(4)) {
+                    game.release(Key.Spacebar)
+                    game.press(Key.Spacebar)
+                    assertEquals(0f to 0f, marble.presses to marble.releases, "It hears no press.")
+                }
                 if (booth != null && visitor != null) {
                     booth.open = random.nextInt(2).toFloat()
                     assertEquals(true, booth._offer(visitor))
@@ -228,7 +238,7 @@ class SceneEndModelTest {
             }
             reading.isWaiting = false
             arrive(scene, lemmings, isHeld) {
-                assertEquals(listOf(0, 0, 0), listOf(game.actors<Acrobat>().size, game.actors<Marble>().size, game.actors<Lantern>().size))
+                assertEquals(listOf(0, 0, 0, 0), listOf(game.actors<Acrobat>().size, game.actors<Marble>().size, game.actors<Lantern>().size, game.actors<CairnBase>().size))
                 placeStaying()
             }
         }
@@ -243,7 +253,7 @@ class SceneEndModelTest {
             if (!isHeld && marble.frames > 0f) {
                 // What it touched left at any moment of a frame, so it may have turned one later.
                 assertTrue(abs(marble.body.position.x.raw) < MARBLE_ROOM && marble.body.position.y.raw < MARBLE_Y + MARBLE_ROOM, "It is within its walls.")
-                game.remove(acrobat, marble, lantern)
+                game.remove(acrobat, marble, lantern, *cairns.toTypedArray())
                 game.advanceFrames()
                 placeStaying()
             }
@@ -264,9 +274,9 @@ class SceneEndModelTest {
         private fun waysOf(lemming: Lemming) = if (lemming in leftWalking) listOf(1, 2, 3, 4, 8) else (1..8).toList()
 
         /**
-         * The frames of [lemmings] and of those that stay but touch others, who stand still with them.
+         * The frames of [lemmings] and of those that stay but collide, or whose family does, who stand still with them.
          */
-        private fun framesOf(lemmings: List<Lemming>) = lemmings.map { it.frames } + acrobat.frames + marble.frames
+        private fun framesOf(lemmings: List<Lemming>) = lemmings.map { it.frames } + acrobat.frames + marble.frames + cairns.map { it.frames }
 
         private fun assertMarbleInPlace() = assertEquals(marblePlaces[marble.frames.toInt()], marble.body.position, "The Marble after ${marble.frames} frames.")
 

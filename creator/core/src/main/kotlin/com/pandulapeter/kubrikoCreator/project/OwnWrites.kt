@@ -60,7 +60,7 @@ public class OwnWrites {
     public var writer: String? = null
 
     /**
-     * Raised by every [record], so that a [ProjectSnapshot] taken before one of Creator's own writes can be told apart.
+     * Raised by everything noted, so that a [ProjectSnapshot] taken before one of Creator's own writes can be told apart.
      * Whatever raised it was noted by the time this returns, which a snapshot taken from then on goes by.
      */
     @get:Synchronized
@@ -114,6 +114,7 @@ public class OwnWrites {
     /**
      * Notes who left [key] at [stamp], and returns the [generation] that made.
      */
+    @Synchronized
     private fun attribute(key: File, stamp: FileStamp, writers: Set<String>): Long {
         left[key] = stamp
         val recorded = recordCount.incrementAndGet()
@@ -159,7 +160,7 @@ public class OwnWrites {
         } catch (_: IOException) {
             UNREADABLE
         }
-        found.merge(key.path, mapOf(hash to recordCount.incrementAndGet())) { old, new -> old + new }
+        synchronized(this) { found.merge(key.path, mapOf(hash to recordCount.incrementAndGet())) { old, new -> old + new } }
     }
 
     /**

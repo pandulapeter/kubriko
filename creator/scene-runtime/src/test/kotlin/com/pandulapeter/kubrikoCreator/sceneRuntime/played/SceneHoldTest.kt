@@ -22,9 +22,11 @@ import com.example.playable.generated.Lantern
 import com.example.playable.generated.Lemming
 import com.example.playable.generated.Marble
 import com.example.playable.generated.Otter
+import com.example.playable.generated.Patron
 import com.example.playable.generated.Swallow
 import com.example.playable.generated.Visitor
 import com.pandulapeter.kubriko.actor.Actor
+import com.pandulapeter.kubriko.gamepadInput.GamepadButton
 import com.pandulapeter.kubriko.manager.StateManager
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -143,6 +145,35 @@ class SceneHoldTest {
         press(Key.Spacebar)
         advanceFrames()
         assertEquals(2f, marble.presses)
+    }
+
+    @Test
+    fun oneThatStandsStillThoughItStaysInteractsWithNobody() = heldGameTest { reading ->
+        goToScene(CLIFF)
+        val booth = place(Booth.metadata)
+        val patron = place(Patron.metadata)
+        gamepad()
+        advanceFrames(2)
+        assertEquals("Buy", patron.offer)
+        fun pressBoth() {
+            press(GamepadButton.SOUTH)
+            advanceFrames()
+            release(GamepadButton.SOUTH)
+            press(Key.E)
+            advanceFrames()
+            release(Key.E)
+            advanceFrames()
+        }
+        reading.isWaiting = true
+        manager<GeneratedScenes>().goTo(VALLEY)
+        advanceFrames()
+        pressBoth()
+        assertEquals(0f, booth.uses)
+        reading.isBroken = true
+        reading.isWaiting = false
+        goOnTogether(actors<Lemming>().first(), actors<Lemming>().last())
+        pressBoth()
+        assertEquals(2f, booth.uses)
     }
 
     @Test

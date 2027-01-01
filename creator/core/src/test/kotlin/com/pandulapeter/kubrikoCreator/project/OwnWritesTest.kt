@@ -64,16 +64,29 @@ class OwnWritesTest {
             "record" to { record(file) },
             "recordForWatcher" to { recordForWatcher(file) },
             "recordPutBack" to { recordPutBack(file, isUsers = true) },
-        ).forEach { (name, write) ->
-            val ownWrites = OwnWrites()
-            val writing = thread { repeat(RECORD_COUNT) { ownWrites.write() } }
-            var missedCount = 0
-            while (writing.isAlive) {
-                val generation = ownWrites.generation
-                if (generation > 0 && ownWrites.recordedSince(generation - 1).isEmpty()) missedCount++
-            }
-            assertEquals(0, missedCount, name)
+        ).forEach { (name, write) -> assertEquals(0, missedCountOf(RECORD_COUNT, write) { recordedSince(it).isNotEmpty() }, name) }
+    }
+
+    @Test
+    fun whatAnEditChangedOrFoundIsThereAsSoonAsTheGenerationItMade() {
+        val file = File(root, "edited.json").apply { writeText("by someone else") }
+        fun OwnWrites.hasFoundSince(generation: Long) = foundSince(FileCheckpoint(hashes = emptyMap(), order = 0, ownWritesGeneration = generation), root).isNotEmpty()
+        assertEquals(0, missedCountOf(EDIT_COUNT, { noteFound(file) }) { hasFoundSince(it) })
+        assertEquals(0, missedCountOf(EDIT_COUNT, { editing(listOf(file)) { file.appendText(".") } }) { hasFoundSince(it) || writersSince(it, root).isNotEmpty() })
+    }
+
+    /**
+     * How often nothing [isNoted] yet since the generation before one that [write] made, while another thread runs it [count] times.
+     */
+    private fun missedCountOf(count: Int, write: OwnWrites.() -> Unit, isNoted: OwnWrites.(Long) -> Boolean): Int {
+        val ownWrites = OwnWrites()
+        val writing = thread { repeat(count) { ownWrites.write() } }
+        var missedCount = 0
+        while (writing.isAlive) {
+            val generation = ownWrites.generation
+            if (generation > 0 && !ownWrites.isNoted(generation - 1)) missedCount++
         }
+        return missedCount
     }
 
     @Test
@@ -183,5 +196,6 @@ class OwnWritesTest {
 
     private companion object {
         const val RECORD_COUNT = 100_000
+        const val EDIT_COUNT = 10_000
     }
 }

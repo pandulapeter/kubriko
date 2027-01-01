@@ -146,9 +146,14 @@ object MovingSensingAndInteractingTypes {
     val visitor = ActorTypeDefinition(
         name = "Visitor",
         properties = numbers("order") + PropertyDefinition.Text("offer"),
-        interacts = Interactor(),
+        interacts = Interactor(button = GamepadButtonChoice.SOUTH),
         events = listOf(EventDefinition(EventType.EVERY_FRAME, blocks = order(REMOVE_ORDER, BlockDefinition.RemoveSelf) + BlockDefinition.SetText("offer", TextValue.Offered))),
     )
+
+    /**
+     * A [visitor] that is solid and stays when the Scene changes.
+     */
+    val patron = ActorTypeDefinition(name = "Patron", parent = "Visitor", staysBetweenScenes = true, isSolid = true)
 
     /**
      * Offers what its `sign` says within its `reach` while it is `open`, counting how often it came into reach, left it, and
@@ -179,7 +184,7 @@ object MovingSensingAndInteractingTypes {
         ),
     )
 
-    val all: List<BlockTypeDefinition> = listOf(quarry, hiker, rambler, pacer, captive, hedge, spotter, visitor, booth)
+    val all: List<BlockTypeDefinition> = listOf(quarry, hiker, rambler, pacer, captive, hedge, spotter, visitor, patron, booth)
 
     val customEvents: List<CustomEventDefinition> = listOf(CustomEventDefinition(CLOSE))
 

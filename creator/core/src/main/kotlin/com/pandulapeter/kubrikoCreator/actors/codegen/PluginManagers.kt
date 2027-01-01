@@ -46,7 +46,7 @@ import com.pandulapeter.kubrikoCreator.project.KubrikoArtifact
  * @param usesSoundVolume Whether a Block plays a sound at less than full volume ([AudioCodeGenerator.generate]).
  * @param music The music files the Blocks and the Scenes play, by their path from `composeResources`.
  * @param hasStaying Whether Actors of any type stay when the Scene changes ([SceneStayingCode]).
- * @param hasCollidingStaying Whether any of those is in [collidableActorTypeNames], or has a hand-written parent with a collision mask.
+ * @param hasCollidingStaying Whether any of those or of their families is in [collidableActorTypeNames], or has a hand-written parent with a collision mask.
  * @param usesSaving Whether the game saves its progress ([SavingCode]).
  * @param savesBeats Whether it saves by itself as a beat is over ([SavingCode.savesBeats]).
  * @param createdByGame The names of those the game's own Kotlin creates, which another one would replace.
@@ -133,7 +133,9 @@ internal data class PluginManagers(
                 collidableActorTypeNames = collidableActorTypeNames + solidActorTypeNames,
                 usesSolids = solidActorTypeNames.isNotEmpty(),
                 hasStaying = stayingTypes.isNotEmpty(),
-                hasCollidingStaying = stayingTypes.any { it.name in collidableActorTypeNames || it.name in solidActorTypeNames || KotlinParent.of(it, family, kotlinParents)?.hasCollisionMask == true },
+                hasCollidingStaying = stayingTypes.any { type ->
+                    family.familyOf(family.rootOf(type.name)).any { it in collidableActorTypeNames || it in solidActorTypeNames } || KotlinParent.of(type, family, kotlinParents)?.hasCollisionMask == true
+                },
                 navigatingActorTypeNames = uses.filter { it.artifact == KubrikoArtifact.NAVIGATION }.mapTo(HashSet()) { it.owner },
                 usesKeyboard = KubrikoArtifact.KEYBOARD_INPUT in pluginsInUse || InputTrait.KEYBOARD.trait in inputTraits,
                 usesPointer = InputTrait.POINTER.trait in inputTraits,

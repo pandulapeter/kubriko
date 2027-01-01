@@ -241,8 +241,8 @@ internal class ActorTypeFeatures(
     val isDynamic = BlockNeed.MOVEMENT in needs
 
     /**
-     * Whether any of them stands still while the next Scene is on its way though it stays, and so takes no notice of a press, which might
-     * take it through what it doesn't collide with then.
+     * Whether any of them stands still while the next Scene is on its way though it stays, and so its own Events take no notice of a
+     * press, which might take it through what it doesn't collide with then. A hand-written parent still hears it.
      */
     val waitsThoughStaying = mayStay && (isCollidable || hasMaskOfParent)
 

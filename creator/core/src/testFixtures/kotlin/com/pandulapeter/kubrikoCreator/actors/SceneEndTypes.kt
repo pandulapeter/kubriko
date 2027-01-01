@@ -119,6 +119,12 @@ object SceneEndTypes {
     )
 
     /**
+     * Stays when the Scene changes and counts its `frames`, waiting only for the sake of its family's solid [menhir].
+     */
+    val cairn = lantern.copy(name = "Cairn")
+    val menhir = ActorTypeDefinition(name = "Menhir", parent = "Cairn", isSolid = true)
+
+    /**
      * Has the `lives`, counts its own `frames`, and sends [DRUMMED] on each.
      */
     val circus = ManagerTypeDefinition(
@@ -132,7 +138,7 @@ object SceneEndTypes {
      */
     val otter = ActorTypeDefinition(name = "Otter", parent = "${PlayableKotlin.PACKAGE}.Swimmer")
 
-    val all: List<BlockTypeDefinition> = listOf(lemming, wall, acrobat, circus, otter, marble, turf, lantern) + cliffs
+    val all: List<BlockTypeDefinition> = listOf(lemming, wall, acrobat, circus, otter, marble, turf, lantern, cairn, menhir) + cliffs
 
     val customEvents: List<CustomEventDefinition> = listOf(CustomEventDefinition(DRUMMED))
 

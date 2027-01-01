@@ -15,6 +15,7 @@ import com.pandulapeter.kubrikoCreator.actors.BlockDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventDefinition
 import com.pandulapeter.kubrikoCreator.actors.EventType
 import com.pandulapeter.kubrikoCreator.actors.KeyChoice
+import com.pandulapeter.kubrikoCreator.actors.KotlinParent
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -73,6 +74,16 @@ class SceneStayingCodeTest {
         assertContains(generate(touching, wall), guard)
         assertFalse(guard in generate(pressing, wall))
         assertFalse(guard in generate(touching.copy(staysBetweenScenes = null), wall))
+    }
+
+    @Test
+    fun whoeverStaysWaitsForItsWholeFamilysSakeAndForAHandWrittenMask() {
+        fun isWaiting(vararg types: ActorTypeDefinition, parent: KotlinParent? = null) = PluginManagers.of(types.toList(), kotlinParents = listOfNotNull(parent)).hasCollidingStaying
+        val statue = ActorTypeDefinition(name = "Statue", parent = "Hero", staysBetweenScenes = false, isSolid = true)
+        assertEquals(listOf(true, false, false), listOf(isWaiting(hero, statue), isWaiting(hero, statue.copy(isSolid = null)), isWaiting(hero, statue.copy(parent = null))))
+        val walking = hero.copy(parent = "game.Walker")
+        val walker = KotlinParent("game.Walker", "Walker.kt")
+        assertEquals(listOf(true, false), listOf(isWaiting(walking, parent = walker.copy(hasCollisionMask = true)), isWaiting(walking, parent = walker)))
     }
 
     @Test

@@ -120,6 +120,6 @@ public data class ActorTypeDefinition(
         /**
          * What [staysBetweenScenes] means, for every tool schema that sets it.
          */
-        public const val STAYS_BETWEEN_SCENES_DESCRIPTION: String = "Whether its Actors stay when the game goes to another Scene or restarts one, like GameMaker's persistent objects: they keep their place, Properties, state, routines, and Timers, and the camera keeps following them. A Scene's own Actors of the type are left out while one stays, but for other members of the cast, so every Scene can place the player. One that is solid or in a collision Event, on either side, stands still while that Scene is read. A remove Block still removes them. A loaded game has only those that are members of the cast. The parent's when left out, and off without one."
+        public const val STAYS_BETWEEN_SCENES_DESCRIPTION: String = "Whether its Actors stay when the game goes to another Scene or restarts one, like GameMaker's persistent objects: they keep their place, Properties, state, routines, and Timers, and the camera keeps following them. A Scene's own Actors of the type are left out while one stays, but for other members of the cast, so every Scene can place the player. One that is solid, in a collision Event on either side, or extends a Kotlin class with a collision mask of its own, or is of the family of one that is, stands still while that Scene is read. A remove Block still removes them. A loaded game has only those that are members of the cast. The parent's when left out, and off without one."
     }
 }
