@@ -28,9 +28,14 @@ that grows with the time played. **Minor** is the rest.
 - Name the randomized test that holds the cell's axis there; where there is none and one can, it is written first. Today (a run
   adds its own):
   - engine: `ActorBatchModelTest`, `ActorLifecycleChurnTest`, `TickSourceLifecycleTest`;
+  - input from any thread: `GamepadRandomInputTest`, `GamepadRandomPlatformInputTest`, `KeyboardThreadingTest`,
+    `PointerThreadingTest`, `HeldKeySidesRandomizedTest`; saves: `SharedStorageNamesTest`, `FullLocalStorageTest`;
+  - bodies coming and going, at any speed and frame rate: `CollisionMembershipRandomTest`, `ObstacleMembershipRandomTest`,
+    `PhysicsMembershipRandomTest`, `PhysicsSpeedRandomTest`, `PhysicsFreezeRandomTest`, `PhysicsFrameRateRandomTest`;
   - against brute force: `SpatialHashGridTest`, `CollisionManagerContractTest`, `SweepAndPruneTest`, `PathFinderRandomTest`,
     `NavigatorRandomTest`, `AtlasPackerTest`, `GeneratedSolidGridTest`;
-  - Creator: `FollowedTypeTest`, `WrittenPageLayoutsTest`, `RandomPixelsTest`, `RandomSpriteEditingTest`.
+  - Creator: `FollowedTypeTest`, `WrittenPageLayoutsTest`, `RandomPixelsTest`, `RandomSpriteEditingTest`,
+    `CommandHistoryRandomTest`, `ProjectOrderRandomTest`, `MayflyOrderModelTest`, `SceneEndModelTest`, `RandomWindowTest`.
 - **Compare rather than expect**: thousands of random inputs (`KUBRIKO_STRESS=1` where a test reads it) through two things that
   must agree. Where the code changed since the last release, that release (a worktree at its tag); where it didn't, 60 frames a
   second against 15 and 240, the fast path against the plain one, the desktop against `wasmJsBrowserTest` and
