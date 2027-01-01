@@ -57,8 +57,8 @@ internal class RawGamepadState(
     private val buttons = AtomicLong(0L)
 
     /**
-     * Whether the inputs are from before the game lost the focus. To be cleared by the platform after every complete read, whose
-     * thread may not be the one of the tick.
+     * Whether the inputs are from before the game lost the focus. Cleared after every complete read, whose thread may not be the
+     * one of the tick.
      */
     @Volatile
     var isOutdated = false

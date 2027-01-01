@@ -73,7 +73,6 @@ internal actual fun createGamepadEventHandler(): GamepadEventHandler = object : 
                 setButton(buttons[index], browserButtons and (1 shl browserIndex) != 0)
             }
         }
-        isOutdated = false
     }
 }
 

@@ -35,6 +35,8 @@ internal class JamepadEventHandler(private val runtime: JamepadRuntime) : Gamepa
     private val readInstanceIds = IntArray(MAX_GAMEPAD_COUNT) { NO_INSTANCE }
     private val pollTask = runtime.newTask(::pollOnRuntimeThread)
 
+    override val isPollFinishedAtOnce = false
+
     @Composable
     override fun isValid() = true
 

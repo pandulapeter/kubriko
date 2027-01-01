@@ -20,10 +20,12 @@ viewport top-left. The container spans exactly what each layer does, or would in
 sees, so a handler on the layers too would handle each event twice: a press reported again as a move, a wheel
 turn zooming twice. The handler chain is built once (`pointerInputHandling`), so a recomposition hands Compose
 the same elements and leaves the handlers running instead of restarting them mid-gesture. When `isActiveAboveViewport = true`, the modifier
-attaches to the overlay, whose corner isn't the viewport's when the viewport is letterboxed or padded: the pointers are
-kept where the events report them, and every position a game gets, from a callback or a flow, is adjusted by
-`rootOffset - viewportOffset` to be relative to the viewport's top-left here too, so one outside the viewport is negative
-or past its size.
+attaches to the overlay, whose corner isn't the viewport's when the viewport is letterboxed or padded: `ViewportSpace`
+translates the position of each event as it arrives, so that everything kept and told to a game is relative to the viewport's
+top-left here too, and one outside the viewport is negative or past its size. Each `KubrikoViewport` has a `ViewportSpace` of
+its own, handed from its overlay to a `Spacer` within the viewport (`viewportMeasurement`), which is there without layers too
+(`shouldComposeLayers = false`). A pointer held still while the viewport moves keeps its position until its next event; Compose
+sends one for a mouse after every layout.
 
 ## Event routing
 `pressPointer`, `movePointer`, and `releasePointer` go through the same press, move, and release steps as Compose's
@@ -95,7 +97,8 @@ coroutine, while raw pointer events arrive synchronously in the event loop.
 - Scroll-to-zoom factor (`scrollZoomFactor`): `exp(-delta · k)`, k = 0.05 per wheel notch on Desktop/iOS and 0.005 per pixel on the Web (line/page delta modes converted to pixels first); always > 0 and symmetric (the exponent is clamped to ±10).
 
 ## Cursor control (`tryToMoveHoveringPointer`)
-Only functional on **Desktop** (uses `java.awt.Robot.mouseMove`). Skipped on Linux (Robot breaks
+Only functional on **Desktop** (uses `java.awt.Robot.mouseMove`). With several viewports of one instance it is moved within
+the one laid out last. Skipped on Linux (Robot breaks
 cursor behavior). No-op on Android, iOS, Web. The `densityMultiplier` (= `1 / density`) is
 captured from `LocalDensity` in the manager's `Composable()` override and applied to convert
 logical pixels to physical screen coordinates. On desktop it needs the engine's `windowState` to be set; while it is
@@ -140,10 +143,9 @@ events are guarded by `isFocused.value` checks inside the event loop.
 
 ## `isActiveAboveViewport` parameter
 Determines whether input is captured from the full window (`processOverlayModifier`) or only when
-the pointer is inside the viewport (`processModifier`). Both paths track their respective
-`onGloballyPositioned` offset for the coordinate adjustment described above.
+the pointer is inside the viewport (`processModifier`).
 
-## Throttled position publishing and idle combines
+## Throttled position publishing and idle sharing
 A pointer's move-while-held events overwrite its position in place (`PressedPointer`) and raise `hasMoved`; the next
 `startTick` publishes them, so a high-frequency stream of move events pays one immutable map per tick instead of one per raw
 event, and one that comes while the positions are read has them read again, so that a tick never sees a later move without
@@ -151,9 +153,7 @@ an earlier one. `onPointerOffsetChanged` still fires immediately per event — o
 `pressedPointerPositions`/`handleActivePointers` path is batched to tick cadence. A released pointer takes its position with
 it, so a stale move can't resurrect it.
 
-`pressedPointerPositions` and `hoveringPointerPosition` derive from `SharingStarted.WhileSubscribed()`
-combines, so they do no work while nothing is collecting them (idle-throttled ticks, or simply no UI
-displaying pointer state). Each is wrapped in a local `SyncStateFlow` whose `.value` always recomputes
-synchronously from the upstream flows' own `.value`s, so reads stay correct even while the underlying
-combine is idle — this mirrors the engine's own `SyncStateFlow` (not reused directly: it's `internal`
+`pressedPointerPositions` is shared with `SharingStarted.WhileSubscribed()`, so it does no work while nothing is collecting
+it (idle-throttled ticks, or simply no UI displaying pointer state). It is wrapped in a local `SyncStateFlow` whose `.value`
+always reads the positions themselves, so reads stay correct even while the underlying flow is idle — this mirrors the engine's own `SyncStateFlow` (not reused directly: it's `internal`
 to the `engine` module and not visible across the module boundary).

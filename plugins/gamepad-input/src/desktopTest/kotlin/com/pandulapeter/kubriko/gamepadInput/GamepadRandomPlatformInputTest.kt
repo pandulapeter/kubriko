@@ -72,6 +72,7 @@ class GamepadRandomPlatformInputTest {
             private set
 
         override val isPolled get() = source != Source.EVENTS
+        override val isPollFinishedAtOnce get() = source != Source.POLLED
         override val pollingDispatcher get() = if (source == Source.POLLED_ON_THE_MAIN_THREAD) Dispatchers.Main else Dispatchers.Default
         override val isPollableHere get() = source != Source.POLLED_ON_THE_MAIN_THREAD || SwingUtilities.isEventDispatchThread()
 
@@ -141,7 +142,7 @@ class GamepadRandomPlatformInputTest {
             polledButtons.clear()
             polledButtons += heldButtons
             buttons.forEach { gamepads[0].write(it, isPressed = it in heldButtons) }
-            gamepads[0].isOutdated = false
+            if (!isPollFinishedAtOnce) gamepads[0].isOutdated = false
             isUpToDate = true
         }
 

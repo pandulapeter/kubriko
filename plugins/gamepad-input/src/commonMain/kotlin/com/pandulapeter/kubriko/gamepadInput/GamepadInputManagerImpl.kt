@@ -294,6 +294,7 @@ internal class GamepadInputManagerImpl(
         if (isPolling.compareAndSet(expectedValue = false, newValue = true)) {
             try {
                 poll()
+                if (isPollFinishedAtOnce && stateManager.isFocused.value) rawGamepads.forEach { it.isOutdated = false }
             } finally {
                 isPolling.store(false)
             }

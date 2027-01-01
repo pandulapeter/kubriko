@@ -9,9 +9,11 @@
  */
 package com.pandulapeter.kubriko.pointerInput
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
@@ -20,9 +22,13 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.positionOnScreen
+import androidx.compose.ui.modifier.modifierLocalConsumer
+import androidx.compose.ui.modifier.modifierLocalOf
+import androidx.compose.ui.modifier.modifierLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import com.pandulapeter.kubriko.Kubriko
 import com.pandulapeter.kubriko.manager.ActorManager
@@ -32,6 +38,7 @@ import com.pandulapeter.kubriko.manager.actorsOfType
 import com.pandulapeter.kubriko.pointerInput.implementation.PressedPointer
 import com.pandulapeter.kubriko.pointerInput.implementation.PressedPointers
 import com.pandulapeter.kubriko.pointerInput.implementation.SyncStateFlow
+import com.pandulapeter.kubriko.pointerInput.implementation.ViewportSpace
 import com.pandulapeter.kubriko.pointerInput.implementation.gestureDetector
 import com.pandulapeter.kubriko.pointerInput.implementation.isMultiTouchEnabled
 import com.pandulapeter.kubriko.pointerInput.implementation.pressedButtons
@@ -42,7 +49,7 @@ import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -61,34 +68,17 @@ internal class PointerInputManagerImpl(
     private val pointerInputAwareActors by autoInitializingLazy {
         actorManager.actorsOfType<PointerInputAware>()
     }
-    internal val rootOffset = MutableStateFlow(Offset.Zero)
-    internal val viewportOffset = MutableStateFlow(Offset.Zero)
     private val pressedPointers = PressedPointers()
     override val pressedPointerPositions by autoInitializingLazy {
-        val combinedFlow = combine(
-            pressedPointers.positions,
-            rootOffset,
-            viewportOffset,
-        ) { unprocessed, rootOffset, viewportOffset ->
-            resolvePressedPointerPositions(unprocessed, rootOffset, viewportOffset)
-        }.stateIn(scope, SharingStarted.WhileSubscribed(), persistentMapOf())
-        SyncStateFlow(combinedFlow) {
-            resolvePressedPointerPositions(pressedPointers.currentPositions, rootOffset.value, viewportOffset.value)
+        SyncStateFlow(pressedPointers.positions.stateIn(scope, SharingStarted.WhileSubscribed(), persistentMapOf())) {
+            pressedPointers.currentPositions
         }
     }
     private val _hoveringPointerPosition = MutableStateFlow<Offset?>(null)
-    override val hoveringPointerPosition by autoInitializingLazy {
-        val combinedFlow = combine(
-            _hoveringPointerPosition,
-            rootOffset,
-            viewportOffset,
-        ) { rawPointerOffset, rootOffset, viewportOffset ->
-            resolveHoveringPointerPosition(rawPointerOffset, rootOffset, viewportOffset)
-        }.stateIn(scope, SharingStarted.WhileSubscribed(), null)
-        SyncStateFlow(combinedFlow) {
-            resolveHoveringPointerPosition(_hoveringPointerPosition.value, rootOffset.value, viewportOffset.value)
-        }
-    }
+    override val hoveringPointerPosition = _hoveringPointerPosition.asStateFlow()
+
+    /** Each viewport's own, as one instance may be shown by several. */
+    private val viewportSpace = modifierLocalOf<ViewportSpace?> { null }
 
     @Volatile
     private var mouseId: PointerId? = null
@@ -110,9 +100,8 @@ internal class PointerInputManagerImpl(
         if (activePointers.isNotEmpty()) {
             // Indexed rather than with forEach, which would allocate an iterator on every tick a pointer is held.
             val actors = pointerInputAwareActors.value
-            val positions = resolvePressedPointerPositions(activePointers, rootOffset.value, viewportOffset.value)
             for (index in actors.indices) {
-                actors[index].handleActivePointers(positions)
+                actors[index].handleActivePointers(activePointers)
             }
         }
         pressedPointers.finishTick()
@@ -139,32 +128,33 @@ internal class PointerInputManagerImpl(
         }
     }
 
-    private fun handlePointerChange(change: PointerInputChange, eventType: PointerEventType, eventButtons: PointerButtons) {
+    /** @param position Where the pointer is within the viewport, which the one of the [change] isn't if it was heard above it. */
+    private fun handlePointerChange(change: PointerInputChange, position: Offset, eventType: PointerEventType, eventButtons: PointerButtons) {
         if (!isMultiTouchEnabled && change.id.value != 0L) return
         val id = change.id
         val wasPressed = pressedPointers[id] != null
         val isPressed = change.pressed
         when {
-            !wasPressed && isPressed -> onPointerPressed(id, change.position, change.pressedButtons(eventButtons))
+            !wasPressed && isPressed -> onPointerPressed(id, position, change.pressedButtons(eventButtons))
             wasPressed && !isPressed -> {
                 if (change.isCancellation) {
                     pressedPointers.postponeRelease(id, CANCELLATION_GRACE_PERIOD_IN_TICKS)
                 } else {
-                    releasePressedPointer(id, change.position)
+                    releasePressedPointer(id, position)
                 }
             }
 
             wasPressed && isPressed -> {
                 if (pressedPointers.keep(id)) {
-                    onPressedButtonsChanged(id, change.position, change.pressedButtons(eventButtons))
-                    onPressedPointerMoved(id, change.position)
+                    onPressedButtonsChanged(id, position, change.pressedButtons(eventButtons))
+                    onPressedPointerMoved(id, position)
                 } else {
                     // A tick on another thread has just carried out its cancellation.
-                    onPointerPressed(id, change.position, change.pressedButtons(eventButtons))
+                    onPointerPressed(id, position, change.pressedButtons(eventButtons))
                 }
             }
 
-            eventType == PointerEventType.Move -> onHoveringPointerMoved(id, change.position)
+            eventType == PointerEventType.Move -> onHoveringPointerMoved(id, position)
             eventType == PointerEventType.Enter -> {
                 if (stateManager.isFocused.value) {
                     pointerInputAwareActors.value.forEach { it.onPointerEnteringTheViewport() }
@@ -195,7 +185,7 @@ internal class PointerInputManagerImpl(
             if (id == mouseId) {
                 _hoveringPointerPosition.value = position
             }
-            dispatchMove(id, position)
+            pointerInputAwareActors.value.forEach { it.onPointerOffsetChanged(id, position) }
         }
     }
 
@@ -209,13 +199,8 @@ internal class PointerInputManagerImpl(
             if (mouseId == id && hoveringPosition != null && hoveringPosition == position) return
             mouseId = id
             _hoveringPointerPosition.value = position
-            dispatchMove(id, position)
+            pointerInputAwareActors.value.forEach { it.onPointerOffsetChanged(id, position) }
         }
-    }
-
-    private fun dispatchMove(id: PointerId, position: Offset) {
-        val viewportPosition = position.toViewportPosition()
-        pointerInputAwareActors.value.forEach { it.onPointerOffsetChanged(id, viewportPosition) }
     }
 
     /**
@@ -234,25 +219,23 @@ internal class PointerInputManagerImpl(
     }
 
     private fun dispatchButtonPresses(id: PointerId, position: Offset, from: PointerButtonSet, to: PointerButtonSet) {
-        val viewportPosition = position.toViewportPosition()
         var buttons = from
         for (index in 0 until PointerButton.COUNT) {
             val button = PointerButton(index)
             if (button in to && button !in buttons) {
                 buttons += button
-                pointerInputAwareActors.value.forEach { it.onPointerPressed(id, viewportPosition, button, buttons) }
+                pointerInputAwareActors.value.forEach { it.onPointerPressed(id, position, button, buttons) }
             }
         }
     }
 
     private fun dispatchButtonReleases(id: PointerId, position: Offset, from: PointerButtonSet, to: PointerButtonSet) {
-        val viewportPosition = position.toViewportPosition()
         var buttons = from
         for (index in 0 until PointerButton.COUNT) {
             val button = PointerButton(index)
             if (button in buttons && button !in to) {
                 buttons -= button
-                pointerInputAwareActors.value.forEach { it.onPointerReleased(id, viewportPosition, button, buttons) }
+                pointerInputAwareActors.value.forEach { it.onPointerReleased(id, position, button, buttons) }
             }
         }
     }
@@ -262,7 +245,7 @@ internal class PointerInputManagerImpl(
     override fun pressPointer(id: PointerId, position: Offset, button: PointerButton) {
         val pointer = pressedPointers[id]
         if (pointer == null) {
-            onPointerPressed(id, position.toRawPosition(), PointerButtonSet.of(button))
+            onPointerPressed(id, position, PointerButtonSet.of(button))
         } else {
             onPressedButtonsChanged(id, pointer.position, pointer.buttons + button)
         }
@@ -270,23 +253,11 @@ internal class PointerInputManagerImpl(
 
     override fun movePointer(id: PointerId, position: Offset) {
         if (pressedPointers[id] != null) {
-            onPressedPointerMoved(id, position.toRawPosition())
+            onPressedPointerMoved(id, position)
         } else {
-            onHoveringPointerMoved(id, position.toRawPosition())
+            onHoveringPointerMoved(id, position)
         }
     }
-
-    /**
-     * Where a position within the viewport is in the space the device's events arrive in, and the pointers are kept in: the
-     * overlay's, while [isActiveAboveViewport] is on.
-     */
-    private fun Offset.toRawPosition() = if (isActiveAboveViewport) this + viewportOffset.value - rootOffset.value else this
-
-    /** The reverse of [toRawPosition], for what a game is told. */
-    private fun Offset.toViewportPosition(
-        rootOffset: Offset = this@PointerInputManagerImpl.rootOffset.value,
-        viewportOffset: Offset = this@PointerInputManagerImpl.viewportOffset.value,
-    ) = if (isActiveAboveViewport && rootOffset != viewportOffset) this - viewportOffset + rootOffset else this
 
     override fun releasePointer(id: PointerId) = releasePressedPointer(id)
 
@@ -300,109 +271,89 @@ internal class PointerInputManagerImpl(
         }
     }
 
-    /**
-     * The last translation, kept as one object so a concurrent reader can never see a source map paired
-     * with another call's offsets or result. Every .value read of the public flow resolves the positions,
-     * and the collector transforms them again, so many actors polling one unchanged input would otherwise
-     * each rebuild the same map.
-     */
-    private class ResolvedPointerPositions(
-        val source: PersistentMap<PointerId, Offset>,
-        val rootOffset: Offset,
-        val viewportOffset: Offset,
-        val positions: PersistentMap<PointerId, Offset>,
-    )
-
-    @Volatile
-    private var lastResolvedPointerPositions: ResolvedPointerPositions? = null
-
-    private fun resolvePressedPointerPositions(
-        unprocessed: PersistentMap<PointerId, Offset>,
-        rootOffset: Offset,
-        viewportOffset: Offset,
-    ): PersistentMap<PointerId, Offset> {
-        // Without translation the source map is already the answer, and it is immutable.
-        if (!isActiveAboveViewport || rootOffset == viewportOffset) return unprocessed
-        val cached = lastResolvedPointerPositions
-        if (cached != null &&
-            cached.source === unprocessed &&
-            cached.rootOffset == rootOffset &&
-            cached.viewportOffset == viewportOffset
-        ) {
-            return cached.positions
-        }
-        val positions = unprocessed.builder().apply {
-            unprocessed.forEach { (id, position) ->
-                put(id, position.toViewportPosition(rootOffset, viewportOffset))
-            }
-        }.build()
-        lastResolvedPointerPositions = ResolvedPointerPositions(unprocessed, rootOffset, viewportOffset, positions)
-        return positions
-    }
-
-    private fun resolveHoveringPointerPosition(
-        rawPointerOffset: Offset?,
-        rootOffset: Offset,
-        viewportOffset: Offset,
-    ): Offset? = rawPointerOffset?.toViewportPosition(rootOffset, viewportOffset)
-
     @Volatile
     private var densityMultiplier = 1f
 
+    /** Where the viewport that was laid out last is in the window's content, in pixels. */
+    @Volatile
+    private var viewportPositionInWindow = Offset.Zero
+
     /**
      * Where the window's content sits inside its frame, in pixels: the title bar and borders of a decorated window,
-     * which the outer window position the cursor is moved relative to includes but [viewportOffset] does not.
+     * which the outer window position the cursor is moved relative to includes but [viewportPositionInWindow] does not.
      */
     @Volatile
     private var windowContentOffset = Offset.Zero
 
     override fun tryToMoveHoveringPointer(offset: Offset) = setPointerPosition(
         platform = metadataManager.platform,
-        offset = offset + viewportOffset.value + windowContentOffset,
+        offset = offset + viewportPositionInWindow + windowContentOffset,
         densityMultiplier = densityMultiplier,
     )
 
     @Composable
-    override fun processOverlayModifier(modifier: Modifier) = modifier.onGloballyPositioned { coordinates ->
-        rootOffset.value = coordinates.positionInRoot()
-    }.run {
-        if (isActiveAboveViewport) then(pointerInputHandling) else this
+    override fun processOverlayModifier(modifier: Modifier) = if (isActiveAboveViewport) {
+        modifier.then(
+            remember {
+                val space = ViewportSpace()
+                Modifier
+                    .modifierLocalProvider(viewportSpace) { space }
+                    .onGloballyPositioned { space.overlay = it }
+                    .then(pointerInputHandling(space::toViewportPosition))
+            },
+        )
+    } else {
+        modifier
     }
 
     @Composable
-    override fun processModifier(modifier: Modifier, layerIndex: Int?, gameTime: State<Long>): Modifier {
+    override fun processModifier(modifier: Modifier, layerIndex: Int?, gameTime: State<Long>) =
         // Only on the layers' container, which spans exactly what every layer does: the container is on the path of
         // every event a layer's handler sees, so a handler on the layers as well would handle each event twice - a
         // press reported as a press and then again as a move, a wheel turn zooming twice.
-        if (layerIndex != null) return modifier
-        return modifier.onGloballyPositioned { coordinates ->
-            val positionInRoot = coordinates.positionInRoot()
-            viewportOffset.value = positionInRoot
-            val positionOnScreen = coordinates.positionOnScreen()
-            val windowOuterPosition = windowOuterPositionInPixels(densityMultiplier)
-            if (positionOnScreen.isSpecified && windowOuterPosition.isSpecified) {
-                windowContentOffset = positionOnScreen - positionInRoot - windowOuterPosition
-            }
-        }.run {
-            if (isActiveAboveViewport) this else then(pointerInputHandling)
-        }
-    }
+        if (layerIndex != null || isActiveAboveViewport) modifier else modifier.then(remember { pointerInputHandling { it } })
 
     @Composable
     override fun Composable(windowInsets: WindowInsets) {
         densityMultiplier = 1 / LocalDensity.current.density
+        Spacer(remember { viewportMeasurement() })
+    }
+
+    /** Measures the viewport the Composable it is on is directly in, whether or not the game has layers to measure. */
+    private fun viewportMeasurement(): Modifier {
+        var space: ViewportSpace? = null
+        return Modifier
+            .modifierLocalConsumer { space = viewportSpace.current }
+            .onGloballyPositioned { coordinates ->
+                coordinates.parentLayoutCoordinates?.let { viewport ->
+                    space?.viewport = viewport
+                    onViewportPositioned(viewport)
+                }
+            }
+    }
+
+    private fun onViewportPositioned(viewport: LayoutCoordinates) {
+        val positionInRoot = viewport.positionInRoot()
+        viewportPositionInWindow = positionInRoot
+        val positionOnScreen = viewport.positionOnScreen()
+        val windowOuterPosition = windowOuterPositionInPixels(densityMultiplier)
+        if (positionOnScreen.isSpecified && windowOuterPosition.isSpecified) {
+            windowContentOffset = positionOnScreen - positionInRoot - windowOuterPosition
+        }
     }
 
     /**
-     * Built once, so that recomposing whatever carries it hands Compose the very same elements and leaves their handlers
+     * To be remembered, so that recomposing whatever carries it hands Compose the very same elements and leaves their handlers
      * running, where fresh lambdas would restart them and drop a gesture in progress.
+     *
+     * @param toViewportPosition Where a position of an event is within the viewport.
      */
-    private val pointerInputHandling: Modifier by lazy { Modifier.pointerInput(Unit) {
+    private fun pointerInputHandling(toViewportPosition: (Offset) -> Offset) = Modifier.pointerInput(Unit) {
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent()
                 if (isInitialized.value) {
-                    event.changes.forEach { change -> handlePointerChange(change, event.type, event.buttons) }
+                    event.changes.forEach { change -> handlePointerChange(change, toViewportPosition(change.position), event.type, event.buttons) }
                 }
             }
         }
@@ -414,11 +365,11 @@ internal class PointerInputManagerImpl(
         },
         onZoomDetected = { offset, factor ->
             if (stateManager.isFocused.value) {
-                val position = offset.toViewportPosition()
+                val position = toViewportPosition(offset)
                 pointerInputAwareActors.value.forEach { it.onPointerZoom(position, factor) }
             }
         },
-    ) }
+    )
 
     companion object {
         private const val CANCELLATION_GRACE_PERIOD_IN_TICKS = 2

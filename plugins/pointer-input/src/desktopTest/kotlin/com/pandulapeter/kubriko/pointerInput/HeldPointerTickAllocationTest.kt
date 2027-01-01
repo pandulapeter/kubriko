@@ -25,9 +25,11 @@ class HeldPointerTickAllocationTest {
 
     @Test
     fun aTickWhileAPointerIsHeldAllocatesNoMoreThanABareOne() {
-        val heldPointerBytes = measureInterpretedAllocatedBytes(HeldPointerTick::class)
         val bareBytes = measureInterpretedAllocatedBytes(BareEngineTick::class)
-        assertTrue(heldPointerBytes <= bareBytes, "A tick with a held pointer allocates $heldPointerBytes bytes, a bare one $bareBytes.")
+        listOf(HeldPointerTick::class, HeldPointerAboveViewportTick::class).forEach {
+            val heldPointerBytes = measureInterpretedAllocatedBytes(it)
+            assertTrue(heldPointerBytes <= bareBytes, "${it.simpleName} allocates $heldPointerBytes bytes, a bare one $bareBytes.")
+        }
     }
 
     /**
@@ -38,12 +40,18 @@ class HeldPointerTickAllocationTest {
     fun aMoveAllocatesNoMoreThanTheMapOfPositionsNeeds() {
         val oneMove = measureInterpretedAllocatedBytes(MovedPointerTick::class)
         val fiveMoves = measureInterpretedAllocatedBytes(OftenMovedPointerTick::class)
+        val oneMoveAboveViewport = measureInterpretedAllocatedBytes(MovedPointerAboveViewportTick::class)
         assertTrue(oneMove <= 528.0, "A move and a tick allocate $oneMove bytes.")
+        assertTrue(oneMoveAboveViewport <= 528.0, "A move and a tick allocate $oneMoveAboveViewport bytes above the viewport.")
         assertTrue((fiveMoves - oneMove) / 4 <= 144.0, "A move and a tick allocate $oneMove bytes, five moves and a tick $fiveMoves.")
     }
 
     object MovedPointerTick : InterpretedAllocation {
         override fun measure() = measureMovedPointerTick(moveCount = 1)
+    }
+
+    object MovedPointerAboveViewportTick : InterpretedAllocation {
+        override fun measure() = measureMovedPointerTick(moveCount = 1, isActiveAboveViewport = true)
     }
 
     object OftenMovedPointerTick : InterpretedAllocation {
@@ -54,8 +62,16 @@ class HeldPointerTickAllocationTest {
      * A 16 ms tick while a pointer is held, which every Actor aware of pointers hears about.
      */
     object HeldPointerTick : InterpretedAllocation {
-        override fun measure(): Double {
-            val manager = PointerInputManager.newInstance()
+        override fun measure() = measureHeldPointerTick(isActiveAboveViewport = false)
+    }
+
+    object HeldPointerAboveViewportTick : InterpretedAllocation {
+        override fun measure() = measureHeldPointerTick(isActiveAboveViewport = true)
+    }
+
+    private companion object {
+        fun measureHeldPointerTick(isActiveAboveViewport: Boolean): Double {
+            val manager = PointerInputManager.newInstance(isActiveAboveViewport = isActiveAboveViewport)
             return newManualKubriko(ActorManager.newInstance(shouldComposeLayers = false), manager).use { kubriko ->
                 val actor = CountingActor()
                 kubriko.actorManager.add(actor)
@@ -64,11 +80,9 @@ class HeldPointerTickAllocationTest {
                 measureAllocatedBytesPerRun(warmUpRuns = 2_000, measuredRuns = 2_000) { kubriko.tick() }
             }
         }
-    }
 
-    private companion object {
-        fun measureMovedPointerTick(moveCount: Int): Double {
-            val manager = PointerInputManager.newInstance()
+        fun measureMovedPointerTick(moveCount: Int, isActiveAboveViewport: Boolean = false): Double {
+            val manager = PointerInputManager.newInstance(isActiveAboveViewport = isActiveAboveViewport)
             return newManualKubriko(ActorManager.newInstance(shouldComposeLayers = false), manager).use { kubriko ->
                 val actor = CountingActor()
                 kubriko.actorManager.add(actor)

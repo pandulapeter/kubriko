@@ -462,7 +462,6 @@ class GamepadInputManagerTest {
 
         override fun poll() {
             onPoll()
-            gamepads.forEach { it.isOutdated = false }
             pollCount.incrementAndGet()
         }
     }

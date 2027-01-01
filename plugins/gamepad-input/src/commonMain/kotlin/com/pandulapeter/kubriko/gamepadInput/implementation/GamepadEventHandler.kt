@@ -24,6 +24,9 @@ internal interface GamepadEventHandler {
     /** Whether the values only change in [poll]. */
     val isPolled get() = true
 
+    /** Whether [poll] has read every input once it returns. Otherwise the handler clears [RawGamepadState.isOutdated] itself. */
+    val isPollFinishedAtOnce get() = true
+
     /** Where [poll] is called between the ticks. */
     val pollingDispatcher: CoroutineDispatcher get() = Dispatchers.Default
 
