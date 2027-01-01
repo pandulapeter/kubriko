@@ -17,7 +17,7 @@ import com.pandulapeter.kubriko.actor.Actor
 interface GamepadInputAware : Actor {
 
     /**
-     * Called on every frame, once for each connected gamepad, with its current state.
+     * Called on every frame while the game is focused, once for each connected gamepad, with its current state.
      *
      * @param gamepad The state of one connected gamepad. Only valid for the duration of this call.
      */

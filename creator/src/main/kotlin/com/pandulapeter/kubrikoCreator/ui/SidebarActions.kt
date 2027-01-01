@@ -254,6 +254,6 @@ internal fun freePageName(name: String, isTaken: (String) -> Boolean): String =
 
 /**
  * The delete of the folder at [path] of [group]: a folder shown [isEmpty] takes nothing with it, so it goes without a
- * confirmation, but as a delete of the folder alone, which the command refuses if something was put in it since.
+ * confirmation, but as a delete that takes only folders with it, which the command refuses if anything else was put in it since.
  */
 internal fun folderDeleteOf(group: FolderGroup, path: String, isEmpty: Boolean) = Invocation(DeleteFolder, DeleteFolder.Input(group, path, keepsContents = isEmpty))
