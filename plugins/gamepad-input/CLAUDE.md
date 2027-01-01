@@ -39,10 +39,12 @@ composed the manager) the per-tick loop still runs while a virtual pad is connec
 disconnected, and a replaced handler leaves the virtual slots connected. The composition replaces it, so the next tick resets its slots.
 
 A tap shorter than a tick is latched, as the keyboard and pointer plugins do: `RawGamepadState` notes what went down until the
-manager has reported it (`forgetTaps`), so it is pressed for one tick, and a held button pressed again is reported released
+manager has reported it (`takeButtons`), so it is pressed for one tick, and a held button pressed again is reported released
 first. Nothing is latched while the game is unfocused, where Android's events go on arriving but no tick may come to report
-them. Those events reach it whenever they come, on the main thread, whichever one the game ticks on, so the taps are atomic. The
-other backends only offer the current values, so the manager also polls once no tick has for 40 ms (`pollBetweenTicks`), which
+them. Those events reach it whenever they come, on the main thread, whichever one the game ticks on, so what is held and what was
+tapped are one atomic value: a tick that saw one of the two before the other would report a single press twice.
+
+The other backends only offer the current values, so the manager also polls once no tick has for 40 ms (`pollBetweenTicks`), which
 goes on during a tick that takes long and while the tick source is stopped, since only a timer notices a tick that doesn't come.
 It polls as Jamepad drops SDL's button events and a `GCController`'s handlers and the queue it calls them on belong to the app,
 and skips a poll while another is running (`isPolling`). A browser and iOS only update the values on the main thread, without a

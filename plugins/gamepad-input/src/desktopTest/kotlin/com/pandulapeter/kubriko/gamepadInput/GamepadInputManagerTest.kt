@@ -22,6 +22,7 @@ import kotlinx.coroutines.Runnable
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import javax.swing.SwingUtilities
 import kotlin.concurrent.thread
 import kotlin.coroutines.CoroutineContext
@@ -182,22 +183,32 @@ class GamepadInputManagerTest {
         val tapCount = 20_000
         val reportedPresses = AtomicInteger()
         actor.onPressed = { reportedPresses.incrementAndGet() }
-        val isDone = AtomicBoolean()
-        val writer = thread {
+        val finishedTicks = AtomicInteger()
+        val failure = AtomicReference<String>()
+        val writer = thread(isDaemon = true) {
             repeat(tapCount) { tap ->
                 gamepad.setButton(GamepadButton.SOUTH, true)
                 gamepad.setButton(GamepadButton.SOUTH, false)
-                val deadline = System.nanoTime() + 1_000_000_000L
-                while (reportedPresses.get() <= tap && System.nanoTime() < deadline) Thread.onSpinWait()
-                if (reportedPresses.get() != tap + 1) return@thread isDone.set(true)
+                // The second tick to finish from here on began after the tap.
+                val ticksBefore = finishedTicks.get()
+                while (reportedPresses.get() <= tap && finishedTicks.get() < ticksBefore + 2) Thread.onSpinWait()
+                val reportedCount = reportedPresses.get()
+                if (reportedCount != tap + 1) {
+                    val outcome = if (reportedCount > tap) "told more than once" else "lost"
+                    val ticks = finishedTicks.get() - ticksBefore
+                    failure.set("A tap was $outcome: $reportedCount reported of ${tap + 1}, with $ticks ticks since the last one.")
+                    return@thread
+                }
             }
-            isDone.set(true)
         }
 
-        while (!isDone.get()) kubriko.tick()
-        writer.join()
+        while (writer.isAlive) {
+            kubriko.tick()
+            finishedTicks.incrementAndGet()
+        }
         kubriko.tick(count = 2)
 
+        assertNull(failure.get())
         assertEquals(tapCount, reportedPresses.get())
     }
 

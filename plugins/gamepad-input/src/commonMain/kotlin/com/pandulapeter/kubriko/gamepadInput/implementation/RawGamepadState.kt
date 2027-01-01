@@ -11,8 +11,7 @@ package com.pandulapeter.kubriko.gamepadInput.implementation
 
 import com.pandulapeter.kubriko.gamepadInput.GamepadButton
 import com.pandulapeter.kubriko.gamepadInput.GamepadInputManager
-import kotlin.concurrent.Volatile
-import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
 /**
@@ -50,40 +49,47 @@ internal class RawGamepadState(
             setButton(GamepadButton.RIGHT_TRIGGER, isPulled(value))
         }
 
-    @Volatile
-    var pressedButtons = 0
-        private set
-    private val _tappedButtons = AtomicInt(0)
+    /**
+     * The buttons held in the lower half, and the ones that went down since the last [takeButtons] in the upper one. They only
+     * change together: a tick on another thread that saw one of them first would report a single press twice.
+     */
+    private val buttons = AtomicLong(0L)
 
-    /** The buttons that went down since the last [takeTaps], whether or not they are still held. */
-    val tappedButtons get() = _tappedButtons.load()
+    val pressedButtons get() = heldButtonsOf(buttons.load())
+
+    /** The buttons that went down since the last [takeButtons], whether or not they are still held. */
+    val tappedButtons get() = tappedButtonsOf(buttons.load())
 
     private fun isPulled(trigger: Float) = trigger.coerceIn(0f, 1f) > triggerThreshold
 
     fun setButton(button: GamepadButton, isPressed: Boolean) {
+        val heldBit = button.bitMask.toLong()
         if (isPressed) {
-            if (pressedButtons and button.bitMask == 0 && isListening()) {
-                addTap(button)
-            }
-            pressedButtons = pressedButtons or button.bitMask
+            val tappedBit = if (isListening()) heldBit shl Int.SIZE_BITS else 0L
+            updateButtons { if (it and heldBit == 0L) it or heldBit or tappedBit else it }
         } else {
-            pressedButtons = pressedButtons and button.bitMask.inv()
+            updateButtons { it and heldBit.inv() }
         }
     }
 
-    private fun addTap(button: GamepadButton) {
-        do {
-            val taps = _tappedButtons.load()
-        } while (!_tappedButtons.compareAndSet(taps, taps or button.bitMask))
+    /**
+     * Returns [pressedButtons] and [tappedButtons], to be told apart with [heldButtonsOf] and [tappedButtonsOf], and forgets the
+     * latter, so that only what goes down from here on counts.
+     */
+    fun takeButtons() = updateButtons { it and HELD_BUTTONS }
+
+    fun forgetTaps() {
+        takeButtons()
     }
 
-    /**
-     * Returns [tappedButtons] and forgets them, so that only what goes down from here on counts. To be called after reading
-     * [pressedButtons], which changes last: a button that goes down in between, on another thread, then counts once.
-     */
-    fun takeTaps() = _tappedButtons.exchange(0)
-
-    fun forgetTaps() = _tappedButtons.store(0)
+    /** Returns the previous value. */
+    private inline fun updateButtons(update: (Long) -> Long): Long {
+        while (true) {
+            val previous = buttons.load()
+            val next = update(previous)
+            if (next == previous || buttons.compareAndSet(previous, next)) return previous
+        }
+    }
 
     fun reset() {
         isConnected = false
@@ -99,7 +105,14 @@ internal class RawGamepadState(
         rightStickY = 0f
         leftTrigger = 0f
         rightTrigger = 0f
-        pressedButtons = 0
-        forgetTaps()
+        buttons.store(0L)
+    }
+
+    companion object {
+        private const val HELD_BUTTONS = 0xFFFFFFFFL
+
+        fun heldButtonsOf(buttons: Long) = buttons.toInt()
+
+        fun tappedButtonsOf(buttons: Long) = (buttons ushr Int.SIZE_BITS).toInt()
     }
 }

@@ -10,6 +10,8 @@
 package com.pandulapeter.kubriko.gamepadInput.implementation
 
 import com.pandulapeter.kubriko.gamepadInput.GamepadButton
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -64,6 +66,34 @@ class RawGamepadStateTest {
         assertEquals(GamepadButton.SOUTH.bitMask or GamepadButton.LEFT_TRIGGER.bitMask, gamepad.tappedButtons)
     }
 
+    /** Reads far more often than a tick does, so that a tap is met in the middle of being written. */
+    @Test
+    fun everyTapIsReadAsOnePressWhileAnotherThreadWrites() {
+        gamepad.releaseInputs()
+        val readPresses = AtomicInteger()
+        val finishedReads = AtomicInteger()
+        val writer = thread(isDaemon = true) {
+            repeat(TAP_COUNT) {
+                gamepad.setButton(GamepadButton.SOUTH, true)
+                gamepad.setButton(GamepadButton.SOUTH, false)
+                val readsBefore = finishedReads.get()
+                while (finishedReads.get() < readsBefore + 2) Thread.onSpinWait()
+            }
+        }
+        var wasPressed = false
+        do {
+            val isLastRead = !writer.isAlive
+            val buttons = gamepad.takeButtons()
+            val isTapped = RawGamepadState.tappedButtonsOf(buttons) != 0
+            val isPressed = isTapped || RawGamepadState.heldButtonsOf(buttons) != 0
+            if (isTapped || (isPressed && !wasPressed)) readPresses.incrementAndGet()
+            wasPressed = isPressed
+            finishedReads.incrementAndGet()
+        } while (!isLastRead)
+
+        assertEquals(TAP_COUNT, readPresses.get())
+    }
+
     private fun assertNothingIsHeld() {
         assertEquals(0f, gamepad.leftStickX)
         assertEquals(0f, gamepad.leftStickY)
@@ -73,5 +103,9 @@ class RawGamepadStateTest {
         assertEquals(0f, gamepad.rightTrigger)
         assertEquals(0, gamepad.pressedButtons)
         assertEquals(0, gamepad.tappedButtons)
+    }
+
+    private companion object {
+        const val TAP_COUNT = 200_000
     }
 }

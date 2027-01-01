@@ -244,8 +244,9 @@ internal class GamepadInputManagerImpl(
         gamepad.leftTrigger = rawGamepad.leftTrigger.coerceIn(0f, 1f)
         gamepad.rightTrigger = rawGamepad.rightTrigger.coerceIn(0f, 1f)
         val previousButtons = gamepad.pressedButtons
-        val heldButtons = rawGamepad.pressedButtons
-        val tappedButtons = rawGamepad.takeTaps()
+        val buttons = rawGamepad.takeButtons()
+        val heldButtons = RawGamepadState.heldButtonsOf(buttons)
+        val tappedButtons = RawGamepadState.tappedButtonsOf(buttons)
         val pressedButtons = heldButtons or tappedButtons
         // A button that went down again was let go of in between.
         val stillPressedButtons = previousButtons and tappedButtons.inv()
