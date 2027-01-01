@@ -34,6 +34,10 @@ interface GamepadInputAware : Actor {
     /**
      * Called when a button is released.
      *
+     * A button held while the game loses the focus is released by the next tick. The default
+     * [com.pandulapeter.kubriko.helpers.TickSource] only makes one once the focus is back, which may then not report a button
+     * that is still held.
+     *
      * @param gamepad The gamepad the button belongs to.
      * @param button The button that was released.
      */

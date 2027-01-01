@@ -21,7 +21,8 @@ import kotlinx.coroutines.flow.StateFlow
  * A button pressed and let go of between two ticks counts as pressed on the next one, and as released on the one after it. So
  * does the button of a trigger, though [GamepadState] only has how far a trigger is pulled at the tick. That holds however far
  * apart the ticks are, a stopped [com.pandulapeter.kubriko.helpers.TickSource] included, but not for what is tapped while the
- * game is unfocused. Only the web misses a tap during a tick that keeps the page's single thread busy.
+ * game is unfocused. The web and iOS also miss a tap during a tick that keeps the main thread
+ * busy.
  */
 sealed class GamepadInputManager(
     isLoggingEnabled: Boolean,

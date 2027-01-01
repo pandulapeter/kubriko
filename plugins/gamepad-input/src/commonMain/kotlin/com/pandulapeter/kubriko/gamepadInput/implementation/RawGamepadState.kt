@@ -11,6 +11,7 @@ package com.pandulapeter.kubriko.gamepadInput.implementation
 
 import com.pandulapeter.kubriko.gamepadInput.GamepadButton
 import com.pandulapeter.kubriko.gamepadInput.GamepadInputManager
+import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 
@@ -54,6 +55,13 @@ internal class RawGamepadState(
      * change together: a tick on another thread that saw one of them first would report a single press twice.
      */
     private val buttons = AtomicLong(0L)
+
+    /**
+     * Whether the inputs are from before the game lost the focus. To be cleared by the platform after every complete read, whose
+     * thread may not be the one of the tick.
+     */
+    @Volatile
+    var isOutdated = false
 
     val pressedButtons get() = heldButtonsOf(buttons.load())
 
@@ -106,6 +114,7 @@ internal class RawGamepadState(
         leftTrigger = 0f
         rightTrigger = 0f
         buttons.store(0L)
+        isOutdated = false
     }
 
     companion object {

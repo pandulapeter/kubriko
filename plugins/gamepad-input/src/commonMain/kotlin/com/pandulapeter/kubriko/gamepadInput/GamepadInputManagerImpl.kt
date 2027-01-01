@@ -104,8 +104,9 @@ internal class GamepadInputManagerImpl(
         stateManager.isFocused
             .filterNot { it }
             .onEach {
-                gamepadEventHandler?.onFocusLost()
-                rawGamepads.forEach { it.releaseInputs() }
+                val handler = gamepadEventHandler
+                handler?.onFocusLost()
+                if (handler?.isPolled == true) rawGamepads.forEach { it.isOutdated = true }
                 forgetTaps()
             }
             .launchIn(scope + Dispatchers.Main)
@@ -233,6 +234,8 @@ internal class GamepadInputManagerImpl(
             }
             return
         }
+        // A button may be held all along, which only the first poll that finishes since the focus is back can tell.
+        if (rawGamepad.isOutdated) return
         gamepad.isConnected = true
         gamepad.name = rawGamepad.name
         applyDeadZone(rawGamepad.leftStickX, rawGamepad.leftStickY)

@@ -9,8 +9,11 @@
  */
 package com.pandulapeter.kubriko.gamepadInput.implementation
 
+import com.pandulapeter.kubriko.gamepadInput.GamepadButton
 import com.pandulapeter.kubriko.gamepadInput.implementation.FakeControllerManager.Call
 import com.pandulapeter.kubriko.testFixtures.awaitCondition
+import com.studiohartman.jamepad.ControllerAxis
+import com.studiohartman.jamepad.ControllerButton
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -18,6 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class JamepadEventHandlerTest {
@@ -58,6 +62,54 @@ class JamepadEventHandlerTest {
         assertEquals(4, updateCount())
         assertEquals(1, calls[Call.QUIT]?.get())
         assertEquals(1, callingThreads.size, "Used on $callingThreads.")
+    }
+
+    @Test
+    fun aConnectedGamepadIsReadWhileTheGameIsFocused() {
+        var isFocused = true
+        val gamepads = Array(4) { RawGamepadState(isListening = { isFocused }) }
+        val controllerManager = FakeControllerManager()
+        val controller = controllerManager.controllers[2]
+        val handler = JamepadEventHandler(JamepadRuntime { controllerManager })
+        val pollAndWait = {
+            handler.poll()
+            handler.onFocusLost()
+        }
+        handler.startListening(gamepads)
+
+        controller.connect()
+        controller.setAxis(ControllerAxis.LEFTX, -1f)
+        controller.setAxis(ControllerAxis.TRIGGERRIGHT, 1f)
+        controller.setButton(ControllerButton.A, true)
+        gamepads[0].isOutdated = true
+        pollAndWait()
+        assertTrue(gamepads[0].isConnected)
+        assertEquals(controller.name, gamepads[0].name)
+        assertEquals(-1f, gamepads[0].leftStickX)
+        assertEquals(GamepadButton.SOUTH.bitMask or GamepadButton.RIGHT_TRIGGER.bitMask, gamepads[0].pressedButtons)
+        assertFalse(gamepads[0].isOutdated)
+
+        isFocused = false
+        gamepads[0].isOutdated = true
+        controller.setAxis(ControllerAxis.LEFTX, 0f)
+        controller.setAxis(ControllerAxis.TRIGGERRIGHT, 0f)
+        controller.setButton(ControllerButton.A, false)
+        controller.setButton(ControllerButton.START, true)
+        pollAndWait()
+        assertEquals(-1f, gamepads[0].leftStickX)
+        assertEquals(GamepadButton.SOUTH.bitMask or GamepadButton.RIGHT_TRIGGER.bitMask, gamepads[0].pressedButtons)
+        assertTrue(gamepads[0].isOutdated)
+
+        isFocused = true
+        pollAndWait()
+        assertEquals(0f, gamepads[0].leftStickX)
+        assertEquals(GamepadButton.START.bitMask, gamepads[0].pressedButtons)
+        assertFalse(gamepads[0].isOutdated)
+
+        controller.disconnect()
+        pollAndWait()
+        assertFalse(gamepads[0].isConnected)
+        handler.stopListening()
     }
 
     @Test

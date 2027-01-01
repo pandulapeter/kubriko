@@ -12,7 +12,9 @@ package com.pandulapeter.kubriko.gamepadInput
 import androidx.compose.runtime.Composable
 import com.pandulapeter.kubriko.gamepadInput.implementation.GamepadEventHandler
 import com.pandulapeter.kubriko.gamepadInput.implementation.RawGamepadState
+import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.manager.ActorManager
+import com.pandulapeter.kubriko.manager.StateManager
 import com.pandulapeter.kubriko.testFixtures.ManualKubriko
 import com.pandulapeter.kubriko.testFixtures.awaitCondition
 import com.pandulapeter.kubriko.testFixtures.newManualKubriko
@@ -255,6 +257,72 @@ class GamepadInputManagerTest {
         assertEquals(listOf("connected 0", "pressed 0 SOUTH", "released 0 SOUTH"), actor.events)
     }
 
+    /** As with the viewport's tick source, which doesn't tick while the game is unfocused, and a poll that a tick doesn't wait for. */
+    @Test
+    fun aButtonHeldThroughAFocusLossIsOnlyReportedOnceItIsLetGoOf() = withGamepads { kubriko, manager, handler, actor ->
+        val requestedPolls = LinkedBlockingQueue<Runnable>()
+        handler.isPollableHere = false
+        handler.pollingDispatcher = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) = requestedPolls.put(block)
+        }
+        val gamepad = handler.connect(0)
+        handler.onPoll = { gamepad.setButton(GamepadButton.SOUTH, true) }
+        kubriko.tick()
+        requestedPolls.take().run()
+        kubriko.tick()
+        val pollCount = handler.pollCount.get()
+
+        kubriko.setFocused(false)
+        repeat(3) { SwingUtilities.invokeAndWait {} }
+        kubriko.setFocused(true)
+        kubriko.tick(count = 2)
+        // One requested before the loss may be cancelled.
+        while (handler.pollCount.get() == pollCount) requestedPolls.take().run()
+        kubriko.tick(count = 2)
+        assertTrue(manager.isButtonPressed(0, GamepadButton.SOUTH))
+        assertEquals(listOf("connected 0", "pressed 0 SOUTH"), actor.events)
+
+        gamepad.setButton(GamepadButton.SOUTH, false)
+        kubriko.tick()
+        assertEquals(listOf("connected 0", "pressed 0 SOUTH", "released 0 SOUTH"), actor.events)
+    }
+
+    /** The loss of the focus reaches the polls later than the thread they run on, which is as good as always in one of the rounds. */
+    @Test
+    fun aPollRequestedBeforeTheFocusIsLostDoesNotRunAfterIt() = withGamepads { kubriko, _, handler, _ ->
+        val stateManager = kubriko.kubriko.get<StateManager>()
+        val requested = LinkedBlockingQueue<Unit>()
+        val finished = LinkedBlockingQueue<Unit>()
+        val isHeldBack = AtomicBoolean()
+        val unfocusedPollCount = AtomicInteger()
+        handler.isPollableHere = false
+        handler.pollingDispatcher = object : CoroutineDispatcher() {
+            override fun dispatch(context: CoroutineContext, block: Runnable) {
+                if (isHeldBack.compareAndSet(true, false)) {
+                    requested.put(Unit)
+                    while (stateManager.isFocused.value) Thread.onSpinWait()
+                    block.run()
+                    finished.put(Unit)
+                } else {
+                    block.run()
+                }
+            }
+        }
+        handler.onPoll = { if (!stateManager.isFocused.value) unfocusedPollCount.incrementAndGet() }
+        handler.connect(0)
+        kubriko.tick()
+
+        repeat(30) {
+            isHeldBack.set(true)
+            requested.take()
+            kubriko.setFocused(false)
+            finished.take()
+            kubriko.setFocused(true)
+        }
+
+        assertEquals(0, unfocusedPollCount.get())
+    }
+
     @Test
     fun connectionChangesAreReportedAndCounted() = withGamepads { kubriko, manager, handler, actor ->
         handler.connect(0)
@@ -390,7 +458,13 @@ class GamepadInputManagerTest {
         @Volatile
         var onPoll: () -> Unit = {}
 
-        override fun poll() = onPoll()
+        val pollCount = AtomicInteger()
+
+        override fun poll() {
+            onPoll()
+            gamepads.forEach { it.isOutdated = false }
+            pollCount.incrementAndGet()
+        }
     }
 
     /** A button of the gamepad in the first slot that a platform only tells of when polled. */

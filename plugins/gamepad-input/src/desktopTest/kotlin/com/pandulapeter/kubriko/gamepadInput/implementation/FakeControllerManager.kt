@@ -13,16 +13,12 @@ import com.studiohartman.jamepad.Configuration
 import com.studiohartman.jamepad.ControllerIndex
 import com.studiohartman.jamepad.ControllerManager
 
-/** Stands in for SDL, with no gamepad connected. Tells [onCalled] of what it is asked, on the thread that asks. */
-internal class FakeControllerManager(private val onCalled: (Call) -> Unit) : ControllerManager(Configuration().apply { loadNativeLibrary = false }) {
+/** Stands in for SDL, with no gamepad connected at first. Tells [onCalled] of what it is asked, on the thread that asks. */
+internal class FakeControllerManager(private val onCalled: (Call) -> Unit = {}) : ControllerManager(Configuration().apply { loadNativeLibrary = false }) {
 
     enum class Call { INIT, UPDATE, GET_CONTROLLER, QUIT }
 
-    // Its constructor asks SDL for the gamepad, and without one it is disconnected.
-    private val disconnectedController = Class.forName("sun.misc.Unsafe").run {
-        val unsafe = getDeclaredField("theUnsafe").apply { isAccessible = true }.get(null)
-        getMethod("allocateInstance", Class::class.java).invoke(unsafe, ControllerIndex::class.java) as ControllerIndex
-    }
+    val controllers = List(JamepadRuntime.DEVICE_INDEX_COUNT, ::ControllerIndex)
 
     override fun initSDLGamepad() = onCalled(Call.INIT)
 
@@ -35,6 +31,6 @@ internal class FakeControllerManager(private val onCalled: (Call) -> Unit) : Con
 
     override fun getControllerIndex(index: Int): ControllerIndex {
         onCalled(Call.GET_CONTROLLER)
-        return disconnectedController
+        return controllers[index]
     }
 }

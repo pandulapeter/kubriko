@@ -124,6 +124,7 @@ internal actual fun createGamepadEventHandler(): GamepadEventHandler = object : 
         for (index in READ_BUTTONS.indices) {
             setButton(READ_BUTTONS[index], elements.buttons[index]?.isPressed() == true)
         }
+        isOutdated = false
     }
 }
 

@@ -133,6 +133,7 @@ internal class JamepadEventHandler(private val runtime: JamepadRuntime) : Gamepa
         for (index in buttons.indices) {
             CONTROLLER_BUTTONS[index]?.let { setButton(buttons[index], controller.isButtonPressed(it)) }
         }
+        isOutdated = false
     }
 
     private companion object {

@@ -67,8 +67,10 @@ path set on a device that only has one of the two.
 
 Android only reports changes, so nothing tells it what was let go of while the game was in the background. The handler's
 `onFocusLost` therefore clears the raw state and those arrays, the pads staying connected. The manager calls it from
-`StateManager.isFocused`, not from `onUpdate`, which the viewport's tick source doesn't call while unfocused. It then releases
-every platform's raw inputs, since the first tick with the focus back may come before a poll.
+`StateManager.isFocused`, not from `onUpdate`, which the viewport's tick source doesn't call while unfocused. What a
+polled platform read last it marks as `isOutdated` instead, and leaves it alone until a poll has finished with the focus back,
+which the first tick may come before: a button held all along is then not released and pressed anew, which would activate the
+focused control, and one let go of meanwhile isn't pressed.
 
 ## Focus Navigation
 
@@ -118,8 +120,9 @@ control while the one that opened it goes on holding the focus behind it, so dis
 control current again without Compose having to focus it a second time.
 
 Buttons are diffed against the previous tick to produce the discrete pressed/released callbacks. On focus loss
-the inputs are zeroed and every held button is reported as released, but the pad stays connected (no second
-`onGamepadConnected` on refocus). On disconnection - including a replaced platform handler - the pad is also
+the inputs are zeroed and every held button is reported as released by the next tick, but the pad stays connected (no second
+`onGamepadConnected` on refocus). The viewport's tick source only makes that tick once the focus is back, which then reports
+a button of a polled platform as released only if it was let go of. On disconnection - including a replaced platform handler - the pad is also
 reported disconnected. Either way an Actor can't be left acting on an input that is no longer there.
 
 ## Platform Differences

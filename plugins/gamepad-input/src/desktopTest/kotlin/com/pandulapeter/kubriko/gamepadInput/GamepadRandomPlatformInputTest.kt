@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 
 /**
  * Presses buttons, plugs the gamepad in and out, moves the focus, and ticks in any order, against a model of what the game has
- * to hear, with each of the ways a gamepad is read. It ticks on the main thread, as a viewport does, or on another one.
+ * to hear, with each of the ways a gamepad is read, a poll that a tick doesn't wait for included. It ticks on the main thread, as a viewport does, or on another one.
  */
 class GamepadRandomPlatformInputTest {
 
@@ -58,6 +58,12 @@ class GamepadRandomPlatformInputTest {
         var isConnected = false
             private set
         val polledButtons = mutableSetOf<GamepadButton>()
+
+        /** Whether the buttons were polled since the focus is back. */
+        var isUpToDate = true
+            private set
+        private var isPollSlow = false
+        private var isPollRunning = false
         private lateinit var gamepads: Array<RawGamepadState>
         private var virtualGamepad: VirtualGamepad? = null
 
@@ -65,6 +71,7 @@ class GamepadRandomPlatformInputTest {
         var isPolledOnAnotherThread = false
             private set
 
+        override val isPolled get() = source != Source.EVENTS
         override val pollingDispatcher get() = if (source == Source.POLLED_ON_THE_MAIN_THREAD) Dispatchers.Main else Dispatchers.Default
         override val isPollableHere get() = source != Source.POLLED_ON_THE_MAIN_THREAD || SwingUtilities.isEventDispatchThread()
 
@@ -92,6 +99,7 @@ class GamepadRandomPlatformInputTest {
             heldButtons.clear()
             tappedButtons.clear()
             polledButtons.clear()
+            isUpToDate = true
         }
 
         @Synchronized
@@ -110,17 +118,37 @@ class GamepadRandomPlatformInputTest {
         @Synchronized
         override fun poll() {
             if (!isPollableHere) isPolledOnAnotherThread = true
-            if (isOnlyPolled && isConnected) {
-                if (isFocused()) tappedButtons += heldButtons - polledButtons
-                polledButtons.clear()
-                polledButtons += heldButtons
-                buttons.forEach { gamepads[0].write(it, isPressed = it in heldButtons) }
-            }
+            if (isPollSlow) isPollRunning = true else read()
             pollCount.incrementAndGet()
+        }
+
+        /** The ticks go on while the polls from here on still run, until [finishPoll], as with the desktop's own thread. */
+        @Synchronized
+        fun startSlowPolls() {
+            isPollSlow = source == Source.POLLED
+        }
+
+        @Synchronized
+        fun finishPoll() {
+            isPollSlow = false
+            if (isPollRunning) read()
+            isPollRunning = false
+        }
+
+        private fun read() {
+            if (!isOnlyPolled || !isConnected || !isFocused()) return
+            tappedButtons += heldButtons - polledButtons
+            polledButtons.clear()
+            polledButtons += heldButtons
+            buttons.forEach { gamepads[0].write(it, isPressed = it in heldButtons) }
+            gamepads[0].isOutdated = false
+            isUpToDate = true
         }
 
         @Synchronized
         override fun onFocusLost() {
+            isPollRunning = false
+            isUpToDate = !isOnlyPolled
             if (source == Source.EVENTS) {
                 gamepads[0].releaseInputs()
                 heldButtons.clear()
@@ -166,7 +194,7 @@ class GamepadRandomPlatformInputTest {
             var isPolledBetweenTicks = false
             val isTickingOnMainThread = random.nextBoolean()
             repeat(60) {
-                when (random.nextInt(12)) {
+                when (random.nextInt(14)) {
                     0 -> onMainThread { pad.setConnected(manager, !pad.isConnected) }
 
                     1, 2 -> {
@@ -175,11 +203,7 @@ class GamepadRandomPlatformInputTest {
                         // The manager hears of it in events of the main thread that follow.
                         repeat(3) { onMainThread {} }
                         if (!isFocused) {
-                            synchronized(pad) {
-                                pad.tappedButtons.clear()
-                                // What was held then may be let go of by the time the focus is back.
-                                pad.polledButtons.clear()
-                            }
+                            synchronized(pad) { pad.tappedButtons.clear() }
                         }
                     }
 
@@ -192,6 +216,10 @@ class GamepadRandomPlatformInputTest {
                         }
                     }
 
+                    8 -> pad.startSlowPolls()
+
+                    9 -> pad.finishPoll()
+
                     else -> {
                         val tick = {
                             synchronized(pad) {
@@ -200,7 +228,11 @@ class GamepadRandomPlatformInputTest {
                                 kubriko.tick(random.nextInt(1, 200))
                                 // A poll that was about to begin on another thread stands in for the one of the tick.
                                 val padButtons = if (pad.isOnlyPolled) pad.polledButtons else pad.heldButtons
-                                val heldButtons = if (isFocused) padButtons + pad.tappedButtons else emptySet()
+                                val heldButtons = when {
+                                    !isFocused -> emptySet()
+                                    pad.isUpToDate -> padButtons + pad.tappedButtons
+                                    else -> reportedButtons
+                                }
                                 val pressedButtons = if (isFocused) heldButtons - reportedButtons + pad.tappedButtons else emptySet()
                                 pad.tappedButtons.clear()
                                 assertEquals<Set<GamepadButton>>(pressedButtons, player.pressedButtons, message)
@@ -208,7 +240,7 @@ class GamepadRandomPlatformInputTest {
                             }
                         }
                         if (isTickingOnMainThread) onMainThread(tick) else tick()
-                        isPolledBetweenTicks = isFocused && pad.isConnected
+                        isPolledBetweenTicks = isFocused && pad.isConnected && pad.isPolled
                     }
                 }
             }
