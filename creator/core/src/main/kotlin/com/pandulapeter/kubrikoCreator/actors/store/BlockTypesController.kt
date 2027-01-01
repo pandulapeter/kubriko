@@ -393,7 +393,7 @@ public class BlockTypesController(
 
     private fun readAgainIfUnopened(loaded: LoadedBlockTypes) = if (loaded.unreadableFiles.any { it.problem is BlockTypeFileProblem.Unopened }) readRetries.onFailed() else readRetries.onSucceeded()
 
-    private suspend fun readRepository() = withContext(ioDispatcher) { repository.read() to FolderedKind.all.associateWith(repository::folders) }
+    private suspend fun readRepository() = withContext(ioDispatcher) { repository.read() } to definitionFolders.readStored { withContext(ioDispatcher) { FolderedKind.all.associateWith(repository::folders) } }
 
     private fun setUnreadableFiles(files: List<UnreadableBlockTypeFile>) {
         val previous = _unreadableFiles.value

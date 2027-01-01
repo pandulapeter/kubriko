@@ -131,6 +131,24 @@ class BlockTypesOnDiskTest {
     }
 
     @Test
+    fun aFolderFoundWhileAReloadReadsThemStaysOnceItIsDone() = runTest {
+        store.save(ball)
+        val controller = controller()
+        var isFound = false
+        onFoldersRead = {
+            onFoldersRead = {}
+            File(root, ".kubriko/actors/foes").mkdirs()
+            backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+                controller.refreshFolders(BlockTypeKind.ACTOR)
+                isFound = "foes" in controller.folders.value[BlockTypeKind.ACTOR].orEmpty()
+            }
+        }
+        assertTrue(controller.reload())
+        assertTrue(isFound)
+        assertEquals(setOf("foes"), controller.folders.value[BlockTypeKind.ACTOR])
+    }
+
+    @Test
     fun aTypeWhoseFileCantBeOpenedStaysAsItWasWhileTheOtherChangesAreRead() = runTest {
         store.save(ball)
         store.save(wall)

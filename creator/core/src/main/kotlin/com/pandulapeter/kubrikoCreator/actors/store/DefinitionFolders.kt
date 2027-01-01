@@ -40,6 +40,15 @@ internal class DefinitionFolders {
     val all: StateFlow<Map<FolderedKind, Set<String>>> = _all.asStateFlow()
 
     /**
+     * What [read] finds on disk, read again if [find] noted folders meanwhile, which an older reading would take back.
+     */
+    suspend fun readStored(read: suspend () -> Map<FolderedKind, Set<String>>): Map<FolderedKind, Set<String>> {
+        val knownBefore = known
+        val stored = read()
+        return if (known === knownBefore) stored else readStored(read)
+    }
+
+    /**
      * Takes the folders found on disk, which show once [show] is called.
      */
     fun setStored(stored: Map<FolderedKind, Set<String>>) {
