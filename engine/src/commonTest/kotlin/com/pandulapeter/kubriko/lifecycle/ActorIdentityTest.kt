@@ -101,4 +101,23 @@ class ActorIdentityTest {
         assertEquals(listOf("equal0", "equal2"), actorManager.allActors.value.map { it.toString() })
         kubriko.dispose()
     }
+
+    @Test
+    fun anActorThatFailsToTellItsHashCodeCostsOnlyItsOwnAddition() {
+        val journal = Journal()
+        val kept = TestActor("kept", journal)
+        val broken = object : Actor {
+            override fun hashCode(): Int = error("No hash code.")
+        }
+
+        listOf<(List<Actor>) -> Unit>(actorManager::add, actorManager::addAllowingEquals).forEach { add ->
+            applyAsOneBatch {
+                add(listOf(broken))
+                actorManager.add(kept)
+            }
+            assertEquals(listOf<Actor>(kept), actorManager.allActors.value.toList())
+            applyAsOneBatch { actorManager.remove(kept) }
+        }
+        kubriko.dispose()
+    }
 }

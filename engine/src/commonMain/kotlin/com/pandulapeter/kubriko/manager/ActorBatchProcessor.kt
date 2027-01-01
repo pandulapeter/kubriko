@@ -397,10 +397,11 @@ internal class ActorBatchProcessor(
 
     /**
      * An actor in a hash set, told apart from others equal to it if [allowsEquals]. It keeps the hash code [actor] had: that may change
-     * at any moment, and the sets of the web and iOS throw if they find that out as they grow.
+     * at any moment, and the sets of the web and iOS throw if they find that out as they grow. It is read even if [allowsEquals], so
+     * that an actor that fails to tell it costs its own operation rather than the whole batch.
      */
     private class VisitedActor(private val actor: Actor, private val allowsEquals: Boolean) {
-        private val hash = if (allowsEquals) identityHashOf(actor) else actor.hashCode()
+        private val hash = actor.hashCode().let { if (allowsEquals) identityHashOf(actor) else it }
 
         override fun equals(other: Any?) = other is VisitedActor && other.hash == hash &&
                 (other.actor === actor || (!allowsEquals && other.actor == actor))
