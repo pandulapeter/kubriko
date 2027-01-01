@@ -17,15 +17,15 @@ import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesController
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.CreateActorType
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.RenameActorType
+import com.pandulapeter.kubrikoCreator.commands.folders.CreateFolder
+import com.pandulapeter.kubrikoCreator.commands.folders.FolderGroup
+import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import java.io.File
-import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -66,16 +66,7 @@ class ChangedOutsideMeanwhileTest {
         val context = commandContext(
             blockTypes = controller,
             rootDirectory = root,
-            ioDispatcher = object : CoroutineDispatcher() {
-                private val dispatcher = UnconfinedTestDispatcher(testScheduler)
-
-                override fun isDispatchNeeded(context: CoroutineContext): Boolean {
-                    if (isLookingAnywhere) onLook()
-                    return dispatcher.isDispatchNeeded(context)
-                }
-
-                override fun dispatch(context: CoroutineContext, block: Runnable) = dispatcher.dispatch(context, block)
-            },
+            ioDispatcher = LookedAtDispatcher(UnconfinedTestDispatcher(testScheduler)) { if (isLookingAnywhere) onLook() },
         )
         return CommandExecutor(context, testScope())
     }
@@ -123,5 +114,25 @@ class ChangedOutsideMeanwhileTest {
         }
         assertIs<CommandOutcome.Success>(executor.execute(Invocation(RenameActorType, RenameActorType.Input("Ball", "Bat"))))
         assertTheirsIsKept(path, theirText)
+    }
+
+    @Test
+    fun isTakenOnceAChangeThatWritesNoTypeIsMade() = runTest {
+        val executor = executor()
+        isLookingAnywhere = true
+        look = { writeTheirs(".kubriko/actors/Bat.json") }
+        assertIs<CommandOutcome.Success>(executor.execute(Invocation(CreateScene, CreateScene.Input("level"))))
+        assertNull(look)
+        assertEquals(listOf(theirs), controller.types.value)
+    }
+
+    @Test
+    fun isTakenOnceAChangeIsRefused() = runTest {
+        val executor = executor()
+        File(root, ".kubriko/actors/foes").mkdirs()
+        look = { writeTheirs(".kubriko/actors/Bat.json") }
+        assertEquals(CommandOutcome.Rejected(Rejection(CommandProblem.FOLDER_EXISTS, "foes")), executor.execute(Invocation(CreateFolder, CreateFolder.Input(FolderGroup.ACTOR_TYPES, "foes"))))
+        assertNull(look)
+        assertEquals(listOf(theirs), controller.types.value)
     }
 }

@@ -50,10 +50,15 @@ import kotlin.test.assertNull
 
 public fun TestScope.testScope() = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
 
-public fun TestScope.blockTypesController(vararg definitions: BlockTypeDefinition, repository: BlockTypeRepository = FakeBlockTypeRepository(definitions.toList()), writeDelayInMilliseconds: Long = 0) = BlockTypesController(
+public fun TestScope.blockTypesController(
+    vararg definitions: BlockTypeDefinition,
+    repository: BlockTypeRepository = FakeBlockTypeRepository(definitions.toList()),
+    writeDelayInMilliseconds: Long = 0,
+    ioDispatcher: CoroutineDispatcher = UnconfinedTestDispatcher(testScheduler),
+) = BlockTypesController(
     repository = repository,
     scope = testScope(),
-    ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+    ioDispatcher = ioDispatcher,
     listener = object : BlockTypesListener {
         override fun onSaved(haveTypesChanged: Boolean) = Unit
 

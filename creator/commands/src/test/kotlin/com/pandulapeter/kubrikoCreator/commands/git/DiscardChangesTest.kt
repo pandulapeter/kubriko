@@ -38,6 +38,7 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.FakeGitRepository
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import java.io.File
@@ -113,6 +114,20 @@ class DiscardChangesTest {
         executor.make(Invocation(CreatePage, CreatePage.Input("villain", "# Villain\n")))
         executor.discard(spriteFile)
         assertEquals(listOf("create_folder", "create_page"), executor.history.value.undoable.map { it.commandName })
+    }
+
+    @Test
+    fun aDiscardedDefinitionIsTakenBeforeTheCommandReturns() = runTest {
+        val types = FakeBlockTypeRepository(listOf(wall.copy(width = 5f)))
+        val repository = FakeGitRepository(RepositoryStatus("main", listOf(FileChange(".kubriko/actors/Wall.json", ChangeKind.MODIFIED))))
+        // A disk that takes its time, so that a reload only started by then isn't done.
+        val blockTypes = blockTypesController(repository = types, ioDispatcher = StandardTestDispatcher(testScheduler))
+        val executor = CommandExecutor(commandContext(git = gitController(repository), blockTypes = blockTypes), testScope())
+        blockTypes.awaitLoaded()
+        blockTypes.awaitWrites()
+        types.stored["Wall"] = wall
+        executor.discard(".kubriko/actors/Wall.json")
+        assertEquals(listOf(wall), blockTypes.types.value)
     }
 
     @Test

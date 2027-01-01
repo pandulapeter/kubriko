@@ -22,6 +22,7 @@ import com.pandulapeter.kubrikoCreator.actors.PropertyDefinition
 import com.pandulapeter.kubrikoCreator.actors.SoundValue
 import com.pandulapeter.kubrikoCreator.actors.SpriteFiles
 import com.pandulapeter.kubrikoCreator.actors.store.BlockTypeStore
+import com.pandulapeter.kubrikoCreator.actors.store.BlockTypesController
 import com.pandulapeter.kubrikoCreator.code.CodeFile
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddBlock
 import com.pandulapeter.kubrikoCreator.commands.actorTypes.AddEvent
@@ -107,7 +108,9 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneDescriptions
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import com.pandulapeter.kubrikoCreator.sprites.pixels.PixelImage
 import com.pandulapeter.kubrikoCreator.testing.testDirectory
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
@@ -115,6 +118,7 @@ import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 
 /**
@@ -122,9 +126,12 @@ import kotlin.time.Duration.Companion.hours
  * another. Every step has to put every file back byte for byte, a refused one has to change nothing, none may be
  * refused since nothing changes outside Creator but the names of Kotlin functions, which the Blocks follow, and, in every
  * other run where the disk tells capitals apart, empty folders, which no undo may delete, and which only a step putting
- * back or moving a folder may be refused for, and reading the project again has to find what is in memory.
+ * back or moving a folder may be refused for, and reading the project again has to find what is in memory. In half of the
+ * runs a system leaves files of its own in the folders, which no step may notice, and in others a type is written outside
+ * while a command runs, which has to be taken or kept once it is made, and is deleted again.
  * `KUBRIKO_STRESS=1` runs many more seeds.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class CommandHistoryRandomTest {
     /**
      * What the Kotlin functions were called before the last rename, as the Blocks call them until they follow it.
@@ -149,6 +156,13 @@ class CommandHistoryRandomTest {
         File(directory, "a").mkdirs()
         !File(directory, "A").exists()
     }
+
+    /**
+     * The type to write outside at the next look on the disk, by its file, which counts from when a command is being made.
+     */
+    private var typeToWriteOutside: Pair<File, String>? = null
+    private var isCommandBeingMade = false
+    private var typesWrittenOutsideCount = 0
     private val triedCommands = HashSet<String>()
     private val madeCommands = HashSet<String>()
 
@@ -166,6 +180,7 @@ class CommandHistoryRandomTest {
         val seedCount = if (isStress) STRESS_SEED_COUNT else SEED_COUNT
         val problems = (0 until seedCount).mapNotNull { seed -> walk(seed)?.let { "Seed $seed: $it" } }
         assertEquals("", problems.joinToString("\n\n"))
+        assertTrue(typesWrittenOutsideCount > 0, "No type was written outside while a command ran.")
         if (isStress) assertEquals(emptySet(), triedCommands - madeCommands, "These were refused every time.")
     }
 
@@ -201,12 +216,21 @@ class CommandHistoryRandomTest {
                 }
             }
             if (seed % 2 == 1 && hasCaseSensitiveDisk && beginning.isEmpty() && random.nextInt(8) == 0) steps += makeOrDeleteFolderOutside(context.project.rootDirectory, random)
+            if (seed % 4 >= 2 && beginning.isEmpty() && random.nextInt(2) == 0) steps += leaveSystemFiles(context.project.rootDirectory, random)
             if (random.nextInt(4) == 0) scanned = scannedBefore
             val choice = if (beginning.isEmpty()) random.nextInt(20) else 0
             val problem = if (choice < 16) {
                 val invocation = beginning.removeFirstOrNull() ?: context.randomInvocation(random)
                 val before = executor.history.value.undoable
+                if (seed % 3 == 0 && beginning.isEmpty() && random.nextInt(3) == 0) typeToWriteOutside = context.typeOutside(invocation, random)
+                val typeOutside = typeToWriteOutside
                 val outcome = executor.execute(invocation)
+                isCommandBeingMade = false
+                if (typeOutside != null && typeToWriteOutside == null) {
+                    steps += "${typeOutside.first.name} was written outside during the next one."
+                    context.deleteTypeOutside(typeOutside)?.let { return "$it\n${steps.joinToString("\n")}\n${invocation.commandName} ${invocation.input} -> $outcome" }
+                }
+                typeToWriteOutside = null
                 val now = context.contents()
                 steps += "${invocation.commandName} ${invocation.input} -> ${if (outcome is CommandOutcome.Success) "made" else outcome}"
                 triedCommands += invocation.commandName
@@ -283,8 +307,55 @@ class CommandHistoryRandomTest {
         hasFoldersMadeOutside = true
         val deleted = foldersMadeOutside(root).randomOrNull(random)?.takeIf { random.nextInt(3) == 0 }
         val folder = deleted ?: File(root, listOf(FOLDER_DIRECTORIES.random(random), FOLDERS.random(random), MADE_OUTSIDE).filter { it.isNotEmpty() }.joinToString("/"))
-        if (deleted == null) folder.mkdirs() else folder.delete()
+        if (deleted == null) folder.mkdirs() else folder.deleteRecursively()
         return "${folder.relativeTo(root).invariantSeparatorsPath} was ${if (deleted == null) "made" else "deleted"} outside."
+    }
+
+    /**
+     * Writes what a system writes by itself in every folder of one of those the commands use, as if someone looked through it.
+     *
+     * @return What it did.
+     */
+    private fun leaveSystemFiles(root: File, random: Random): String {
+        val directory = FOLDER_DIRECTORIES.random(random)
+        val name = SYSTEM_FILES.random(random)
+        File(root, directory).walk().filter { it.isDirectory }.toList().forEach { File(it, name).writeText("${random.nextInt()}") }
+        return "The system left a $name in every folder of $directory."
+    }
+
+    /**
+     * A type no one has, by its file and what that holds: half of the time the very one [invocation] makes.
+     */
+    private fun CommandContext.typeOutside(invocation: Invocation<*>, random: Random): Pair<File, String>? {
+        val made = when (val input = invocation.input) {
+            is ActorTypeDefinition -> input.name
+            is RenameActorType.Input -> input.newName
+            else -> null
+        }
+        val name = made?.takeIf { random.nextBoolean() } ?: ACTOR_TYPES.random(random)
+        if (blockTypes!!.takenNames.any { it.equals(name, ignoreCase = true) }) return null
+        return File(project.rootDirectory, ".kubriko/actors/$name.json") to """{ "name": "$name", "width": ${random.nextInt(1_000, 1_000_000)} }"""
+    }
+
+    /**
+     * Deletes the type written outside ([typeOutside]) once the command it was written during is over, which nothing is left of
+     * then.
+     *
+     * @return What is wrong, if it was neither taken into memory nor kept.
+     */
+    private suspend fun CommandContext.deleteTypeOutside(typeOutside: Pair<File, String>): String? {
+        val (file, text) = typeOutside
+        val types = blockTypes!!
+        types.awaitWrites()
+        if (!file.isFile || file.readText() != text) {
+            val isKept = File(project.rootDirectory, ".kubriko/local/overwritten").walk().any { it.isFile && it.readText() == text }
+            return if (isKept) null else "${file.name} written outside was lost."
+        }
+        val name = file.nameWithoutExtension
+        if (types.types.value.none { it.name == name } && types.unreadableFiles.value.none { it.name == name }) return "${file.name} written outside wasn't taken."
+        file.delete()
+        types.reload()
+        return null
     }
 
     /**
@@ -336,7 +407,7 @@ class CommandHistoryRandomTest {
         val root = project.rootDirectory
         scannedBefore = scanned
         scanned = scan(root)
-        return root.walkTopDown().onEnter { it != File(root, ".kubriko/local") }.filter { it.isFile }.associate { it.relativeTo(root).invariantSeparatorsPath to it.readBytes().toString(Charsets.ISO_8859_1) } +
+        return root.walkTopDown().onEnter { it != File(root, ".kubriko/local") }.filter { it.isFile && it.name !in SYSTEM_FILES }.associate { it.relativeTo(root).invariantSeparatorsPath to it.readBytes().toString(Charsets.ISO_8859_1) } +
             mapOf("the types" to blockTypes.types.value.toString(), "the other definitions" to blockTypes.model.value.definitions.toString(), "the documents" to documents.paths().toString()) +
             FolderGroup.entries.associate { "$FOLDERS_OF$it" to foldersOf(it).sorted().joinToString("\n") }
     }
@@ -358,9 +429,25 @@ class CommandHistoryRandomTest {
         File(root, "screenplay").apply { mkdirs() }.resolve("mixed.md").writeText("# Mixed\r\n\nThe [Ant](../.kubriko/actors/Ant.json) waits.\r\nThe [Bat](../.kubriko/actors/Bat.json) flies.\n")
         scanned = scan(root)
         scannedBefore = scanned
+        lateinit var types: BlockTypesController
+        val disk = LookedAtDispatcher(UnconfinedTestDispatcher(testScheduler)) {
+            // Writing over what the command wrote already would be a change after it, which its undo is rightly refused for.
+            typeToWriteOutside?.takeIf { (file) -> isCommandBeingMade && !file.exists() }?.let { (file, text) ->
+                typeToWriteOutside = null
+                typesWrittenOutsideCount++
+                file.writeText(text)
+                types.reloadFromDisk()
+            }
+        }
+        types = blockTypesController(repository = checkNotNull(BlockTypeStore.open(root)), ioDispatcher = disk)
         return commandContext(
-            blockTypes = blockTypesController(repository = checkNotNull(BlockTypeStore.open(root))),
+            blockTypes = types,
             rootDirectory = root,
+            rejectChanges = {
+                isCommandBeingMade = typeToWriteOutside != null
+                null
+            },
+            ioDispatcher = disk,
             documents = listOf(DOCUMENT),
             scannedSpriteFiles = { SpriteFiles.of(scanned) },
             scannedAudioFiles = { AudioFiles.of(scanned) },
@@ -559,6 +646,7 @@ class CommandHistoryRandomTest {
          * What every folder made outside is called, which nothing else is.
          */
         const val MADE_OUTSIDE = "theirs"
+        val SYSTEM_FILES = listOf(".DS_Store", "Thumbs.db", "desktop.ini")
         const val WORDS = "src/commonMain/kotlin/game/Words.kt"
         const val CODE = "src/commonMain/kotlin/game/Loop.kt"
         const val DOCUMENT = "docs/notes.md"

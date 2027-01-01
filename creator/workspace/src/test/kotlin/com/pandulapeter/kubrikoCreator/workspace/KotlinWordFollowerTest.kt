@@ -168,6 +168,31 @@ class KotlinWordFollowerTest {
     }
 
     @Test
+    fun aBuildStartedWhileAChangeIsMadeHasTheBlocksFollowedToo() = runTest {
+        val repository = FakeBlockTypeRepository(listOf(ballCalling("game.sing"), ActorTypeDefinition("Enemy"))).apply { words = listOf(sing) }
+        val blockTypes = blockTypesController(repository = repository)
+        blockTypes.reload()
+        val disk = HeldDispatcher { blockTypes.actorType("Foe") != null }
+        val context = commandContext(blockTypes = blockTypes, ioDispatcher = disk)
+        context.scenes.write("main", SceneDocument.format(listOf(SceneActorEntry("Enemy", "{}", "a"))))
+        val commands = CommandExecutor(context, testScope())
+        val follower = KotlinWordFollower(commands, testScope())
+        repository.words = listOf(hum)
+        blockTypes.reload()
+        commands.dispatch(Invocation(RenameActorType, RenameActorType.Input("Enemy", "Foe")))
+        assertEquals("Enemy", context.scenes.actors("main")?.single()?.typeId)
+        val built = testScope().async {
+            follower.awaitWritesForBuild()
+            repository.stored["Ball"]
+        }
+        runCurrent()
+        assertFalse(built.isCompleted, "The build started with the rename half made.")
+        disk.release()
+        assertEquals(ballCalling("game.hum"), built.await())
+        assertEquals(0, testScheduler.currentTime)
+    }
+
+    @Test
     fun aRenameAskedForWhileABuildAwaitsTheWritesIsNotWrittenHalfMade() = runTest {
         val repository = FakeBlockTypeRepository(listOf(ActorTypeDefinition("Enemy")))
         val blockTypes = blockTypesController(repository = repository, writeDelayInMilliseconds = 100)
