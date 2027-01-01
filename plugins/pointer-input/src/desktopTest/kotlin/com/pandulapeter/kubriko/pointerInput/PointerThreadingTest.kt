@@ -77,7 +77,12 @@ class PointerThreadingTest {
      * releases, and changes of the focus.
      */
     @Test
-    fun ticksReportWhatTheyWouldBetweenThePressesMovesAndReleases() = withPointers { kubriko, manager, actor ->
+    fun ticksReportWhatTheyWouldBetweenThePressesMovesAndReleases() = ticksReportWhatTheyWould(isActiveAboveViewport = false)
+
+    @Test
+    fun ticksReportTheSameWithinALetterboxedViewport() = ticksReportWhatTheyWould(isActiveAboveViewport = true)
+
+    private fun ticksReportWhatTheyWould(isActiveAboveViewport: Boolean) = withPointers(isActiveAboveViewport) { kubriko, manager, actor ->
         val seed = System.nanoTime()
         println("Seed: $seed")
         val random = Random(seed)
@@ -219,8 +224,13 @@ class PointerThreadingTest {
         assertNull(failure.get()?.stackTraceToString(), "The thread of the input failed.")
     }
 
-    private fun withPointers(block: (ManualKubriko, PointerInputManager, RecordingActor) -> Unit) {
-        val manager = PointerInputManager.newInstance()
+    private fun withPointers(
+        isActiveAboveViewport: Boolean = false,
+        block: (ManualKubriko, PointerInputManager, RecordingActor) -> Unit,
+    ) {
+        val manager = PointerInputManager.newInstance(isActiveAboveViewport = isActiveAboveViewport) as PointerInputManagerImpl
+        manager.rootOffset.value = Offset(20f, 0f)
+        manager.viewportOffset.value = Offset(70f, 120f)
         newManualKubriko(ActorManager.newInstance(shouldComposeLayers = false), StateManager.newInstance(focusDebounce = 0), manager).use { kubriko ->
             val actor = RecordingActor()
             kubriko.actorManager.add(actor)

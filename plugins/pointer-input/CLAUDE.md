@@ -20,8 +20,10 @@ viewport top-left. The container spans exactly what each layer does, or would in
 sees, so a handler on the layers too would handle each event twice: a press reported again as a move, a wheel
 turn zooming twice. The handler chain is built once (`pointerInputHandling`), so a recomposition hands Compose
 the same elements and leaves the handlers running instead of restarting them mid-gesture. When `isActiveAboveViewport = true`, the modifier
-attaches to the overlay layer and positions are adjusted by `rootOffset - viewportOffset` to stay
-consistent with full-window coordinates.
+attaches to the overlay, whose corner isn't the viewport's when the viewport is letterboxed or padded: the pointers are
+kept where the events report them, and every position a game gets, from a callback or a flow, is adjusted by
+`rootOffset - viewportOffset` to be relative to the viewport's top-left here too, so one outside the viewport is negative
+or past its size.
 
 ## Event routing
 `pressPointer`, `movePointer`, and `releasePointer` go through the same press, move, and release steps as Compose's

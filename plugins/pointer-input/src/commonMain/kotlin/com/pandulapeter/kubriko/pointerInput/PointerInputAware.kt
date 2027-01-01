@@ -20,7 +20,7 @@ import kotlinx.collections.immutable.PersistentMap
  * Actors implementing this interface are automatically notified of pointer events
  * by the [PointerInputManager], also while the game is paused, but not while it is unfocused.
  *
- * Positions are in screen pixels; `Offset.toSceneOffset(viewportManager)` converts one to the scene.
+ * Positions are in screen pixels from the viewport's top-left corner; `Offset.toSceneOffset(viewportManager)` converts one to the scene.
  */
 interface PointerInputAware : Actor {
 
