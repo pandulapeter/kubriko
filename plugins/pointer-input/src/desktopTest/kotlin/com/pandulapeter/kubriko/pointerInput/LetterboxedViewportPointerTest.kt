@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.test.ComposeUiTest
@@ -104,6 +105,16 @@ class LetterboxedViewportPointerTest {
 
         assertEquals(Offset(200f, 130f), actor.positions["moved"])
         assertEquals(Offset(200f, 130f), kubriko.get<PointerInputManager>().hoveringPointerPosition.value)
+    }
+
+    @Test
+    fun aPositionStaysFiniteWhileTheViewportIsScaledToNothing() = withViewports(
+        content = { KubrikoViewport(modifier = Modifier.scale(0f), kubriko = it) },
+    ) { _, actor ->
+        onRoot().performMouseInput { moveTo(POSITION) }
+        waitForIdle()
+
+        assertEquals(POSITION, actor.positions["moved"])
     }
 
     @Test

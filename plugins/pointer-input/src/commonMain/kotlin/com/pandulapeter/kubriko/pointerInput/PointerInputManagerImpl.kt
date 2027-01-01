@@ -299,7 +299,7 @@ internal class PointerInputManagerImpl(
                 Modifier
                     .modifierLocalProvider(viewportSpace) { space }
                     .onGloballyPositioned { space.overlay = it }
-                    .then(pointerInputHandling(space::toViewportPosition))
+                    .then(pointerInputHandling(space))
             },
         )
     } else {
@@ -311,7 +311,7 @@ internal class PointerInputManagerImpl(
         // Only on the layers' container, which spans exactly what every layer does: the container is on the path of
         // every event a layer's handler sees, so a handler on the layers as well would handle each event twice - a
         // press reported as a press and then again as a move, a wheel turn zooming twice.
-        if (layerIndex != null || isActiveAboveViewport) modifier else modifier.then(remember { pointerInputHandling { it } })
+        if (layerIndex != null || isActiveAboveViewport) modifier else modifier.then(remember { pointerInputHandling(space = null) })
 
     @Composable
     override fun Composable(windowInsets: WindowInsets) {
@@ -346,14 +346,18 @@ internal class PointerInputManagerImpl(
      * To be remembered, so that recomposing whatever carries it hands Compose the very same elements and leaves their handlers
      * running, where fresh lambdas would restart them and drop a gesture in progress.
      *
-     * @param toViewportPosition Where a position of an event is within the viewport.
+     * @param space Where the viewport is for events heard above it, null for ones heard by the viewport itself.
      */
-    private fun pointerInputHandling(toViewportPosition: (Offset) -> Offset) = Modifier.pointerInput(Unit) {
+    private fun pointerInputHandling(space: ViewportSpace?) = Modifier.pointerInput(Unit) {
         awaitPointerEventScope {
             while (true) {
                 val event = awaitPointerEvent()
                 if (isInitialized.value) {
-                    event.changes.forEach { change -> handlePointerChange(change, toViewportPosition(change.position), event.type, event.buttons) }
+                    event.changes.forEach { change ->
+                        // An elvis on the call would box the position.
+                        val position = if (space == null) change.position else space.toViewportPosition(change.position)
+                        handlePointerChange(change, position, event.type, event.buttons)
+                    }
                 }
             }
         }
@@ -365,7 +369,7 @@ internal class PointerInputManagerImpl(
         },
         onZoomDetected = { offset, factor ->
             if (stateManager.isFocused.value) {
-                val position = toViewportPosition(offset)
+                val position = if (space == null) offset else space.toViewportPosition(offset)
                 pointerInputAwareActors.value.forEach { it.onPointerZoom(position, factor) }
             }
         },

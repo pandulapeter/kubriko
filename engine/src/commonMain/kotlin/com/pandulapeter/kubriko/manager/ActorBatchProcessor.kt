@@ -395,8 +395,8 @@ internal class ActorBatchProcessor(
         typedActorLists.ofType(type, allActors) { operationChannel.trySend(Operation.Track(type)) }
 
     /**
-     * An actor in a hash set. It keeps the hash code [actor] had: that may change
-     * at any moment, and the sets of the web and iOS throw if they find that out as they grow.
+     * An actor in a hash set. It keeps the hash code [actor] had: that may change at any moment, and the sets of the web and iOS
+     * throw if they find that out as they grow.
      */
     private class VisitedActor(private val actor: Actor) {
         private val hash = actor.hashCode()
