@@ -9,7 +9,7 @@
 -->
 # scene-editor (Desktop only)
 
-Real implementation of `SceneEditorContract`. All code lives in `desktopMain`.
+Real implementation of `SceneEditorContract`. All editor code lives in `desktopMain`.
 
 ## Architecture
 
@@ -32,7 +32,7 @@ Coordinates the editor (filter, preference pass-throughs, text-input focus count
 - **Actor picking**: left-click calls `findActorOnPosition` which uses `isCollidingWith(boundingBoxCollisionMask)` on all `filteredVisibleActorsWithinViewport` and picks the one with the lowest `drawingOrder`. Right-click deletes the actor under the cursor. `boundingBoxCollisionMask` (in `extensions/PointBodyExtensions.kt`) builds the mask from a `BoxBody`'s **rendered** corners — scaled around its pivot, rotated, and translated exactly as it is drawn — so picking matches the on-screen shape for any scale/rotation/pivot, not just the unscaled box.
 - **Placement preview**: when a type is selected in the browser (not yet placed), `previewOverlayActor` is a live instance whose `body.position` `OverlayManager` updates every frame to the snapped mouse scene coordinate. `EditorSelection` owns it on the main thread: `selectActorType` instantiates it for the selected type (or clears it), and placing it instantiates a fresh one, so the same type can be placed repeatedly until it is deselected.
 - **Snap**: `snapMode: StateFlow<Pair<Int, Int>>` (x-grid, y-grid in scene units; 0 = disabled). Applied via `SceneOffset.snapped(snapMode)`.
-- **Scene I/O** (`SceneFiles`): `loadMap(path)` / `saveScene(path)` use the `loadFile` / `saveFile` helpers (`helpers/SceneFileIo.kt`), which do the file I/O on the injected IO dispatcher (`Dispatchers.IO` by default); the results are applied on the injected main dispatcher (`Dispatchers.Main`), and scenes are serialized there before saving or syncing. A loaded file is refused when `deserializeSceneOrNull` rejects it (the deserializer throws, or returns nothing for content that is not an empty `[]` array). A refused load or a failed save shows a snackbar (`fileOperationError`) and leaves the scene, history, dirty flag and current file untouched. The open dialog filters for `.json` (ignored by Windows' native dialog). `syncScene()` is used in `Connected` mode, where a blank `sceneJson` is an empty scene and unreadable JSON starts empty with a snackbar.
+- **Scene I/O** (`SceneFiles`): `loadMap(path)` / `saveScene(path)` use the `loadFile` / `saveFile` helpers (`helpers/SceneFileIo.kt`), which do the file I/O on the injected IO dispatcher (`Dispatchers.IO` by default); the results are applied on the injected main dispatcher (`Dispatchers.Main`), and scenes are serialized there before saving or syncing. A loaded file is refused when `deserializeSceneOrNull` rejects it (the deserializer throws, or returns nothing for content that is not an empty `[]` array). A refused load or a failed save shows a snackbar (`fileOperationError`) and leaves the scene, history, dirty flag and current file untouched. `syncScene()` is used in `Connected` mode, where a blank `sceneJson` is an empty scene and unreadable JSON starts empty with a snackbar.
 - **Filter**: `filterText` filters the instance browser and visible-actor list by `typeId` (case-insensitive contains).
 - **Undo/redo & dirty tracking**: `UndoRedoHistory` (in `helpers/`) keeps two bounded stacks of `SceneSnapshot(serializedScene, isSceneModified, actorIds)`. A snapshot is the serialized scene plus the unsaved-changes flag and the editor's id of every serialized actor, so undo/redo also restore the Save button state (`isSceneModified` drives whether Save is enabled and the `*` suffix on the file name). Pre-change snapshots are recorded at interaction boundaries — `onBeforeActorDrag` (drag start), before add/remove, and `onBeforePropertyChange(editKey)` for the property panel, where consecutive edits sharing an `editKey` coalesce into one step. Loading, `New`, and saving reset the dirty flag (and loading/`New` clear the history). Keyboard shortcuts (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z, Ctrl/Cmd+Y) are handled by `KeyboardInputListener`. The scene's actors are tracked by `SceneDocument` (`sceneActors`, main thread only) rather than read back from `ActorManager`, whose batched updates lag; snapshots carry per-actor ids so undo/redo re-selects the same actor.
 
@@ -50,7 +50,7 @@ Scene files are plain JSON produced by `SerializationManager.serializeActors(Lis
 - **Instance manager** (right column, `InstanceManagerColumn`, 220 dp) — with nothing selected, lists the actor types from `SerializationManager` (click to select a type for placement); with an actor selected, shows its header (deselect/locate/delete) and property editors.
 - **File manager** (top row) — new/load/save via AWT `FileDialog`.
 - **Metadata row** (bottom) — displays total actor count, snap settings, mouse scene coordinates, and the Translate/Scale/Rotate interaction-mode radios.
-- **Settings window** — separate Compose Window (200×250 dp); contains color editor mode (RGB/HSV), angle editor mode (wheel/numeric), debug menu toggle.
+- **Settings window** — separate Compose Window (200×250 dp); contains color editor mode (RGB/HSV), angle editor mode (degrees/radians), debug menu toggle.
 
 ## Navigation (keyboard)
 
@@ -66,4 +66,4 @@ The active interaction mode lives in `EditorController.interactionMode` (default
 
 ## Persistence
 
-User preferences (snap values, color/angle editor modes, debug menu visibility) are persisted via `PersistenceManager("kubrikoSceneEditor")` through the `UserPreferences` helper, which wraps `PersistenceManager` boolean/int accessors.
+User preferences (snap values, color/angle editor modes, debug menu visibility) are persisted via `PersistenceManager("kubrikoSceneEditor")` through the `UserPreferences` helper, which wraps `PersistenceManager` boolean, int, and generic accessors.

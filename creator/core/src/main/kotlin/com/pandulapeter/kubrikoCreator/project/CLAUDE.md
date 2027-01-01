@@ -40,7 +40,7 @@ details are.
 ## Rules
 
 - Every file edited keeps its line breaks, line by line where someone may have written it (`withEachLineBreakOf`) and as a whole
-  where Creator lays it out itself (`withLineBreaksOf`), and every walk goes through `ProjectTree.walk`,
+  where Creator lays it out itself (`withLineBreaksOf`), and every walk of the whole project goes through `ProjectTree.walk`,
   or `walkWithStamps`, which reads each file's stamp on the way, for the watcher's and the checkpoints'. The two leave
   out the same folders.
 - **Format versions** (`ProjectFormat`): until Creator's first release there is one format and no support for older

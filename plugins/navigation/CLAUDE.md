@@ -34,8 +34,8 @@ Finds ways around the collision plugin's masks, on its `SpatialHashGrid`, and ke
 - **Nobody walks where it isn't known to be clear.** Without a way an actor waits (`waitHere`), and it stops before what comes to stand on the one it
   has, however far around a corner a step leads. A line is looked along at once if the tick's budget has room for it (`canLookAlongLines`), so that nobody waits for a straight way. `NavigatorRandomTest` holds
   crowds to it on every frame.
-- **Who waits goes first.** An actor that stands still until its way is found is looked for before all that only may get a better one
-  (`NavigationManagerImpl.waiting`, `improving`). Standing actors become obstacles, whose coming and going has others look again, so a crowd that waits
+- **Who waits goes first.** An actor that stands still until its way is found is looked for before all that only may get a better one,
+  but for one of those after every eight (`NavigationManagerImpl.waiting`, `improving`). Standing actors become obstacles, whose coming and going has others look again, so a crowd that waits
   feeds itself: `NavigationBenchmarkTest` prints how many stand still, which has to stay near zero. For the same reason a line to a destination isn't looked along again while in the queue,
   and looking for a better way in vain is done ever more rarely (`Retry`).
 - **One inside of something** gets out without going deeper or through anything else if it can, and otherwise the shortest way through whatever there is
@@ -60,11 +60,12 @@ Finds ways around the collision plugin's masks, on its `SpatialHashGrid`, and ke
   changes are skipped by its `Navigator`. Without either, one that comes to stand at its end would search forever.
 - An actor held up asks again after 600 ms, which has to stay longer than the tracker's 500 ms, so that what holds it up is in the way
   by then. After three times around the same place it counts as arrived, so that nobody walks into something forever. A new way is
-  no progress by itself: only getting away from there, or a change that opens a way, clears the count.
+  no progress by itself unless it ends nearer. Getting away from there clears the count, and so do a change of destination,
+  area, or obstacles that calls for another way, `reset`, and not being asked for a while.
 - A walker that isn't round (`reach`) is searched for as a circle and sets off for the next place `slack` early, since its corners stop
   it beside an arc's points, where it would count as held up at every corner.
 - **A walker's area** (`confineTo` of a `Navigator` or a `PathFinder`, `WalkingArea`) is only looked at by the search, never by a `CellLayer`, which walkers of other areas
   share. A rectangle has no way out between two places in it, so places are checked and lines aren't. One that starts farther outside than
-  its radius, or doesn't get to its destination through the area alone, may walk anywhere until it gets in, but not out again.
+  its radius, or starts outside at all and doesn't get to its destination through the area alone, may walk anywhere until it gets in, but not out again.
 - `maximumCellsPerTick` is the only limit on a tick's cost, so whatever is added to a search has to count towards it.
 - `NavigationBenchmarkTest` prints the cost of a crowd with `KUBRIKO_STRESS=1`; compare before and after changing the search.

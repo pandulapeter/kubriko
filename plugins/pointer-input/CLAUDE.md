@@ -28,8 +28,8 @@ consistent with full-window coordinates.
 changes (minus the desktop multi-touch filter and cancellation, which only device events have), so injected pointers obey
 the latch, the throttled publishing, and the focus gating below. Gestures are only detected in Compose's events.
 
-`PointerInputManagerImpl` filters `ActorManager.allActors` into a `pointerInputAwareActors`
-`StateFlow<List<PointerInputAware>>`. On every tick (`onUpdate`), if there are any pressed pointers
+`PointerInputManagerImpl` takes `ActorManager.actorsOfType<PointerInputAware>()` as
+`pointerInputAwareActors`. On every tick (`onUpdate`), if there are any pressed pointers
 the manager calls `handleActivePointers` on **every** actor in registration order — there is no
 spatial culling or hit-testing. The same applies to all other callbacks: all registered actors
 receive every event regardless of position.
@@ -127,7 +127,7 @@ back is dropped from that map (or pressed anew, if a tick on another thread rele
 see a spurious press/release pair; a pointer that never returns (a genuine `ACTION_CANCEL`) is
 released from `onUpdate` once the countdown expires. Unconsumed releases are dispatched immediately
 as before, so normal taps keep their latency. The deferred release depends on ticks running: if the
-`TickSource` is stopped during the grace window, the release lands on the first tick after it resumes.
+`TickSource` is stopped during the grace window, the release lands within the first two ticks after it resumes.
 
 ## Focus safety
 On focus loss (`StateManager.isFocused = false`), `PressedPointers` is emptied in one step on the main thread, and a synthetic

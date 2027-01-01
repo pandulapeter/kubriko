@@ -34,7 +34,7 @@ Angry-Birds-style physics launcher. The player pulls back a slingshot to launch 
 |---|---|---|
 | `Slingshot` | `Visible`, `Dynamic`, `PointerInputAware`, `RigidBody`, `Unique`, `Editable` | Owns the aiming and launch logic; `density = 0f` (static body). Handles camera pan on free drag, pinch zoom via `onPointerZoom`. Animates initial zoom-out on level load. |
 | `ActiveFakePenguin` | `BlinkingPenguin`, `Dynamic`, `Unique` | Visual placeholder on the slingshot during aiming. When `isVisible` is set to `false`, a real physics `Penguin` is spawned with the computed impulse. |
-| `WaitingFakePenguin` | `BlinkingPenguin`, `Unique` | Static visual of the "next" penguin waiting beside the slingshot. |
+| `WaitingFakePenguin` | `BlinkingPenguin`, `Unique` | The "next" penguin waiting beside the slingshot, which blinks and grows in. |
 | `Penguin` | `BlinkingPenguin`, `RigidBody`, `CollisionDetector` | The physics projectile. On first `update()` it applies the launch impulse and sets `simulationSpeed = 1f`. `shouldBeFollowedByCamera` causes the camera to track it; resets to false after 2 s of no collision. |
 | `DestructiblePhysicsObject` / `DestructibleBlock` | `Visible`, `Dynamic`, `RigidBody`, `CollisionDetector`, `Editable` | Physics rigid bodies that play a crash SFX on high-velocity impact. Removed when they fall off the bottom of the scene. |
 | `Ground` | Static `RigidBody`, `Editable` | Zero-density physics body; acts as the floor. |

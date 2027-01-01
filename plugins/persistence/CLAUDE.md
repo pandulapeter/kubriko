@@ -15,7 +15,7 @@ Key-value store with per-platform backends. Values are exposed as `MutableStateF
 
 - `src/commonMain/.../PersistenceManagerImpl.kt` — implementation; initialization deferred to `Composable()`
 - `src/commonMain/.../implementation/PersistedPropertyWrapper.kt` — typed wrappers owning `MutableStateFlow`
-- `src/commonMain/.../implementation/KeyValuePersistenceManager.kt` — `expect` interface, one `actual` per platform
+- `src/commonMain/.../implementation/KeyValuePersistenceManager.kt` — interface and its `expect` factory, one `actual` per platform
 
 ## Critical: Storage Not Available Until First Composition
 

@@ -22,7 +22,7 @@ What is planned lives in `plan/` (start with `plan/README.md`).
 - `./gradlew :creator:allTests` runs every module's unit tests (also on Windows and Linux in `Tests`), and
   `:creator:<module>:test --tests …` one module's. Every landing runs the whole suite, not only the tests you
   touched: tests elsewhere catch leaks and races (a server left running, an exception escaping a scope), and Windows
-  paths differ (write expected paths with `File`, not `/`). Line breaks don't: `.gitattributes` checks every file out
+  paths differ (write expected paths with `File`, not `/`). Line breaks don't: `.gitattributes` checks every file but `.bat` and `.cmd` ones out
   with `\n` on Windows too, so a test of Windows line breaks writes `\r\n` as a literal.
 - Unit tests never see the user's settings folder: the build gives each module's test task one of its own under its
   build folder, emptied before every run (`useOwnCreatorSettingsDirectory`, for the app's tests too).
@@ -48,9 +48,9 @@ Creator is split into Gradle modules, lowest first:
 
 - `:creator:foundation` (`foundation`, `console`): files, the settings folder, typed texts, and console entries.
 - `:creator:ui-components` (`ui.components`, `ui.theme`): the shared components and theme.
-- `:creator:core` (`actors`, `project`, `scenes`, `screenplay`, `sprites`, `schema`): the model, code generation, and
+- `:creator:core` (`actors`, `code`, `project`, `scenes`, `screenplay`, `sprites`, `myBlocks`, `schema`): the model, code generation, and
   project files, with no Tooling API, JGit, Ktor, MCP, ACP, or engine dependency.
-- `:creator:gradle-session` (`gradle`, `session`): Gradle and game sessions.
+- `:creator:gradle-session` (`gradle`, `session`, `runConfigurations`): Gradle and game sessions.
 - `:creator:git` (`git`): version control through JGit, which stays out of its API.
 - `:creator:template` (`template`): project templates and upgrades.
 - `:creator:commands` (`commands`, `context`): the commands and the AI's context.

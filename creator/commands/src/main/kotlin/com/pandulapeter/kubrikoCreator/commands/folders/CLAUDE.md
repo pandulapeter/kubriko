@@ -18,8 +18,8 @@
 - **Custom Events' folders** are real ones of `.kubriko/events`, as a type's are of its kind's, and only a filing: no code and
   no reference names them, so nothing follows a move. What has such folders is a `FolderedKind`, so another kind of project-wide
   definition gets them by its arrangement (`DefinitionArrangement.InFolders`) and a `FolderGroup`.
-- A folder the sidebar shows empty is deleted without asking, as the folder alone (`keepsContents`), so what was put in
-  it since is refused rather than taken; and restoring a folder accepts one still on disk, since a file nothing lists
+- A folder the sidebar shows empty is deleted without asking, with only the folders in it (`keepsContents`), so a file or
+  type put in it since is refused rather than taken; and restoring a folder accepts one still on disk, since a file nothing lists
   keeps its directory.
 - Something new isn't put in a folder named like one that is there but for its capitals (`folderSpelledOtherwise`),
   whichever kind it is: a Mac and Windows have one folder for both, git and Linux two. Validating asks what the last scan

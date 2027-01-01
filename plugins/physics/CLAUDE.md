@@ -28,7 +28,7 @@ Impulse-based rigid-body physics via KPhysics/JPhysics. Depends on `plugin-colli
 - `CircleCollisionMask(initialRadius, initialPosition)` — mass from `π r² × density`
 - `PolygonCollisionMask(vertices, ...)` — auto convex-hulled and centered. **No concave bodies.**
 
-No rectangle shortcut exists for physics; use `PolygonCollisionMask` with four corner vertices or `BoxCollisionMask`.
+For a rectangle, use `PolygonCollisionMask` with four corner vertices or `BoxCollisionMask`.
 
 ## Shape Changes
 
@@ -45,7 +45,7 @@ Set `density = 0f` to make a body static — `invMass` and `invInertia` become z
 
 ## Critical: Position Sync Required in `Dynamic.update()`
 
-`PhysicsManager` moves `physicsBody.position` and `physicsBody.rotation` directly (`PhysicsBody.turn` carries over what 32 bits round off a rotation of many turns, so that a wheel spins as fast after hours). The `Visible` `BoxBody` and `collisionMask.position` are **NOT** updated automatically. In slow motion `PhysicsBody.move` does the same for the position. Every `RigidBody + Dynamic` must copy back:
+`PhysicsManager` moves `physicsBody.position` and `physicsBody.rotation` directly (`PhysicsBody.turn` carries over what 32 bits round off a rotation of many turns, so that a wheel spins as fast after hours). The `Visible` `BoxBody` and `collisionMask.position` are **NOT** updated automatically. At any other than the usual step length, `PhysicsBody.move` does the same for the position. Every `RigidBody + Dynamic` must copy back:
 
 ```kotlin
 override fun update(deltaTimeInMilliseconds: Int) {
@@ -122,6 +122,7 @@ object : JointWrapper {
         physicsBody1 = bodyA, physicsBody2 = bodyB,
         jointLength = 24f.sceneUnit, jointConstant = 2000f, dampening = 0.0001f,
         canGoSlack = false,  // true = rope behaviour (resists extension only)
+        offset1 = SceneOffset.Zero, offset2 = SceneOffset.Zero,
     )
 }
 ```

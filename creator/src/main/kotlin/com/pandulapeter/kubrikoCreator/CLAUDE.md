@@ -79,7 +79,7 @@ Use these rather than your own:
   inside the window, and the title bar's strip takes no clicks (and doesn't exist on Linux).
 - While the app quits, the window shows only `QuittingScreen`, which takes no input: closing the project puts the
   welcome screen behind it, where a click could otherwise open another project halfway through.
-- Quitting (`AppGraph.shutdown`) closes the AI server, the agent, and the open project side by side off the UI thread,
+- Quitting (`AppGraph.shutdown`) closes the AI server and the agent off the UI thread, side by side with the open project,
   then waits for the settings' last save, all within `CLOSING_TIMEOUT_IN_MILLISECONDS`, which is derived from the
   workspace's own bounded waits plus 5 seconds, never written as a literal.
 - The screen left goes at once and the next one fades in (`fadeInOnChange` by `transitionKey`), never as a crossfade,

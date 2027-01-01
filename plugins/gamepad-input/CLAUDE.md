@@ -133,7 +133,7 @@ reported disconnected. Either way an Actor can't be left acting on an input that
 
 ## Key API Details
 
-- `handleGamepadState(gamepad)` — called every tick, once per **connected** gamepad; nothing is dispatched for
+- `handleGamepadState(gamepad)` — called every tick while focused, once per **connected** gamepad; nothing is dispatched for
   empty slots
 - `isFocusNavigationEnabled` is meant to be on only while a menu is up; a game reading the same stick would
   otherwise have every push also move the focus around the UI behind it

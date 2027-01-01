@@ -48,7 +48,7 @@ becomes `Ready` regardless of whether the Canvas draw fired. `finishWarmingUp()`
 
 ## Platform differences in decoding
 - **Android**: uses `BitmapFactory.decodeByteArray` with density scaling (`inDensity`/`inTargetDensity`); only downscales (no upscale from low-dpi resources). Rotation via `android.graphics.Matrix`.
-- **Desktop / iOS / Web** (one `skikoMain` actual): uses Skia `Image.makeFromEncoded`, then draws into a `Surface.makeRasterN32Premul` canvas with rotation transform. Same downscale-only density logic as Android (CMP-5657).
+- **Desktop / iOS / Web** (one `skikoMain` actual): uses Skia `Image.makeFromEncoded`, and, unless neither density nor rotation differs, draws into a `Surface.makeRasterN32Premul` canvas with rotation transform. Same downscale-only density logic as Android (CMP-5657).
 - All platforms decode at MDPI (160 dpi) target density with the resource density set to MDPI as well, so every file decodes at its own pixel size. The variant is picked by the `getSystemResourceEnvironment()` density, though, so density-qualified folders (`drawable-xxhdpi/`, …) are not supported: their sprites would change size from device to device. Other qualifiers (theme, language) are fine.
 
 ## SpriteResource vs DrawableResource
@@ -65,8 +65,8 @@ Frames are packed row-first in a single sprite sheet `ImageBitmap`. Construction
 - `frameSize: IntSize` — pixel size of one frame in the sheet (pre-rotation).
 - `framesPerRow: Int` — number of columns in the sheet.
 - `frameCount: Int` — total frames (last row may be partial).
-- `orientation: SpriteResource.Rotation` — rotates the coordinate system used to compute
-  `srcOffset`, so the sheet can be stored rotated without affecting draw output size.
+- `orientation: SpriteResource.Rotation` — the rotation the sheet was loaded with: `srcOffset` is computed in
+  the rotated sheet, and at 90 and 270 degrees a frame's width and height swap.
 
 `_frameIndex` is a `Float` accumulated by `stepForward`/`stepBackwards`; `frameIndex` (Int) is
 `floor(_frameIndex)`. Animation speed formula: `delta * speed * framesPerSecond / 1000`. The
@@ -112,5 +112,4 @@ of its own bitmap (`withOwnBitmap`), since putting it on a page would mean packi
   `pendingAtlases`, since `addOwnBitmap` only adds to a published atlas. The mip chains of an atlas's bitmaps live in its
   `PackedAtlas`, not in the manager, so they go with it however an unload races a draw; `getMipChain(region)` of
   a region on no loaded atlas is null rather than a chain built anew on every call.
-- The pixel copy is tested with real Skia in this module's `desktopTest`, the one library test classpath besides the
-  engine's that has the native runtime.
+- The pixel copy is tested with real Skia in this module's `desktopTest`.

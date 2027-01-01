@@ -15,8 +15,8 @@ Streaming music and pooled SFX. Reliably works on Android and Desktop; iOS and W
 
 - `src/commonMain/.../MusicManager.kt` / `MusicManagerImpl.kt` — streaming audio with volume/loop control
 - `src/commonMain/.../SoundManager.kt` / `SoundManagerImpl.kt` — low-latency SFX with pooling
-- `src/commonMain/.../implementation/MusicPlayer.kt` — `expect` interface, one `actual` per platform
-- `src/commonMain/.../implementation/SoundPlayer.kt` — `expect` interface, one `actual` per platform
+- `src/commonMain/.../implementation/MusicPlayer.kt` — interface and its `expect` factory, one `actual` per platform
+- `src/commonMain/.../implementation/SoundPlayer.kt` — interface and its `expect` factory, one `actual` per platform
 - `src/commonMain/.../implementation/AudioCache.kt` — loaded values of both managers, with one in-flight load per URI shared by `preload()` and `play()`
 
 ## Critical: Players Are Created in `Composable()`, Not `onInitialize()`
@@ -43,7 +43,7 @@ Calls arrive from the game's thread and from coroutines, so any of them can meet
 
 - `AudioCache` keeps every URI in one atomically updated map (loading or loaded); `preload()` and `play()` share its single load per URI, a load that finishes after `unload()`/`unloadAll()`/`detach()` is disposed instead of stored, and every player is disposed exactly once
 - A platform `preload` returns `null` on failure and never throws (except `CancellationException`); `AudioCache` records a failed URI as settled (non-null in its `entries`, so `getLoadingProgress` still reaches 1), logs it at `HIGH`, and retries it on the next `preload()`/`play()` while it keeps counting as settled
-- `play()` checks `stateManager.isFocused.value` first; silently suppressed when unfocused
+- `play()` checks the focus only once the track is loaded, and is silently dropped if the game is unfocused then
 - `lastCommands` holds what was last asked of each URI. A `play()` only starts while it is still the last command, and checks again after starting, to carry out a `pause()`, `stop()`, or focus loss that found nothing playing yet; `startMutex` keeps two starts from overlapping
 - `pause()`, `stop()`, and `unload()` thereby also call off a `play()` still waiting for its load; losing focus doesn't, so music asked for during a short focus change still starts
 - `stop()` rewinds a loaded track whether it is playing, paused or was never started; `play(shouldRestart = true)` rewinds a paused track too
@@ -54,7 +54,7 @@ Calls arrive from the game's thread and from coroutines, so any of them can meet
 ## SoundManager Internals
 
 - `maximumSimultaneousStreamsOfTheSameSound` (default 5): per-sound limit on every platform — a ring of the last N stream ids per sample on Android (the `SoundPool` itself allows 32 streams in total), pre-created `Clip` count on Desktop, `AVAudioPlayer`/`HTMLAudioElement` clone count on iOS/Web
-- Android: `SoundPool` reports no end of stream, so the N+1th play of a sound cuts off its oldest stream, as iOS does (Desktop drops the new one instead)
+- Android: `SoundPool` reports no end of stream, so the N+1th play of a sound cuts off its oldest stream, as iOS does (Desktop and Web drop the new one instead)
 - Desktop clips return to pool via `LineEvent.Type.STOP`. If all clips are busy, the sound is **silently dropped** (no queuing)
 - Desktop: a clip whose audio device went away (a restarted sound server, an unplugged card) never stops, and keeps its thread spinning. While a sound plays, `CachedSound` looks at its clips every 2 s, and replaces the ones whose frame position stood still between two looks after their sound should have been over, along with the idle ones; neither sign is enough alone, as a healthy clip stands still too while the computer sleeps or the sound server stalls. A sound without a single frame gets no clips, since one would never stop. Lines are opened, read, and closed off the caller's thread, since each may wait for the device
 - Desktop: a sound none of whose clips opens (a format the mixer rejects, exhausted mixer lines) is a failed load, logged and retried; on a system with no Clip line at all (no audio device) it stays loaded and its plays are dropped until one is there
@@ -68,5 +68,5 @@ All logic is coroutine- or callback-driven. Zero per-frame cost.
 ## Gotchas
 
 - Audio formats: SFX → WAV (sample rate at most 48 kHz, for Android 10; `check_wav_files.py` holds the repository's own to it); Music → MP3 (max 320 kbps)
-- Desktop: each music playback job builds its own `Decoder + MusicOutput + Bitstream` chain and closes it when it ends, so a cancelled job never touches the one that replaced it. `MusicOutput` writes to the `SourceDataLine` itself: a write that takes less than it was given is the only sign of a lost device, and JLayer's own device ignores it, which leaves a looped track decoding at full speed. From then on `SilentPlayback` paces the decoding by the frames' own length and has another line tried at most a second after the last try failed, on a coroutine of its own (only the start of a track waits for its device, 5 s at most), so a track without a device, looped or not, is where it would have been, ends when it would have, and is heard from there once a device is back. It must not wait at its position instead: a game waiting for a track to end would wait forever. The end of a track is waited for no longer than a line can take to play it, since one whose device is lost then may never tell. What keeps a track from being heard is logged through `onProblem`, once per loss
+- Desktop: each music playback job builds its own `Decoder + MusicOutput + Bitstream` chain and closes it when it ends, so a cancelled job never touches the one that replaced it. `MusicOutput` writes to the `SourceDataLine` itself: a write that takes less than it was given is the only sign of a lost device, and JLayer's own device ignores it, which leaves a looped track decoding at full speed. From then on `SilentPlayback` paces the decoding by the frames' own length and has another line tried at most a second after the last try failed, on a coroutine of its own (only the start of a track waits for its device, 5 s at most), so a track without a device, looped or not, is where it would have been, ends when it would have, and is heard from there once a device is back. It must not wait at its position instead: a game waiting for a track to end would wait forever. The end of a track is waited for 5 s at most, since one whose device is lost then may never tell. What keeps a track from being heard is logged through `onProblem`, once per loss
 - Web: iOS Safari has significant audio issues (see root CLAUDE.md)

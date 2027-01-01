@@ -49,7 +49,7 @@ On focus loss, all active keys are flushed immediately, on the main thread like 
 | Platform | Backend | Gotcha |
 |---|---|---|
 | Desktop (JVM) | AWT `KeyEvent` | Right-hand modifiers report the left `Key`; the numpad's Enter reports `Key.Enter`, not `Key.NumPadEnter` as elsewhere |
-| Web (Wasm) | `KeyboardEvent.code` | `KeyboardEvent.code` mapped with Compose's own table (falling back to `KeyboardEvent.key` for virtual keyboards, as Compose does); right-hand modifiers report the left `Key` (as on Desktop); unmapped keys are ignored. Keys held when the window loses focus are reported as released then, since the browser sends no `keyup` for them |
+| Web (Wasm) | `KeyboardEvent.code` | `KeyboardEvent.code` mapped with the plugin's own table (falling back to `KeyboardEvent.key` for virtual keyboards, as Compose does); right-hand modifiers report the left `Key` (as on Desktop); unmapped keys are ignored. Keys held when the window loses focus are reported as released then, since the browser sends no `keyup` for them |
 | Android | `KeyEvent` | Some input sources repeat a held key as a release and a press at the same moment, so a release is only reported once no press followed it for 20 ms (`RepeatedKeyFilter`, by the events' own times), on the main thread like the key listener. Mapped keys are consumed, or Escape would act as Back, but for the D-pad keys of a gamepad: the gamepad-input plugin's listener needs those too, and either of the two may be called first |
 | iOS | GameController `GCKeyboard` (process-wide handler shared by all instances; it replaces any `keyChangedHandler` the app itself installs on the coalesced keyboard) | Hardware keyboards only (the software keyboard sends no key events); keys are heard whatever Compose has focused, like Desktop and Web. Keys held when the keyboard disconnects are reported as released then |
 
@@ -66,7 +66,7 @@ counts as Alt (`isModifierDown`).
 
 - `onKeyPressed(key)` / `onKeyReleased(key)` — fire once per event, NOT on OS key-repeat
 - Every `onKeyReleased` follows exactly one `onKeyPressed` of the same instance (or is the focus-loss flush of a held key); a release of a key never reported as pressed is dropped. Presses are focus-gated, so this is what keeps the Desktop listener, which is JVM-wide (it sees every window's keys), from reporting other windows' keys
-- `handleActiveKeys(keys: Set<Key>)` — called every tick with the current held set; use for smooth movement
+- `handleActiveKeys(keys: Set<Key>)` — called every tick with the held set while a key is held or was tapped, then once with an empty one; use for smooth movement
 - `isKeyPressed(key)` reads the held keys live, not the per-tick snapshot, from a `LongArray` in `HeldKeys` (a `Set<Key>` boxes the `Key` on every lookup), so polling it every frame allocates nothing
 - `KeyboardInputAware` can be applied to **Managers** as well as Actors
 - `pressKey` / `releaseKey` are the platform events' own path (`onKeyPressed` / `onKeyReleased`), so injected keys obey every rule above, focus gating included
@@ -84,6 +84,6 @@ Key.displayName          // Human-readable label
 
 - Keys typed into a text field reach the game on Desktop, Web and iOS; Compose focus traversal and focused clickables can consume arrows, Tab, Enter and Space before the game sees them on Android
 - Key repeat from the OS is swallowed; `onKeyPressed` fires exactly once per physical press
-- Web: keys missing from Compose's web table (media keys, `PrintScreen`, `Pause`, …) are ignored, not reported as `Key.Unknown`
+- Web: keys missing from the plugin's web table (media keys, `PrintScreen`, `Pause`, …) are ignored, not reported as `Key.Unknown`
 - Android: every release arrives 20 ms late (see the table)
-- Do not allocate inside `handleActiveKeys` — it runs every tick
+- Do not allocate inside `handleActiveKeys` — it runs on every tick a key is held

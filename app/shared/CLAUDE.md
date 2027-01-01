@@ -17,7 +17,7 @@ Shared Compose Multiplatform UI consumed by all four platform entry points (`and
 
 ## Navigation model
 
-There is no navigation library. Navigation state is a single `mutableStateOf<ShowcaseEntry?>` (file-level private in `KubrikoShowcase.kt`). `null` means the welcome/menu screen; a non-null value means that entry is active.
+There is no navigation library. Navigation state is a single `mutableStateOf<ShowcaseEntry?>`, `ShowcaseSession.selectedEntry`. `null` means the welcome/menu screen; a non-null value means that entry is active.
 
 `ShowcaseEntry` is an internal enum; each entry's `ShowcaseEntryType` (Games / Demos / Tests / Other) groups it in the menu. Each entry carries:
 - `type: ShowcaseEntryType` — controls menu grouping and which features (debug menu, info panel, fullscreen) are shown.
@@ -66,7 +66,7 @@ Injected at build time via the `buildkonfig` plugin:
 
 ## Key files
 
-- `KubrikoShowcase.kt` — entry Composable, back-press handling, navigation state. Provides a `LocalUriHandler` that ignores links the platform cannot open instead of letting its handler throw.
+- `KubrikoShowcase.kt` — entry Composable, back-press handling. Provides a `LocalUriHandler` that ignores links the platform cannot open instead of letting its handler throw.
 - `implementation/ShowcaseEntry.kt` — enum of all entries and `isAvailable`.
 - `implementation/ShowcaseEntryType.kt` — the menu categories (Games / Demos / Tests / Other) with their title and icon.
 - `implementation/ShowcaseDeeplink.kt` — entry ↔ deeplink mapping.

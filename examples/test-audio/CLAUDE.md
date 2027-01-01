@@ -11,7 +11,6 @@
 
 Test example that exercises the `audio-playback` plugin (`MusicManager` + `SoundManager`).
 Only enabled in the Showcase app when `showcase.areTestExamplesEnabled=true` in `gradle.properties`.
-Audio playback works on Android and Desktop (JVM) only.
 
 ## What it tests
 

@@ -14,7 +14,7 @@ A vertical-scrolling space shooter where the player controls a ship to dodge and
 ## Plugins used
 
 - **collision** (`CollisionManager`): ship vs. aliens and collectables vs. ship use `CollisionDetector` with `CircleCollisionMask` or `BoxCollisionMask`; bullets vs. ships/aliens instead `segmentCast` each frame against `CollisionManager.collidables` so fast shots cannot tunnel past a target.
-- **keyboard-input** (`KeyboardInputManager`): arrow keys move `ShipDestination`; Spacebar fires.
+- **keyboard-input** (`KeyboardInputManager`): arrow keys or WASD move `ShipDestination`; Spacebar fires.
 - **pointer-input** (`PointerInputManager`, `isActiveAboveViewport = true`): relative mouse movement drives `ShipDestination`; any pointer press fires bullets. Uses `tryToMoveHoveringPointer` to re-center the cursor after each movement event so the ship doesn't get stuck at an edge.
 - **particles** (`ParticleManager`): `BulletParticleState` trails behind every bullet (continuous emission); `ExplosionParticleState` bursts 100 particles on each explosion.
 - **shaders** (`ShaderManager`): `GalaxyShader` (custom SKSL, credits Birdmachine on Shadertoy) renders the animated starfield background in a separate Kubriko instance.
@@ -36,7 +36,7 @@ A vertical-scrolling space shooter where the player controls a ship to dodge and
 ## Game state management
 
 Two `Kubriko` instances run side-by-side:
-- `backgroundKubriko`: contains the `GalaxyShader` background and shared audio/sprite managers. Controlled by a dedicated `backgroundStateManager` so the background can keep scrolling during the pause menu.
+- `backgroundKubriko`: contains the `GalaxyShader` background and shared audio/sprite managers. Controlled by a dedicated `backgroundStateManager`, which `pauseGame` stops unless the game is over.
 - `kubriko` (foreground): contains all gameplay actors, collision, input, particles.
 
 `GameplayManager` exposes `isGameOver: StateFlow<Boolean>`. When `true`, the menu overlay becomes visible. `speedMultiplier` and `scaleMultiplier` are derived from viewport size via `map`, so the game scales to all screen sizes without per-frame allocation.

@@ -15,7 +15,7 @@
 manager iterates all registered `Shader` actors and chains a `Modifier.shader` for each one whose
 `shader.layerIndex == layerIndex` - a `graphicsLayer { renderEffect = ... }` for a `ContentShader`, a draw
 modifier filling the layer's bounds for any other `Shader` (see ContentShader vs Shader). Shaders with `layerIndex = null`
-match the overlay pass (`layerIndex = null` in the call). Order within a layer follows the order
+match the whole-scene pass around all layers (`layerIndex = null` in the call). Order within a layer follows the order
 actors appear in `ActorManager.allActors`.
 
 ## Deduplication of true duplicates

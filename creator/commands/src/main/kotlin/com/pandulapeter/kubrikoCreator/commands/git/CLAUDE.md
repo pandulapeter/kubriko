@@ -9,4 +9,4 @@
 -->
 # commands/git
 
-Git operations have no inverse, so they can't be undone, and those rewriting files clear the history.
+Git operations have no inverse, so they can't be undone.

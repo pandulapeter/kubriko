@@ -13,13 +13,13 @@ The behavior tests of generated code: the classes generated for `PlayableTypes` 
 `:creator:fixture-playable` as `com.example.playable.generated`), ticked on the game test kit. A test here checks what
 the actors and codegen packages' `CLAUDE.md` say a Block, condition, value, or Event does over frames.
 
-- **One file per subject,** named for it (`StatesAndRulesTest`), beside one object of types per subject in the fixture
+- **A file per subject, or more for a large one,** named for it (`StatesAndRulesTest`), beside one object of types per subject in the fixture
   (`StatesAndRulesTypes`, listed in `PlayableTypes.all`). A type is made for what one test has to tell apart: its rules
   and conditions read number Properties, which the test sets on the Actor between frames, and it shows what it did by
   its state, its place, and Properties its Blocks change. A new subject adds types rather than Blocks to another's, so
   no subject's tests change with it, and no type may add Actors without end.
-- **`playableGameTest { }`** (`PlayableGame.kt`) is the only way a game of `PlayableTypes` starts: the Managers `Game.kt` makes, a seeded
-  random, and no Scene, so a test places its Actors (`place`, which plays the frame they start on; `placeTogether` for several of the same age). Time is the kit's (`advanceFrames`, `advanceBy`,
+- **`playableGameTest { }`** (`PlayableGame.kt`) is how a game of `PlayableTypes` starts, except in a test of one wired by hand: the Managers `Game.kt` makes, a seeded
+  random, and no Scene unless given a `firstScene`, so a test places its Actors (`place`, which plays the frame they start on; `placeTogether` for several of the same age). Time is the kit's (`advanceFrames`, `advanceBy`,
   `advanceUntil`), a frame 16 ms long unless the test asks for another (`frameDurationInMilliseconds`). It never opens the
   storage saved games are in, and starts at once as if there were none, unless `isStorageAwaited`; `show` of `GameStorage`
   opens it, which a test keeps in memory from run to run. The Village's tests
@@ -29,7 +29,7 @@ the actors and codegen packages' `CLAUDE.md` say a Block, condition, value, or E
   a load takes is never what a test asserts, and only the kit's limit of real time bounds the wait. A Scene that appears
   while the game runs is written into the empty folder the test task puts on the classpath
   (`kubrikoCreator.appearingResources`), and deleted again by the test.
-- **Every subject's tests call `assertNoFrameAllocates()`** in each kind of frame it has, once the game is settled (nothing added or removed from then on), in
+- **Every subject that tests what happens over frames calls `assertNoFrameAllocates()`** in each kind of frame it has, once the game is settled (nothing added or removed from then on), in
   the state whose frames it is about: the thousands of frames it plays are also how a test shows that something holds.
 - A test that fails for what the generated code does is a bug in the generator: it is fixed there, with the golden
   files (`GeneratedCodeGoldenTest`), in the commit that adds the test.
