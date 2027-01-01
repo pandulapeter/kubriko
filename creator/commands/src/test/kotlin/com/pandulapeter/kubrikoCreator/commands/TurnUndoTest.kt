@@ -95,9 +95,9 @@ class TurnUndoTest {
                 return controller.awaitWrites()
             }
 
-            override suspend fun reload(): Boolean {
+            override suspend fun reload(isPartOfChange: Boolean): Boolean {
                 if (isReloadingFailing) throw IOException("The disk is gone.")
-                return controller.reload()
+                return controller.reload(isPartOfChange)
             }
         }
         return CommandExecutor(commandContext(blockTypes = types, rootDirectory = root, rescan = rescan, ownWrites = ownWrites), testScope()).also { it.context.blockTypes!!.awaitWrites() }

@@ -292,7 +292,7 @@ public class CommandContext(
      * returning once they are in memory. While they can't be read, or a change of one can't be written, they are read later.
      */
     internal suspend fun reloadTypes() {
-        blockTypes?.reload()
+        blockTypes?.reload(isPartOfChange = true)
     }
 
     /**

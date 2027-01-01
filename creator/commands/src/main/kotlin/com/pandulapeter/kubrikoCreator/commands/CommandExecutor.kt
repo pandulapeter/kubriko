@@ -341,10 +341,10 @@ public class CommandExecutor(
     }.also { currentCoroutineContext().ensureActive() }
 
     /**
-     * Runs [change] to its end even if the caller is cancelled meanwhile, throwing what it threw, the very exception
-     * rather than the copy a coroutine boundary may make of it.
+     * Runs [change] to its end even if the caller is cancelled meanwhile, on the types as they are now, throwing what it
+     * threw, the very exception rather than the copy a coroutine boundary may make of it.
      */
-    private suspend inline fun <T> wholly(crossinline change: suspend () -> T): T = withContext(NonCancellable) { runCatching { change() } }.getOrThrow()
+    private suspend fun <T> wholly(change: suspend () -> T): T = withContext(NonCancellable) { runCatching { context.blockTypes.let { if (it == null) change() else it.holdingReloads(change) } } }.getOrThrow()
 
     /**
      * Runs [change], which holds the change lock, attributing the files it writes to [writer] ([OwnWrites.writer]).

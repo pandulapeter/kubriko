@@ -16,7 +16,8 @@ Reads and writes the types' definitions in `.kubriko/`, and keeps their generate
     when a read is taken (`onReadTaken`) or a file is written, and stay when a read is dropped.
   - Memory is ahead of the files by the queued writes, which the next batch writes.
   - The files are ahead of memory after a change made outside: a reload takes it, or a write keeps it in
-    `.kubriko/local/overwritten` first. Reloads and batches never overlap (`writing`).
+    `.kubriko/local/overwritten` first. Reloads and batches never overlap (`writing`), and none takes an outside change
+    in the middle of one of Creator's (`holdingReloads`), which would then write over it without keeping it.
   - After a refused write, memory is ahead for good: what was dropped is kept there too, and a reload takes the files.
   - A file that can't be opened says nothing: the read takes everything else, while memory and the hash go by what the
     store last knew of that file (never by memory, which a refused write may have left ahead); it is reported

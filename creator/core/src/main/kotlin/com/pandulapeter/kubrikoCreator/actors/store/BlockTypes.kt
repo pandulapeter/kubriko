@@ -253,11 +253,19 @@ public interface BlockTypes {
 
     /**
      * Reads the definitions again after they changed outside Kubriko Creator, returning once they are in memory, unless
-     * a change of a definition isn't written yet, or they can't be read, after which they are read again.
+     * a change is being made ([holdingReloads]) or one of a definition isn't written yet, or they can't be read, after
+     * which they are read again.
      *
+     * @param isPartOfChange Whether the change being made itself asks, which rewrote the files.
      * @return Whether what is in memory is what is on disk.
      */
-    public suspend fun reload(): Boolean
+    public suspend fun reload(isPartOfChange: Boolean = false): Boolean
+
+    /**
+     * Makes [change], from its validation to its end, taking nothing that changes outside meanwhile into memory until it is
+     * made, so that it changes what it was validated against.
+     */
+    public suspend fun <T> holdingReloads(change: suspend () -> T): T
 
     /**
      * Brings the generated code in line with the types and the project's Scenes: after the Scenes changed, since a Scene's

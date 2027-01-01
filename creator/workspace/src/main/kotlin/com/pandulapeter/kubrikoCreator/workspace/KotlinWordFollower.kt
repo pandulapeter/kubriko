@@ -55,7 +55,7 @@ internal class KotlinWordFollower(private val commands: CommandExecutor, scope: 
             blockTypes.awaitWrites {
                 // Reading them again says so too.
             }
-            if (blockTypes.reload()) follow()
+            if (commands.betweenChanges { blockTypes.reload() }) follow()
         }
         // No change is made while the writes are awaited, or it would be written half made with them.
         return commands.betweenChanges {

@@ -126,7 +126,7 @@ public class BlockTypesController(
 
     private val batchWriter = BlockTypeBatchWriter(repository, syncBuildFiles)
     private val writes = WriteQueue()
-    private var isReloadRequested = false
+    private val reloads = ReloadRequests(mayStart = { !writes.hasUnwritten }) { scope.launch { reload() } }
 
     /**
      * What the last batch left out because its files can't be read, until the reload it asks for has the code regenerated.
@@ -338,39 +338,39 @@ public class BlockTypesController(
 
     /**
      * Reads the definitions again after they changed outside Kubriko Creator (in IntelliJ, or through git), unless one
-     * of Creator's own changes is still being written, in which case they are read once it is. While a write keeps
+     * of Creator's own changes is still being made or written, in which case they are read once it is. While a write keeps
      * failing, they are read only after it succeeds, so the retried write wins over an outside change to the same file,
      * which is kept ([OverwrittenDefinition]), as is one a write takes the place of before it was read.
      */
     public fun reloadFromDisk() {
-        if (writes.hasUnwritten) {
-            isReloadRequested = true
-            return
-        }
-        scope.launch { reload() }
+        reloads.request()
+        reloads.startRequested()
     }
+
+    override suspend fun <T> holdingReloads(change: suspend () -> T): T = reloads.holding(change)
 
     /**
      * Reads the definitions again, as [reloadFromDisk] does, and again after a while when files can't be opened, whose
      * definitions stay as they were meanwhile, returning once they are in memory, unless a change of a definition waits to be written or was
      * queued while they were read, after which they are read again once it is written. A regeneration waiting changes none.
      */
-    override suspend fun reload(): Boolean = writing.withLock {
-        if (writes.hasPendingFileChanges) {
-            isReloadRequested = true
+    override suspend fun reload(isPartOfChange: Boolean): Boolean = writing.withLock {
+        fun isTooEarly() = writes.hasPendingFileChanges || (reloads.isHeld && !isPartOfChange)
+        if (isTooEarly()) {
+            reloads.request()
             return false
         }
         val (loaded, storedFolders) = try {
             readRepository()
         } catch (exception: Throwable) {
             if (exception is CancellationException) throw exception
-            isReloadRequested = true
+            reloads.request()
             readRetries.onFailed()
             return false
         }
         // Changed while the files were read, so what they held is older than what is in memory.
-        if (writes.hasPendingFileChanges) {
-            isReloadRequested = true
+        if (isTooEarly()) {
+            reloads.request()
             return false
         }
         if (refused.isNotEmpty() || loaded.types != _types.value || definitionFolders.differFrom(storedFolders) || loaded.unreadableFiles != _unreadableFiles.value || loaded.convertedNames != _convertedNames.value || definitions.differFrom(loaded)) {
@@ -476,7 +476,7 @@ public class BlockTypesController(
         writes.finish(batch, completed)
         if (completed.refused.isNotEmpty()) {
             refused = completed.refused
-            isReloadRequested = true
+            reloads.request()
         }
         try {
             completed.dropped.forEach { listener.onChangesDropped(it.file, it.keptPaths) }
@@ -491,10 +491,7 @@ public class BlockTypesController(
                 listener.onSaved(batch.haveTypesChanged)
             }
         } finally {
-            if (isReloadRequested && !writes.hasUnwritten) {
-                isReloadRequested = false
-                scope.launch { reload() }
-            }
+            reloads.startRequested()
         }
     }
 }
