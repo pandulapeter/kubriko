@@ -57,6 +57,7 @@ import kubriko.examples.game_blockys_journey.generated.resources.pause
 import kubriko.examples.game_blockys_journey.generated.resources.play
 import kubriko.examples.game_blockys_journey.generated.resources.sound_effects_disable
 import kubriko.examples.game_blockys_journey.generated.resources.sound_effects_enable
+import kubriko.examples.game_blockys_journey.generated.resources.sprite_block
 import kubriko.examples.game_blockys_journey.generated.resources.sprite_blocky_east
 import kubriko.examples.game_blockys_journey.generated.resources.sprite_blocky_north
 import kubriko.examples.game_blockys_journey.generated.resources.sprite_blocky_north_east
@@ -78,16 +79,6 @@ internal class LoadingManager(
     private val musicUris = AudioManager.getMusicUrisToPreload(webRootPathName)
     private val soundUris = AudioManager.getSoundUrisToPreload(webRootPathName)
     private val serializationManager by manager<SerializationManager<EditableMetadata<*>, Editable<*>>>()
-    private val spriteResources = listOf(
-        Res.drawable.sprite_blocky_east,
-        Res.drawable.sprite_blocky_north,
-        Res.drawable.sprite_blocky_north_east,
-        Res.drawable.sprite_blocky_north_west,
-        Res.drawable.sprite_blocky_south,
-        Res.drawable.sprite_blocky_south_east,
-        Res.drawable.sprite_blocky_south_west,
-        Res.drawable.sprite_blocky_west,
-    )
     private val areGameResourcesLoaded by autoInitializingLazy {
         combine(
             soundManager.getLoadingProgress(soundUris),
@@ -175,5 +166,16 @@ internal class LoadingManager(
 
     companion object {
         const val SCENE_NAME = "world.json"
+        val spriteResources = listOf(
+            Res.drawable.sprite_block,
+            Res.drawable.sprite_blocky_east,
+            Res.drawable.sprite_blocky_north,
+            Res.drawable.sprite_blocky_north_east,
+            Res.drawable.sprite_blocky_north_west,
+            Res.drawable.sprite_blocky_south,
+            Res.drawable.sprite_blocky_south_east,
+            Res.drawable.sprite_blocky_south_west,
+            Res.drawable.sprite_blocky_west,
+        )
     }
 }
