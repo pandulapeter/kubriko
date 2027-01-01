@@ -112,6 +112,7 @@ class EditorControllerTest {
     fun anActorEditedUntilItEqualsAnotherOneStaysInTheSceneAndInTheFile() {
         val (left, right) = showScene()
         controller.onLeftClick(onScreen(LEFT))
+        controller.onBeforeActorDrag()
         left.id = right.id
         controller.notifySelectedActorUpdate()
 

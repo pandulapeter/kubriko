@@ -16,7 +16,8 @@ import com.pandulapeter.kubriko.actor.Actor
  * It is useful for adding or removing multiple Actors simultaneously to / from the scene.
  *
  * Nested groups are flattened; an actor reachable through several groups (or through a cycle of groups) is added
- * once. Actors are compared with `equals`, so actors should not override it.
+ * once. Actors are compared with `equals`, so actors should not override it (only `ActorManager.addAllowingEquals` tells equal ones
+ * apart).
  * A child shared by several groups is added once; removing any of those groups removes it.
  */
 interface Group : Actor {

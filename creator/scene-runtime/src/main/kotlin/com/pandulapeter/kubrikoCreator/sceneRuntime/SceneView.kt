@@ -279,7 +279,7 @@ public class SceneView(
             patch.actions.forEachIndexed { index, action -> if (action !is ScenePatch.Action.Keep || created[index] != null) boundsGrid.update(index, boundsAt(index)) }
         }
         if (removed.isNotEmpty()) actorManager.remove(removed)
-        if (added.isNotEmpty()) actorManager.add(added)
+        if (added.isNotEmpty()) actorManager.addAllowingEquals(added)
     }
 
     /**

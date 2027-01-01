@@ -8,6 +8,7 @@
  * https://mozilla.org/MPL/2.0/.
  */
 package com.pandulapeter.kubrikoCreator.sceneRuntime
+import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -17,11 +18,14 @@ import com.pandulapeter.kubriko.actor.traits.Disposable
 import com.pandulapeter.kubriko.actor.traits.LayerAware
 import com.pandulapeter.kubriko.actor.traits.Visible
 import com.pandulapeter.kubriko.creator.CreatorEntryPoint
+import com.pandulapeter.kubriko.helpers.extensions.get
 import com.pandulapeter.kubriko.helpers.extensions.rad
 import com.pandulapeter.kubriko.helpers.extensions.sceneUnit
+import com.pandulapeter.kubriko.manager.ActorManager
 import com.pandulapeter.kubriko.sceneEditor.Editable
 import com.pandulapeter.kubriko.sceneEditor.EditableMetadata
 import com.pandulapeter.kubriko.serialization.Serializable
+import com.pandulapeter.kubriko.testFixtures.awaitProcessed
 import com.pandulapeter.kubriko.types.SceneOffset
 import com.pandulapeter.kubriko.types.SceneSize
 import com.pandulapeter.kubrikoCreator.actors.ActorShape
@@ -31,6 +35,7 @@ import com.pandulapeter.kubrikoCreator.scenes.SceneActorEntry
 import com.pandulapeter.kubrikoCreator.scenes.SceneDocument
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -352,6 +357,19 @@ class SceneViewTest {
         assertEquals("n", pickAt(10f, 20f))
     }
 
+    @Test
+    fun actorsThatEqualEachOtherAreAllInTheSceneAndLeaveItOneByOne() = runTest {
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler) + BroadcastFrameClock()) { view.drawFrames() }
+        val actorManager = view.kubriko.get<ActorManager>()
+        val scene = listOf(equalBox("a", 0f), equalBox("b", 100f), equalBox("c", 200f))
+        view.load(scene)
+        actorManager.awaitProcessed()
+        assertEquals(listOf(0f, 100f, 200f), actorManager.allActors.value.filterIsInstance<EqualBox>().map { it.body.position.x.raw })
+        view.load(scene - scene[1])
+        actorManager.awaitProcessed()
+        assertEquals(listOf(0f, 200f), actorManager.allActors.value.filterIsInstance<EqualBox>().map { it.body.position.x.raw })
+    }
+
     private fun pickAt(x: Float, y: Float) = view.actorIdAt(view.toScreen(SceneOffset(x.sceneUnit, y.sceneUnit)))
 
     private fun box(id: String, x: Float, y: Float) = SceneActorEntry(TYPE_ID, SceneDocument.blockBuiltState(x, y, SIZE, SIZE), id)
@@ -367,6 +385,12 @@ class SceneViewTest {
     private fun box(id: String, x: Float, y: Float, layer: Int?) = SceneActorEntry(
         TYPE_ID,
         SceneDocument.withStateChanged(SceneDocument.blockBuiltState(x, y, SIZE, SIZE)) { JsonObject(it + ("layer" to JsonPrimitive(layer))) }!!,
+        id,
+    )
+
+    private fun equalBox(id: String, x: Float) = SceneActorEntry(
+        TYPE_ID,
+        SceneDocument.withStateChanged(SceneDocument.blockBuiltState(x, 0f, SIZE, SIZE)) { JsonObject(it + ("isEqual" to JsonPrimitive(true))) }!!,
         id,
     )
 
@@ -390,6 +414,12 @@ class SceneViewTest {
         override fun DrawScope.draw() = Unit
     }
 
+    private class EqualBox(position: SceneOffset, size: Float) : Box(position, size) {
+        override fun equals(other: Any?) = other is EqualBox
+
+        override fun hashCode() = 0
+    }
+
     private class BoxState(private val json: String) : Serializable.State<Box> {
         override fun restore(): Box {
             val body = Json.parseToJsonElement(json).jsonObject.getValue("body").jsonObject
@@ -400,6 +430,7 @@ class SceneViewTest {
             val hasLayer = Json.parseToJsonElement(json).jsonObject.containsKey("layer")
             val drawingOrder = Json.parseToJsonElement(json).jsonObject["drawingOrder"]?.jsonPrimitive?.float
             return when {
+                Json.parseToJsonElement(json).jsonObject.containsKey("isEqual") -> EqualBox(at, size)
                 drawingOrder != null -> DrawnBox(at, size, layer ?: 0, drawingOrder)
                 hasLayer -> LayeredBox(at, size, layer)
                 else -> Box(at, size)
