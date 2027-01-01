@@ -40,6 +40,7 @@ import com.pandulapeter.kubrikoCreator.commands.managerTypes.CreateManagerType
 import com.pandulapeter.kubrikoCreator.commands.resources.AddResource
 import com.pandulapeter.kubrikoCreator.commands.scenes.CreateScene
 import com.pandulapeter.kubrikoCreator.commands.screenplay.CreatePage
+import com.pandulapeter.kubrikoCreator.commands.testScope
 import com.pandulapeter.kubrikoCreator.foundation.EditorMutation
 import com.pandulapeter.kubrikoCreator.testing.FakeBlockTypeRepository
 import com.pandulapeter.kubrikoCreator.testing.putCustomEvent
@@ -169,14 +170,15 @@ class FolderCommandsTest {
         )
     }
 
-    @Test
-    fun anEmptyFolderGoesAndComesBackWithTheEmptyOnesInIt() = runTest {
-        val context = storedContext()
-        val definitions = File(context.project.rootDirectory, ".kubriko")
-        val files = File(context.project.rootDirectory, "src/commonMain/composeResources/files")
-        val directories = mapOf(
+    /**
+     * Where the folders of each group are.
+     */
+    private fun CommandContext.directories(): Map<FolderGroup, File> {
+        val definitions = File(project.rootDirectory, ".kubriko")
+        val files = File(project.rootDirectory, "src/commonMain/composeResources/files")
+        return mapOf(
             FolderGroup.SCENES to File(files, "scenes"),
-            FolderGroup.PAGES to File(context.project.rootDirectory, "screenplay"),
+            FolderGroup.PAGES to File(project.rootDirectory, "screenplay"),
             FolderGroup.SOUNDS to files,
             FolderGroup.MUSIC to files,
             FolderGroup.ACTOR_TYPES to File(definitions, "actors"),
@@ -184,9 +186,49 @@ class FolderCommandsTest {
             FolderGroup.CUSTOM_EVENTS to File(definitions, "events"),
             FolderGroup.SPRITES to File(definitions, "sprites"),
             FolderGroup.FONTS to File(definitions, "fonts"),
-        )
-        assertEquals(FolderGroup.entries.toSet(), directories.keys)
-        directories.forEach { (group, directory) ->
+        ).also { assertEquals(FolderGroup.entries.toSet(), it.keys) }
+    }
+
+    @Test
+    fun whatASystemLeftInAnEmptyFolderGoesWithIt() = runTest {
+        val context = storedContext()
+        context.directories().forEach { (group, directory) ->
+            listOf("empty", "empty/inner").forEach { assertNull(CreateFolder.apply(context, CreateFolder.Input(group, it)).failure) }
+            context.blockTypes!!.awaitWrites()
+            listOf("empty/.DS_Store", "empty/inner/Thumbs.db", "empty/inner/desktop.ini").forEach { File(directory, it).writeText("left") }
+            assertNull(DeleteFolder.apply(context, DeleteFolder.Input(group, "empty", keepsContents = true)).failure)
+            context.blockTypes.awaitWrites()
+            assertFalse(File(directory, "empty").exists(), "$group")
+            context.refreshFolders(group)
+            assertFalse("empty" in context.foldersOf(group), "$group")
+            assertNull(CreateFolder.apply(context, CreateFolder.Input(group, "empty")).failure, "$group")
+            context.blockTypes.awaitWrites()
+            listOf(".DS_Store", "theirs.txt").forEach { File(directory, "empty/$it").writeText("left") }
+            DeleteFolder.apply(context, DeleteFolder.Input(group, "empty", keepsContents = true))
+            context.blockTypes.awaitWrites()
+            assertEquals(setOf(".DS_Store", "theirs.txt"), File(directory, "empty").list().orEmpty().toSet(), "$group")
+            File(directory, "empty").deleteRecursively()
+        }
+    }
+
+    @Test
+    fun whatASystemLeavesInARenamedFolderSinceDoesntStopItsUndo() = runTest {
+        val context = storedContext()
+        CreatePage.apply(context, CreatePage.Input("levels/cave", "# Cave\n"))
+        val pages = File(context.project.rootDirectory, "screenplay")
+        File(pages, "levels/.DS_Store").writeText("left")
+        val executor = CommandExecutor(context, testScope())
+        assertIs<CommandOutcome.Success>(executor.execute(Invocation(RenameFolder, RenameFolder.Input(FolderGroup.PAGES, "levels", "places"))))
+        File(pages, "places/.DS_Store").writeText("left again")
+        assertIs<CommandOutcome.Success>(executor.step(isUndo = true))
+        assertEquals(listOf("levels/cave"), context.screenplay.scanNames())
+        assertFalse(File(pages, "places").exists())
+    }
+
+    @Test
+    fun anEmptyFolderGoesAndComesBackWithTheEmptyOnesInIt() = runTest {
+        val context = storedContext()
+        context.directories().forEach { (group, directory) ->
             suspend fun there() = directory.also { context.blockTypes!!.awaitWrites() }.walk().filter { it.isDirectory }.map { it.relativeTo(directory).invariantSeparatorsPath }.filterTo(sortedSetOf()) { FolderPaths.isWithin(it, "empty") }
             listOf("empty", "empty/inner").forEach { assertNull(CreateFolder.apply(context, CreateFolder.Input(group, it)).failure) }
             assertEquals(setOf("empty", "empty/inner"), there())

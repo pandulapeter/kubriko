@@ -30,8 +30,8 @@ public object CreateFolder : WriteCommand<CreateFolder.Input> {
     override fun validate(context: CommandContext, input: Input): Rejection? = context.validateNewFolder(input.group, input.path)
 
     /**
-     * Accepts a folder that is still there: deleting one leaves its directory while a file nothing lists is in it (a
-     * `.DS_Store`, or an image another page shows), and undoing that delete has to go on.
+     * Accepts a folder that is still there: deleting one leaves its directory while a file nothing lists is in it (an
+     * image another page shows), and undoing that delete has to go on.
      * Nor does it mind the folder's name, which the user may have given it outside Kubriko Creator.
      */
     override fun validateRestoring(context: CommandContext, input: Input): Rejection? =

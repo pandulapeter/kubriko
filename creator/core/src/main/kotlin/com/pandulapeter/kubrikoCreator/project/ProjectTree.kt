@@ -38,6 +38,25 @@ public object ProjectTree {
     private val toolDirectoryNames = setOf("out", ".fleet", ".vscode", ".cxx", "Pods", "DerivedData", "xcuserdata", "worktrees")
 
     /**
+     * The files the systems' file managers leave behind in the folders they show.
+     */
+    private val systemFileNames = setOf(".DS_Store", "Thumbs.db", "desktop.ini")
+
+    /**
+     * Whether a file called [name] is one a system leaves behind by itself, which nothing of a project counts.
+     */
+    public fun isSystemFile(name: String): Boolean = name in systemFileNames
+
+    /**
+     * Deletes [folder], with the folders in it, unless it holds a file: what every deleted folder of a project's goes through.
+     * What a system left behind in it ([isSystemFile]) goes with it. Blocks.
+     *
+     * @return Whether it was there and is gone.
+     */
+    public fun deleteIfEmpty(folder: File): Boolean =
+        folder.isDirectory && folder.walkTopDown().none { it.isFile && !isSystemFile(it.name) } && folder.deleteRecursively()
+
+    /**
      * Every file and folder under [root], top down. Build, tool, and version control folders ([ignoredDirectoryNames] and
      * the IDEs' and native builds' own) are skipped outside source folders only, so a source package or a resource
      * folder may have any name.

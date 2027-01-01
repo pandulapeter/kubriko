@@ -75,8 +75,7 @@ public abstract class VirtualFolderStore<S : VirtualFolders>(
      */
     @EditorMutation
     public fun deleteFolder(path: String) {
-        val folder = File(directory, path)
-        if (folder.isDirectory && folder.walkTopDown().none { it.isFile } && folder.deleteRecursively()) refresh()
+        if (ProjectTree.deleteIfEmpty(File(directory, path))) refresh()
     }
 
     /**

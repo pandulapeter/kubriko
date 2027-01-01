@@ -19,6 +19,7 @@ import com.pandulapeter.kubrikoCreator.commands.screenplay.projectPathOf
 import com.pandulapeter.kubrikoCreator.commands.targetOfPath
 import com.pandulapeter.kubrikoCreator.context.RelationSubject
 import com.pandulapeter.kubrikoCreator.project.FontFolderStore
+import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import com.pandulapeter.kubrikoCreator.screenplay.PageNaming
 import com.pandulapeter.kubrikoCreator.sprites.SpriteFolderStore
 import java.io.File
@@ -62,7 +63,7 @@ internal fun CommandContext.folderTargets(group: FolderGroup, path: String, newP
     if (group == FolderGroup.PAGES || group.hasVirtualFolders) {
         val folders = places.map { folderTarget(group, it).path }
         folders.map { File(project.rootDirectory, it) }.forEach { folder ->
-            folder.walkTopDown().filter { it.isFile }.map { it.relativeTo(folder).invariantSeparatorsPath }
+            folder.walkTopDown().filter { it.isFile && !ProjectTree.isSystemFile(it.name) }.map { it.relativeTo(folder).invariantSeparatorsPath }
                 .forEach { file -> folders.mapTo(targets) { targetOfPath("$it/$file") } }
         }
     }

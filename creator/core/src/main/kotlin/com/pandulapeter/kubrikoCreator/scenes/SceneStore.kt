@@ -17,6 +17,7 @@ import com.pandulapeter.kubrikoCreator.foundation.writeTextAtomically
 import com.pandulapeter.kubrikoCreator.project.OwnWrites
 import com.pandulapeter.kubrikoCreator.project.ProjectResource
 import com.pandulapeter.kubrikoCreator.project.ProjectRoot
+import com.pandulapeter.kubrikoCreator.project.ProjectTree
 import com.pandulapeter.kubrikoCreator.project.withLineBreaksOf
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonObject
@@ -166,7 +167,7 @@ public class SceneStore(
     @EditorMutation
     public fun deleteFolder(path: String) {
         val folder = File(sceneDirectory, path)
-        if (folder.isDirectory && folder.walkTopDown().none { it.isFile } && folder.deleteRecursively()) recordedChanges += SceneChange.FoldersChanged
+        if (ProjectTree.deleteIfEmpty(folder)) recordedChanges += SceneChange.FoldersChanged
         if (!folder.exists()) folderIndex.onDeleted(path)
     }
 

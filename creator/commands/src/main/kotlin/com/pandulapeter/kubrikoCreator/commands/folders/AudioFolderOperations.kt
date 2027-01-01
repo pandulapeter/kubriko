@@ -53,14 +53,12 @@ internal fun CommandContext.createAudioFolder(path: String) {
 
 /**
  * Deletes the audio folder at [path] from every source set that has it and holds no file in it any more, so one that
- * still holds a file nothing lists (a `.DS_Store`, or a file the game reads by its own path) stays. Blocks.
+ * still holds a file nothing lists (one the game reads by its own path) stays. Blocks.
  */
 @EditorMutation
 internal fun CommandContext.deleteAudioFolder(path: String) {
     val folders = filesDirectories().map { File(it, path) }
-    val deleted = folders.count { folder ->
-        folder.isDirectory && ProjectTree.walkWithinSources(folder).none { it.isFile } && folder.deleteRecursively()
-    }
+    val deleted = folders.count(ProjectTree::deleteIfEmpty)
     if (deleted > 0) {
         if (folders.none { it.exists() }) audioFolders.onDeleted(path)
         onFilesChanged()

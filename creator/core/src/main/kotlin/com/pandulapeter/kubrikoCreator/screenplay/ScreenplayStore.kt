@@ -188,8 +188,7 @@ public class ScreenplayStore(
      */
     @EditorMutation
     public fun deleteFolder(path: String) {
-        val directory = File(folder, path)
-        if (directory.isDirectory && ProjectTree.walk(directory).none { it.isFile } && directory.deleteRecursively()) refresh()
+        if (ProjectTree.deleteIfEmpty(File(folder, path))) refresh()
     }
 
     /**

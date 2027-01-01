@@ -172,8 +172,7 @@ public class BlockTypeStore private constructor(
 
     override fun deleteFolder(kind: FolderedKind, path: String) {
         requireRoot()
-        val folder = File(rootDirectory, DefinitionPaths.folderPath(kind, path))
-        if (folder.walkTopDown().none { it.isFile }) folder.deleteRecursively()
+        ProjectTree.deleteIfEmpty(File(rootDirectory, DefinitionPaths.folderPath(kind, path)))
     }
 
     /**

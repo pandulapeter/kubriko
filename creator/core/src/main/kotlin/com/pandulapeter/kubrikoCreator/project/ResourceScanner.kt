@@ -25,7 +25,6 @@ public object ResourceScanner {
     private val spriteExtensions = setOf("png", "webp", "jpg", "jpeg", "svg")
     private val soundExtensions = setOf("wav")
     private val musicExtensions = setOf("mp3", "ogg")
-    private val systemFileNames = setOf(".DS_Store", "Thumbs.db", "desktop.ini")
     private val buildFileNames = setOf("build.gradle.kts", "build.gradle")
 
     /**
@@ -97,7 +96,7 @@ public object ResourceScanner {
         return when {
             isDocument(relativePath) -> ResourceGroup.DOCUMENTS
             extension == "kt" && "src" in segments -> ResourceGroup.KOTLIN
-            segments.first() == PageNaming.FOLDER || segments.last() in systemFileNames -> null
+            segments.first() == PageNaming.FOLDER || ProjectTree.isSystemFile(segments.last()) -> null
             !isComposeResource -> ResourceGroup.OTHER
             extension == "json" && "scenes" in segments -> ResourceGroup.SCENES
             extension in spriteExtensions -> ResourceGroup.SPRITES

@@ -180,10 +180,10 @@ class AudioFolderCommandsTest {
     fun anEmptyFolderHoldingAFileNothingListsKeepsItsDirectory() = runTest {
         val context = context(sounds = listOf("files/sounds/hit.wav"))
         val folder = context.directory("$common/files/sounds/empty").apply { mkdirs() }
-        File(folder, ".DS_Store").writeText("")
+        File(folder, "data.json").writeText("")
         DeleteFolder.apply(context, DeleteFolder.Input(FolderGroup.SOUNDS, "sounds/empty", keepsContents = true))
         assertTrue(folder.isDirectory)
-        File(folder, ".DS_Store").delete()
+        File(folder, "data.json").delete()
         DeleteFolder.apply(context, DeleteFolder.Input(FolderGroup.SOUNDS, "sounds/empty", keepsContents = true))
         assertFalse(folder.exists())
     }
